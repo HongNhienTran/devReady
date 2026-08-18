@@ -15,9 +15,6 @@ import com.devready.auth.repository.EmailVerificationRepository;
 import com.devready.auth.repository.PasswordResetRepository;
 import com.devready.auth.repository.UserRepository;
 import com.devready.auth.service.AuthService;
-import com.devready.auth.service.TokenBlacklistService;
-import com.devready.candidate.entity.Candidate;
-import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.enums.AccountStatus;
 import com.devready.common.enums.AuthProvider;
 import com.devready.common.enums.Role;
@@ -25,6 +22,7 @@ import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.common.security.JwtTokenProvider;
 import com.devready.common.security.SecurityUtils;
+import com.devready.common.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -46,7 +44,6 @@ public class AuthServiceImpl implements AuthService {
     private final AuthAccountRepository authAccountRepository;
     private final EmailVerificationRepository emailVerificationRepository;
     private final PasswordResetRepository passwordResetRepository;
-    private final CandidateRepository candidateRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final TokenBlacklistService tokenBlacklistService;
@@ -76,13 +73,7 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         authAccountRepository.save(authAccount);
 
-        // 3. Khởi tạo bản ghi Candidate
-        Candidate candidate = Candidate.builder()
-                .id(savedUser.getId())
-                .build();
-        candidateRepository.save(candidate);
-
-        // 4. Tạo mã OTP 6 chữ số xác thực Email (Hạn 15 phút)
+        // 3. Tạo mã OTP 6 chữ số xác thực Email (Hạn 15 phút)
         String otpCode = String.format("%06d", new Random().nextInt(1_000_000));
         EmailVerification verification = EmailVerification.builder()
                 .userId(savedUser.getId())
@@ -91,7 +82,7 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         emailVerificationRepository.save(verification);
 
-        // 5. Gửi Domain Event thông báo cho Module notification gửi Email OTP
+        // 4. Gửi Domain Event cho CandidateEventListener và Notification module
         eventPublisher.publishEvent(new UserRegisteredEvent(
                 savedUser.getId(),
                 savedUser.getEmail(),
@@ -160,8 +151,12 @@ public class AuthServiceImpl implements AuthService {
                             .build();
                     authAccountRepository.save(account);
 
-                    Candidate cand = Candidate.builder().id(created.getId()).build();
-                    candidateRepository.save(cand);
+                    eventPublisher.publishEvent(new UserRegisteredEvent(
+                            created.getId(),
+                            created.getEmail(),
+                            created.getFullName(),
+                            ""
+                    ));
                     return created;
                 });
 

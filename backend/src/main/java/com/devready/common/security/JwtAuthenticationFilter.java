@@ -1,6 +1,5 @@
 package com.devready.common.security;
 
-import com.devready.auth.service.TokenBlacklistService;
 import com.devready.common.enums.Role;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
