@@ -4,12 +4,11 @@ import {
   Phone, 
   MapPin, 
   GraduationCap, 
-  Briefcase, 
   Target, 
   Save, 
-  Sparkles,
-  CheckCircle2,
-  AlertCircle
+  Sparkles, 
+  CheckCircle2, 
+  AlertCircle 
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
