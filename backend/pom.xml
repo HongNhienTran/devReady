@@ -115,11 +115,6 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
-        <dependency>
-            <groupId>me.paulschwarz</groupId>
-            <artifactId>springboot-dotenv</artifactId>
-            <version>4.0.0</version>
-        </dependency>
 
         <!-- 5. JWT & Security -->
         <dependency>
