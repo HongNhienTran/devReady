@@ -1,7 +1,8 @@
 /**
- * Module AI: Cung cấp năng lực trí tuệ nhân tạo (Spring AI, Ollama LLM, Whisper STT, TTS, ATS scoring).
+ * Module AI: Gateway tương tác với Ollama LLM, xử lý prompt engineering và kết nối AI Agent.
  */
 @org.springframework.modulith.ApplicationModule(
+        type = org.springframework.modulith.ApplicationModule.Type.OPEN,
         allowedDependencies = {"common"}
 )
 package com.devready.ai;
