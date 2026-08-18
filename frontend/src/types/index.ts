@@ -11,6 +11,7 @@ export type Career =
   | 'SOFTWARE_ENGINEERING'
   | 'DATA_AI'
   | 'CLOUD_DEVOPS'
+  | 'CYBER_SECURITY'
   | 'SECURITY'
   | 'QA_QC'
   | 'PRODUCT_MANAGEMENT';

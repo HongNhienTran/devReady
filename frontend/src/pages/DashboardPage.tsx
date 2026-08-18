@@ -56,7 +56,7 @@ export const DashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-            Tổng Quan Tiến Độ Luyện Tập
+            Xin chào, {user?.fullName || 'Lập trình viên'}! 👋
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Theo dõi thống kê hoạt động và điểm số kỹ năng của bạn

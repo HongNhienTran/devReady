@@ -1,6 +1,6 @@
-package com.devready.auth.service.impl;
+package com.devready.common.security.impl;
 
-import com.devready.auth.service.TokenBlacklistService;
+import com.devready.common.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;

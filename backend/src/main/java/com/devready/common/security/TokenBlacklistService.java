@@ -1,4 +1,4 @@
-package com.devready.auth.service;
+package com.devready.common.security;
 
 import java.util.UUID;
 
