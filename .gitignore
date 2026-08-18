@@ -1,0 +1,43 @@
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+
+# Docs & Temp Planning files (chỉ giữ source code dự án)
+*.docx
+*.xlsx
+PHASE_*.md
+IMPLEMENTATION_*.md
+
+# Backend (Maven & Spring Boot)
+backend/target/
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+backend/*.log
+backend/logs/
+
+# Frontend (Node & Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Docker local volumes data (if any)
+docker/postgres_data/
+docker/redis_data/
+docker/minio_data/
+docker/ollama_data/

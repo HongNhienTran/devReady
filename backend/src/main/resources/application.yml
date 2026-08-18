@@ -1,0 +1,43 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api/v1
+
+spring:
+  application:
+    name: devready-backend
+  profiles:
+    active: dev
+  threads:
+    virtual:
+      enabled: true # Kích hoạt Virtual Threads Java 21 cho tối ưu hóa I/O blocking
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+# Swagger / OpenAPI Doc
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+# JWT Token
+jwt:
+  secret: 9a6747f3f7244934a400c430a618d728564f3366c8d35f7f96bb3db7b07db3d9
+  access-token-expiration: 86400000 # 24 giờ (ms)
+  refresh-token-expiration: 604800000 # 7 ngày (ms)
+
+# MinIO Object Storage
+storage:
+  minio:
+    endpoint: http://localhost:9000
+    access-key: devready_minio_admin
+    secret-key: devready_minio_secret
+    bucket-resumes: devready-resumes
+    bucket-audio: devready-audio
+    bucket-video: devready-video
