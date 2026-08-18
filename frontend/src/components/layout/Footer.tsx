@@ -1,29 +1,28 @@
 import React from 'react';
-import { Bot, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="border-t border-slate-800/80 bg-[#090d16] py-8 mt-auto">
+    <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0b0f19] py-8 mt-auto transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-brand-600 to-devie-purple flex items-center justify-center text-white">
-            <Bot className="w-3.5 h-3.5" />
-          </div>
-          <span className="text-sm font-semibold text-slate-300">
-            dev<span className="text-brand-400">Ready</span> &copy; {new Date().getFullYear()}
+          <span className="text-base font-extrabold text-slate-900 dark:text-white tracking-tighter">
+            dev<span className="text-[#1D4ED8] dark:text-[#3B82F6]">Ready</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-0.5 mb-2 inline-block" />
           </span>
+          <span className="text-xs text-slate-500">&copy; {new Date().getFullYear()} devReady AI</span>
         </div>
 
         <div className="flex items-center gap-1 text-xs text-slate-500">
           <span>Xây dựng với</span>
-          <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500 mx-0.5" />
+          <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 mx-0.5" />
           <span>dành cho cộng đồng lập trình viên Việt Nam</span>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-slate-400">
-          <a href="#" className="hover:text-white transition-colors">Điều khoản dịch vụ</a>
-          <a href="#" className="hover:text-white transition-colors">Chính sách bảo mật</a>
-          <a href="#" className="hover:text-white transition-colors">Liên hệ hỗ trợ</a>
+        <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+          <a href="#" className="hover:text-brand-600 dark:hover:text-white transition-colors">Điều khoản</a>
+          <a href="#" className="hover:text-brand-600 dark:hover:text-white transition-colors">Bảo mật</a>
+          <a href="#" className="hover:text-brand-600 dark:hover:text-white transition-colors">Hỗ trợ AI</a>
         </div>
       </div>
     </footer>

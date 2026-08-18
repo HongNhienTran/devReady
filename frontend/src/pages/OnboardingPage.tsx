@@ -81,14 +81,14 @@ export const OnboardingPage: React.FC = () => {
     <div className="max-w-4xl mx-auto py-12 px-4 space-y-10">
       {/* Header */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 text-brand-400 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-semibold">
+          <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
           Bước {step}/2: Thiết lập mục tiêu luyện tập
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
           {step === 1 ? 'Chọn Lĩnh Vực Chuyên Môn Của Bạn' : 'Vị Trí Tuyển Dụng Bạn Đang Hướng Đến'}
         </h1>
-        <p className="text-slate-400 text-sm max-w-xl mx-auto">
+        <p className="text-slate-600 dark:text-slate-400 text-sm max-w-xl mx-auto">
           AI Devie sẽ dựa vào lựa chọn này để cá nhân hóa toàn bộ câu hỏi phỏng vấn, đề thi trắc nghiệm và bộ từ vựng Flashcard.
         </p>
       </div>
@@ -105,22 +105,22 @@ export const OnboardingPage: React.FC = () => {
                 onClick={() => setSelectedCareer(c.id)}
                 className={`p-6 cursor-pointer border transition-all ${
                   isSelected
-                    ? 'border-brand-500 bg-brand-500/10 shadow-lg shadow-brand-500/15 ring-2 ring-brand-500/30'
-                    : 'border-slate-800 hover:border-slate-700'
+                    ? 'border-brand-600 bg-brand-50/70 dark:bg-brand-950/30 shadow-md ring-2 ring-brand-600/30'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-start gap-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                    isSelected ? 'bg-brand-500 text-white' : 'bg-slate-800 text-slate-400'
+                    isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                   }`}>
                     <Icon className="w-6 h-6" />
                   </div>
                   <div className="space-y-1 flex-1">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-white text-base">{c.title}</h3>
-                      {isSelected && <CheckCircle2 className="w-5 h-5 text-brand-400" />}
+                      <h3 className="font-bold text-slate-900 dark:text-white text-base">{c.title}</h3>
+                      {isSelected && <CheckCircle2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
                     </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">{c.desc}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{c.desc}</p>
                   </div>
                 </div>
               </Card>
@@ -140,15 +140,15 @@ export const OnboardingPage: React.FC = () => {
                 onClick={() => setSelectedPosition(p.id)}
                 className={`p-4 cursor-pointer border transition-all flex items-center justify-between ${
                   isSelected
-                    ? 'border-devie-purple bg-devie-purple/10 shadow-lg shadow-devie-purple/15 ring-2 ring-devie-purple/30'
-                    : 'border-slate-800 hover:border-slate-700'
+                    ? 'border-brand-600 bg-brand-50/70 dark:bg-brand-950/30 shadow-md ring-2 ring-brand-600/30'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Bot className={`w-5 h-5 ${isSelected ? 'text-devie-purple' : 'text-slate-500'}`} />
-                  <span className="font-semibold text-sm text-white">{p.title}</span>
+                  <Bot className={`w-5 h-5 ${isSelected ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+                  <span className="font-semibold text-sm text-slate-900 dark:text-white">{p.title}</span>
                 </div>
-                {isSelected && <CheckCircle2 className="w-5 h-5 text-devie-purple" />}
+                {isSelected && <CheckCircle2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
               </Card>
             );
           })}
@@ -156,7 +156,7 @@ export const OnboardingPage: React.FC = () => {
       )}
 
       {/* Footer Navigation */}
-      <div className="flex items-center justify-between pt-6 border-t border-slate-800">
+      <div className="flex items-center justify-between pt-6 border-t border-slate-200 dark:border-slate-800">
         {step === 2 ? (
           <Button variant="outline" size="md" onClick={() => setStep(1)}>
             Quay lại

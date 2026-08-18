@@ -6,27 +6,28 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-          950: '#082f49',
+          50: '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#60a5fa',
+          500: '#2563eb',
+          600: '#1d4ed8', // Màu chữ 'Ready' chuẩn từ logo_devReady.svg
+          700: '#1e40af',
+          800: '#1e3a8a',
+          900: '#172554',
+          950: '#0f172a',
         },
         devie: {
-          purple: '#8b5cf6',
-          indigo: '#6366f1',
-          cyan: '#06b6d4',
-          emerald: '#10b981',
-          amber: '#f59e0b',
+          gold: '#f59e0b', // Màu chấm tròn AI và bóng đèn ăng-ten Devie
+          amber: '#fbbf24',
+          cyan: '#38bdf8', // Mắt điện tử phát sáng của Devie
+          navy: '#1e3a8a',
+          purple: '#6366f1',
+          rose: '#f43f5e', // Má hồng công nghệ
         },
         dark: {
-          bg: '#090d16',
+          bg: '#0b0f19',
           surface: '#0f172a',
           card: '#1e293b',
           border: '#334155',
