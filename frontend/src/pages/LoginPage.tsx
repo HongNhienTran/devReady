@@ -1,23 +1,53 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, LogIn, Bot } from 'lucide-react';
+import { Mail, Lock, LogIn, Bot, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { authService } from '@/services/authService';
+import { useAuthStore } from '@/store/authStore';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { setAuth } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Sẽ kết nối API /api/v1/auth/login trong Giai đoạn 2
-    setTimeout(() => {
+    setErrorMessage(null);
+
+    try {
+      const response = await authService.login({ email, password });
+      if (response.success && response.data) {
+        const { user, accessToken, refreshToken } = response.data;
+        setAuth(user, accessToken, refreshToken);
+        navigate('/dashboard');
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Đăng nhập thất bại, vui lòng kiểm tra email và mật khẩu.');
+    } finally {
       setIsLoading(false);
-      navigate('/dashboard');
-    }, 800);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await authService.loginWithGoogle('mock_google_id_token');
+      if (response.success && response.data) {
+        const { user, accessToken, refreshToken } = response.data;
+        setAuth(user, accessToken, refreshToken);
+        navigate('/dashboard');
+      }
+    } catch (err: any) {
+      setErrorMessage('Đăng nhập Google thất bại, vui lòng thử lại sau.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -32,7 +62,14 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <Card className="p-8 border border-slate-800">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          {errorMessage && (
+            <div className="mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1">
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Email
@@ -100,7 +137,7 @@ export const LoginPage: React.FC = () => {
               variant="outline"
               size="md"
               className="w-full text-slate-300"
-              onClick={() => alert('Đăng nhập Google OAuth2 sẽ sẵn sàng trong Giai đoạn 2!')}
+              onClick={handleGoogleLogin}
             >
               <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

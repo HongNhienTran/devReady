@@ -11,13 +11,12 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: false
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
-        dialect: org.hibernate.dialect.PostgreSQLDialect
 
   flyway:
     enabled: true
@@ -30,6 +29,8 @@ spring:
       port: 6379
       password: devready_redis_password
       timeout: 3000ms
+      repositories:
+        enabled: false # Tắt quét Spring Data Redis repositories vì sử dụng StringRedisTemplate
 
   ai:
     ollama:
