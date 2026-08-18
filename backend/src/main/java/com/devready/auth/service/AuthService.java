@@ -15,6 +15,8 @@ public interface AuthService {
 
     void verifyEmail(String token);
 
+    void verifyOtp(VerifyOtpRequest request);
+
     void resendVerification(String email);
 
     void forgotPassword(ForgotPasswordRequest request);
