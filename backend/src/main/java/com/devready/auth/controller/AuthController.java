@@ -45,10 +45,17 @@ public class AuthController {
     }
 
     @PostMapping("/verify-email")
-    @Operation(summary = "Xác thực kích hoạt email với mã token")
+    @Operation(summary = "Xác thực kích hoạt email với mã token URL")
     public ResponseEntity<ApiResponse<Void>> verifyEmail(@RequestParam("token") String token) {
         authService.verifyEmail(token);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xác thực email thành công, tài khoản đã được kích hoạt"));
+    }
+
+    @PostMapping("/verify-otp")
+    @Operation(summary = "Xác thực kích hoạt tài khoản bằng mã OTP 6 chữ số")
+    public ResponseEntity<ApiResponse<Void>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        authService.verifyOtp(request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xác thực mã OTP thành công, tài khoản đã được kích hoạt"));
     }
 
     @PostMapping("/resend-verification")

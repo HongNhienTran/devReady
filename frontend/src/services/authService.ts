@@ -44,6 +44,10 @@ export const authService = {
     return apiClient.post(`/auth/verify-email?token=${token}`);
   },
 
+  async verifyOtp(email: string, otp: string): Promise<ApiResponse<void>> {
+    return apiClient.post('/auth/verify-otp', { email, otp });
+  },
+
   async resendVerification(email: string): Promise<ApiResponse<void>> {
     return apiClient.post(`/auth/resend-verification?email=${email}`);
   },

@@ -16,6 +16,12 @@ Thumbs.db
 PHASE_*.md
 IMPLEMENTATION_*.md
 
+# Environment Variables (.env)
+.env
+*.env
+.env.*
+!.env.example
+
 # Backend (Maven & Spring Boot)
 backend/target/
 backend/.mvn/
