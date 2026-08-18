@@ -35,4 +35,8 @@ public class PasswordReset {
     public boolean isExpired() {
         return Instant.now().isAfter(expiresAt);
     }
+
+    public boolean isUsed() {
+        return usedAt != null;
+    }
 }

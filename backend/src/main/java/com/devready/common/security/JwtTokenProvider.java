@@ -97,4 +97,8 @@ public class JwtTokenProvider {
         Claims claims = getClaimsFromToken(token);
         return claims.getExpiration().getTime() - System.currentTimeMillis();
     }
+
+    public long getRemainingExpiration(String token) {
+        return getRemainingExpirationMs(token);
+    }
 }
