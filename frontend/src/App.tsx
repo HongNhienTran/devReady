@@ -11,6 +11,11 @@ import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { InterviewPage } from '@/pages/InterviewPage';
+import { ResumePage } from '@/pages/ResumePage';
+import { FlashcardsPage } from '@/pages/FlashcardsPage';
+import { QuizzesPage } from '@/pages/QuizzesPage';
+import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useThemeStore } from '@/store/themeStore';
 import { useAuthStore } from '@/store/authStore';
@@ -44,6 +49,8 @@ export const App: React.FC = () => {
           <Route path="verify-email" element={<VerifyEmailPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="about" element={<ContactPage />} />
 
           {/* Protected Routes (Yêu cầu đăng nhập) */}
           <Route element={<ProtectedRoute />}>
@@ -51,13 +58,16 @@ export const App: React.FC = () => {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="dashboard" element={<DashboardPage />} />
             
-            {/* Placeholders for upcoming phases */}
-            <Route path="interview" element={<DashboardPage />} />
-            <Route path="resume" element={<DashboardPage />} />
-            <Route path="learning" element={<DashboardPage />} />
-            <Route path="flashcards" element={<DashboardPage />} />
-            <Route path="quizzes" element={<DashboardPage />} />
-            <Route path="challenges" element={<DashboardPage />} />
+            {/* Interview Module */}
+            <Route path="interview" element={<InterviewPage />} />
+            
+            {/* Resume & ATS Analysis Module */}
+            <Route path="resume" element={<ResumePage />} />
+            {/* Learning & Practice Modules */}
+            <Route path="learning" element={<FlashcardsPage />} />
+            <Route path="flashcards" element={<FlashcardsPage />} />
+            <Route path="quizzes" element={<QuizzesPage />} />
+            <Route path="challenges" element={<FlashcardsPage />} />
             <Route path="admin" element={<DashboardPage />} />
             <Route path="admin/questions" element={<DashboardPage />} />
           </Route>
