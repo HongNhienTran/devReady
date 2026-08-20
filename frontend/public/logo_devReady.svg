@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" width="100%" height="100%">
+  <defs>
+    <!-- Gradient Vàng Cam cho chấm tròn AI -->
+    <linearGradient id="yellowDotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFC107" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(10, 20)">
+    <!-- Text: devReady viết liền không khoảng trống -->
+    <text x="10" y="95" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="76" letter-spacing="-1.5">
+      <tspan font-weight="700" fill="currentColor">dev</tspan><tspan font-weight="900" fill="#1D4ED8">Ready</tspan>
+    </text>
+
+    <!-- Chấm tròn màu vàng nằm sát đầu bên phải chữ y -->
+    <circle cx="365" cy="35" r="8.5" fill="url(#yellowDotGrad)" />
+  </g>
+</svg>

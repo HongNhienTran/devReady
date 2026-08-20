@@ -1,7 +1,8 @@
 /**
- * Module Admin: Quản trị tài khoản, kiểm duyệt, thống kê & analytics, quản lý ngân hàng câu hỏi.
+ * Module Admin: Quản lý người dùng, cấu hình tham số hệ thống và theo dõi thống kê toàn sàn.
  */
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = {"auth", "candidate", "interview", "learning", "common"}
+        type = org.springframework.modulith.ApplicationModule.Type.OPEN,
+        allowedDependencies = {"auth", "candidate", "interview", "resume", "learning", "common"}
 )
 package com.devready.admin;

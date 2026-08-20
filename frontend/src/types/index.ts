@@ -11,6 +11,7 @@ export type Career =
   | 'SOFTWARE_ENGINEERING'
   | 'DATA_AI'
   | 'CLOUD_DEVOPS'
+  | 'CYBER_SECURITY'
   | 'SECURITY'
   | 'QA_QC'
   | 'PRODUCT_MANAGEMENT';
@@ -60,3 +61,29 @@ export interface PageResponse<T> {
   isFirst: boolean;
   isLast: boolean;
 }
+
+export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR';
+
+export interface InterviewSessionItem {
+  id: string;
+  position: string;
+  level: CandidateLevel;
+  type: InterviewType;
+  score?: number;
+  date: string;
+  status: InterviewStatus;
+}
+
+export interface CvAnalysisItem {
+  id: string;
+  fileName: string;
+  position: string;
+  level: CandidateLevel;
+  score: number;
+  date: string;
+  strengths?: string[];
+  weaknesses?: string[];
+  suggestions?: string[];
+}
+
+

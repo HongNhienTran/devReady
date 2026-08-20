@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   servlet:
     context-path: /api/v1
 
@@ -28,16 +28,16 @@ springdoc:
 
 # JWT Token
 jwt:
-  secret: 9a6747f3f7244934a400c430a618d728564f3366c8d35f7f96bb3db7b07db3d9
-  access-token-expiration: 86400000 # 24 giờ (ms)
-  refresh-token-expiration: 604800000 # 7 ngày (ms)
+  secret: ${JWT_SECRET:9a6747f3f7244934a400c430a618d728564f3366c8d35f7f96bb3db7b07db3d9}
+  access-token-expiration: ${JWT_ACCESS_EXPIRATION:86400000} # 24 giờ (ms)
+  refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:604800000} # 7 ngày (ms)
 
 # MinIO Object Storage
 storage:
   minio:
-    endpoint: http://localhost:9000
-    access-key: devready_minio_admin
-    secret-key: devready_minio_secret
-    bucket-resumes: devready-resumes
-    bucket-audio: devready-audio
-    bucket-video: devready-video
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:devready_minio_admin}
+    secret-key: ${MINIO_SECRET_KEY:devready_minio_secret}
+    bucket-resumes: ${MINIO_BUCKET_RESUMES:devready-resumes}
+    bucket-audio: ${MINIO_BUCKET_AUDIO:devready-audio}
+    bucket-video: ${MINIO_BUCKET_VIDEO:devready-video}

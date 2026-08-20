@@ -8,8 +8,14 @@ interface ThemeState {
   setTheme: (theme: ThemeMode) => void;
 }
 
+const getInitialTheme = (): ThemeMode => {
+  const saved = localStorage.getItem('theme') as ThemeMode;
+  if (saved) return saved;
+  return 'light'; // Mặc định là giao diện sáng (trắng)
+};
+
 export const useThemeStore = create<ThemeState>((set) => ({
-  theme: (localStorage.getItem('theme') as ThemeMode) || 'dark',
+  theme: getInitialTheme(),
 
   toggleTheme: () => {
     set((state) => {
