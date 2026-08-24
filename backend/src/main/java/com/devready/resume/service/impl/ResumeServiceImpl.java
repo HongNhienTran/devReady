@@ -62,12 +62,15 @@ public class ResumeServiceImpl implements ResumeService {
         // 3. Kiểm tra xem có CV nào trước đó chưa, nếu chưa có thì đặt làm mặc định
         boolean isFirstCv = cvRepository.findByCandidateIdOrderByUploadedAtDesc(candidateId).isEmpty();
 
+        String rawContentType = file.getContentType() != null ? file.getContentType() : "application/pdf";
+        String safeFileType = rawContentType.length() > 150 ? rawContentType.substring(0, 150) : rawContentType;
+
         // 4. Lưu bản ghi CV
         Cv cv = Cv.builder()
                 .candidateId(candidateId)
                 .fileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "CV.pdf")
                 .fileUrl(presignedUrl)
-                .fileType(file.getContentType() != null ? file.getContentType() : "application/pdf")
+                .fileType(safeFileType)
                 .fileSize(file.getSize())
                 .isDefault(isFirstCv)
                 .build();

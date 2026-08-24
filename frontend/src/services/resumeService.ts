@@ -55,11 +55,7 @@ export const resumeService = {
     const formData = new FormData();
     formData.append('file', file);
 
-    return apiClient.post('/resumes/upload', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    return apiClient.post('/resumes/upload', formData);
   },
 
   /**

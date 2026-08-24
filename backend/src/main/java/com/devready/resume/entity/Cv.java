@@ -30,7 +30,7 @@ public class Cv {
     @Column(name = "file_url", columnDefinition = "TEXT")
     private String fileUrl;
 
-    @Column(name = "file_type", length = 50)
+    @Column(name = "file_type", length = 150)
     private String fileType;
 
     @Column(name = "file_size")
