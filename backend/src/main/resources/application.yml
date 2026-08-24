@@ -41,3 +41,9 @@ storage:
     bucket-resumes: ${MINIO_BUCKET_RESUMES:devready-resumes}
     bucket-audio: ${MINIO_BUCKET_AUDIO:devready-audio}
     bucket-video: ${MINIO_BUCKET_VIDEO:devready-video}
+
+# Application & Frontend URLs
+app:
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:3000}
+

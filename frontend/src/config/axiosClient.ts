@@ -9,13 +9,19 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
-// Request Interceptor: Tự động đính kèm JWT Bearer Token
+// Request Interceptor: Tự động đính kèm JWT Bearer Token & xử lý Multipart FormData
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = useAuthStore.getState().accessToken;
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Nếu dữ liệu gửi đi là FormData (tải file CV), xóa header Content-Type mặc định để trình duyệt tự thêm boundary chuẩn
+    if (config.data instanceof FormData && config.headers) {
+      delete config.headers['Content-Type'];
+    }
+
     return config;
   },
   (error: AxiosError) => {
