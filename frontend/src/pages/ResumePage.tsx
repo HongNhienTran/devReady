@@ -6,7 +6,7 @@ import { ResumeStep1TargetInfo } from '@/components/resume/ResumeStep1TargetInfo
 import { ResumeStep2Upload } from '@/components/resume/ResumeStep2Upload';
 import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
-import { Sparkles, FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp } from 'lucide-react';
+import { Sparkles, FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp, FileText } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
   // Form State
@@ -250,6 +250,18 @@ export const ResumePage: React.FC = () => {
               </button>
             </div>
 
+            {/* Suggested Job By KNN Banner */}
+            {selectedReport.suggestedJob && (
+              <div className="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between flex-wrap gap-2 text-xs sm:text-sm">
+                <span className="text-slate-600 dark:text-slate-400">
+                  🤖 Vị trí AI phân loại phù hợp nhất với CV của bạn:
+                </span>
+                <span className="font-bold text-indigo-700 dark:text-indigo-300 bg-white dark:bg-indigo-900/60 px-3 py-1 rounded-xl shadow-2xs border border-indigo-200 dark:border-indigo-700">
+                  {selectedReport.suggestedJob}
+                </span>
+              </div>
+            )}
+
             {/* Score Cards Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border border-blue-200 dark:border-blue-800/60 text-center">
@@ -280,6 +292,43 @@ export const ResumePage: React.FC = () => {
                 </p>
               </div>
             </div>
+
+            {/* Skills Gap Analysis: Matched vs Missing */}
+            {(selectedReport.matchedSkills?.length || selectedReport.missingSkills?.length) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                {selectedReport.matchedSkills && selectedReport.matchedSkills.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Kỹ năng đã có ({selectedReport.matchedSkills.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedReport.matchedSkills.map((sk, idx) => (
+                        <span key={idx} className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-100/70 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800/60">
+                          ✓ {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedReport.missingSkills && selectedReport.missingSkills.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4" />
+                      Kỹ năng gợi ý bổ sung ({selectedReport.missingSkills.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedReport.missingSkills.map((sk, idx) => (
+                        <span key={idx} className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-100/70 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60">
+                          + {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Strengths Section */}
             {selectedReport.strengths && selectedReport.strengths.length > 0 && (
@@ -343,6 +392,23 @@ export const ResumePage: React.FC = () => {
                   {selectedReport.bulletPointRewrites.map((rw, i) => (
                     <li key={i} className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-purple-50/60 dark:bg-purple-950/30 p-3.5 rounded-xl border border-purple-200/60 dark:border-purple-900/40 font-mono">
                       💡 {rw}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Suggested Interview Questions */}
+            {selectedReport.suggestedQuestions && selectedReport.suggestedQuestions.length > 0 && (
+              <div className="space-y-3">
+                <h4 className="text-sm font-bold text-teal-700 dark:text-teal-400 flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  <span>Bộ câu hỏi phỏng vấn ôn luyện gợi ý cho CV của bạn</span>
+                </h4>
+                <ul className="space-y-2">
+                  {selectedReport.suggestedQuestions.map((q, i) => (
+                    <li key={i} className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-teal-50/60 dark:bg-teal-950/30 p-3.5 rounded-xl border border-teal-200/60 dark:border-teal-900/40">
+                      ❓ {q}
                     </li>
                   ))}
                 </ul>

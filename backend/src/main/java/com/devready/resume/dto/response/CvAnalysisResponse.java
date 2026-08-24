@@ -20,12 +20,21 @@ public class CvAnalysisResponse {
     private Float skillsScore;
     private Float experienceScore;
     private Float impactScore;
+    private String matchLevel;
+
+    private String suggestedJob;
+    private Float cosineScore;
+    private Float techMatchPercentage;
+
     private String targetPosition;
     private String targetLevel;
     private String targetTechStack;
+    private List<String> matchedSkills;
+    private List<String> missingSkills;
     private List<String> strengths;
     private List<String> weaknesses;
     private List<String> suggestions;
     private List<String> bulletPointRewrites;
+    private List<String> suggestedQuestions;
     private Instant analyzedAt;
 }

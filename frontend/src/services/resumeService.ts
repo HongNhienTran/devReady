@@ -28,13 +28,20 @@ export interface CvAnalysisResult {
   skillsScore: number;
   experienceScore: number;
   impactScore: number;
+  matchLevel?: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  suggestedJob?: string;
+  cosineScore?: number;
+  techMatchPercentage?: number;
   targetPosition: string;
   targetLevel: string;
   targetTechStack: string;
+  matchedSkills?: string[];
+  missingSkills?: string[];
   strengths: string[];
   weaknesses: string[];
   suggestions: string[];
   bulletPointRewrites?: string[];
+  suggestedQuestions?: string[];
   analyzedAt: string;
 }
 

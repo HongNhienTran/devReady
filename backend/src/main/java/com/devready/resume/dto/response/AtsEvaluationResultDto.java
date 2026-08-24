@@ -18,6 +18,10 @@ public class AtsEvaluationResultDto {
     private Float impactScore;         // 4. Action Verbs & Metrics Impact (15%)
     private String matchLevel;         // HIGH, MEDIUM, LOW
 
+    private String suggestedJob;       // Vị trí dự đoán phù hợp nhất qua KNN Classifier
+    private Float cosineScore;         // Điểm số tương đồng ngữ nghĩa TF-IDF Cosine
+    private Float techMatchPercentage; // Tỷ lệ phần trăm khớp công nghệ
+
     private List<String> matchedSkills;
     private List<String> missingSkills;
 
@@ -26,4 +30,5 @@ public class AtsEvaluationResultDto {
     private List<String> suggestions;
 
     private List<String> bulletPointRewrites; // Gợi ý viết lại theo Google XYZ Formula
+    private List<String> suggestedQuestions;  // Bộ câu hỏi phỏng vấn gợi ý cá nhân hóa
 }
