@@ -17,14 +17,17 @@ public class EmailServiceImpl implements EmailService {
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
 
-    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:noreply@devready.vn}")
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:}")
     private String fromEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:3000}")
+    private String frontendUrl;
 
     @Async
     @Override
     public void sendVerificationEmail(String toEmail, String fullName, String verificationToken) {
         String subject = "[devReady] Mã OTP xác thực tài khoản của bạn: " + verificationToken;
-        String verificationUrl = "http://localhost:3000/verify-email?token=" + verificationToken;
+        String verificationUrl = frontendUrl + "/verify-email?token=" + verificationToken;
 
         String htmlContent = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
@@ -54,10 +57,10 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendPasswordResetEmail(String toEmail, String fullName, String resetToken) {
         String subject = "[devReady] Yêu cầu khôi phục mật khẩu";
-        String resetUrl = "http://localhost:3000/reset-password?token=" + resetToken;
+        String resetUrl = frontendUrl + "/reset-password?token=" + resetToken;
 
         String htmlContent = """
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; rounded: 12px;">
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
                     <h2 style="color: #0284c7;">Yêu cầu đặt lại mật khẩu devReady 🔒</h2>
                     <p style="color: #475569; font-size: 14px;">Xin chào %s, chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.</p>
                     <p style="color: #475569; font-size: 14px;">Vui lòng nhấn vào nút bên dưới để tạo mật khẩu mới (mã có hiệu lực trong 15 phút):</p>
@@ -83,15 +86,17 @@ public class EmailServiceImpl implements EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "devReady AI");
+            
+            String senderAddress = (fromEmail != null && !fromEmail.isBlank()) ? fromEmail : "devready.contact@gmail.com";
+            helper.setFrom(senderAddress, "devReady Platform");
             helper.setTo(toEmail);
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-            log.info("Email sent successfully via SMTP to: {}", toEmail);
+            log.info(">>> [SMTP SUCCESS] Đã gửi email thành công qua SMTP tới: {}", toEmail);
         } catch (Exception ex) {
-            log.warn("Could not send email via SMTP. Email to: {}, Subject: {}, Error: {}", toEmail, subject, ex.getMessage());
+            log.warn(">>> [SMTP ERROR] Không thể gửi email qua SMTP tới: {}. Lỗi chi tiết: {}", toEmail, ex.getMessage());
         }
     }
 }
