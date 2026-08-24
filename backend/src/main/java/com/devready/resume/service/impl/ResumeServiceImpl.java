@@ -1,0 +1,273 @@
+package com.devready.resume.service.impl;
+
+import com.devready.candidate.entity.Candidate;
+import com.devready.candidate.repository.CandidateRepository;
+import com.devready.common.exception.BusinessException;
+import com.devready.common.exception.ErrorCode;
+import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.response.*;
+import com.devready.resume.entity.Cv;
+import com.devready.resume.entity.CvAnalysis;
+import com.devready.resume.entity.CvData;
+import com.devready.resume.repository.CvAnalysisRepository;
+import com.devready.resume.repository.CvDataRepository;
+import com.devready.resume.repository.CvRepository;
+import com.devready.resume.service.AtsEvaluationService;
+import com.devready.resume.service.CvExtractionService;
+import com.devready.resume.service.FileStorageService;
+import com.devready.resume.service.ResumeService;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ResumeServiceImpl implements ResumeService {
+
+    private final CandidateRepository candidateRepository;
+    private final CvRepository cvRepository;
+    private final CvDataRepository cvDataRepository;
+    private final CvAnalysisRepository cvAnalysisRepository;
+    private final CvExtractionService cvExtractionService;
+    private final FileStorageService fileStorageService;
+    private final AtsEvaluationService atsEvaluationService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Override
+    @Transactional
+    public CvResponse uploadResume(UUID candidateId, MultipartFile file) {
+        log.info(">>> [ResumeService] Bắt đầu xử lý tải lên CV cho ứng viên: {}", candidateId);
+
+        // 0. Đảm bảo bản ghi Candidate tồn tại trong database
+        if (!candidateRepository.existsById(candidateId)) {
+            candidateRepository.save(Candidate.builder().id(candidateId).build());
+        }
+
+        // 1. Bóc tách text bằng Apache Tika
+        String extractedText = cvExtractionService.extractText(file);
+
+        // 2. Lưu file lên MinIO Object Storage
+        String objectKey = fileStorageService.uploadResumeFile(candidateId, file);
+        String presignedUrl = fileStorageService.getPresignedUrl(objectKey);
+
+        // 3. Kiểm tra xem có CV nào trước đó chưa, nếu chưa có thì đặt làm mặc định
+        boolean isFirstCv = cvRepository.findByCandidateIdOrderByUploadedAtDesc(candidateId).isEmpty();
+
+        // 4. Lưu bản ghi CV
+        Cv cv = Cv.builder()
+                .candidateId(candidateId)
+                .fileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "CV.pdf")
+                .fileUrl(presignedUrl)
+                .fileType(file.getContentType() != null ? file.getContentType() : "application/pdf")
+                .fileSize(file.getSize())
+                .isDefault(isFirstCv)
+                .build();
+
+        Cv savedCv = cvRepository.save(cv);
+
+        // 5. Lưu bản ghi CV Data
+        CvData cvData = CvData.builder()
+                .cv(savedCv)
+                .extractedText(extractedText)
+                .skills(extractedText.length() > 500 ? extractedText.substring(0, 500) : extractedText)
+                .experience("")
+                .education("")
+                .build();
+
+        cvDataRepository.save(cvData);
+        log.info(">>> [ResumeService] Đã lưu thành công CV với ID: {}", savedCv.getId());
+
+        return mapToCvResponse(savedCv, null);
+    }
+
+    @Override
+    @Transactional
+    public CvAnalysisResponse evaluateResume(UUID candidateId, UUID cvId, EvaluateCvRequest request) {
+        log.info(">>> [ResumeService] Yêu cầu đánh giá ATS cho CV ID: {}, Vị trí: {}", cvId, request.getTargetPosition());
+
+        Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        CvData cvData = cvDataRepository.findByCvId(cvId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Chưa có dữ liệu bóc tách cho CV: " + cvId));
+
+        // Gọi Spring AI ATS Service
+        AtsEvaluationResultDto result = atsEvaluationService.evaluateResume(
+                cvData.getExtractedText(),
+                request.getTargetPosition(),
+                request.getTargetLevel(),
+                request.getTargetTechStack(),
+                request.getJobDescriptionText()
+        );
+
+        // Chuyển danh sách thành JSON String để lưu DB
+        String strengthsJson = toJson(result.getStrengths());
+        String weaknessesJson = toJson(result.getWeaknesses());
+        String suggestionsJson = toJson(result.getSuggestions());
+
+        CvAnalysis analysis = CvAnalysis.builder()
+                .cv(cv)
+                .score(result.getOverallScore())
+                .formatScore(result.getFormatScore())
+                .skillsScore(result.getSkillsScore())
+                .experienceScore(result.getExperienceScore())
+                .impactScore(result.getImpactScore())
+                .targetPosition(request.getTargetPosition())
+                .targetLevel(request.getTargetLevel())
+                .targetTechStack(request.getTargetTechStack())
+                .strengths(strengthsJson)
+                .weaknesses(weaknessesJson)
+                .suggestions(suggestionsJson)
+                .build();
+
+        CvAnalysis savedAnalysis = cvAnalysisRepository.save(analysis);
+
+        return CvAnalysisResponse.builder()
+                .id(savedAnalysis.getId())
+                .cvId(cvId)
+                .overallScore(result.getOverallScore())
+                .formatScore(result.getFormatScore())
+                .skillsScore(result.getSkillsScore())
+                .experienceScore(result.getExperienceScore())
+                .impactScore(result.getImpactScore())
+                .targetPosition(request.getTargetPosition())
+                .targetLevel(request.getTargetLevel())
+                .targetTechStack(request.getTargetTechStack())
+                .strengths(result.getStrengths())
+                .weaknesses(result.getWeaknesses())
+                .suggestions(result.getSuggestions())
+                .bulletPointRewrites(result.getBulletPointRewrites())
+                .analyzedAt(savedAnalysis.getAnalyzedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CvResponse> getCandidateResumes(UUID candidateId) {
+        List<Cv> cvs = cvRepository.findByCandidateIdOrderByUploadedAtDesc(candidateId);
+        return cvs.stream().map(cv -> {
+            Float latestScore = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cv.getId())
+                    .map(CvAnalysis::getScore)
+                    .orElse(null);
+            return mapToCvResponse(cv, latestScore);
+        }).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CvDataResponse getCvData(UUID candidateId, UUID cvId) {
+        cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        CvData cvData = cvDataRepository.findByCvId(cvId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu bóc tách của CV: " + cvId));
+
+        return CvDataResponse.builder()
+                .id(cvData.getId())
+                .cvId(cvId)
+                .extractedText(cvData.getExtractedText())
+                .skills(cvData.getSkills())
+                .experience(cvData.getExperience())
+                .education(cvData.getEducation())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CvAnalysisResponse> getCvAnalyses(UUID candidateId, UUID cvId) {
+        cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        return cvAnalysisRepository.findByCvIdOrderByAnalyzedAtDesc(cvId).stream()
+                .map(this::mapToAnalysisResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public CvResponse setDefaultCv(UUID candidateId, UUID cvId) {
+        Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        cvRepository.resetDefaultCvForCandidate(candidateId);
+        cv.setIsDefault(true);
+        Cv updated = cvRepository.save(cv);
+
+        Float latestScore = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId)
+                .map(CvAnalysis::getScore)
+                .orElse(null);
+
+        return mapToCvResponse(updated, latestScore);
+    }
+
+    @Override
+    @Transactional
+    public void deleteCv(UUID candidateId, UUID cvId) {
+        Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        fileStorageService.deleteFile(cv.getFileUrl());
+        cvRepository.delete(cv);
+        log.info(">>> [ResumeService] Đã xóa thành công CV ID: {}", cvId);
+    }
+
+    private CvResponse mapToCvResponse(Cv cv, Float latestScore) {
+        return CvResponse.builder()
+                .id(cv.getId())
+                .candidateId(cv.getCandidateId())
+                .fileName(cv.getFileName())
+                .fileUrl(cv.getFileUrl())
+                .fileType(cv.getFileType())
+                .fileSize(cv.getFileSize())
+                .isDefault(cv.getIsDefault())
+                .uploadedAt(cv.getUploadedAt())
+                .latestScore(latestScore)
+                .build();
+    }
+
+    private CvAnalysisResponse mapToAnalysisResponse(CvAnalysis analysis) {
+        return CvAnalysisResponse.builder()
+                .id(analysis.getId())
+                .cvId(analysis.getCv().getId())
+                .overallScore(analysis.getScore())
+                .formatScore(analysis.getFormatScore())
+                .skillsScore(analysis.getSkillsScore())
+                .experienceScore(analysis.getExperienceScore())
+                .impactScore(analysis.getImpactScore())
+                .targetPosition(analysis.getTargetPosition())
+                .targetLevel(analysis.getTargetLevel())
+                .targetTechStack(analysis.getTargetTechStack())
+                .strengths(fromJson(analysis.getStrengths()))
+                .weaknesses(fromJson(analysis.getWeaknesses()))
+                .suggestions(fromJson(analysis.getSuggestions()))
+                .analyzedAt(analysis.getAnalyzedAt())
+                .build();
+    }
+
+    private String toJson(List<String> list) {
+        if (list == null) return "[]";
+        try {
+            return objectMapper.writeValueAsString(list);
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private List<String> fromJson(String json) {
+        if (json == null || json.isBlank()) return new ArrayList<>();
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+}

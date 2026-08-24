@@ -19,38 +19,11 @@ import {
   LogOut
 } from 'lucide-react';
 import { candidateService } from '@/services/candidateService';
+import { resumeService, CvItem } from '@/services/resumeService';
 import { useAuthStore } from '@/store/authStore';
 import { Career, Position } from '@/types';
 
 type ProfileTab = 'info' | 'cv' | 'history' | 'security';
-
-interface SavedCvItem {
-  id: string;
-  fileName: string;
-  size: string;
-  uploadedDate: string;
-  isDefault: boolean;
-  atsScore: number;
-}
-
-const INITIAL_SAVED_CVS: SavedCvItem[] = [
-  {
-    id: 'cv-1',
-    fileName: 'CV_NguyenVanA_MobileDev.pdf',
-    size: '1.8 MB',
-    uploadedDate: '01/01/2026',
-    isDefault: true,
-    atsScore: 88
-  },
-  {
-    id: 'cv-2',
-    fileName: 'CV_Frontend_Intern_2025.docx',
-    size: '850 KB',
-    uploadedDate: '25/12/2025',
-    isDefault: false,
-    atsScore: 76
-  }
-];
 
 export const ProfilePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,7 +62,9 @@ export const ProfilePage: React.FC = () => {
   const [positionGoal, setPositionGoal] = useState<Position>('FULLSTACK_DEVELOPER');
 
   // CV Management States
-  const [savedCvs, setSavedCvs] = useState<SavedCvItem[]>(INITIAL_SAVED_CVS);
+  const [savedCvs, setSavedCvs] = useState<CvItem[]>([]);
+  const [isLoadingCvs, setIsLoadingCvs] = useState(false);
+  const [isUploadingCv, setIsUploadingCv] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Security Form States
@@ -100,6 +75,7 @@ export const ProfilePage: React.FC = () => {
 
   useEffect(() => {
     fetchProfile();
+    fetchCvs();
   }, []);
 
   const fetchProfile = async () => {
@@ -157,32 +133,80 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const newCv: SavedCvItem = {
-        id: `cv-${Date.now()}`,
-        fileName: file.name,
-        size: `${(file.size / 1024 / 1024).toFixed(1)} MB`,
-        uploadedDate: new Date().toLocaleDateString('vi-VN'),
-        isDefault: savedCvs.length === 0,
-        atsScore: 85
-      };
-      setSavedCvs([newCv, ...savedCvs]);
-      alert(`✅ Đã tải lên và lưu trữ CV: "${file.name}"`);
+  const fetchCvs = async () => {
+    setIsLoadingCvs(true);
+    try {
+      const response = await resumeService.getCandidateResumes();
+      setSavedCvs(response.data || []);
+    } catch {
+      // Ignored
+    } finally {
+      setIsLoadingCvs(false);
     }
   };
 
-  const handleSetDefaultCv = (id: string) => {
-    setSavedCvs(savedCvs.map((cv) => ({
-      ...cv,
-      isDefault: cv.id === id
-    })));
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return '0 KB';
+    const k = 1024;
+    if (bytes < k) return `${bytes} B`;
+    if (bytes < k * k) return `${(bytes / k).toFixed(1)} KB`;
+    return `${(bytes / (k * k)).toFixed(1)} MB`;
   };
 
-  const handleDeleteCv = (id: string) => {
+  const formatDate = (isoString?: string) => {
+    if (!isoString) return 'Gần đây';
+    try {
+      return new Date(isoString).toLocaleDateString('vi-VN');
+    } catch {
+      return isoString;
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 20 * 1024 * 1024) {
+        alert('Dung lượng tệp không được vượt quá 20MB.');
+        return;
+      }
+      setIsUploadingCv(true);
+      try {
+        const response = await resumeService.uploadResume(file);
+        if (response.data) {
+          setSavedCvs((prev) => [response.data, ...prev]);
+          alert(`✅ Đã tải lên và lưu trữ CV: "${file.name}"`);
+        }
+      } catch (err: any) {
+        alert(err.response?.data?.message || 'Không thể tải lên tệp CV.');
+      } finally {
+        setIsUploadingCv(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleSetDefaultCv = async (id: string) => {
+    try {
+      await resumeService.setDefaultCv(id);
+      setSavedCvs((prev) =>
+        prev.map((cv) => ({
+          ...cv,
+          isDefault: cv.id === id,
+        }))
+      );
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Không thể đặt làm CV mặc định.');
+    }
+  };
+
+  const handleDeleteCv = async (id: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa bản CV này?')) {
-      setSavedCvs(savedCvs.filter((cv) => cv.id !== id));
+      try {
+        await resumeService.deleteCv(id);
+        setSavedCvs((prev) => prev.filter((cv) => cv.id !== id));
+      } catch (err: any) {
+        alert(err.response?.data?.message || 'Không thể xóa CV.');
+      }
     }
   };
 
@@ -481,7 +505,7 @@ export const ProfilePage: React.FC = () => {
                     <span>Kho Lưu Trữ & Quản Lý CV</span>
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Lưu trữ các phiên bản CV để tự động dùng khi phỏng vấn hoặc đối soát ATS.
+                    Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc đối soát ATS.
                   </p>
                 </div>
 
@@ -489,85 +513,150 @@ export const ProfilePage: React.FC = () => {
                   type="file"
                   ref={fileInputRef}
                   onChange={handleFileUpload}
-                  accept=".pdf,.docx"
+                  accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="hidden"
                 />
 
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 transition shadow-sm cursor-pointer"
+                  disabled={isUploadingCv}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 transition shadow-sm cursor-pointer disabled:opacity-60"
                 >
-                  <UploadCloud className="w-4 h-4" />
-                  <span>Tải lên CV mới</span>
+                  {isUploadingCv ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Đang tải lên...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-4 h-4" />
+                      <span>Tải lên CV mới</span>
+                    </>
+                  )}
                 </button>
               </div>
 
-              {/* CV Items List */}
-              <div className="space-y-4">
-                {savedCvs.map((cv) => (
-                  <div
-                    key={cv.id}
-                    className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
-                      cv.isDefault
-                        ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-300 dark:border-brand-800 shadow-sm'
-                        : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
-                    }`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-start gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800/80">
-                          <FileText className="w-5 h-5" />
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                              {cv.fileName}
-                            </h4>
-                            {cv.isDefault && (
-                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white shadow-2xs">
-                                CV Mặc Định
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Dung lượng: {cv.size} • Tải lên: {cv.uploadedDate} • Điểm ATS: <strong className="text-emerald-600 dark:text-emerald-400">{cv.atsScore}/100</strong>
-                          </p>
-                        </div>
-                      </div>
+              {/* Loading State */}
+              {isLoadingCvs && (
+                <div className="py-12 text-center space-y-2">
+                  <div className="w-8 h-8 border-3 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-xs text-slate-500">Đang tải danh sách CV...</p>
+                </div>
+              )}
 
-                      {/* Actions */}
-                      <div className="flex items-center gap-2 self-end sm:self-center">
-                        {!cv.isDefault && (
+              {/* Empty State */}
+              {!isLoadingCvs && savedCvs.length === 0 && (
+                <div className="py-12 px-4 text-center space-y-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                  <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto">
+                    <FileText className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                      Chưa có tệp CV nào được lưu trữ
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                      Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành chấm điểm ATS đối soát tiêu chuẩn ngành.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand-50 dark:bg-brand-950/70 border border-brand-300 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-100 transition cursor-pointer"
+                  >
+                    <UploadCloud className="w-4 h-4" />
+                    <span>Tải lên CV đầu tiên</span>
+                  </button>
+                </div>
+              )}
+
+              {/* CV Items List */}
+              {!isLoadingCvs && savedCvs.length > 0 && (
+                <div className="space-y-4">
+                  {savedCvs.map((cv) => (
+                    <div
+                      key={cv.id}
+                      className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
+                        cv.isDefault
+                          ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-300 dark:border-brand-800 shadow-sm'
+                          : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3.5">
+                          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800/80">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                                {cv.fileName}
+                              </h4>
+                              {cv.isDefault && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white shadow-2xs">
+                                  CV Mặc Định
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm ATS:{' '}
+                              {cv.latestScore != null ? (
+                                <strong className="text-emerald-600 dark:text-emerald-400">
+                                  {cv.latestScore}/100
+                                </strong>
+                              ) : (
+                                <span className="text-slate-400 italic">Chưa đánh giá</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
                           <button
                             type="button"
-                            onClick={() => handleSetDefaultCv(cv.id)}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-500 transition cursor-pointer"
+                            onClick={() => navigate('/resume')}
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 dark:bg-brand-950/70 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-100 transition cursor-pointer"
                           >
-                            Đặt mặc định
+                            Đánh giá ATS
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => alert(`Tải xuống tệp: ${cv.fileName}`)}
-                          className="p-2 text-slate-500 hover:text-brand-600 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition"
-                          title="Tải xuống"
-                        >
-                          <Download className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCv(cv.id)}
-                          className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition"
-                          title="Xóa CV"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+
+                          {!cv.isDefault && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetDefaultCv(cv.id)}
+                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-500 transition cursor-pointer"
+                            >
+                              Đặt mặc định
+                            </button>
+                          )}
+                          
+                          {cv.fileUrl && (
+                            <a
+                              href={cv.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-2 text-slate-500 hover:text-brand-600 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition inline-flex items-center"
+                              title="Xem/Tải xuống tệp"
+                            >
+                              <Download className="w-4 h-4" />
+                            </a>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCv(cv.id)}
+                            className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                            title="Xóa CV"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
