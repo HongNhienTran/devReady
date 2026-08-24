@@ -1,5 +1,6 @@
 package com.devready;
 
+import com.devready.common.config.DotenvLoader;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -15,6 +16,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 public class DevReadyApplication {
 
     public static void main(String[] args) {
+        DotenvLoader.load();
         SpringApplication.run(DevReadyApplication.class, args);
     }
 }
+
+
