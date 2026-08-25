@@ -21,6 +21,8 @@ public interface ResumeService {
 
     List<CvAnalysisResponse> getCvAnalyses(UUID candidateId, UUID cvId);
 
+    List<CvAnalysisResponse> getCandidateAnalysisHistory(UUID candidateId);
+
     CvResponse setDefaultCv(UUID candidateId, UUID cvId);
 
     void deleteCv(UUID candidateId, UUID cvId);

@@ -75,6 +75,15 @@ public class ResumeController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
+    @GetMapping("/analyses/history")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy toàn bộ lịch sử tất cả các lần phân tích CV của ứng viên hiện tại")
+    public ResponseEntity<ApiResponse<List<CvAnalysisResponse>>> getCandidateAnalysisHistory() {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        List<CvAnalysisResponse> response = resumeService.getCandidateAnalysisHistory(currentUserId);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
     @PutMapping("/{id}/default")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Đặt CV làm hồ sơ mặc định để ứng tuyển và phỏng vấn giả lập")
