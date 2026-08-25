@@ -49,6 +49,24 @@ public class CvAnalysis {
     @Column(name = "target_tech_stack", columnDefinition = "TEXT")
     private String targetTechStack;
 
+    @Column(name = "matched_skills", columnDefinition = "TEXT")
+    private String matchedSkills;
+
+    @Column(name = "missing_skills", columnDefinition = "TEXT")
+    private String missingSkills;
+
+    @Column(name = "suggested_job", length = 150)
+    private String suggestedJob;
+
+    @Column(name = "cosine_score")
+    private Float cosineScore;
+
+    @Column(name = "tech_match_percentage")
+    private Float techMatchPercentage;
+
+    @Column(name = "match_level", length = 20)
+    private String matchLevel;
+
     @Column(name = "strengths", columnDefinition = "TEXT")
     private String strengths;
 
@@ -57,6 +75,12 @@ public class CvAnalysis {
 
     @Column(name = "suggestions", columnDefinition = "TEXT")
     private String suggestions;
+
+    @Column(name = "bullet_point_rewrites", columnDefinition = "TEXT")
+    private String bulletPointRewrites;
+
+    @Column(name = "suggested_questions", columnDefinition = "TEXT")
+    private String suggestedQuestions;
 
     @CreationTimestamp
     @Column(name = "analyzed_at", nullable = false, updatable = false)

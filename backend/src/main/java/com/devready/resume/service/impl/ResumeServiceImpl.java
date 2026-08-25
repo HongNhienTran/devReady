@@ -116,6 +116,10 @@ public class ResumeServiceImpl implements ResumeService {
         String strengthsJson = toJson(result.getStrengths());
         String weaknessesJson = toJson(result.getWeaknesses());
         String suggestionsJson = toJson(result.getSuggestions());
+        String matchedSkillsJson = toJson(result.getMatchedSkills());
+        String missingSkillsJson = toJson(result.getMissingSkills());
+        String bulletPointRewritesJson = toJson(result.getBulletPointRewrites());
+        String suggestedQuestionsJson = toJson(result.getSuggestedQuestions());
 
         CvAnalysis analysis = CvAnalysis.builder()
                 .cv(cv)
@@ -127,9 +131,17 @@ public class ResumeServiceImpl implements ResumeService {
                 .targetPosition(request.getTargetPosition())
                 .targetLevel(request.getTargetLevel())
                 .targetTechStack(request.getTargetTechStack())
+                .matchedSkills(matchedSkillsJson)
+                .missingSkills(missingSkillsJson)
+                .suggestedJob(result.getSuggestedJob())
+                .cosineScore(result.getCosineScore())
+                .techMatchPercentage(result.getTechMatchPercentage())
+                .matchLevel(result.getMatchLevel())
                 .strengths(strengthsJson)
                 .weaknesses(weaknessesJson)
                 .suggestions(suggestionsJson)
+                .bulletPointRewrites(bulletPointRewritesJson)
+                .suggestedQuestions(suggestedQuestionsJson)
                 .build();
 
         CvAnalysis savedAnalysis = cvAnalysisRepository.save(analysis);
@@ -203,6 +215,14 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<CvAnalysisResponse> getCandidateAnalysisHistory(UUID candidateId) {
+        return cvAnalysisRepository.findByCandidateIdOrderByAnalyzedAtDesc(candidateId).stream()
+                .map(this::mapToAnalysisResponse)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public CvResponse setDefaultCv(UUID candidateId, UUID cvId) {
         Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
@@ -247,18 +267,26 @@ public class ResumeServiceImpl implements ResumeService {
     private CvAnalysisResponse mapToAnalysisResponse(CvAnalysis analysis) {
         return CvAnalysisResponse.builder()
                 .id(analysis.getId())
-                .cvId(analysis.getCv().getId())
+                .cvId(analysis.getCv() != null ? analysis.getCv().getId() : null)
                 .overallScore(analysis.getScore())
                 .formatScore(analysis.getFormatScore())
                 .skillsScore(analysis.getSkillsScore())
                 .experienceScore(analysis.getExperienceScore())
                 .impactScore(analysis.getImpactScore())
+                .matchLevel(analysis.getMatchLevel() != null ? analysis.getMatchLevel() : (analysis.getScore() != null && analysis.getScore() >= 80f ? "HIGH" : analysis.getScore() != null && analysis.getScore() >= 60f ? "MEDIUM" : "LOW"))
+                .suggestedJob(analysis.getSuggestedJob())
+                .cosineScore(analysis.getCosineScore())
+                .techMatchPercentage(analysis.getTechMatchPercentage())
                 .targetPosition(analysis.getTargetPosition())
                 .targetLevel(analysis.getTargetLevel())
                 .targetTechStack(analysis.getTargetTechStack())
+                .matchedSkills(fromJson(analysis.getMatchedSkills()))
+                .missingSkills(fromJson(analysis.getMissingSkills()))
                 .strengths(fromJson(analysis.getStrengths()))
                 .weaknesses(fromJson(analysis.getWeaknesses()))
                 .suggestions(fromJson(analysis.getSuggestions()))
+                .bulletPointRewrites(fromJson(analysis.getBulletPointRewrites()))
+                .suggestedQuestions(fromJson(analysis.getSuggestedQuestions()))
                 .analyzedAt(analysis.getAnalyzedAt())
                 .build();
     }

@@ -36,26 +36,24 @@ export const ResumePage: React.FC = () => {
     setIsLoadingData(true);
     setErrorMessage(null);
     try {
-      const cvRes = await resumeService.getCandidateResumes();
-      const cvList = cvRes.data || [];
-      setResumes(cvList);
+      const [cvRes, historyRes] = await Promise.allSettled([
+        resumeService.getCandidateResumes(),
+        resumeService.getCandidateAnalysisHistory()
+      ]);
 
-      const foundDefault = cvList.find(c => c.isDefault) || (cvList.length > 0 ? cvList[0] : null);
-      setDefaultCv(foundDefault);
-      if (foundDefault) {
-        setUseExistingCv(true);
-        // Load history analyses for default CV
-        try {
-          const analysisRes = await resumeService.getCvAnalyses(foundDefault.id);
-          setHistoryAnalyses(analysisRes.data || []);
-        } catch {
-          // Ignore
-        }
-      } else {
-        setUseExistingCv(false);
+      if (cvRes.status === 'fulfilled') {
+        const cvList = cvRes.value.data || [];
+        setResumes(cvList);
+        const foundDefault = cvList.find(c => c.isDefault) || (cvList.length > 0 ? cvList[0] : null);
+        setDefaultCv(foundDefault);
+        setUseExistingCv(Boolean(foundDefault));
+      }
+
+      if (historyRes.status === 'fulfilled') {
+        setHistoryAnalyses(historyRes.value.data || []);
       }
     } catch (err: any) {
-      console.warn('Không thể tải danh sách CV:', err);
+      console.warn('Không thể tải danh sách CV hoặc lịch sử:', err);
     } finally {
       setIsLoadingData(false);
     }

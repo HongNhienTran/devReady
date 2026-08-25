@@ -94,6 +94,13 @@ export const resumeService = {
   },
 
   /**
+   * Lấy toàn bộ lịch sử các lần chấm điểm ATS của ứng viên hiện tại
+   */
+  async getCandidateAnalysisHistory(): Promise<ApiResponse<CvAnalysisResult[]>> {
+    return apiClient.get('/resumes/analyses/history');
+  },
+
+  /**
    * Đặt CV làm mặc định
    */
   async setDefaultCv(cvId: string): Promise<ApiResponse<CvItem>> {
