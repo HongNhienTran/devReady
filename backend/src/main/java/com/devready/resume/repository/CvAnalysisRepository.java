@@ -2,6 +2,8 @@ package com.devready.resume.repository;
 
 import com.devready.resume.entity.CvAnalysis;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -14,4 +16,7 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID> {
     List<CvAnalysis> findByCvIdOrderByAnalyzedAtDesc(UUID cvId);
 
     Optional<CvAnalysis> findFirstByCvIdOrderByAnalyzedAtDesc(UUID cvId);
+
+    @Query("SELECT a FROM CvAnalysis a JOIN FETCH a.cv WHERE a.cv.candidateId = :candidateId ORDER BY a.analyzedAt DESC")
+    List<CvAnalysis> findByCandidateIdOrderByAnalyzedAtDesc(@Param("candidateId") UUID candidateId);
 }
