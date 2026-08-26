@@ -61,6 +61,9 @@ public class InterviewSessionResponse {
     @Schema(description = "Phần trăm tiến độ phỏng vấn (0 - 100%)")
     private Integer progressPercentage;
 
+    @Schema(description = "Điểm tổng kết buổi phỏng vấn (nếu đã hoàn thành)")
+    private Float overallScore;
+
     @Schema(description = "Thời điểm bắt đầu")
     private Instant startedAt;
 

@@ -361,6 +361,14 @@ public class InterviewServiceImpl implements InterviewService {
                 .map(this::mapToQuestionResponse)
                 .toList();
 
+        Float overallScore = null;
+        if (session.getStatus() == InterviewStatus.COMPLETED) {
+            Optional<InterviewReport> reportOpt = reportRepository.findBySessionId(session.getId());
+            if (reportOpt.isPresent()) {
+                overallScore = reportOpt.get().getOverallScore();
+            }
+        }
+
         return InterviewSessionResponse.builder()
                 .id(session.getId())
                 .candidateId(session.getCandidateId())
@@ -376,6 +384,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .currentQuestionIndex(session.getCurrentQuestionIndex())
                 .totalQuestions(total)
                 .progressPercentage(progress)
+                .overallScore(overallScore)
                 .startedAt(session.getStartedAt())
                 .endedAt(session.getEndedAt())
                 .createdAt(session.getCreatedAt())
