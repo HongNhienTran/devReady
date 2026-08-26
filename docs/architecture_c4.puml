@@ -1,0 +1,69 @@
+@startuml devReady_C4_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Sơ Đồ Kiến Trúc Hệ Thống (C4 Container Diagram) - devReady Platform
+
+Person(candidate, "Ứng Viên IT (Candidate)", "Luyện phỏng vấn với AI Devie, đánh giá điểm ATS cho CV, học Flashcard & Quiz.")
+Person(admin, "Quản Trị Viên (Admin)", "Quản trị người dùng, câu hỏi, đề thi và cấu hình thông số hệ thống.")
+
+System_Boundary(c1, "Hệ Thống devReady") {
+    Container(spa, "Single Page Application (SPA)", "React 18, TypeScript, Tailwind CSS, Vite", "Cung cấp giao diện tương tác phỏng vấn, tải CV, rèn luyện kỹ năng và quản trị.")
+    
+    Container_Boundary(backend_boundary, "Spring Boot Backend (Modular Monolith)") {
+        Container(api_gateway, "Security & API Gateway Layer", "Spring Security 6, JWT, Bucket4j", "Xác thực, phân quyền, kiểm tra blacklist token và rate limiting.")
+        
+        Container(auth_mod, "Auth Module", "Spring Modulith", "Quản lý đăng ký, đăng nhập, JWT, Google OAuth2, OTP email.")
+        Container(candidate_mod, "Candidate Module", "Spring Modulith", "Quản lý hồ sơ ứng viên, mục tiêu nghề nghiệp và vị trí.")
+        Container(resume_mod, "Resume Module", "Spring Modulith, Apache Tika", "Xử lý tải lên CV, trích xuất text và phân tích điểm ATS.")
+        Container(interview_mod, "Interview Module", "Spring Modulith", "Phiên phỏng vấn giả lập AI (Text/Video), ghi âm và tổng hợp báo cáo.")
+        Container(learning_mod, "Learning Module", "Spring Modulith", "Ngân hàng Flashcard, Quiz trắc nghiệm và chuỗi ngày rèn luyện.")
+        Container(ai_mod, "AI Gateway Module", "Spring AI", "Tương tác với LLM, quản lý Prompt Engineering cho Devie.")
+        Container(notify_mod, "Notification Module", "Spring Boot Starter Mail", "Gửi email xác thực OTP và khôi phục mật khẩu.")
+        Container(admin_mod, "Admin Module", "Spring Modulith", "Quản lý toàn sàn và báo cáo thống kê.")
+        Container(common_mod, "Common Module", "Spring Modulith", "Cung cấp BaseEntity, Security Utils, cấu hình dùng chung.")
+    }
+
+    ContainerDb(db, "Relational Database", "PostgreSQL 16", "Lưu trữ 26 bảng thực thể: người dùng, CV, câu hỏi, phiên phỏng vấn, kết quả.")
+    ContainerDb(cache, "In-Memory Cache & Rate Limiting", "Redis 7", "Lưu Token Blacklist, Refresh Tokens, Session states và Rate Limiting.")
+    ContainerDb(minio, "Object Storage", "MinIO (S3 Compatible)", "Lưu trữ tệp tin nhị phân: file CV (PDF/DOCX), tệp ghi âm và video phỏng vấn.")
+}
+
+System_Ext(ollama, "Ollama Local LLM", "Llama 3 / Qwen 2.5 / DeepSeek", "Mô hình ngôn ngữ lớn cục bộ sinh câu hỏi và chấm điểm.")
+System_Ext(smtp, "SMTP Mail Server", "Gmail / SendGrid / Mailtrap", "Hạ tầng gửi email mã OTP và thông báo.")
+
+' Relationships
+Rel(candidate, spa, "Sử dụng giao diện web", "HTTPS")
+Rel(admin, spa, "Truy cập trang quản trị", "HTTPS")
+
+Rel(spa, api_gateway, "Gọi REST API", "JSON/HTTPS")
+Rel(api_gateway, auth_mod, "Chuyển tiếp yêu cầu", "Internal")
+Rel(api_gateway, candidate_mod, "Chuyển tiếp yêu cầu", "Internal")
+Rel(api_gateway, resume_mod, "Chuyển tiếp yêu cầu", "Internal")
+Rel(api_gateway, interview_mod, "Chuyển tiếp yêu cầu", "Internal")
+Rel(api_gateway, learning_mod, "Chuyển tiếp yêu cầu", "Internal")
+Rel(api_gateway, admin_mod, "Chuyển tiếp yêu cầu", "Internal")
+
+Rel(auth_mod, notify_mod, "Phát Domain Events (OTP)", "Spring Events")
+Rel(auth_mod, candidate_mod, "Phát UserRegisteredEvent", "Spring Events")
+Rel(resume_mod, ai_mod, "Yêu cầu phân tích ATS", "Internal Call")
+Rel(interview_mod, ai_mod, "Yêu cầu sinh câu hỏi & đánh giá", "Internal Call")
+Rel(learning_mod, ai_mod, "Sinh Flashcard & Quiz thích ứng", "Internal Call")
+
+Rel_Back(auth_mod, db, "Đọc/Ghi dữ liệu người dùng", "Spring Data JPA / JDBC")
+Rel_Back(candidate_mod, db, "Đọc/Ghi dữ liệu hồ sơ", "Spring Data JPA / JDBC")
+Rel_Back(resume_mod, db, "Đọc/Ghi dữ liệu CV", "Spring Data JPA / JDBC")
+Rel_Back(interview_mod, db, "Đọc/Ghi phiên phỏng vấn", "Spring Data JPA / JDBC")
+Rel_Back(learning_mod, db, "Đọc/Ghi Flashcard & Quiz", "Spring Data JPA / JDBC")
+
+Rel(api_gateway, cache, "Kiểm tra token blacklist & rate limit", "Redis Protocol")
+Rel(auth_mod, cache, "Lưu Refresh Token", "Redis Protocol")
+
+Rel(resume_mod, minio, "Lưu trữ / Tải file CV", "MinIO S3 SDK")
+Rel(interview_mod, minio, "Lưu trữ audio / video phỏng vấn", "MinIO S3 SDK")
+
+Rel(ai_mod, ollama, "Gửi Prompt & nhận kết quả AI", "REST API / Spring AI")
+Rel(notify_mod, smtp, "Gửi email OTP xác thực", "SMTP Protocol")
+
+@enduml
