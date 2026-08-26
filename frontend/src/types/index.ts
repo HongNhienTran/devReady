@@ -85,5 +85,4 @@ export interface CvAnalysisItem {
   weaknesses?: string[];
   suggestions?: string[];
 }
-
-
+export * from './interview';

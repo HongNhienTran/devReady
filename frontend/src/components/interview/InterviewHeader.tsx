@@ -27,14 +27,14 @@ export const InterviewHeader: React.FC = () => {
           </p>
         </div>
 
-        {/* Right Mascot Robot */}
-        <div className="w-40 sm:w-48 md:w-56 shrink-0 flex items-center justify-center">
+        {/* Right Mascot Robot / Banner */}
+        <div className="w-44 sm:w-52 md:w-64 shrink-0 flex items-center justify-center">
           <div className="relative group">
-            <div className="absolute -inset-2 bg-gradient-to-r from-brand-500 to-indigo-500 rounded-full blur-xl opacity-30 group-hover:opacity-60 transition duration-500" />
+            <div className="absolute -inset-2 bg-gradient-to-r from-brand-500 to-indigo-500 rounded-2xl blur-xl opacity-30 group-hover:opacity-60 transition duration-500" />
             <img
-              src="/devie_head.svg"
-              alt="AI Devie Mascot"
-              className="relative w-36 h-36 sm:w-44 sm:h-44 object-contain transform group-hover:scale-105 transition-transform duration-300 drop-shadow-md"
+              src="/Devie_Interview_Banner.PNG"
+              alt="AI Devie Interview Banner"
+              className="relative w-full h-auto max-h-48 sm:max-h-56 object-contain transform group-hover:scale-105 transition-transform duration-300 drop-shadow-md"
             />
           </div>
         </div>

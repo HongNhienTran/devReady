@@ -47,7 +47,7 @@ const POSITION_INFO_MAP: Record<Position, { title: string; desc: string }> = {
 };
 
 export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
-  positionGoal = 'MOBILE_DEVELOPER',
+  positionGoal,
   customTitle,
   customDescription,
   matchScore = 85,
@@ -55,13 +55,11 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  const info = POSITION_INFO_MAP[positionGoal] || {
-    title: customTitle || 'Mobile Application Developer (React Native)',
-    desc: customDescription || 'Lập trình viên React Native chịu trách nhiệm phát triển và tối ưu ứng dụng di động đa nền tảng (iOS & Android)',
-  };
+  const isGoalSet = Boolean(positionGoal || customTitle);
+  const info = positionGoal ? POSITION_INFO_MAP[positionGoal] : null;
 
-  const displayTitle = customTitle || info.title;
-  const displayDesc = customDescription || info.desc;
+  const displayTitle = customTitle || info?.title || 'Chưa thiết lập mục tiêu nghề nghiệp';
+  const displayDesc = customDescription || info?.desc || 'Hãy thiết lập mục tiêu nghề nghiệp và vị trí ứng tuyển để AI Devie có thể đánh giá mức độ phù hợp và đề xuất lộ trình luyện tập chuẩn xác nhất cho bạn.';
 
   const handleChangeGoal = () => {
     if (onGoalChange) {
@@ -72,55 +70,62 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
   };
 
   return (
-    <div className="w-full bg-white dark:bg-slate-900 border-y sm:border sm:rounded-2xl border-slate-200 dark:border-slate-800 transition-colors shadow-sm overflow-hidden my-6">
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 py-8 flex flex-col md:flex-row items-center justify-between gap-8">
+    <div className="relative w-full py-4 sm:py-8 transition-all duration-300">
+      {/* Soft Ambient Organic Pastel Aura Blobs */}
+      <div className="absolute -top-12 -left-12 w-96 h-96 bg-amber-200/30 dark:bg-amber-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-1/4 -right-12 w-[28rem] h-[28rem] bg-blue-200/35 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         
-        {/* Left Content Area */}
-        <div className="flex-1 space-y-4 max-w-2xl">
-          {/* Subtitle */}
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 tracking-normal">
-            Mục tiêu hiện tại của bạn
-          </p>
+        {/* Cột trái (6 / 12): Text & Thông tin mục tiêu */}
+        <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
+          {/* Subtitle Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-slate-700 text-xs font-semibold shadow-sm backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            {isGoalSet ? 'Mục tiêu nghề nghiệp hiện tại' : 'Trạng thái hồ sơ ứng viên'}
+          </div>
 
           {/* Main Title */}
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
             {displayTitle}
           </h2>
 
           {/* Description */}
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
             {displayDesc}
           </p>
 
-          {/* Match Rating Score */}
-          <div className="pt-1">
-            <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
-              Đánh giá mức độ phù hợp hiện tại:{' '}
-              <span className="font-bold text-brand-600 dark:text-brand-400">
-                {matchScore}/100
+          {/* Match Rating Score Pill */}
+          <div className="pt-1 flex items-center justify-center lg:justify-start gap-3">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-xs backdrop-blur-sm">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Đánh giá độ phù hợp:</span>
+              <span className={`text-sm font-extrabold ${isGoalSet ? 'text-brand-600 dark:text-brand-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                {isGoalSet ? `${matchScore}/100` : 'Hãy thiết lập để có thể đánh giá'}
               </span>
-            </p>
+            </div>
           </div>
 
-          {/* Change Goal Action Button */}
-          <div className="pt-2">
+          {/* Change Goal Action Button (Warm Rounded Pill) */}
+          <div className="pt-2 flex justify-center lg:justify-start">
             <button
               type="button"
               onClick={handleChangeGoal}
-              className="inline-flex items-center justify-center px-5 py-2 text-sm font-medium rounded-lg border border-slate-400 dark:border-slate-600 bg-transparent text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-500 transition-all duration-200 active:scale-95 shadow-sm"
+              className="inline-flex items-center justify-center px-9 py-3.5 text-base font-bold rounded-full bg-[#FBBF24] hover:bg-[#F59E0B] text-slate-950 active:scale-95 transition-all duration-200 shadow-xl shadow-amber-400/25 hover:shadow-amber-400/40 cursor-pointer"
             >
-              Thay đổi mục tiêu
+              {isGoalSet ? 'Thay đổi mục tiêu' : 'Thiết lập mục tiêu ngay'}
             </button>
           </div>
         </div>
 
-        {/* Right Illustration Area */}
-        <div className="w-48 sm:w-60 md:w-72 shrink-0 flex items-center justify-center">
-          <img
-            src="/developer_banner.svg"
-            alt="Developer Target Goal"
-            className="w-full h-auto text-slate-900 dark:text-white max-h-52 object-contain"
-          />
+        {/* Cột phải (6 / 12): Ảnh Banner Chiếm Trọn Nửa Phần Phải (Không hiệu ứng chuyển động) */}
+        <div className="lg:col-span-6 flex justify-center items-center">
+          <div className="relative w-full max-w-xl flex items-center justify-center">
+            <img
+              src="/Devie_Home_Banner.png"
+              alt="Devie Home Banner"
+              className="w-full h-auto max-h-[420px] sm:max-h-[480px] object-contain drop-shadow-2xl"
+            />
+          </div>
         </div>
 
       </div>

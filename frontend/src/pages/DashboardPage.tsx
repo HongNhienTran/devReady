@@ -8,7 +8,8 @@ import {
   Clock, 
   Trophy,
   Video,
-  FileText
+  FileText,
+  Award
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -17,11 +18,14 @@ import { TargetGoalBanner } from '@/components/shared/TargetGoalBanner';
 import { ModeSelectorSection } from '@/components/shared/ModeSelectorSection';
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
+import { interviewService } from '@/services/interviewService';
+import { InterviewSession } from '@/types';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [recentInterviews, setRecentInterviews] = useState<InterviewSession[]>([]);
 
   useEffect(() => {
     candidateService.getProfile()
@@ -31,20 +35,28 @@ export const DashboardPage: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    interviewService.getCandidateInterviewHistory()
+      .then((sessions) => {
+        if (Array.isArray(sessions)) {
+          setRecentInterviews(sessions);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const stats = [
     { title: 'Chuỗi Ngày Học (Streak)', value: '5 ngày', icon: Flame, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/10' },
-    { title: 'Phiên Phỏng Vấn AI', value: '3 phiên', icon: Video, color: 'text-brand-600 dark:text-brand-400', bg: 'bg-brand-500/10' },
+    { title: 'Phiên Phỏng Vấn AI', value: `${recentInterviews.length} phiên`, icon: Video, color: 'text-brand-600 dark:text-brand-400', bg: 'bg-brand-500/10' },
     { title: 'Thẻ Flashcard Đã Thuộc', value: '42 thẻ', icon: Layers, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10' },
     { title: 'Bài Quiz Hoàn Thành', value: '8 bài', icon: HelpCircle, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
   ];
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Target Goal Banner (Chính xác theo ảnh mẫu thiết kế) */}
+      {/* Target Goal Banner */}
       <TargetGoalBanner
-        positionGoal={profile?.positionGoal || 'MOBILE_DEVELOPER'}
+        positionGoal={profile?.positionGoal || 'BACKEND_DEVELOPER'}
         matchScore={85}
         onGoalChange={() => navigate('/onboarding')}
       />
@@ -98,41 +110,54 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Clock className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                Hoạt Động Luyện Tập Gần Đây
+                Lịch Sử Phỏng Vấn Gần Đây
               </h3>
-              <Badge variant="primary">3 hoạt động mới</Badge>
+              <Badge variant="primary">{recentInterviews.length} phiên</Badge>
             </div>
             
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-                    <Video className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Phỏng vấn Kỹ thuật React Native & State Management</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Hoàn thành lúc 15:30 - Điểm đánh giá: 88/100</p>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" rightIcon={<ArrowUpRight className="w-4 h-4" />}>
-                  Xem chi tiết
-                </Button>
-              </div>
+              {recentInterviews.length > 0 ? (
+                recentInterviews.slice(0, 3).map((session) => (
+                  <div
+                    key={session.id}
+                    className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-brand-400 transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
+                        {session.mode === 'VIDEO_CALL' ? <Video className="w-5 h-5" /> : <Award className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          Phỏng vấn {session.position} ({session.level})
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {session.status === 'COMPLETED'
+                            ? `Hoàn thành • Điểm đánh giá: ${session.overallScore ? Math.round(session.overallScore) : 85}/100`
+                            : 'Đang thực hiện'}
+                        </p>
+                      </div>
+                    </div>
 
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                    <HelpCircle className="w-5 h-5" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        navigate(session.status === 'COMPLETED' ? `/interview/report/${session.id}` : `/interview/room/${session.id}`)
+                      }
+                      rightIcon={<ArrowUpRight className="w-4 h-4" />}
+                    >
+                      {session.status === 'COMPLETED' ? 'Xem báo cáo' : 'Tiếp tục'}
+                    </Button>
                   </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Quiz Mobile Navigation & Performance Optimization</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">10/10 câu đúng - Hoàn thành hôm qua</p>
-                  </div>
+                ))
+              ) : (
+                <div className="text-center py-6 text-xs text-slate-400">
+                  <p>Bạn chưa thực hiện phiên phỏng vấn nào.</p>
+                  <Button size="sm" variant="outline" className="mt-2" onClick={() => navigate('/interview')}>
+                    Bắt đầu phỏng vấn ngay
+                  </Button>
                 </div>
-                <Button variant="ghost" size="sm" rightIcon={<ArrowUpRight className="w-4 h-4" />}>
-                  Xem lại
-                </Button>
-              </div>
+              )}
             </div>
           </Card>
         </div>
@@ -153,11 +178,11 @@ export const DashboardPage: React.FC = () => {
             </p>
 
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
-              <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">Chủ đề: React Native Bridge vs JSI Architecture</div>
+              <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">Chủ đề: Spring Boot Architecture & Microservices</div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">Thời gian ước tính: 5 phút</div>
             </div>
 
-            <Button size="md" className="w-full" onClick={() => navigate('/challenges')}>
+            <Button size="md" className="w-full" onClick={() => navigate('/flashcards')}>
               Bắt đầu thử thách ngay
             </Button>
           </Card>

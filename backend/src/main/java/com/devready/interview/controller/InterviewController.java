@@ -1,0 +1,103 @@
+package com.devready.interview.controller;
+
+import com.devready.common.response.ApiResponse;
+import com.devready.common.security.SecurityUtils;
+import com.devready.interview.dto.request.FinishInterviewRequest;
+import com.devready.interview.dto.request.StartInterviewRequest;
+import com.devready.interview.dto.request.SubmitAnswerRequest;
+import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.service.InterviewService;
+import com.devready.interview.service.InterviewStreamingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/interviews")
+@RequiredArgsConstructor
+@Tag(name = "AI Mock Interviewer Devie", description = "Các API điều khiển phòng phỏng vấn giả lập AI, Server-Sent Events (SSE) và Báo cáo đánh giá chuẩn STAR")
+public class InterviewController {
+
+    private final InterviewService interviewService;
+    private final InterviewStreamingService streamingService;
+
+    @PostMapping("/start")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Khởi tạo phiên phỏng vấn mới, cá nhân hóa câu hỏi bám sát CV & vị trí mục tiêu")
+    public ResponseEntity<ApiResponse<InterviewSessionResponse>> startInterview(
+            @Valid @RequestBody StartInterviewRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewSessionResponse response = interviewService.startInterview(currentUserId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Khởi tạo phiên phỏng vấn thành công"));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy thông tin chi tiết phiên phỏng vấn, trạng thái FSM hiện tại và danh sách câu hỏi")
+    public ResponseEntity<ApiResponse<InterviewSessionResponse>> getInterviewSession(
+            @PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewSessionResponse response = interviewService.getInterviewSession(currentUserId, sessionId);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Kết nối luồng Server-Sent Events (SSE) để nhận câu hỏi, hiệu ứng máy chữ Typewriter và trạng thái FSM realtime")
+    public SseEmitter streamInterviewSession(@PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return streamingService.createStream(currentUserId, sessionId);
+    }
+
+    @PostMapping("/{id}/answer")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Nộp câu trả lời của ứng viên, kích hoạt AI chấm điểm và phát hiện hỏi xoáy (Dynamic Follow-up)")
+    public ResponseEntity<ApiResponse<InterviewAnswerResponse>> submitAnswer(
+            @PathVariable("id") UUID sessionId,
+            @Valid @RequestBody SubmitAnswerRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewAnswerResponse response = interviewService.submitAnswer(currentUserId, sessionId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Đã lưu câu trả lời và hoàn tất đánh giá"));
+    }
+
+    @PostMapping("/{id}/finish")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Kết thúc phiên phỏng vấn, nộp chỉ số Proctoring (Focus/Attire) và tạo báo cáo chuẩn STAR")
+    public ResponseEntity<ApiResponse<InterviewReportResponse>> finishInterview(
+            @PathVariable("id") UUID sessionId,
+            @RequestBody(required = false) FinishInterviewRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewReportResponse response = interviewService.finishInterview(currentUserId, sessionId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Hoàn tất phiên phỏng vấn và xuất báo cáo STAR thành công"));
+    }
+
+    @GetMapping("/{id}/report")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy chi tiết báo cáo Scorecard, phân tích điểm STAR, biểu đồ radar và lộ trình khắc phục kỹ năng")
+    public ResponseEntity<ApiResponse<InterviewReportResponse>> getInterviewReport(
+            @PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewReportResponse response = interviewService.getInterviewReport(currentUserId, sessionId);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/history")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy toàn bộ lịch sử các phiên phỏng vấn giả lập của ứng viên hiện tại")
+    public ResponseEntity<ApiResponse<List<InterviewSessionResponse>>> getCandidateInterviewHistory() {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        List<InterviewSessionResponse> response = interviewService.getCandidateInterviewHistory(currentUserId);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+}
