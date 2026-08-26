@@ -1,0 +1,47 @@
+package com.devready.interview.service;
+
+import com.devready.interview.dto.request.FinishInterviewRequest;
+import com.devready.interview.dto.request.StartInterviewRequest;
+import com.devready.interview.dto.request.SubmitAnswerRequest;
+import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewSessionResponse;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Service quản lý toàn bộ vòng đời phiên phỏng vấn giả lập AI Devie.
+ */
+public interface InterviewService {
+
+    /**
+     * Khởi tạo phiên phỏng vấn mới, tải kỹ năng từ CV (nếu có) và sinh bộ câu hỏi ban đầu.
+     */
+    InterviewSessionResponse startInterview(UUID candidateId, StartInterviewRequest request);
+
+    /**
+     * Lấy thông tin chi tiết phiên phỏng vấn, trạng thái FSM hiện tại và danh sách câu hỏi.
+     */
+    InterviewSessionResponse getInterviewSession(UUID candidateId, UUID sessionId);
+
+    /**
+     * Nộp câu trả lời của ứng viên, lưu vào DB và kích hoạt đánh giá AI bất đồng bộ.
+     */
+    InterviewAnswerResponse submitAnswer(UUID candidateId, UUID sessionId, SubmitAnswerRequest request);
+
+    /**
+     * Kết thúc phiên phỏng vấn, nộp chỉ số Proctoring (Focus/Attire) và tạo báo cáo chuẩn STAR.
+     */
+    InterviewReportResponse finishInterview(UUID candidateId, UUID sessionId, FinishInterviewRequest request);
+
+    /**
+     * Lấy báo cáo chi tiết Scorecard, biểu đồ năng lực và lộ trình khắc phục kỹ năng.
+     */
+    InterviewReportResponse getInterviewReport(UUID candidateId, UUID sessionId);
+
+    /**
+     * Lấy lịch sử tất cả các phiên phỏng vấn của ứng viên hiện tại.
+     */
+    List<InterviewSessionResponse> getCandidateInterviewHistory(UUID candidateId);
+}

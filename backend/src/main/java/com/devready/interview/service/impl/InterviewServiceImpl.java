@@ -1,0 +1,483 @@
+package com.devready.interview.service.impl;
+
+import com.devready.ai.interview.InterviewAiEngine;
+import com.devready.ai.interview.dto.AnswerEvaluationResult;
+import com.devready.ai.interview.dto.GeneratedQuestionDto;
+import com.devready.ai.interview.dto.InterviewLogEntry;
+import com.devready.ai.interview.dto.InterviewReportResult;
+import com.devready.common.exception.BusinessException;
+import com.devready.common.exception.ErrorCode;
+import com.devready.interview.dto.request.FinishInterviewRequest;
+import com.devready.interview.dto.request.StartInterviewRequest;
+import com.devready.interview.dto.request.SubmitAnswerRequest;
+import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewQuestionResponse;
+import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.entity.InterviewAnswer;
+import com.devready.interview.entity.InterviewQuestion;
+import com.devready.interview.entity.InterviewReport;
+import com.devready.interview.entity.InterviewSession;
+import com.devready.interview.enums.*;
+import com.devready.interview.repository.InterviewAnswerRepository;
+import com.devready.interview.repository.InterviewQuestionRepository;
+import com.devready.interview.repository.InterviewReportRepository;
+import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.service.InterviewService;
+import com.devready.interview.service.InterviewStateMachine;
+import com.devready.interview.service.InterviewStreamingService;
+import com.devready.resume.entity.CvAnalysis;
+import com.devready.resume.entity.CvData;
+import com.devready.resume.repository.CvAnalysisRepository;
+import com.devready.resume.repository.CvDataRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class InterviewServiceImpl implements InterviewService {
+
+    private final InterviewSessionRepository sessionRepository;
+    private final InterviewQuestionRepository questionRepository;
+    private final InterviewAnswerRepository answerRepository;
+    private final InterviewReportRepository reportRepository;
+    private final CvAnalysisRepository cvAnalysisRepository;
+    private final CvDataRepository cvDataRepository;
+
+    private final InterviewAiEngine aiEngine;
+    private final InterviewStateMachine stateMachine;
+    private final InterviewStreamingService streamingService;
+    private final ObjectMapper objectMapper;
+
+    @Override
+    @Transactional
+    public InterviewSessionResponse startInterview(UUID candidateId, StartInterviewRequest request) {
+        if (candidateId == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Candidate ID không hợp lệ");
+        }
+
+        String cvSkills = extractCvSkills(request.getCvId());
+
+        log.info(">>> [Interview] Khởi tạo phiên phỏng vấn cho candidate: {} - Vị trí: {} - Level: {}",
+                candidateId, request.getPosition(), request.getLevel());
+
+        InterviewSession session = InterviewSession.builder()
+                .candidateId(candidateId)
+                .cvId(request.getCvId())
+                .mode(request.getMode() != null ? request.getMode() : InterviewMode.VIDEO_CALL)
+                .type(request.getType() != null ? request.getType() : InterviewType.FULL)
+                .status(InterviewStatus.IN_PROGRESS)
+                .position(request.getPosition())
+                .level(request.getLevel())
+                .topic(request.getTopic())
+                .currentStage(InterviewStage.GREETING)
+                .currentQuestionIndex(0)
+                .startedAt(Instant.now())
+                .build();
+
+        session = sessionRepository.save(session);
+
+        // Sinh danh sách câu hỏi phỏng vấn chuẩn 5 câu từ AI Engine
+        List<GeneratedQuestionDto> generated = aiEngine.generateInitialQuestions(
+                request.getPosition(),
+                request.getLevel(),
+                request.getTopic(),
+                cvSkills
+        );
+
+        List<InterviewQuestion> questions = new ArrayList<>();
+        for (GeneratedQuestionDto dto : generated) {
+            InterviewQuestion q = InterviewQuestion.builder()
+                    .session(session)
+                    .content(dto.getContent())
+                    .questionType(parseQuestionType(dto.getQuestionType()))
+                    .category(dto.getCategory())
+                    .orderIndex(dto.getOrderIndex())
+                    .isFollowUp(false)
+                    .expectedKeywords(dto.getExpectedKeywords())
+                    .build();
+            questions.add(q);
+        }
+
+        questions = questionRepository.saveAll(questions);
+        session.setQuestions(questions);
+
+        // Phát sự kiện bắt đầu phỏng vấn qua SSE
+        if (!questions.isEmpty()) {
+            InterviewQuestion firstQ = questions.get(0);
+            streamingService.sendEvent(session.getId(), "QUESTION_READY", Map.of(
+                    "questionId", firstQ.getId().toString(),
+                    "orderIndex", firstQ.getOrderIndex(),
+                    "content", firstQ.getContent(),
+                    "type", firstQ.getQuestionType().name()
+            ));
+        }
+
+        return mapToSessionResponse(session);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterviewSessionResponse getInterviewSession(UUID candidateId, UUID sessionId) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateIdWithQuestions(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
+
+        return mapToSessionResponse(session);
+    }
+
+    @Override
+    @Transactional
+    public InterviewAnswerResponse submitAnswer(UUID candidateId, UUID sessionId, SubmitAnswerRequest request) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
+
+        if (session.getStatus() == InterviewStatus.COMPLETED || session.getStatus() == InterviewStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED);
+        }
+
+        InterviewQuestion question = questionRepository.findById(request.getQuestionId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi với ID: " + request.getQuestionId()));
+
+        if (!question.getSession().getId().equals(sessionId)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Câu hỏi không thuộc về phiên phỏng vấn này");
+        }
+
+        // 1. Lưu câu trả lời của ứng viên
+        InterviewAnswer answer = answerRepository.findByQuestionId(question.getId())
+                .orElseGet(() -> InterviewAnswer.builder().question(question).build());
+
+        answer.setTranscriptText(request.getAnswerText());
+        answer.setAudioUrl(request.getAudioUrl());
+        answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
+
+        // 2. Chấm điểm tức thì & phát hiện Dynamic Follow-up
+        AnswerEvaluationResult evaluation = aiEngine.evaluateAnswer(
+                session.getPosition(),
+                question.getContent(),
+                request.getAnswerText(),
+                Boolean.TRUE.equals(question.getIsFollowUp())
+        );
+
+        answer.setScore(evaluation.getScore());
+        answer.setFeedback(evaluation.getFeedback());
+        answer.setSuggestedAnswer(evaluation.getSuggestedAnswer());
+        answer = answerRepository.save(answer);
+
+        // 3. Xử lý tạo câu hỏi phụ đào sâu (Follow-up Question) nếu có
+        boolean hasFollowUp = Boolean.TRUE.equals(evaluation.getHasFollowUp())
+                && evaluation.getFollowUpQuestion() != null
+                && !Boolean.TRUE.equals(question.getIsFollowUp());
+
+        if (hasFollowUp) {
+            List<InterviewQuestion> allQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+            int nextOrderIndex = allQuestions.size() + 1;
+
+            InterviewQuestion followUpQuestion = InterviewQuestion.builder()
+                    .session(session)
+                    .content(evaluation.getFollowUpQuestion())
+                    .questionType(QuestionType.FOLLOW_UP)
+                    .category("Hỏi xoáy chuyên sâu (Follow-up)")
+                    .orderIndex(nextOrderIndex)
+                    .isFollowUp(true)
+                    .parentQuestionId(question.getId())
+                    .expectedKeywords("Thực tế, nguyên lý, tối ưu")
+                    .build();
+
+            followUpQuestion = questionRepository.save(followUpQuestion);
+
+            // Gửi câu hỏi Follow-up qua luồng SSE
+            streamingService.sendEvent(sessionId, "FOLLOW_UP_QUESTION", Map.of(
+                    "questionId", followUpQuestion.getId() != null ? followUpQuestion.getId().toString() : "",
+                    "orderIndex", followUpQuestion.getOrderIndex(),
+                    "content", followUpQuestion.getContent(),
+                    "parentQuestionId", question.getId() != null ? question.getId().toString() : ""
+            ));
+        }
+
+        // 4. Cập nhật máy trạng thái FSM
+        int updatedIndex = session.getCurrentQuestionIndex() + 1;
+        session.setCurrentQuestionIndex(updatedIndex);
+
+        List<InterviewQuestion> currentQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        InterviewStage nextStage = stateMachine.determineNextStage(
+                session.getCurrentStage(),
+                updatedIndex,
+                currentQuestions.size(),
+                hasFollowUp
+        );
+
+        session.setCurrentStage(nextStage);
+        if (stateMachine.isSessionCompleted(nextStage)) {
+            session.setStatus(InterviewStatus.COMPLETED);
+            session.setEndedAt(Instant.now());
+        }
+
+        sessionRepository.save(session);
+
+        // 5. Broadcast tiến độ và nhận xét qua SSE
+        int progress = stateMachine.calculateProgressPercentage(nextStage, updatedIndex, currentQuestions.size());
+        String stageTitle = stateMachine.getStageTitle(nextStage);
+        streamingService.broadcastStageChange(sessionId, nextStage, stageTitle, progress);
+
+        streamingService.sendEvent(sessionId, "EVALUATION_DONE", Map.of(
+                "questionId", question.getId().toString(),
+                "score", answer.getScore(),
+                "feedback", answer.getFeedback(),
+                "suggestedAnswer", answer.getSuggestedAnswer()
+        ));
+
+        return mapToAnswerResponse(answer);
+    }
+
+    @Override
+    @Transactional
+    public InterviewReportResponse finishInterview(UUID candidateId, UUID sessionId, FinishInterviewRequest request) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
+
+        session.setStatus(InterviewStatus.COMPLETED);
+        session.setCurrentStage(InterviewStage.COMPLETED);
+        session.setEndedAt(Instant.now());
+        sessionRepository.save(session);
+
+        float focusScore = request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f;
+        float attireScore = request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f;
+
+        // Tập hợp toàn bộ lịch sử câu hỏi & câu trả lời
+        List<InterviewQuestion> questions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        List<InterviewLogEntry> logs = new ArrayList<>();
+
+        for (InterviewQuestion q : questions) {
+            Optional<InterviewAnswer> ansOpt = answerRepository.findByQuestionId(q.getId());
+            logs.add(InterviewLogEntry.builder()
+                    .questionIndex(q.getOrderIndex())
+                    .questionText(q.getContent())
+                    .questionType(q.getQuestionType().name())
+                    .isFollowUp(q.getIsFollowUp())
+                    .answerText(ansOpt.map(InterviewAnswer::getTranscriptText).orElse("Chưa trả lời"))
+                    .score(ansOpt.map(InterviewAnswer::getScore).orElse(0.0f))
+                    .feedback(ansOpt.map(InterviewAnswer::getFeedback).orElse(""))
+                    .durationSeconds(ansOpt.map(InterviewAnswer::getDurationSeconds).orElse(0))
+                    .build());
+        }
+
+        // Gọi AI Engine tổng hợp báo cáo STAR Report
+        InterviewReportResult reportResult = aiEngine.generateFinalReport(
+                session.getPosition(),
+                session.getLevel(),
+                logs,
+                focusScore,
+                attireScore
+        );
+
+        InterviewReport report = reportRepository.findBySessionId(sessionId)
+                .orElseGet(() -> InterviewReport.builder().session(session).build());
+
+        report.setOverallScore(reportResult.getOverallScore());
+        report.setTechnicalScore(reportResult.getTechnicalScore());
+        report.setProblemSolvingScore(reportResult.getProblemSolvingScore());
+        report.setCommunicationScore(reportResult.getCommunicationScore());
+        report.setConfidenceScore(reportResult.getConfidenceScore());
+        report.setFocusScore(focusScore);
+        report.setAttireScore(attireScore);
+        report.setRecommendation(parseRecommendation(reportResult.getRecommendation()));
+        report.setOverallSummary(reportResult.getOverallSummary());
+        report.setStrengths(writeJsonString(reportResult.getStrengths()));
+        report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));
+        report.setStarBreakdown(writeJsonString(reportResult.getStarBreakdown()));
+        report.setActionPlan(writeJsonString(reportResult.getActionPlan()));
+
+        report = reportRepository.save(report);
+
+        // Đóng luồng kết nối SSE
+        streamingService.completeStream(sessionId);
+
+        return mapToReportResponse(report);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterviewReportResponse getInterviewReport(UUID candidateId, UUID sessionId) {
+        sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
+
+        InterviewReport report = reportRepository.findBySessionId(sessionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Chưa có báo cáo đánh giá cho phiên phỏng vấn ID: " + sessionId));
+
+        return mapToReportResponse(report);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<InterviewSessionResponse> getCandidateInterviewHistory(UUID candidateId) {
+        List<InterviewSession> sessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        return sessions.stream().map(this::mapToSessionResponse).toList();
+    }
+
+    private String extractCvSkills(UUID cvId) {
+        if (cvId == null) return "Java, Spring Boot, SQL, REST API";
+        try {
+            Optional<CvAnalysis> analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
+            if (analysisOpt.isPresent()) {
+                CvAnalysis a = analysisOpt.get();
+                if (a.getMatchedSkills() != null && !a.getMatchedSkills().isBlank()) {
+                    return a.getMatchedSkills();
+                }
+            }
+            Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
+            if (dataOpt.isPresent()) {
+                CvData d = dataOpt.get();
+                if (d.getSkills() != null && !d.getSkills().isBlank()) {
+                    return d.getSkills();
+                }
+                if (d.getExtractedText() != null) {
+                    String raw = d.getExtractedText();
+                    return raw.length() > 500 ? raw.substring(0, 500) : raw;
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Không thể trích xuất kỹ năng từ CV {}: {}", cvId, e.getMessage());
+        }
+        return "Java, Spring Boot, Microservices, PostgreSQL";
+    }
+
+    private InterviewSessionResponse mapToSessionResponse(InterviewSession session) {
+        List<InterviewQuestion> qList = session.getQuestions() != null ? session.getQuestions() :
+                questionRepository.findBySessionIdOrderByOrderIndexAsc(session.getId());
+
+        int total = qList.size();
+        int progress = stateMachine.calculateProgressPercentage(session.getCurrentStage(), session.getCurrentQuestionIndex(), total);
+        String stageTitle = stateMachine.getStageTitle(session.getCurrentStage());
+
+        List<InterviewQuestionResponse> qResponses = qList.stream()
+                .map(this::mapToQuestionResponse)
+                .toList();
+
+        return InterviewSessionResponse.builder()
+                .id(session.getId())
+                .candidateId(session.getCandidateId())
+                .cvId(session.getCvId())
+                .mode(session.getMode())
+                .type(session.getType())
+                .status(session.getStatus())
+                .position(session.getPosition())
+                .level(session.getLevel())
+                .topic(session.getTopic())
+                .currentStage(session.getCurrentStage())
+                .currentStageTitle(stageTitle)
+                .currentQuestionIndex(session.getCurrentQuestionIndex())
+                .totalQuestions(total)
+                .progressPercentage(progress)
+                .startedAt(session.getStartedAt())
+                .endedAt(session.getEndedAt())
+                .createdAt(session.getCreatedAt())
+                .questions(qResponses)
+                .build();
+    }
+
+    private InterviewQuestionResponse mapToQuestionResponse(InterviewQuestion q) {
+        InterviewAnswerResponse ansResponse = null;
+        if (q.getAnswers() != null && !q.getAnswers().isEmpty()) {
+            ansResponse = mapToAnswerResponse(q.getAnswers().get(0));
+        } else {
+            Optional<InterviewAnswer> ansOpt = answerRepository.findByQuestionId(q.getId());
+            if (ansOpt.isPresent()) {
+                ansResponse = mapToAnswerResponse(ansOpt.get());
+            }
+        }
+
+        return InterviewQuestionResponse.builder()
+                .id(q.getId())
+                .sessionId(q.getSession().getId())
+                .content(q.getContent())
+                .questionType(q.getQuestionType())
+                .category(q.getCategory())
+                .orderIndex(q.getOrderIndex())
+                .isFollowUp(q.getIsFollowUp())
+                .parentQuestionId(q.getParentQuestionId())
+                .expectedKeywords(q.getExpectedKeywords())
+                .answer(ansResponse)
+                .createdAt(q.getCreatedAt())
+                .build();
+    }
+
+    private InterviewAnswerResponse mapToAnswerResponse(InterviewAnswer a) {
+        if (a == null) return null;
+        return InterviewAnswerResponse.builder()
+                .id(a.getId())
+                .questionId(a.getQuestion() != null ? a.getQuestion().getId() : null)
+                .transcriptText(a.getTranscriptText())
+                .audioUrl(a.getAudioUrl())
+                .durationSeconds(a.getDurationSeconds())
+                .score(a.getScore())
+                .feedback(a.getFeedback())
+                .suggestedAnswer(a.getSuggestedAnswer())
+                .answeredAt(a.getAnsweredAt())
+                .build();
+    }
+
+    private InterviewReportResponse mapToReportResponse(InterviewReport r) {
+        return InterviewReportResponse.builder()
+                .id(r.getId())
+                .sessionId(r.getSession().getId())
+                .overallScore(r.getOverallScore())
+                .technicalScore(r.getTechnicalScore())
+                .problemSolvingScore(r.getProblemSolvingScore())
+                .communicationScore(r.getCommunicationScore())
+                .confidenceScore(r.getConfidenceScore())
+                .focusScore(r.getFocusScore())
+                .attireScore(r.getAttireScore())
+                .recommendation(r.getRecommendation())
+                .strengths(readJsonList(r.getStrengths()))
+                .weaknesses(readJsonList(r.getWeaknesses()))
+                .overallSummary(r.getOverallSummary())
+                .starBreakdown(readJsonList(r.getStarBreakdown()))
+                .actionPlan(readJsonList(r.getActionPlan()))
+                .evaluatedAt(r.getEvaluatedAt())
+                .build();
+    }
+
+    private QuestionType parseQuestionType(String str) {
+        if (str == null) return QuestionType.TECHNICAL;
+        try {
+            return QuestionType.valueOf(str.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return QuestionType.TECHNICAL;
+        }
+    }
+
+    private HireRecommendation parseRecommendation(String str) {
+        if (str == null) return HireRecommendation.HIRE;
+        try {
+            return HireRecommendation.valueOf(str.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return HireRecommendation.HIRE;
+        }
+    }
+
+    private String writeJsonString(List<String> list) {
+        if (list == null || list.isEmpty()) return "[]";
+        try {
+            return objectMapper.writeValueAsString(list);
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private List<String> readJsonList(String json) {
+        if (json == null || json.isBlank()) return Collections.emptyList();
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+}
