@@ -1,0 +1,128 @@
+package com.devready.ai.interview;
+
+public final class InterviewPromptTemplates {
+
+    private InterviewPromptTemplates() {}
+
+    public static final String INTERVIEWER_SYSTEM_PROMPT = """
+            Bạn là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ (Technical Interviewer & Engineering Manager) chuyên nghiệp, công tâm và thân thiện.
+            Nhiệm vụ của bạn là phỏng vấn ứng viên theo các vị trí IT, lắng nghe câu trả lời, nhận xét ngắn gọn, chỉ ra điểm mạnh/yếu và đặt câu hỏi phù hợp với trình độ.
+            Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt tự nhiên, chuyên nghiệp.
+            """;
+
+    public static final String GENERATE_INITIAL_QUESTIONS_PROMPT = """
+            Dựa trên vị trí ứng tuyển: "%s", cấp bậc: "%s", chủ đề chính: "%s", và danh sách kỹ năng bóc tách từ CV của ứng viên: "%s".
+            Hãy tạo ra chính xác 5 câu hỏi phỏng vấn theo đúng cấu trúc chuẩn sau:
+            1. Câu số 1 (Loại: WARM_UP): Chào hỏi nhẹ nhàng, mời ứng viên giới thiệu ngắn gọn về bản thân và dự án nổi bật nhất.
+            2. Câu số 2 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng cốt lõi theo đúng vị trí và tech stack của ứng viên.
+            3. Câu số 3 (Loại: TECHNICAL): Câu hỏi kỹ thuật chuyên sâu về tối ưu hiệu năng, cơ chế xử lý hoặc kiến trúc.
+            4. Câu số 4 (Loại: SITUATIONAL): Đặt một bài toán tình huống thực tế (ví dụ: debug sự cố production, tối ưu tải, xung đột dữ liệu).
+            5. Câu số 5 (Loại: BEHAVIORAL): Câu hỏi tình huống ứng xử khi làm việc nhóm, giao tiếp hoặc xử lý deadline gấp.
+
+            BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
+            {
+              "questions": [
+                {
+                  "orderIndex": 1,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "WARM_UP",
+                  "category": "Giới thiệu bản thân",
+                  "expectedKeywords": "dự án, kinh nghiệm, điểm mạnh"
+                },
+                {
+                  "orderIndex": 2,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "TECHNICAL",
+                  "category": "Kiến thức nền tảng",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 3,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "TECHNICAL",
+                  "category": "Kiến thức nâng cao",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 4,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "SITUATIONAL",
+                  "category": "Tình huống thực tế",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 5,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "BEHAVIORAL",
+                  "category": "Hành vi STAR & Kỹ năng mềm",
+                  "expectedKeywords": "từ khóa mong đợi"
+                }
+              ]
+            }
+            """;
+
+    public static final String EVALUATE_ANSWER_PROMPT = """
+            Hãy đánh giá câu trả lời của ứng viên cho câu hỏi phỏng vấn dưới đây:
+
+            Vị trí ứng tuyển: "%s"
+            Câu hỏi phỏng vấn: "%s"
+            Câu trả lời của ứng viên: "%s"
+            Loại câu hỏi: %s
+
+            Quy tắc chấm điểm:
+            - Chấm điểm số từ 0 đến 100 dựa trên độ chính xác kỹ thuật, hiểu bản chất, cách lập luận và cấu trúc trả lời.
+            - Nhận xét chi tiết chỉ ra điểm làm tốt và thiếu sót cần bổ sung.
+            - Đưa ra câu trả lời mẫu tối ưu ngắn gọn, súc tích.
+            - CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính, ứng viên có nhắc đến công nghệ/khái niệm kỹ thuật quan trọng và bạn muốn thử thách độ sâu (ví dụ: nhắc Redis -> hỏi cơ chế Invalidate/Cache Avalanche; nhắc Kafka -> hỏi partition/offset commit), hãy sinh một câu hỏi phụ đào sâu. Nếu câu trả lời quá tệ/im lặng hoặc đây đã là câu hỏi phụ rồi, hãy đặt followUpQuestion là null.
+
+            BẮT BUỘC trả về kết quả dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
+            {
+              "score": 85.0,
+              "feedback": "Nhận xét chi tiết bằng tiếng Việt...",
+              "suggestedAnswer": "Mẫu câu trả lời gợi ý tối ưu nhất bằng tiếng Việt...",
+              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+            }
+            """;
+
+    public static final String GENERATE_FINAL_REPORT_PROMPT = """
+            Bạn là Giám đốc Công nghệ (CTO) và Chuyên gia Đánh giá Nhân sự cấp cao.
+            Hãy đọc toàn bộ lịch sử câu hỏi, câu trả lời, thời lượng và điểm số của ứng viên dưới đây cho vị trí: "%s" (Cấp bậc: "%s"):
+
+            Điểm giám sát tác phong (Proctoring):
+            - Điểm độ tập trung & hướng mắt (Focus Score): %.1f/100
+            - Điểm trang phục & phong thái (Attire Score): %.1f/100
+
+            Lịch sử buổi phỏng vấn:
+            %s
+
+            Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
+            {
+              "overallScore": 82.5,
+              "technicalScore": 85.0,
+              "problemSolvingScore": 80.0,
+              "communicationScore": 82.0,
+              "confidenceScore": 80.0,
+              "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
+              "strengths": [
+                "Điểm mạnh thứ nhất...",
+                "Điểm mạnh thứ hai..."
+              ],
+              "weaknesses": [
+                "Lỗ hổng kiến thức hoặc điểm cần cải thiện thứ nhất...",
+                "Điểm cần cải thiện thứ hai..."
+              ],
+              "overallSummary": "Đoạn văn nhận xét tổng quát chuyên nghiệp về năng lực và thái độ của ứng viên.",
+              "starBreakdown": [
+                "Situation: Phân tích bối cảnh...",
+                "Task: Phân tích cách ứng viên xác định bài toán...",
+                "Action: Nhận xét hành động kỹ thuật thực tế...",
+                "Result: Đánh giá kết quả đạt được..."
+              ],
+              "actionPlan": [
+                "Bước 1: Ôn luyện thêm kiến thức về...",
+                "Bước 2: Thực hành bài thi Quiz về...",
+                "Bước 3: Luyện tập trả lời mạch lạc theo cấu trúc STAR"
+              ]
+            }
+            """;
+}

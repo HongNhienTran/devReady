@@ -29,6 +29,19 @@ public class TechStackMatcher {
             "cucumber", "jira", "trello", "confluence", "scrum", "agile", "soapui", "jmeter"
     ));
 
+    public static Set<String> extractTechnologies(String text) {
+        Set<String> detected = new HashSet<>();
+        if (text == null || text.isBlank()) return detected;
+        String clean = text.toLowerCase();
+        for (String tech : TECH_DICTIONARY) {
+            String regex = "(?i)\\b" + Pattern.quote(tech) + "\\b";
+            if (Pattern.compile(regex).matcher(clean).find()) {
+                detected.add(tech);
+            }
+        }
+        return detected;
+    }
+
     public static class MatchResult {
         private final Set<String> matchedSkills;
         private final Set<String> missingSkills;

@@ -1,0 +1,50 @@
+package com.devready.interview.dto.response;
+
+import com.devready.interview.enums.QuestionType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.*;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "Thông tin chi tiết câu hỏi phỏng vấn")
+public class InterviewQuestionResponse {
+
+    @Schema(description = "ID câu hỏi")
+    private UUID id;
+
+    @Schema(description = "ID phiên phỏng vấn")
+    private UUID sessionId;
+
+    @Schema(description = "Nội dung câu hỏi phỏng vấn")
+    private String content;
+
+    @Schema(description = "Loại câu hỏi (WARM_UP, TECHNICAL, SITUATIONAL, BEHAVIORAL, FOLLOW_UP)")
+    private QuestionType questionType;
+
+    @Schema(description = "Chủ đề / Nhóm câu hỏi")
+    private String category;
+
+    @Schema(description = "Thứ tự câu hỏi trong phiên (1, 2, 3,...)")
+    private Integer orderIndex;
+
+    @Schema(description = "Có phải là câu hỏi phụ đào sâu (Follow-up) hay không")
+    private Boolean isFollowUp;
+
+    @Schema(description = "ID câu hỏi cha (nếu là câu follow-up)")
+    private UUID parentQuestionId;
+
+    @Schema(description = "Các từ khóa kỹ thuật kỳ vọng")
+    private String expectedKeywords;
+
+    @Schema(description = "Câu trả lời của ứng viên (nếu đã trả lời)")
+    private InterviewAnswerResponse answer;
+
+    @Schema(description = "Thời điểm tạo câu hỏi")
+    private Instant createdAt;
+}

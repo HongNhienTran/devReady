@@ -1,0 +1,61 @@
+package com.devready.interview.entity;
+
+import com.devready.interview.enums.QuestionType;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "interview_questions")
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class InterviewQuestion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "session_id", nullable = false)
+    private InterviewSession session;
+
+    @Column(name = "content", columnDefinition = "TEXT", nullable = false)
+    private String content;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "question_type", length = 50, nullable = false)
+    private QuestionType questionType;
+
+    @Column(name = "category", length = 100)
+    private String category;
+
+    @Column(name = "order_index", nullable = false)
+    private Integer orderIndex;
+
+    @Column(name = "is_follow_up", nullable = false)
+    @Builder.Default
+    private Boolean isFollowUp = false;
+
+    @Column(name = "parent_question_id")
+    private UUID parentQuestionId;
+
+    @Column(name = "expected_keywords", columnDefinition = "TEXT")
+    private String expectedKeywords;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<InterviewAnswer> answers = new ArrayList<>();
+}

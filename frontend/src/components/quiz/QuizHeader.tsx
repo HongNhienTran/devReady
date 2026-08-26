@@ -36,14 +36,14 @@ export const QuizHeader: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Illustration */}
-        <div className="w-36 sm:w-44 md:w-52 shrink-0 flex items-center justify-center">
+        {/* Right Illustration / Learning Banner */}
+        <div className="w-44 sm:w-52 md:w-60 shrink-0 flex items-center justify-center">
           <div className="relative group">
             <div className="absolute -inset-2 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl blur-xl opacity-20 group-hover:opacity-40 transition duration-500" />
             <img
-              src="/quiz_exam.svg"
-              alt="Quiz Exam"
-              className="relative w-32 h-32 sm:w-40 sm:h-40 object-contain transform group-hover:scale-105 transition-transform duration-300 drop-shadow-md"
+              src="/Devie_Learning_Banner.png"
+              alt="Quiz Exam & Learning Banner"
+              className="relative w-full h-auto max-h-44 sm:max-h-52 object-contain transform group-hover:scale-105 transition-transform duration-300 drop-shadow-md"
             />
           </div>
         </div>
