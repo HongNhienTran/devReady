@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
   FileCheck2,
   Video,
   Layers,
   Target,
   ArrowRight,
-  Shield,
-  Cpu,
-  Zap,
   CheckCircle2
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
