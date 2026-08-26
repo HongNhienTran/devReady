@@ -42,15 +42,20 @@ export const InterviewPage: React.FC = () => {
           interviewService.getCandidateInterviewHistory(),
         ]);
 
-        if (cvsRes.status === 'fulfilled' && cvsRes.value.data && cvsRes.value.data.length > 0) {
-          const cvList: CvItem[] = cvsRes.value.data;
-          setExistingCvs(cvList);
-          const defaultCv = cvList.find((c: CvItem) => c.isDefault) || cvList[0];
-          setSelectedCvId(defaultCv.id);
+        if (cvsRes.status === 'fulfilled') {
+          const cvPayload = (cvsRes.value as any)?.data ?? cvsRes.value;
+          if (Array.isArray(cvPayload) && cvPayload.length > 0) {
+            setExistingCvs(cvPayload);
+            const defaultCv = cvPayload.find((c: CvItem) => c.isDefault) || cvPayload[0];
+            setSelectedCvId(defaultCv.id);
+          }
         }
 
         if (history.status === 'fulfilled') {
-          setHistorySessions(history.value);
+          const historyPayload = (history.value as any)?.data ?? history.value;
+          if (Array.isArray(historyPayload)) {
+            setHistorySessions(historyPayload);
+          }
         }
       } catch (e) {
         console.debug('Failed to load initial interview page data:', e);
@@ -204,16 +209,17 @@ export const InterviewPage: React.FC = () => {
         {/* Right Column: History Sidebar (30%) */}
         <div className="lg:col-span-4 sticky top-24 space-y-6">
           <InterviewHistorySidebar
-            historyItems={historySessions.map((s) => ({
+            historyItems={(Array.isArray(historySessions) ? historySessions : []).map((s) => ({
               id: s.id,
               position: s.position,
               level: s.level as any,
               type: s.mode as any,
-              score: undefined,
-              date: new Date(s.createdAt).toLocaleDateString('vi-VN'),
+              score: s.overallScore,
+              date: s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '',
               status: s.status as any,
             }))}
             onViewReport={(id) => navigate(`/interview/report/${id}`)}
+            onResumeSession={(id) => navigate(`/interview/room/${id}`)}
           />
         </div>
       </div>

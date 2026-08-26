@@ -1,6 +1,5 @@
 import { apiClient } from '@/config/axiosClient';
 import {
-  ApiResponse,
   InterviewAnswer,
   InterviewReport,
   InterviewSession,
@@ -15,48 +14,49 @@ export const interviewService = {
    * Khởi tạo phiên phỏng vấn mới cùng AI Devie
    */
   startInterview: async (payload: StartInterviewRequest): Promise<InterviewSession> => {
-    const res = await apiClient.post<ApiResponse<InterviewSession>>('/interviews/start', payload);
-    return res.data.data;
+    const res: any = await apiClient.post('/interviews/start', payload);
+    return res?.data ?? res;
   },
 
   /**
    * Lấy thông tin chi tiết và danh sách câu hỏi của một phiên phỏng vấn
    */
   getInterviewSession: async (sessionId: string): Promise<InterviewSession> => {
-    const res = await apiClient.get<ApiResponse<InterviewSession>>(`/interviews/${sessionId}`);
-    return res.data.data;
+    const res: any = await apiClient.get(`/interviews/${sessionId}`);
+    return res?.data ?? res;
   },
 
   /**
    * Nộp câu trả lời của ứng viên
    */
   submitAnswer: async (sessionId: string, payload: SubmitAnswerRequest): Promise<InterviewAnswer> => {
-    const res = await apiClient.post<ApiResponse<InterviewAnswer>>(`/interviews/${sessionId}/answer`, payload);
-    return res.data.data;
+    const res: any = await apiClient.post(`/interviews/${sessionId}/answer`, payload);
+    return res?.data ?? res;
   },
 
   /**
    * Kết thúc phiên phỏng vấn và tạo báo cáo STAR
    */
   finishInterview: async (sessionId: string, payload?: FinishInterviewRequest): Promise<InterviewReport> => {
-    const res = await apiClient.post<ApiResponse<InterviewReport>>(`/interviews/${sessionId}/finish`, payload || {});
-    return res.data.data;
+    const res: any = await apiClient.post(`/interviews/${sessionId}/finish`, payload || {});
+    return res?.data ?? res;
   },
 
   /**
    * Lấy chi tiết báo cáo Scorecard của phiên phỏng vấn
    */
   getInterviewReport: async (sessionId: string): Promise<InterviewReport> => {
-    const res = await apiClient.get<ApiResponse<InterviewReport>>(`/interviews/${sessionId}/report`);
-    return res.data.data;
+    const res: any = await apiClient.get(`/interviews/${sessionId}/report`);
+    return res?.data ?? res;
   },
 
   /**
    * Lấy lịch sử tất cả các phiên phỏng vấn của ứng viên
    */
   getCandidateInterviewHistory: async (): Promise<InterviewSession[]> => {
-    const res = await apiClient.get<ApiResponse<InterviewSession[]>>('/interviews/history');
-    return res.data.data;
+    const res: any = await apiClient.get('/interviews/history');
+    const result = res?.data ?? res;
+    return Array.isArray(result) ? result : [];
   },
 
   /**
@@ -67,7 +67,7 @@ export const interviewService = {
     onEvent: (event: InterviewStreamEvent) => void,
     onError?: (err: any) => void
   ): (() => void) => {
-    const baseURL = apiClient.defaults.baseURL || 'http://localhost:8080/api/v1';
+    const baseURL = apiClient.defaults.baseURL || '/api/v1';
     const token = localStorage.getItem('access_token');
     const url = `${baseURL}/interviews/${sessionId}/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
 

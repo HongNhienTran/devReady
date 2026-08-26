@@ -76,6 +76,7 @@ export interface InterviewSession {
   currentQuestionIndex: number;
   totalQuestions: number;
   progressPercentage: number;
+  overallScore?: number;
   startedAt?: string;
   endedAt?: string;
   createdAt: string;
