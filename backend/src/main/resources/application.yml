@@ -47,3 +47,8 @@ app:
   frontend:
     url: ${FRONTEND_URL:http://localhost:3000}
 
+# Google Gemini Cloud AI Configuration
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-flash-latest}
+

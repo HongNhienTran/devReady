@@ -44,7 +44,7 @@ export const FlashcardsPage: React.FC = () => {
       <FlashcardHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Hãy chọn bộ flashcard và học ngay nhé! Chinh phục thử thách của ngày hôm nay để ôn tập lại các nội dung khó nhớ của bạn!" />
+      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ flashcard và học ngay nhé! Chinh phục thử thách của ngày hôm nay để ôn tập lại các nội dung khó nhớ của bạn!" />
 
       {/* 3. Filter Bar */}
       <FlashcardFilterBar

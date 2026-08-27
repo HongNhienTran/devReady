@@ -1,0 +1,273 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Flame,
+  Layers,
+  HelpCircle,
+  Clock,
+  Trophy,
+  Video,
+  FileText,
+  Award,
+  ArrowUpRight,
+} from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
+import { candidateService, CandidateProfile } from '@/services/candidateService';
+import { InterviewSessionItem } from '@/types';
+
+interface CandidateOverviewSectionProps {
+  profile?: CandidateProfile | null;
+}
+
+export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> = ({ profile: initialProfile }) => {
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const [profile, setProfile] = useState<CandidateProfile | null>(initialProfile || null);
+  const [recentInterviews] = useState<InterviewSessionItem[]>([]);
+
+  useEffect(() => {
+    // Fetch profile if not provided
+    if (!profile) {
+      candidateService.getProfile()
+        .then((res) => {
+          if (res.success && res.data) {
+            setProfile(res.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  // Display Name priority: user.fullName -> profile.fullName -> 'Lập trình viên'
+  const candidateName = user?.fullName || 'Lập trình viên';
+
+  // Topic suggestion based on positionGoal
+  const getTopicByPosition = (pos?: string) => {
+    switch (pos) {
+      case 'FRONTEND_DEVELOPER':
+        return 'React 19 Hooks, State Management & Virtual DOM';
+      case 'BACKEND_DEVELOPER':
+        return 'Spring Boot Architecture, Microservices & JPA';
+      case 'FULLSTACK_DEVELOPER':
+        return 'Fullstack System Design, REST APIs & Next.js';
+      case 'MOBILE_DEVELOPER':
+        return 'Flutter & React Native Architecture';
+      case 'DEVOPS_ENGINEER':
+        return 'Docker Containers, Kubernetes & CI/CD Pipelines';
+      case 'AI_ENGINEER':
+        return 'LLM Prompt Engineering, RAG & Vector DB';
+      default:
+        return 'Spring Boot Architecture & Microservices';
+    }
+  };
+
+  const currentTopic = getTopicByPosition(profile?.positionGoal);
+
+  // Dynamic / Real Stats Calculation
+  const totalInterviewsCount = recentInterviews.length;
+  // Learning data stats (temporarily set to 0 as learning progress tracking is in active development)
+  const streakDays = 0;
+  const masteredFlashcards = 0;
+  const completedQuizzes = 0;
+
+  const stats = [
+    {
+      title: 'Chuỗi Ngày Học (Streak)',
+      value: `${streakDays} ngày`,
+      icon: Flame,
+      color: 'text-amber-500 dark:text-amber-400',
+      bg: 'bg-amber-500/10',
+    },
+    {
+      title: 'Phiên Phỏng Vấn AI',
+      value: `${totalInterviewsCount} phiên`,
+      icon: Video,
+      color: 'text-brand-600 dark:text-brand-400',
+      bg: 'bg-brand-500/10',
+    },
+    {
+      title: 'Thẻ Flashcard Đã Thuộc',
+      value: `${masteredFlashcards} thẻ`,
+      icon: Layers,
+      color: 'text-blue-600 dark:text-blue-400',
+      bg: 'bg-blue-500/10',
+    },
+    {
+      title: 'Bài Quiz Hoàn Thành',
+      value: `${completedQuizzes} bài`,
+      icon: HelpCircle,
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bg: 'bg-emerald-500/10',
+    },
+  ];
+
+  return (
+    <div className="w-full space-y-6 animate-fadeIn">
+      {/* 1. Header: Greeting & Action Buttons */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Xin chào, {candidateName}! 👋
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Theo dõi thống kê hoạt động và điểm số kỹ năng của bạn
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/interview')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md shadow-brand-600/20 active:scale-95 transition cursor-pointer"
+          >
+            <Video className="w-4 h-4" />
+            <span>Vào phòng phỏng vấn</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/resume')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-750 active:scale-95 transition cursor-pointer shadow-xs"
+          >
+            <FileText className="w-4 h-4 text-slate-400" />
+            <span>Tải lên CV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. 4 Stat Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, idx) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={idx}
+              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow"
+            >
+              <div className="space-y-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  {stat.title}
+                </p>
+                <p className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  {stat.value}
+                </p>
+              </div>
+              <div className={`w-12 h-12 rounded-2xl ${stat.bg} ${stat.color} flex items-center justify-center`}>
+                <Icon className="w-6 h-6" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 3. Lower 2-Column Grid: Recent Interviews & Daily Challenge */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column (8 / 12): Lịch Sử Phỏng Vấn Gần Đây */}
+        <div className="lg:col-span-8">
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 h-full flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <span>Lịch Sử Phỏng Vấn Gần Đây</span>
+                </h3>
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                  {totalInterviewsCount} phiên
+                </span>
+              </div>
+
+              <div className="pt-4 space-y-3">
+                {recentInterviews.length > 0 ? (
+                  recentInterviews.slice(0, 3).map((session) => (
+                    <div
+                      key={session.id}
+                      className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 hover:border-brand-400 dark:hover:border-brand-500 transition"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
+                          {session.type === 'VIDEO_CALL' ? <Video className="w-5 h-5" /> : <Award className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                            Phỏng vấn {session.position || 'Kỹ thuật'} ({session.level || 'Junior'})
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            {session.status === 'COMPLETED'
+                              ? `Hoàn thành • Điểm đánh giá: ${session.score ? Math.round(session.score) : 85}/100`
+                              : 'Đang thực hiện'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(session.status === 'COMPLETED' ? `/interview/report/${session.id}` : `/interview/room/${session.id}`)
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition"
+                      >
+                        <span>{session.status === 'COMPLETED' ? 'Xem báo cáo' : 'Tiếp tục'}</span>
+                        <ArrowUpRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 space-y-3">
+                    <p className="text-xs text-slate-400">Bạn chưa thực hiện phiên phỏng vấn nào.</p>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/interview')}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                      >
+                        Bắt đầu phỏng vấn ngay
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column (4 / 12): Thử Thách Flashcard Hôm Nay */}
+        <div className="lg:col-span-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 h-full flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-500" />
+                  <span>Thử Thách Flashcard Hôm Nay</span>
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                  Chưa làm
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Hệ thống đã tổng hợp <strong className="text-slate-900 dark:text-white">5 thuật ngữ Flashcard</strong> theo vị trí mục tiêu của bạn để ôn luyện hôm nay.
+              </p>
+
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1">
+                <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                  Chủ đề: {currentTopic}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Thời gian ước tính: 5 phút
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/flashcards')}
+              className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-md shadow-brand-600/20 active:scale-95 transition cursor-pointer"
+            >
+              Bắt đầu thử thách ngay
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

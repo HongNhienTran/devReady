@@ -7,6 +7,7 @@ import com.devready.ai.cv.QuestionBank;
 import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.ml.KnnClassifier;
 import com.devready.ai.nlp.CosineSimilarity;
+import com.devready.ai.nlp.PiiSanitizer;
 import com.devready.ai.nlp.TextPreprocessor;
 import com.devready.ai.nlp.TfidfVectorizer;
 import com.devready.resume.dto.response.AtsEvaluationResultDto;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp Hybrid AI (NLP + KNN + TF-IDF + Local LLM / Expert System)
+ * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp Hybrid AI (NLP + KNN + TF-IDF + Local LLM / Gemini / Expert System)
  */
 @Slf4j
 @Service
@@ -80,9 +81,11 @@ public class AtsEvaluationService {
         // 6. Lấy ngân hàng câu hỏi phỏng vấn theo các công nghệ đã khớp
         List<String> suggestedQuestions = QuestionBank.getQuestions(techMatch.getMatchedSkills());
 
-        // 7. Thử kích hoạt LLM Reasoning nếu AI Gateway khả dụng
+        // 7. Thử kích hoạt LLM Reasoning nếu AI Gateway khả dụng (Gemini Cloud hoặc Ollama Local)
         if (aiService.isAvailable()) {
-            AtsEvaluationResultDto llmResult = evaluateWithLlm(safeCvText, position, level, techStack, jobDescription);
+            // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
+            String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
+            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, jobDescription);
             if (llmResult != null) {
                 // Ghép nối các chỉ số phân tích máy học & ngân hàng câu hỏi
                 llmResult.setSuggestedJob(suggestedJob);
@@ -102,7 +105,7 @@ public class AtsEvaluationService {
         }
 
         // 8. Chạy Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu LLM không khả dụng
-        log.info(">>> [AtsEvaluationService] Sử dụng Hệ chuyên gia cục bộ (ExpertFeedbackEngine).");
+        log.info(">>> [AtsEvaluationService] Sử dụng Hệ chuyên gia cục bộ (ExpertFeedbackEngine) với bộ gợi ý động.");
         ExpertFeedbackEngine.FeedbackResult feedback = ExpertFeedbackEngine.generateFeedback(
                 cosineScore, techMatch, structure, suggestedJob, position, level
         );
@@ -114,7 +117,12 @@ public class AtsEvaluationService {
         float overallScore = (float) feedback.getFinalScore();
         String matchLevel = overallScore >= 80f ? "HIGH" : overallScore >= 60f ? "MEDIUM" : "LOW";
 
-        List<String> bulletPointRewrites = generateGoogleXyzRewrites(new ArrayList<>(techMatch.getMatchedSkills()), position);
+        List<String> bulletPointRewrites = ExpertFeedbackEngine.generateDynamicGoogleXyz(
+                new ArrayList<>(techMatch.getMatchedSkills()),
+                position,
+                level,
+                structure.isHasProjects()
+        );
 
         return AtsEvaluationResultDto.builder()
                 .overallScore(overallScore)
@@ -136,27 +144,30 @@ public class AtsEvaluationService {
                 .build();
     }
 
-    private AtsEvaluationResultDto evaluateWithLlm(String extractedText, String position, String level, String techStack, String jobDescription) {
+    private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription) {
         String systemPrompt = """
             [SYSTEM INSTRUCTION: AI ATS RESUME EVALUATION ENGINE - devReady]
-            BẠN LÀ CHUYÊN GIA PHÂN TÍCH ATS & TUYỂN DỤNG KỸ THUẬT CỦA NỀN TẢNG devReady.
-            NHIỆM VỤ CỦA BẠN LÀ ĐỐI SOÁT VĂN BẢN CV CỦA ỨNG VIÊN VỚI VỊ TRÍ ỨNG TUYỂN VÀ XUẤT ĐÁNH GIÁ CHUẨN XÁC THEO MA TRẬN 4 TIÊU CHÍ ATS.
+            BẠN LÀ CHUYÊN GIA PHÂN TÍCH ATS & TUYỂN DỤNG KỸ THUẬT CAO CẤP CỦA NỀN TẢNG devReady.
+            NHIỆM VỤ CỦA BẠN LÀ ĐỐI SOÁT TOÀN DIỆN VĂN BẢN CV VỚI VỊ TRÍ & CẤP BẬC ỨNG TUYỂN, XUẤT ĐÁNH GIÁ CHUYÊN SÂU THEO MA TRẬN 4 TIÊU CHÍ ATS.
             
             TIÊU CHÍ CHẤM ĐIỂM (0 - 100 ĐIỂM):
-            1. Format & Parsing Compatibility (20%): Bố cục phân mục chuẩn (Summary, Skills, Experience, Education, Projects).
+            1. Format & Parsing Compatibility (20%): Bố cục phân mục chuẩn (Summary, Skills, Experience, Education, Projects), độ tương thích với bot ATS.
             2. Hard Skills & Keyword Match (35%): Mật độ và độ phủ từ khóa công nghệ bắt buộc của vị trí mục tiêu.
-            3. Experience & Project Relevance (30%): Độ sâu và tính thực chiến của dự án thực tế so với cấp bậc ứng tuyển.
-            4. Action Verbs & Metrics Impact (15%): Tỷ lệ câu có động từ hành động mạnh + Số liệu định lượng theo Google XYZ Formula.
+            3. Experience & Project Relevance (30%): Độ sâu kỹ thuật, tính thực chiến và quy mô dự án thực tế so với cấp bậc ứng tuyển.
+            4. Action Verbs & Metrics Impact (15%): Tỷ lệ câu có động từ hành động mạnh + Số liệu định lượng đo lường theo Google XYZ Formula.
             
-            QUY TẮC ĐÁNH GIÁ:
+            QUY TẮC PHÂN TÍCH CHUYÊN SÂU (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT):
             - Tính overallScore = formatScore * 0.20 + skillsScore * 0.35 + experienceScore * 0.30 + impactScore * 0.15.
             - Phân loại matchLevel: 'HIGH' (>= 80), 'MEDIUM' (60-79), 'LOW' (< 60).
-            - Liệt kê chính xác matchedSkills (đã có trong CV) và missingSkills (cần thiết cho vị trí nhưng chưa có).
-            - Nêu 3 điểm mạnh nổi bật, 2 điểm yếu cụ thể, 2-3 gợi ý hành động thiết thực.
-            - Trích xuất 1-2 câu mô tả dự án từ CV và viết lại theo công thức Google XYZ Formula: 'Accomplished [X] as measured by [Y], by doing [Z]'.
-            - Đưa ra 3-4 câu hỏi phỏng vấn kỹ thuật thực chiến bám sát vào dự án trong CV.
+            - Liệt kê chính xác matchedSkills (đã có trong CV) và missingSkills (cần thiết cho vị trí nhưng CV còn thiếu).
+            - [BẮT BUỘC] strengths: Cung cấp từ 3 - 5 ĐIỂM MẠNH NỔI BẬT. Mỗi điểm mạnh phải giải thích chi tiết (ít nhất 2 câu), trích dẫn bằng chứng cụ thể từ dự án hoặc kỹ năng có trong CV.
+            - [BẮT BUỘC] weaknesses: Cung cấp từ 3 - 5 ĐIỂM YẾU / LỖ HỔNG CẦN KHẮC PHỤC (KHÔNG ĐƯỢC ĐỂ TRỐNG HOẶC QUÁ ÍT). Phân tích rõ các công nghệ còn thiếu so với chuẩn ngành, thiếu sót về số liệu định lượng đo lường, cấu trúc dự án hoặc độ sâu kinh nghiệm.
+            - [BẮT BUỘC] suggestions: Cung cấp từ 3 - 4 GỢI Ý HÀNH ĐỘNG THỰC TẾ (Lộ trình học bổ sung công nghệ gì, cải thiện cách viết CV như thế nào).
+            - [BẮT BUỘC] bulletPointRewrites: Đọc kỹ các dự án trong CV, trích xuất chính xác 2 - 3 câu mô tả công việc/dự án trong CV và VIẾT LẠI HOÀN CHỈNH theo công thức Google XYZ Formula:
+              "• Thay vì viết: '[Trích nguyên văn câu chưa tối ưu trong CV]', hãy viết: '[Accomplished X as measured by Y, by doing Z - có số liệu %/thời gian cụ thể bằng công nghệ A, B]'"
+            - [BẮT BUỘC] suggestedQuestions: Đưa ra 4 - 5 CÂU HỎI PHỎNG VẤN KỸ THUẬT CHUYÊN SÂU & THỰC CHIẾN bám sát vào đúng các dự án và công nghệ tìm thấy trong CV của ứng viên.
             
-            BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ VỚI CÁC TRƯỜNG:
+            BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ (VIẾT TIẾNG VIỆT HOÀN TOÀN, RÕ RÀNG VÀ ĐẦY ĐỦ):
             {
               "overallScore": number,
               "formatScore": number,
@@ -166,11 +177,11 @@ public class AtsEvaluationService {
               "matchLevel": "HIGH" | "MEDIUM" | "LOW",
               "matchedSkills": ["skill1", "skill2"],
               "missingSkills": ["skill3", "skill4"],
-              "strengths": ["Điểm mạnh 1", "Điểm mạnh 2", "Điểm mạnh 3"],
-              "weaknesses": ["Điểm yếu 1", "Điểm yếu 2"],
-              "suggestions": ["Gợi ý 1", "Gợi ý 2"],
-              "bulletPointRewrites": ["Câu viết lại theo chuẩn Google XYZ"],
-              "suggestedQuestions": ["Câu hỏi phỏng vấn 1", "Câu hỏi phỏng vấn 2"]
+              "strengths": ["Điểm mạnh 1 chi tiết...", "Điểm mạnh 2 chi tiết...", "Điểm mạnh 3 chi tiết..."],
+              "weaknesses": ["Điểm yếu 1 chi tiết...", "Điểm yếu 2 chi tiết...", "Điểm yếu 3 chi tiết..."],
+              "suggestions": ["Gợi ý 1...", "Gợi ý 2...", "Gợi ý 3..."],
+              "bulletPointRewrites": ["Câu Google XYZ 1...", "Câu Google XYZ 2..."],
+              "suggestedQuestions": ["Câu hỏi 1...", "Câu hỏi 2...", "Câu hỏi 3...", "Câu hỏi 4..."]
             }
             """;
 
@@ -181,7 +192,7 @@ public class AtsEvaluationService {
             - Yêu cầu công nghệ: %s
             - Mô tả công việc (JD): %s
             
-            NỘI DUNG VĂN BẢN CV TRÍCH XUẤT TỪ FILE:
+            NỘI DUNG VĂN BẢN CV (ĐÃ ĐƯỢC ẨN DANH HÓA THÔNG TIN CÁ NHÂN):
             \"\"\"
             %s
             \"\"\"
@@ -190,19 +201,10 @@ public class AtsEvaluationService {
                 level,
                 techStack != null ? techStack : position,
                 jobDescription != null ? jobDescription : "Theo tiêu chuẩn công nghiệp",
-                extractedText.length() > 6500 ? extractedText.substring(0, 6500) + "..." : extractedText
+                sanitizedText.length() > 6500 ? sanitizedText.substring(0, 6500) + "..." : sanitizedText
         );
 
         return aiService.generateStructured(systemPrompt, userPrompt, AtsEvaluationResultDto.class);
     }
-
-    private List<String> generateGoogleXyzRewrites(List<String> skills, String position) {
-        String mainSkill = skills.isEmpty() ? "công nghệ cốt lõi" : skills.get(0);
-        String secondSkill = skills.size() > 1 ? skills.get(1) : "RESTful API";
-
-        return List.of(
-                "• Thay vì viết: 'Xây dựng giao diện và xử lý API cho hệ thống', hãy viết: 'Phát triển 15+ màn hình giao diện bằng " + mainSkill + " kết nối " + secondSkill + ", tối ưu thời gian tải trang giảm 35% và phục vụ 5,000+ người dùng hoạt động hàng ngày (Google XYZ Formula).'",
-                "• Thay vì viết: 'Tham gia thiết kế database và viết unit test', hãy viết: 'Thiết kế kiến trúc cơ sở dữ liệu quan hệ và thiết lập 80+ kịch bản kiểm thử tự động, nâng độ bao phủ code (Test Coverage) đạt 85% và giảm 40% lỗi phát sinh trong giai đoạn nghiệm thu.'"
-        );
-    }
 }
+
