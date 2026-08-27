@@ -3,9 +3,9 @@ import { Position, CandidateLevel } from '@/types';
 import { Briefcase, Layers, Code, FileText, X, Plus } from 'lucide-react';
 
 interface Step1BasicInfoProps {
-  position: Position;
+  position: Position | '';
   onPositionChange: (pos: Position) => void;
-  level: CandidateLevel;
+  level: CandidateLevel | '';
   onLevelChange: (lvl: CandidateLevel) => void;
   techStack: string[];
   onTechStackChange: (techs: string[]) => void;
@@ -91,6 +91,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
               onChange={(e) => onPositionChange(e.target.value as Position)}
               className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
             >
+              <option value="" disabled>-- Vui lòng chọn vị trí ứng tuyển --</option>
               {POSITION_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}

@@ -5,8 +5,7 @@ import {
   Video,
   Layers,
   Target,
-  ArrowRight,
-  CheckCircle2
+  ArrowRight
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -96,10 +95,6 @@ export const HomePage: React.FC = () => {
 
             {/* Cột trái (6 / 12): Text & Pill CTA */}
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-amber-200/80 dark:border-slate-700 text-xs font-semibold text-amber-700 dark:text-amber-300 shadow-sm backdrop-blur-md">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                <span>Nền Tảng AI Luyện Phỏng Vấn CNTT Cá Nhân Hóa</span>
-              </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
                 Chinh Phục Mọi Phỏng Vấn IT Cùng <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 bg-clip-text text-transparent">AI Devie</span>
@@ -129,21 +124,6 @@ export const HomePage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Feature Points */}
-              <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                <span className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 px-3.5 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-800/80 shadow-2xs backdrop-blur-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  Chuẩn ATS Scoring
-                </span>
-                <span className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 px-3.5 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-800/80 shadow-2xs backdrop-blur-xs">
-                  <CheckCircle2 className="w-4 h-4 text-brand-500" />
-                  Mô phỏng phỏng vấn thực tế
-                </span>
-                <span className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 px-3.5 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-800/80 shadow-2xs backdrop-blur-xs">
-                  <CheckCircle2 className="w-4 h-4 text-amber-500" />
-                  Miễn phí cho ứng viên IT
-                </span>
-              </div>
             </div>
 
             {/* Cột phải (6 / 12): Ảnh Banner Chiếm Trọn Nửa Phần Phải (Không hiệu ứng chuyển động) */}

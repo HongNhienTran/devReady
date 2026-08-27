@@ -12,7 +12,7 @@ interface Step2CvUploadProps {
 export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
   selectedFile,
   onFileSelect,
-  existingCvName = 'CV_UngVien_SoftwareEngineer.pdf',
+  existingCvName,
   useExistingCv,
   onToggleUseExistingCv
 }) => {

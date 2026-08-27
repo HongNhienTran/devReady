@@ -6,13 +6,14 @@ import { ResumeStep1TargetInfo } from '@/components/resume/ResumeStep1TargetInfo
 import { ResumeStep2Upload } from '@/components/resume/ResumeStep2Upload';
 import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
+import { candidateService } from '@/services/candidateService';
 import { Sparkles, FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp, FileText } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
-  // Form State
-  const [position, setPosition] = useState<Position>('FRONTEND_DEVELOPER');
-  const [level, setLevel] = useState<CandidateLevel>('FRESHER');
-  const [techStack, setTechStack] = useState<string[]>(['React', 'TypeScript']);
+  // Form State - Không chọn sẵn, tự chọn hoặc tải từ Profile
+  const [position, setPosition] = useState<Position | ''>('');
+  const [level, setLevel] = useState<CandidateLevel | ''>('');
+  const [techStack, setTechStack] = useState<string[]>([]);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
@@ -36,17 +37,30 @@ export const ResumePage: React.FC = () => {
     setIsLoadingData(true);
     setErrorMessage(null);
     try {
-      const [cvRes, historyRes] = await Promise.allSettled([
+      const [cvRes, historyRes, profileRes] = await Promise.allSettled([
         resumeService.getCandidateResumes(),
-        resumeService.getCandidateAnalysisHistory()
+        resumeService.getCandidateAnalysisHistory(),
+        candidateService.getProfile()
       ]);
+
+      if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+        const prof = profileRes.value.data;
+        if (prof.positionGoal) {
+          setPosition(prof.positionGoal);
+        }
+      }
 
       if (cvRes.status === 'fulfilled') {
         const cvList = cvRes.value.data || [];
         setResumes(cvList);
-        const foundDefault = cvList.find(c => c.isDefault) || (cvList.length > 0 ? cvList[0] : null);
-        setDefaultCv(foundDefault);
-        setUseExistingCv(Boolean(foundDefault));
+        const foundDefault = cvList.find(c => c.isDefault);
+        if (foundDefault) {
+          setDefaultCv(foundDefault);
+          setUseExistingCv(true);
+        } else {
+          setDefaultCv(null);
+          setUseExistingCv(false);
+        }
       }
 
       if (historyRes.status === 'fulfilled') {
@@ -63,6 +77,14 @@ export const ResumePage: React.FC = () => {
     setErrorMessage(null);
 
     // Validation
+    if (!position) {
+      setErrorMessage('Vui lòng chọn vị trí ứng tuyển mục tiêu trước khi đánh giá CV.');
+      return;
+    }
+    if (!level) {
+      setErrorMessage('Vui lòng chọn cấp bậc mong muốn trước khi đánh giá CV.');
+      return;
+    }
     if (!selectedFile && (!useExistingCv || !defaultCv)) {
       setErrorMessage('Vui lòng chọn tải lên một tệp CV (PDF/DOCX) để AI có thể đánh giá.');
       return;
@@ -115,7 +137,7 @@ export const ResumePage: React.FC = () => {
       <ResumeHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Bạn hãy thiết lập vị trí mục tiêu và tải lên CV của bạn để AI đối soát nhé!" />
+      <DevieGuidanceBar message="Chào bạn! Bạn hãy thiết lập vị trí mục tiêu và tải lên CV của mình để AI đối soát và phân tích nhé!" />
 
       {/* Error Alert Banner */}
       {errorMessage && (
