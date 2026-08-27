@@ -16,11 +16,10 @@ export const ResumePage: React.FC = () => {
   const [techStack, setTechStack] = useState<string[]>([]);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
+  const [selectedCvId, setSelectedCvId] = useState<string | null>(null);
 
   // Data State
-  const [, setResumes] = useState<CvItem[]>([]);
-  const [defaultCv, setDefaultCv] = useState<CvItem | null>(null);
+  const [resumes, setResumes] = useState<CvItem[]>([]);
   const [historyAnalyses, setHistoryAnalyses] = useState<CvAnalysisResult[]>([]);
   
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
@@ -55,11 +54,11 @@ export const ResumePage: React.FC = () => {
         setResumes(cvList);
         const foundDefault = cvList.find(c => c.isDefault);
         if (foundDefault) {
-          setDefaultCv(foundDefault);
-          setUseExistingCv(true);
+          setSelectedCvId(foundDefault.id);
+        } else if (cvList.length > 0) {
+          setSelectedCvId(cvList[0].id);
         } else {
-          setDefaultCv(null);
-          setUseExistingCv(false);
+          setSelectedCvId(null);
         }
       }
 
@@ -85,8 +84,8 @@ export const ResumePage: React.FC = () => {
       setErrorMessage('Vui lòng chọn cấp bậc mong muốn trước khi đánh giá CV.');
       return;
     }
-    if (!selectedFile && (!useExistingCv || !defaultCv)) {
-      setErrorMessage('Vui lòng chọn tải lên một tệp CV (PDF/DOCX) để AI có thể đánh giá.');
+    if (!selectedFile && !selectedCvId) {
+      setErrorMessage('Vui lòng chọn một CV trong kho của bạn hoặc tải lên tệp mới từ thiết bị.');
       return;
     }
 
@@ -102,8 +101,8 @@ export const ResumePage: React.FC = () => {
         }
         targetCvId = uploadRes.data.id;
         setSelectedFile(null);
-      } else if (defaultCv) {
-        targetCvId = defaultCv.id;
+      } else if (selectedCvId) {
+        targetCvId = selectedCvId;
       } else {
         throw new Error('Vui lòng chọn CV để phân tích.');
       }
@@ -194,9 +193,9 @@ export const ResumePage: React.FC = () => {
                 <ResumeStep2Upload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
-                  defaultCv={defaultCv}
-                  useExistingCv={useExistingCv}
-                  onToggleUseExistingCv={setUseExistingCv}
+                  resumes={resumes}
+                  selectedCvId={selectedCvId}
+                  onSelectCvId={setSelectedCvId}
                 />
               </div>
             </div>

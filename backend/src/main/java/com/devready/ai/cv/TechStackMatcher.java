@@ -9,24 +9,41 @@ import java.util.regex.Pattern;
 public class TechStackMatcher {
 
     private static final Set<String> TECH_DICTIONARY = new HashSet<>(Arrays.asList(
-            // Ngôn ngữ lập trình
+            // 1. Ngôn ngữ lập trình (Programming Languages)
             "java", "python", "javascript", "typescript", "c", "c++", "c#", "php", "ruby", "go", "golang", 
-            "swift", "kotlin", "dart", "rust", "scala", "r", "html", "css", "html5", "css3",
-            // Frameworks Backend
-            "spring boot", "spring", "hibernate", "jpa", "django", "flask", "fastapi", "express", 
-            "laravel", "asp.net", "nest js", "nestjs", "node.js", "nodejs",
-            // Frameworks Frontend / Mobile
-            "react js", "react", "react native", "vue js", "vue", "angular js", "angular", 
-            "next js", "nextjs", "nuxt js", "flutter", "jquery", "bootstrap", "tailwind", "tailwind css",
-            // Databases & Caching
-            "sql", "mysql", "postgresql", "postgre sql", "oracle", "sql server", "sqlite", 
-            "mongodb", "mongo db", "redis", "elasticsearch", "cassandra", "dynamodb", "mariadb",
-            // Cloud & DevOps & Tools
-            "git", "github", "git hub", "gitlab", "docker", "kubernetes", "k8s", "aws", "azure", "gcp",
-            "jenkins", "ci/cd", "cicd", "ansible", "terraform", "maven", "gradle", "linux", "nginx",
-            // Testing & QA/QC
-            "testing", "manual test", "automation test", "selenium", "postman", "junit", "testng", 
-            "cucumber", "jira", "trello", "confluence", "scrum", "agile", "soapui", "jmeter"
+            "swift", "kotlin", "dart", "rust", "scala", "r", "html", "css", "html5", "css3", "solidity",
+            
+            // 2. Frameworks Backend & Nền tảng
+            "spring boot", "spring", "spring framework", "spring security", "spring cloud", "hibernate", "jpa", 
+            "django", "flask", "fastapi", "express", "expressjs", "laravel", "asp.net", "asp.net core", ".net core", 
+            "nest js", "nestjs", "node.js", "nodejs", "graphql", "restful api", "rest api", "grpc", "websocket",
+
+            // 3. Frameworks Frontend & Mobile
+            "react js", "react", "react native", "vue js", "vue", "vuejs", "angular js", "angular", 
+            "next js", "nextjs", "nuxt js", "nuxtjs", "flutter", "jquery", "bootstrap", "tailwind", "tailwind css",
+            "redux", "zustand", "mobx", "pinia", "vite", "webpack", "sass", "scss",
+
+            // 4. Databases & Caching & Search Engines
+            "sql", "mysql", "postgresql", "postgres", "postgre sql", "oracle", "sql server", "sqlite", 
+            "mongodb", "mongo db", "redis", "elasticsearch", "cassandra", "dynamodb", "mariadb", "neo4j",
+            "firebase", "supabase", "prisma",
+
+            // 5. Message Brokers & Event-Driven
+            "kafka", "apache kafka", "rabbitmq", "activemq", "sqs", "event-driven",
+
+            // 6. Cloud & DevOps & CI/CD
+            "git", "github", "git hub", "gitlab", "docker", "docker compose", "kubernetes", "k8s", 
+            "aws", "amazon web services", "azure", "gcp", "google cloud", "jenkins", "github actions", 
+            "ci/cd", "cicd", "ansible", "terraform", "maven", "gradle", "linux", "nginx", "apache",
+
+            // 7. AI, Machine Learning & Modern LLM Stack
+            "machine learning", "deep learning", "ai", "artificial intelligence", "nlp", "llm", "large language model",
+            "rag", "retrieval-augmented generation", "langchain", "llamaindex", "vector database", "pgvector", 
+            "pinecone", "chromadb", "ollama", "gemini", "openai", "pytorch", "tensorflow", "scikit-learn", "pandas", "numpy",
+
+            // 8. Testing, QA/QC & Agile Methodologies
+            "testing", "manual test", "automation test", "selenium", "postman", "junit", "mockito", "testng", 
+            "cypress", "playwright", "cucumber", "jira", "trello", "confluence", "scrum", "agile", "soapui", "jmeter"
     ));
 
     public static Set<String> extractTechnologies(String text) {

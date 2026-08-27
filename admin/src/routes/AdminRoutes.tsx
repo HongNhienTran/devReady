@@ -1,0 +1,42 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { AdminProtectedRoute } from './AdminProtectedRoute';
+import { AdminLayout } from '@/components/layout/AdminLayout';
+import { AdminLoginPage } from '@/pages/AdminLoginPage';
+import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
+import { CandidatesPage } from '@/pages/CandidatesPage';
+import { CandidateDetailPage } from '@/pages/CandidateDetailPage';
+import { InterviewsPage } from '@/pages/InterviewsPage';
+import { InterviewDetailPage } from '@/pages/InterviewDetailPage';
+import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
+import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
+import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
+
+export const AdminRoutes: React.FC = () => {
+  return (
+    <Routes>
+      {/* Public Admin Login Route */}
+      <Route path="/login" element={<AdminLoginPage />} />
+
+      {/* Protected Admin Routes */}
+      <Route element={<AdminProtectedRoute />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/candidates" element={<CandidatesPage />} />
+          <Route path="/candidates/:id" element={<CandidateDetailPage />} />
+          <Route path="/interviews" element={<InterviewsPage />} />
+          <Route path="/interviews/:id" element={<InterviewDetailPage />} />
+          <Route path="/flashcards" element={<FlashcardsManagePage />} />
+          <Route path="/quizzes" element={<QuizzesManagePage />} />
+          <Route path="/settings" element={<SystemSettingsPage />} />
+          
+          {/* Default redirect to /dashboard */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        </Route>
+      </Route>
+
+      {/* Catch all unmapped routes */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+};

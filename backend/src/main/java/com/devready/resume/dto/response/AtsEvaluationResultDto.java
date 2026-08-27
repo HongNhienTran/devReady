@@ -1,5 +1,6 @@
 package com.devready.resume.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class AtsEvaluationResultDto {
 
     private Float overallScore;        // Điểm tổng thể 0 - 100

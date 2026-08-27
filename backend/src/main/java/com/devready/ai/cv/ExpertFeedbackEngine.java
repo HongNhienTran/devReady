@@ -123,4 +123,33 @@ public class ExpertFeedbackEngine {
 
         return new FeedbackResult(finalScore, strengths, weaknesses, recommendations);
     }
+
+    public static List<String> generateDynamicGoogleXyz(List<String> matchedSkills, String position, String level, boolean hasProjects) {
+        List<String> rewrites = new ArrayList<>();
+        String primarySkill = (matchedSkills != null && !matchedSkills.isEmpty()) ? matchedSkills.get(0).toUpperCase() : "Công nghệ cốt lõi";
+        String secondarySkill = (matchedSkills != null && matchedSkills.size() > 1) ? matchedSkills.get(1).toUpperCase() : "RESTful API / Database";
+        String tertiarySkill = (matchedSkills != null && matchedSkills.size() > 2) ? matchedSkills.get(2).toUpperCase() : "Docker / CI-CD";
+
+        String posLower = position != null ? position.toLowerCase() : "";
+
+        if (posLower.contains("frontend") || posLower.contains("react") || posLower.contains("vue")) {
+            rewrites.add("• [Google XYZ Chuẩn 1 - UI & Performance]: Thay vì viết: 'Xây dựng giao diện ứng dụng web bằng " + primarySkill + "', hãy viết: 'Phát triển 12+ màn hình tương tác phức tạp sử dụng " + primarySkill + " & " + secondarySkill + ", tối ưu Lighthouse Score từ 65 lên 92 điểm và giảm 40% thời gian tải trang đầu (FCP) cho 3,000+ người dùng hàng tháng.'");
+            rewrites.add("• [Google XYZ Chuẩn 2 - State & Code Quality]: Thay vì viết: 'Tham gia quản lý state và viết component tái sử dụng', hãy viết: 'Thiết kế hệ thống Component UI có tính module hóa cao và quản lý trạng thái tập trung, nâng độ tái sử dụng code đạt 75% và giảm 30% thời gian phát triển tính năng mới.'");
+        } else if (posLower.contains("backend") || posLower.contains("java") || posLower.contains("spring") || posLower.contains("node") || posLower.contains("python")) {
+            rewrites.add("• [Google XYZ Chuẩn 1 - Architecture & Throughput]: Thay vì viết: 'Xây dựng API backend phục vụ hệ thống', hãy viết: 'Thiết kế và triển khai 20+ RESTful APIs bằng " + primarySkill + " kết hợp " + secondarySkill + ", tối ưu hóa câu truy vấn cơ sở dữ liệu giúp giảm thời gian phản hồi (Latency) từ 450ms xuống 110ms dưới tải 1,000 req/s.'");
+            rewrites.add("• [Google XYZ Chuẩn 2 - Reliability & Testing]: Thay vì viết: 'Viết unit test và tích hợp container', hãy viết: 'Thiết lập pipeline kiểm thử tự động với độ bao phủ (Test Coverage) đạt 85%, đóng gói dịch vụ qua " + tertiarySkill + " giúp giảm 50% thời gian triển khai lên môi trường thử nghiệm.'");
+        } else if (posLower.contains("mobile") || posLower.contains("flutter") || posLower.contains("android") || posLower.contains("ios")) {
+            rewrites.add("• [Google XYZ Chuẩn 1 - Mobile App & UX]: Thay vì viết: 'Lập trình ứng dụng di động cho người dùng', hãy viết: 'Phát triển ứng dụng Mobile đa nền tảng bằng " + primarySkill + " kết nối " + secondarySkill + ", đạt 4.8/5 sao trên cửa hàng ứng dụng và giảm 25% tỷ lệ crash ứng dụng.'");
+            rewrites.add("• [Google XYZ Chuẩn 2 - Offline Sync & Caching]: Thay vì viết: 'Lưu trữ dữ liệu offline cho app', hãy viết: 'Triển khai cơ chế Local Storage & Background Sync, cho phép người dùng truy cập 100% dữ liệu ngoại tuyến mà không bị gián đoạn trải nghiệm.'");
+        } else if (posLower.contains("ai") || posLower.contains("data") || posLower.contains("machine learning")) {
+            rewrites.add("• [Google XYZ Chuẩn 1 - Model Accuracy & Pipeline]: Thay vì viết: 'Huấn luyện mô hình và xử lý dữ liệu', hãy viết: 'Xây dựng pipeline tiền xử lý dữ liệu và huấn luyện mô hình bằng " + primarySkill + ", nâng cao độ chính xác F1-Score đạt 89.5% trên tập dữ liệu kiểm thử 50,000+ mẫu.'");
+            rewrites.add("• [Google XYZ Chuẩn 2 - Deployment & Inference]: Thay vì viết: 'Triển khai mô hình AI lên server', hãy viết: 'Tối ưu hóa mô hình và đóng gói REST API inference qua " + secondarySkill + ", giảm 35% độ trễ suy luận phục vụ 500+ truy vấn/phút.'");
+        } else {
+            rewrites.add("• [Google XYZ Chuẩn 1 - Feature Impact]: Thay vì viết: 'Phát triển các module theo yêu cầu dự án', hãy viết: 'Chịu trách nhiệm thiết kế và bàn giao 3 phân hệ cốt lõi bằng " + primarySkill + " & " + secondarySkill + ", hoàn thành đúng hạn 100% các Sprint và phục vụ 2,000+ người dùng hoạt động.'");
+            rewrites.add("• [Google XYZ Chuẩn 2 - System Efficiency]: Thay vì viết: 'Hỗ trợ sửa lỗi và tối ưu hệ thống', hãy viết: 'Phân tích và khắc phục 30+ lỗi tồn đọng, tối ưu luồng xử lý dữ liệu giúp tăng 35% hiệu suất tổng thể của ứng dụng.'");
+        }
+
+        return rewrites;
+    }
 }
+
