@@ -54,9 +54,15 @@ spring:
           model: ${OLLAMA_MODEL:llama3:8b}
           temperature: 0.7
 
+# Cấu hình Gemini Cloud AI
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-flash-latest}
+
 logging:
   level:
     root: INFO
     com.devready: DEBUG
     org.springframework.security: INFO
     org.springframework.modulith: INFO
+

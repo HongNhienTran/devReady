@@ -3,9 +3,9 @@ import { Position, CandidateLevel } from '@/types';
 import { Briefcase, Layers, Code, X, Plus } from 'lucide-react';
 
 interface ResumeStep1TargetInfoProps {
-  position: Position;
+  position: Position | '';
   onPositionChange: (pos: Position) => void;
-  level: CandidateLevel;
+  level: CandidateLevel | '';
   onLevelChange: (lvl: CandidateLevel) => void;
   techStack: string[];
   onTechStackChange: (techs: string[]) => void;

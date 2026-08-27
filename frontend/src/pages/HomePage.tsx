@@ -1,28 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Sparkles, 
-  FileCheck2, 
-  Video, 
-  Layers, 
-  Target, 
-  ArrowRight, 
-  Shield, 
-  Cpu, 
-  Zap,
-  CheckCircle2
+import {
+  FileCheck2,
+  Video,
+  Layers,
+  Target,
+  ArrowRight
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { TargetGoalBanner } from '@/components/shared/TargetGoalBanner';
+import { CandidateOverviewSection } from '@/components/dashboard/CandidateOverviewSection';
 import { ModeSelectorSection } from '@/components/shared/ModeSelectorSection';
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
 
   useEffect(() => {
@@ -33,7 +28,7 @@ export const HomePage: React.FC = () => {
             setProfile(res.data);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isAuthenticated]);
 
@@ -69,93 +64,83 @@ export const HomePage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-16 py-6">
+    <div className="space-y-24 sm:space-y-32 py-8 sm:py-12">
       {/* 
-        KHI ĐÃ ĐĂNG NHẬP: Hiển thị TargetGoalBanner làm Banner chính của Home
-        KHI CHƯA ĐĂNG NHẬP: Hiển thị Hero giới thiệu AI Devie
+        KHI ĐÃ ĐĂNG NHẬP: 
+          1. Hero Banner: TargetGoalBanner
+          2. CandidateOverviewSection: Thống kê Streak, Phiên phỏng vấn, Flashcard, Quiz & Lịch sử
+          3. ModeSelectorSection: Chọn chế độ học
+        KHI CHƯA ĐĂNG NHẬP: 
+          1. Hero Banner giới thiệu AI Devie
+          2. ModeSelectorSection: Chọn chế độ học
       */}
       {isAuthenticated ? (
-        <section className="max-w-6xl mx-auto px-4 space-y-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-              Chào mừng trở lại, {user?.fullName || 'Lập trình viên'}! 👋
-            </h1>
-            <Button size="sm" onClick={() => navigate('/interview')} leftIcon={<Video className="w-4 h-4" />}>
-              Vào phòng phỏng vấn
-            </Button>
-          </div>
+        <>
+          {/* 1. Hero Target Goal Banner */}
+          <section className="max-w-6xl mx-auto px-4">
+            <TargetGoalBanner
+              positionGoal={profile?.positionGoal}
+              careerGoal={profile?.careerGoal}
+              matchScore={profile?.positionGoal ? 85 : undefined}
+              onGoalChange={() => navigate('/onboarding')}
+            />
+          </section>
 
-          <TargetGoalBanner
-            positionGoal={profile?.positionGoal || 'MOBILE_DEVELOPER'}
-            careerGoal={profile?.careerGoal}
-            matchScore={85}
-            onGoalChange={() => navigate('/onboarding')}
-          />
-        </section>
+          {/* 2. Candidate Overview Section (Thống kê hoạt động, Streak, Phỏng vấn gần đây, Thử thách) */}
+          <section className="max-w-6xl mx-auto px-4">
+            <CandidateOverviewSection profile={profile} />
+          </section>
+        </>
       ) : (
-        /* Hero Section dành cho khách vãng lai / chưa đăng nhập */
-        <section className="relative max-w-6xl mx-auto px-4 pt-6 pb-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            
-            {/* Left Column: Text & CTA */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-semibold text-brand-700 dark:text-brand-300">
-                <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-                <span>Nền Tảng AI Luyện Phỏng Vấn CNTT Cá Nhân Hóa</span>
-              </div>
+        /* Hero Section dành cho khách vãng lai / chưa đăng nhập (Bố cục 2 nửa dàn trải) */
+        <section className="relative w-full py-6 sm:py-12">
+          {/* Ambient Organic Gradient Blobs */}
+          <div className="absolute -top-12 -left-12 w-96 h-96 bg-amber-200/30 dark:bg-amber-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
+          <div className="absolute top-1/3 -right-12 w-[30rem] h-[30rem] bg-blue-200/35 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
+          <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-pink-200/25 dark:bg-purple-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-                Chinh Phục Mọi Phỏng Vấn IT Cùng <span className="text-brand-600 dark:text-brand-400">AI Devie</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+            {/* Cột trái (6 / 12): Text & Pill CTA */}
+            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                Chinh Phục Mọi Phỏng Vấn IT Cùng <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 bg-clip-text text-transparent">AI Devie</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
                 Từ tối ưu CV đạt chuẩn ATS, luyện phỏng vấn giả lập giọng nói thời gian thực, đến củng cố kiến thức chuyên sâu với lộ trình may đo riêng cho bạn.
               </p>
 
+              {/* Action Buttons with Warm Amber Pill Button */}
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
-                <Button
-                  size="lg"
+                <button
+                  type="button"
                   onClick={() => navigate('/register')}
-                  rightIcon={<ArrowRight className="w-5 h-5" />}
-                  className="shadow-xl shadow-brand-600/25"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-base font-bold rounded-full bg-[#FBBF24] hover:bg-[#F59E0B] text-slate-950 active:scale-95 transition-all duration-200 shadow-xl shadow-amber-400/25 hover:shadow-amber-400/40 cursor-pointer"
                 >
-                  Bắt đầu luyện tập miễn phí
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
+                  <span>Bắt đầu luyện tập miễn phí</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => navigate('/login')}
+                  className="inline-flex items-center justify-center px-7 py-3.5 text-base font-semibold rounded-full border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all duration-200 shadow-sm cursor-pointer backdrop-blur-sm"
                 >
                   Đăng nhập tài khoản
-                </Button>
+                </button>
               </div>
 
-              {/* Feature Points */}
-              <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                  Chuẩn ATS Scoring
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                  Mô phỏng phỏng vấn thực tế
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                  Miễn phí cho ứng viên IT
-                </span>
-              </div>
             </div>
 
-            {/* Right Column: Mascot Devie Illustration */}
-            <div className="lg:col-span-5 flex justify-center items-center">
-              <div className="relative w-64 sm:w-80 h-72 sm:h-96 flex items-center justify-center">
-                {/* Glow background */}
-                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand-600/20 to-amber-500/20 blur-2xl -z-10" />
+            {/* Cột phải (6 / 12): Ảnh Banner Chiếm Trọn Nửa Phần Phải (Không hiệu ứng chuyển động) */}
+            <div className="lg:col-span-6 flex justify-center items-center">
+              <div className="relative w-full max-w-xl flex items-center justify-center">
                 <img
-                  src="/devie.svg"
-                  alt="AI Devie Mascot"
-                  className="w-full h-full object-contain animate-float drop-shadow-2xl"
+                  src="/Devie_Home_Banner.png"
+                  alt="AI Devie Mascot Banner"
+                  className="w-full h-auto max-h-[460px] sm:max-h-[520px] object-contain drop-shadow-2xl"
                 />
               </div>
             </div>
@@ -164,43 +149,46 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Mode Selector Section (Chọn 2 chế độ: Phỏng vấn chuyên sâu & Rèn luyện kỹ năng) */}
+      {/* 3. Mode Selector Section (Chọn 2 chế độ: Phỏng vấn chuyên sâu & Rèn luyện kỹ năng) */}
       <section className="max-w-6xl mx-auto px-4">
         <ModeSelectorSection />
       </section>
 
-      {/* Feature Grid */}
-      <section className="max-w-6xl mx-auto px-4 space-y-10">
+      {/* Feature Grid (Inspired by Service Cards in reference) */}
+      <section className="max-w-6xl mx-auto px-4 space-y-12">
         <div className="text-center space-y-3">
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <div className="flex items-center justify-center gap-1.5 text-amber-500 text-xs font-bold tracking-widest uppercase">
+            <span>• • • • •</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Bộ Giải Pháp Toàn Diện Cho Lập Trình Viên
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 max-w-xl mx-auto text-sm">
+          <p className="text-slate-600 dark:text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
             Quy trình chuẩn hóa giúp bạn tự tin vượt qua mọi vòng đánh giá kỹ thuật và phỏng vấn văn hóa doanh nghiệp.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
           {features.map((feat, index) => {
             const Icon = feat.icon;
             return (
-              <Card key={index} hoverEffect className="relative flex flex-col justify-between group p-6 sm:p-8">
+              <Card key={index} hoverEffect className="relative flex flex-col justify-between group p-8 sm:p-10 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${feat.color} flex items-center justify-center text-white shadow-lg`}>
-                      <Icon className="w-6 h-6" />
+                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${feat.color} flex items-center justify-center text-white shadow-lg shadow-brand-500/10`}>
+                      <Icon className="w-7 h-7" />
                     </div>
                     <Badge variant="primary">{feat.badge}</Badge>
                   </div>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                     {feat.title}
                   </h3>
-                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed font-normal">
                     {feat.description}
                   </p>
                 </div>
-                <div className="pt-6">
-                  <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <div className="pt-6 border-t border-slate-100 dark:border-slate-800/80 mt-4">
+                  <span className="text-xs font-bold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1.5 group-hover:translate-x-1.5 transition-transform">
                     Khám phá tính năng <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -210,31 +198,25 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Tech Stack Badges */}
-      <section className="max-w-6xl mx-auto px-4">
-        <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-around gap-6 text-xs text-slate-600 dark:text-slate-400">
-          <span className="flex items-center gap-2"><Cpu className="w-4 h-4 text-brand-600" /> Java 21 & Spring Boot 3.3</span>
-          <span className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#F59E0B]" /> Spring AI & Ollama LLM</span>
-          <span className="flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> WebRTC Audio/Video Realtime</span>
-          <span className="flex items-center gap-2"><Shield className="w-4 h-4 text-emerald-500" /> Spring Modulith Architecture</span>
-        </div>
-      </section>
-
-      {/* Call to Action Section (chỉ hiển thị khi chưa đăng nhập) */}
+      {/* Call to Action Section (phong cách ấm áp bottom banner) */}
       {!isAuthenticated && (
         <section className="max-w-6xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-3xl p-8 sm:p-12 bg-gradient-to-r from-brand-600 via-blue-700 to-slate-900 text-white text-center space-y-6 shadow-2xl">
+          <div className="relative overflow-hidden rounded-3xl p-10 sm:p-16 bg-gradient-to-r from-amber-500 via-brand-600 to-indigo-700 text-white text-center space-y-6 shadow-2xl shadow-brand-600/20">
             <div className="max-w-2xl mx-auto space-y-4">
               <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">
                 Sẵn Sàng Chinh Phục Mức Thu Nhập Mơ Ước?
               </h2>
-              <p className="text-blue-100 text-sm sm:text-base leading-relaxed">
+              <p className="text-amber-100 text-sm sm:text-base leading-relaxed">
                 Tạo tài khoản ngay hôm nay để nhận đánh giá hồ sơ miễn phí và bắt đầu buổi phỏng vấn thử cùng AI Devie.
               </p>
               <div className="pt-2">
-                <Button size="lg" variant="secondary" onClick={() => navigate('/register')}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="inline-flex items-center justify-center px-9 py-4 text-base font-bold rounded-full bg-white text-slate-950 hover:bg-slate-100 active:scale-95 transition-all duration-200 shadow-xl shadow-black/20 cursor-pointer"
+                >
                   Khởi tạo hồ sơ & Luyện tập ngay
-                </Button>
+                </button>
               </div>
             </div>
           </div>
@@ -243,3 +225,4 @@ export const HomePage: React.FC = () => {
     </div>
   );
 };
+

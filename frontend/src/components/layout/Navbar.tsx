@@ -1,19 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Sparkles, 
-  Sun, 
-  Moon, 
-  LogIn, 
-  ChevronDown, 
-  BookOpen, 
-  CheckSquare, 
-  Layers, 
-  User, 
-  FileText, 
-  BarChart3, 
-  Shield, 
-  LogOut 
+import {
+  Sun,
+  Moon,
+  LogIn,
+  ChevronDown,
+  BookOpen,
+  CheckSquare,
+  User,
+  FileText,
+  BarChart3,
+  Shield,
+  LogOut
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
@@ -29,6 +27,21 @@ export const Navbar: React.FC = () => {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnterDropdown = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setIsDropdownOpen(true);
+  };
+
+  const handleMouseLeaveDropdown = () => {
+    closeTimerRef.current = setTimeout(() => {
+      setIsDropdownOpen(false);
+    }, 200);
+  };
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -41,7 +54,10 @@ export const Navbar: React.FC = () => {
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
   }, []);
 
   const handleLogout = () => {
@@ -53,7 +69,7 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800/80 bg-white/90 dark:bg-[#0b0f19]/85 backdrop-blur-xl transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
+
         {/* Official Logo Brand */}
         <Link to="/" className="flex items-center gap-3 group">
           <div className="h-9 flex items-center">
@@ -63,9 +79,6 @@ export const Navbar: React.FC = () => {
               <span className="text-[#1D4ED8] dark:text-[#3B82F6]">Ready</span>
               <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#FFC107] to-[#F59E0B] ml-0.5 mb-3 shadow-sm shadow-amber-500/50 inline-block" />
             </div>
-            <span className="ml-2 text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-              AI Powered
-            </span>
           </div>
         </Link>
 
@@ -75,7 +88,6 @@ export const Navbar: React.FC = () => {
             to="/interview"
             className="px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-lg transition-colors flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400" />
             Luyện Phỏng Vấn
           </Link>
 
@@ -89,64 +101,64 @@ export const Navbar: React.FC = () => {
           {/* Flashcard & Quizzes Dropdown Menu */}
           <div
             ref={dropdownRef}
-            className="relative"
-            onMouseEnter={() => setIsDropdownOpen(true)}
-            onMouseLeave={() => setIsDropdownOpen(false)}
+            className="relative py-2"
+            onMouseEnter={handleMouseEnterDropdown}
+            onMouseLeave={handleMouseLeaveDropdown}
           >
             <button
               type="button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
-                isDropdownOpen
-                  ? 'text-brand-600 dark:text-white bg-slate-100 dark:bg-slate-800/60'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
-              }`}
+              onClick={() => setIsDropdownOpen((prev) => !prev)}
+              className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${isDropdownOpen
+                ? 'text-brand-600 dark:text-white bg-slate-100 dark:bg-slate-800/60'
+                : 'text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
             >
-              <Layers className="w-4 h-4 text-brand-600 dark:text-brand-400" />
               <span>Flashcard & Quizzes</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-brand-600' : 'text-slate-400'}`} />
             </button>
 
-            {/* Dropdown Popover */}
+            {/* Dropdown Popover with Seamless Hover Bridge */}
             {isDropdownOpen && (
-              <div className="absolute top-full left-0 mt-1 w-64 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/40 z-50 animate-fadeIn space-y-1">
-                {/* Item 1: Flashcard */}
-                <Link
-                  to="/flashcards"
-                  onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 dark:hover:bg-slate-800/80 transition-colors group"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
-                      Flashcard
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Học ngắt quãng & ghi nhớ thuật ngữ
-                    </p>
-                  </div>
-                </Link>
+              <div className="absolute top-full left-0 -mt-1 pt-2 w-64 z-50 animate-fadeIn">
+                <div className="p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/40 space-y-1">
+                  {/* Item 1: Flashcard */}
+                  <Link
+                    to="/flashcards"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 dark:hover:bg-slate-800/80 transition-colors group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                        Flashcard
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Học ngắt quãng & ghi nhớ thuật ngữ
+                      </p>
+                    </div>
+                  </Link>
 
-                {/* Item 2: Quizzes */}
-                <Link
-                  to="/quizzes"
-                  onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 dark:hover:bg-slate-800/80 transition-colors group"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <CheckSquare className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
-                      Quizzes
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Luyện thi trắc nghiệm kỹ thuật
-                    </p>
-                  </div>
-                </Link>
+                  {/* Item 2: Quizzes */}
+                  <Link
+                    to="/quizzes"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 dark:hover:bg-slate-800/80 transition-colors group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <CheckSquare className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                        Quizzes
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Luyện thi trắc nghiệm kỹ thuật
+                      </p>
+                    </div>
+                  </Link>
+                </div>
               </div>
             )}
           </div>
@@ -176,11 +188,10 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className={`flex items-center gap-2 p-1.5 pr-3 rounded-xl border transition-all text-sm font-medium cursor-pointer ${
-                  isUserMenuOpen
-                    ? 'bg-brand-50 dark:bg-brand-950/80 border-brand-500 ring-2 ring-brand-500/20'
-                    : 'bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-brand-500/50'
-                }`}
+                className={`flex items-center gap-2 p-1.5 pr-3 rounded-xl border transition-all text-sm font-medium cursor-pointer ${isUserMenuOpen
+                  ? 'bg-brand-50 dark:bg-brand-950/80 border-brand-500 ring-2 ring-brand-500/20'
+                  : 'bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-brand-500/50'
+                  }`}
               >
                 <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center bg-brand-600 shadow-2xs">
                   <img src="/devie_head.svg" alt="Devie Avatar" className="w-6 h-6 object-contain" />
@@ -194,7 +205,7 @@ export const Navbar: React.FC = () => {
               {/* Profile Dropdown Popover */}
               {isUserMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-72 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 z-50 animate-scaleUp space-y-1">
-                  
+
                   {/* User Profile Header Card */}
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-xs shrink-0">
