@@ -10,20 +10,21 @@ import { InterviewHistorySidebar } from '@/components/interview/InterviewHistory
 import { PreFlightModal } from '@/components/interview/PreFlightModal';
 import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
+import { candidateService } from '@/services/candidateService';
 import { Sparkles, Play } from 'lucide-react';
 
 export const InterviewPage: React.FC = () => {
   const navigate = useNavigate();
 
-  // Form State
-  const [position, setPosition] = useState<Position>('BACKEND_DEVELOPER');
-  const [level, setLevel] = useState<CandidateLevel>('JUNIOR');
-  const [techStack, setTechStack] = useState<string[]>(['Java', 'Spring Boot', 'PostgreSQL']);
+  // Form State - Không chọn sẵn, tự chọn hoặc tải từ Profile
+  const [position, setPosition] = useState<Position | ''>('');
+  const [level, setLevel] = useState<CandidateLevel | ''>('');
+  const [techStack, setTechStack] = useState<string[]>([]);
   const [jobDescription, setJobDescription] = useState<string>('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [useExistingCv, setUseExistingCv] = useState<boolean>(true);
-  const [existingCvs, setExistingCvs] = useState<CvItem[]>([]);
+  const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
+  const [defaultCvItem, setDefaultCvItem] = useState<CvItem | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(undefined);
 
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT'>('VIDEO_CALL');
@@ -33,21 +34,32 @@ export const InterviewPage: React.FC = () => {
   // History State
   const [historySessions, setHistorySessions] = useState<InterviewSession[]>([]);
 
-  // Load existing CVs and interview history
+  // Load existing CVs, profile and interview history
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [cvsRes, history] = await Promise.allSettled([
+        const [cvsRes, history, profileRes] = await Promise.allSettled([
           resumeService.getCandidateResumes(),
           interviewService.getCandidateInterviewHistory(),
+          candidateService.getProfile(),
         ]);
+
+        if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+          const prof = profileRes.value.data;
+          if (prof.positionGoal) {
+            setPosition(prof.positionGoal);
+          }
+        }
 
         if (cvsRes.status === 'fulfilled') {
           const cvPayload = (cvsRes.value as any)?.data ?? cvsRes.value;
           if (Array.isArray(cvPayload) && cvPayload.length > 0) {
-            setExistingCvs(cvPayload);
-            const defaultCv = cvPayload.find((c: CvItem) => c.isDefault) || cvPayload[0];
-            setSelectedCvId(defaultCv.id);
+            const foundDefault = cvPayload.find((c: CvItem) => c.isDefault);
+            if (foundDefault) {
+              setDefaultCvItem(foundDefault);
+              setSelectedCvId(foundDefault.id);
+              setUseExistingCv(true);
+            }
           }
         }
 
@@ -66,6 +78,14 @@ export const InterviewPage: React.FC = () => {
   }, []);
 
   const handleStartClick = () => {
+    if (!position) {
+      alert('Vui lòng chọn vị trí ứng tuyển trước khi bắt đầu phỏng vấn.');
+      return;
+    }
+    if (!level) {
+      alert('Vui lòng chọn cấp bậc mong muốn trước khi bắt đầu phỏng vấn.');
+      return;
+    }
     setIsPreFlightOpen(true);
   };
 
@@ -167,9 +187,14 @@ export const InterviewPage: React.FC = () => {
                 <Step2CvUpload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
-                  existingCvName={existingCvs.length > 0 ? existingCvs[0].fileName : undefined}
+                  existingCvName={defaultCvItem ? defaultCvItem.fileName : undefined}
                   useExistingCv={useExistingCv}
-                  onToggleUseExistingCv={setUseExistingCv}
+                  onToggleUseExistingCv={(val) => {
+                    setUseExistingCv(val);
+                    if (val && defaultCvItem) {
+                      setSelectedCvId(defaultCvItem.id);
+                    }
+                  }}
                 />
               </div>
             </div>
