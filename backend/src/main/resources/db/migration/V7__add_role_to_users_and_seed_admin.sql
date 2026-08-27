@@ -16,7 +16,7 @@ BEGIN
         VALUES (
             candidate_user_id,
             'candidate@devready.com',
-            '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', -- password123
+            '$2a$10$DUixoRcqLkO01BHl/J9aROXMY5YERSaQioJlCF/rHL9eUBl.1gWHa', -- password123
             'Nguyễn Văn Ứng Viên',
             'ACTIVE',
             'CANDIDATE',
@@ -39,7 +39,7 @@ BEGIN
         VALUES (
             admin_user_id,
             'admin@devready.com',
-            '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', -- password123
+            '$2a$10$DUixoRcqLkO01BHl/J9aROXMY5YERSaQioJlCF/rHL9eUBl.1gWHa', -- password123
             'Hệ Thống Admin',
             'ACTIVE',
             'ADMIN',
