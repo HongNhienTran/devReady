@@ -16,12 +16,18 @@ import {
   BarChart3,
   Shield,
   Key,
-  LogOut
+  LogOut,
+  Video,
+  MessageSquare,
+  Award,
+  ArrowUpRight,
+  Play
 } from 'lucide-react';
 import { candidateService } from '@/services/candidateService';
 import { resumeService, CvItem } from '@/services/resumeService';
+import { interviewService } from '@/services/interviewService';
 import { useAuthStore } from '@/store/authStore';
-import { Career, Position } from '@/types';
+import { Career, Position, InterviewSession } from '@/types';
 
 type ProfileTab = 'info' | 'cv' | 'history' | 'security';
 
@@ -67,6 +73,11 @@ export const ProfilePage: React.FC = () => {
   const [isUploadingCv, setIsUploadingCv] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // History States
+  const [interviewHistory, setInterviewHistory] = useState<InterviewSession[]>([]);
+  const [cvAnalysisHistory, setCvAnalysisHistory] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
   // Security Form States
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -76,7 +87,32 @@ export const ProfilePage: React.FC = () => {
   useEffect(() => {
     fetchProfile();
     fetchCvs();
+    fetchHistory();
   }, []);
+
+  const fetchHistory = async () => {
+    try {
+      setIsLoadingHistory(true);
+      const [interviews, analysesRes] = await Promise.allSettled([
+        interviewService.getCandidateInterviewHistory(),
+        resumeService.getCandidateAnalysisHistory(),
+      ]);
+
+      if (interviews.status === 'fulfilled' && Array.isArray(interviews.value)) {
+        setInterviewHistory(interviews.value);
+      }
+      if (analysesRes.status === 'fulfilled') {
+        const analysesData = (analysesRes.value as any)?.data ?? analysesRes.value;
+        if (Array.isArray(analysesData)) {
+          setCvAnalysisHistory(analysesData);
+        }
+      }
+    } catch (e) {
+      console.debug('Failed to fetch profile history:', e);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
 
   const fetchProfile = async () => {
     try {
@@ -662,69 +698,228 @@ export const ProfilePage: React.FC = () => {
 
           {/* ================= TAB 3: LỊCH SỬ & THỐNG KÊ ================= */}
           {activeTab === 'history' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-              <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                  <span>Tổng Quan Năng Lực & Lịch Sử Hoạt Động</span>
-                </h3>
+            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
+              <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                    <span>Lịch Sử Phỏng Vấn & Đánh Giá Năng Lực</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả đối soát ATS
+                  </p>
+                </div>
               </div>
 
               {/* 4 Stat Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Phỏng vấn</span>
-                  <p className="text-2xl font-black text-blue-600 dark:text-blue-400">4</p>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Phiên Phỏng Vấn</span>
+                  <p className="text-2xl font-black text-blue-600 dark:text-blue-400">
+                    {interviewHistory.length}
+                  </p>
                   <span className="text-[10px] text-slate-400">Buổi phỏng vấn AI</span>
                 </div>
 
+                <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-slate-800/80 border border-emerald-100 dark:border-slate-700 space-y-1">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Điểm Phỏng Vấn TB</span>
+                  <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                    {interviewHistory.filter((s) => s.status === 'COMPLETED').length > 0
+                      ? Math.round(
+                          interviewHistory
+                            .filter((s) => s.status === 'COMPLETED')
+                            .reduce((acc, s) => acc + (s.overallScore || 85), 0) /
+                            interviewHistory.filter((s) => s.status === 'COMPLETED').length
+                        )
+                      : 0}
+                    %
+                  </p>
+                  <span className="text-[10px] text-emerald-600">Đánh giá theo chuẩn STAR</span>
+                </div>
+
                 <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Điểm ATS TB</span>
-                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">82%</p>
-                  <span className="text-[10px] text-emerald-600">Đạt chuẩn tuyển dụng</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Lần Đánh Giá ATS</span>
+                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                    {cvAnalysisHistory.length}
+                  </p>
+                  <span className="text-[10px] text-slate-400">Lượt đối soát CV</span>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-slate-800/80 border border-amber-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Flashcard</span>
-                  <p className="text-2xl font-black text-amber-600 dark:text-amber-400">45</p>
-                  <span className="text-[10px] text-slate-400">Thẻ đã ghi nhớ</span>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-purple-50/70 dark:bg-slate-800/80 border border-purple-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Quizzes</span>
-                  <p className="text-2xl font-black text-purple-600 dark:text-purple-400">6</p>
-                  <span className="text-[10px] text-slate-400">Đề thi đã hoàn thành</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">CV Đang Lưu</span>
+                  <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+                    {savedCvs.length}
+                  </p>
+                  <span className="text-[10px] text-slate-400">Hồ sơ ứng tuyển</span>
                 </div>
               </div>
 
-              {/* Recent Activities List */}
-              <div className="space-y-3 pt-2">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Hoạt động gần nhất
-                </h4>
-
-                <div className="space-y-2 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      🎙️ Phỏng vấn: Mobile Developer (React Native)
-                    </span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">85/100 • 01/01/2026</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      📄 Đánh giá CV: CV_Mobile_Developer_2026.pdf
-                    </span>
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">88/100 • 01/01/2026</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      📝 Quiz: JavaScript Core & Promises Exam
-                    </span>
-                    <span className="text-purple-600 dark:text-purple-400 font-bold">18/20 (90%) • 28/12/2025</span>
-                  </div>
+              {/* Section 1: Lịch Sử Phỏng Vấn AI Devie */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Video className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+                    <span>Lịch Sử Phỏng Vấn Giả Lập AI ({interviewHistory.length})</span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/interview')}
+                    className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                  >
+                    + Tạo phiên mới
+                  </button>
                 </div>
+
+                {isLoadingHistory && (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <span>Đang tải lịch sử phỏng vấn...</span>
+                  </div>
+                )}
+
+                {!isLoadingHistory && interviewHistory.length === 0 && (
+                  <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
+                    <Video className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Bạn chưa thực hiện phiên phỏng vấn nào
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/interview')}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-500 transition cursor-pointer"
+                    >
+                      Bắt đầu phỏng vấn ngay
+                    </button>
+                  </div>
+                )}
+
+                {!isLoadingHistory && interviewHistory.length > 0 && (
+                  <div className="space-y-3">
+                    {interviewHistory.map((s) => {
+                      const isCompleted = s.status === 'COMPLETED';
+                      const isVideo = s.mode === 'VIDEO_CALL';
+
+                      return (
+                        <div
+                          key={s.id}
+                          className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 hover:border-brand-400 dark:hover:border-brand-500/50 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div
+                              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                                isVideo
+                                  ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
+                                  : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'
+                              }`}
+                            >
+                              {isVideo ? <Video className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h5 className="text-sm font-bold text-slate-900 dark:text-white">
+                                  {s.position} ({s.level})
+                                </h5>
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  {isVideo ? 'Video Call' : 'Text Chat'}
+                                </span>
+                              </div>
+
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                Ngày: {s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : ''} •{' '}
+                                {isCompleted ? (
+                                  <strong className="text-emerald-600 dark:text-emerald-400">
+                                    Điểm đánh giá: {s.overallScore ? Math.round(s.overallScore) : 85}/100
+                                  </strong>
+                                ) : (
+                                  <span className="text-amber-500 font-semibold">Đang dở dang ({s.progressPercentage}%)</span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 self-end sm:self-center">
+                            {isCompleted ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/interview/report/${s.id}`)}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white transition shadow-sm cursor-pointer active:scale-95"
+                              >
+                                <Award className="w-3.5 h-3.5" />
+                                <span>Xem Báo Cáo STAR</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/interview/room/${s.id}`)}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm cursor-pointer active:scale-95"
+                              >
+                                <Play className="w-3.5 h-3.5 fill-current" />
+                                <span>Tiếp Tục Phòng</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Section 2: Lịch Sử Đánh Giá CV ATS */}
+              <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <span>Lịch Sử Đối Soát & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/resume')}
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Xem chi tiết ATS
+                  </button>
+                </div>
+
+                {cvAnalysisHistory.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">Chưa có lịch sử đánh giá CV.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {cvAnalysisHistory.slice(0, 3).map((analysis, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-indigo-500" />
+                          <div>
+                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                              {analysis.targetPosition} ({analysis.targetLevel})
+                            </span>
+                            <span className="text-slate-400 ml-2 text-[11px]">
+                              {analysis.analyzedAt ? new Date(analysis.analyzedAt).toLocaleDateString('vi-VN') : ''}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                            {Math.round(analysis.overallScore)}/100
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => navigate('/resume')}
+                            className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5"
+                          >
+                            <span>Xem</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

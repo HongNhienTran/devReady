@@ -87,6 +87,7 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
               onChange={(e) => onPositionChange(e.target.value as Position)}
               className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
             >
+              <option value="" disabled>-- Vui lòng chọn vị trí ứng tuyển --</option>
               {POSITION_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}

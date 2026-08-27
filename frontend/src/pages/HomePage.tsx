@@ -112,36 +112,93 @@ export const HomePage: React.FC = () => {
                 Từ tối ưu CV đạt chuẩn ATS, luyện phỏng vấn giả lập giọng nói thời gian thực, đến củng cố kiến thức chuyên sâu với lộ trình may đo riêng cho bạn.
               </p>
 
-              {/* Action Buttons with Warm Amber Pill Button */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+              {/* Action Buttons: 2 nút đối xứng thanh lịch */}
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                 <button
                   type="button"
-                  onClick={() => navigate('/register')}
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-base font-bold rounded-full bg-[#FBBF24] hover:bg-[#F59E0B] text-slate-950 active:scale-95 transition-all duration-200 shadow-xl shadow-amber-400/25 hover:shadow-amber-400/40 cursor-pointer"
+                  onClick={() => navigate('/auth?tab=register')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-base font-bold text-white bg-slate-900 dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all duration-200 shadow-md cursor-pointer group"
                 >
-                  <span>Bắt đầu luyện tập miễn phí</span>
-                  <ArrowRight className="w-5 h-5" />
+                  <span>Bắt đầu miễn phí</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth?tab=login')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-full text-base font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200 cursor-pointer"
+                >
+                  Đăng nhập
+                </button>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="inline-flex items-center justify-center px-7 py-3.5 text-base font-semibold rounded-full border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all duration-200 shadow-sm cursor-pointer backdrop-blur-sm"
-                >
-                  Đăng nhập tài khoản
-                </button>
+              {/* Micro Metrics Pill */}
+              <div className="pt-4 flex items-center justify-center lg:justify-start gap-6 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>AI Real-time Feedback</span>
+                </div>
+                <span>•</span>
+                <div>8+ Vị trí chuyên sâu</div>
+                <span>•</span>
+                <div>Chuẩn ATS Quốc Tế</div>
               </div>
 
             </div>
 
-            {/* Cột phải (6 / 12): Ảnh Banner Chiếm Trọn Nửa Phần Phải (Không hiệu ứng chuyển động) */}
-            <div className="lg:col-span-6 flex justify-center items-center">
-              <div className="relative w-full max-w-xl flex items-center justify-center">
-                <img
-                  src="/Devie_Home_Banner.png"
-                  alt="AI Devie Mascot Banner"
-                  className="w-full h-auto max-h-[460px] sm:max-h-[520px] object-contain drop-shadow-2xl"
-                />
+            {/* Cột phải (6 / 12): Floating Devie Hero Card & Tech Chips */}
+            <div className="lg:col-span-6 flex justify-center">
+              <div className="relative w-full max-w-lg">
+
+                {/* Main Glassmorphic Devie Card */}
+                <div className="relative rounded-3xl p-6 sm:p-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-2xl shadow-slate-900/10 dark:shadow-black/50 space-y-6">
+
+                  {/* Devie Header Avatar */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3.5">
+                      <div className="relative">
+                        <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-amber-400 p-0.5 shadow-lg shadow-brand-500/25">
+                          <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[14px] flex items-center justify-center">
+                            <span className="text-2xl font-black bg-gradient-to-tr from-brand-600 to-amber-500 bg-clip-text text-transparent">D</span>
+                          </div>
+                        </div>
+                        <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Devie AI</h3>
+                          <Badge variant="warning" size="sm" className="font-bold text-[10px] px-2">Mentor IT</Badge>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Trợ lý đồng hành phỏng vấn 1-on-1</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Simulated Prompt Bubble */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 space-y-2">
+                    <p className="text-xs font-semibold text-brand-600 dark:text-brand-400">💬 Câu hỏi mẫu cho Backend Developer:</p>
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 italic leading-relaxed">
+                      &ldquo;Bạn hãy giải thích cơ chế giải quyết bài toán Cache Avalanche khi triển khai Redis kết hợp Spring Boot?&rdquo;
+                    </p>
+                  </div>
+
+                  {/* Score Indicator Preview */}
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50">
+                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-bold">Điểm Kỹ Thuật</p>
+                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">92/100</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/50">
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">Độ Tương Thích</p>
+                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">88%</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/50">
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400 font-bold">Google XYZ</p>
+                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">Đạt Chuẩn</p>
+                    </div>
+                  </div>
+
+                </div>
+
               </div>
             </div>
 
@@ -149,80 +206,60 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* 3. Mode Selector Section (Chọn 2 chế độ: Phỏng vấn chuyên sâu & Rèn luyện kỹ năng) */}
+      {/* 
+        SECTION CHỌN CHẾ ĐỘ: 
+        Dùng ModeSelectorSection chuẩn nhận diện thương hiệu cho cả khi đã đăng nhập và chưa đăng nhập
+      */}
       <section className="max-w-6xl mx-auto px-4">
         <ModeSelectorSection />
       </section>
 
-      {/* Feature Grid (Inspired by Service Cards in reference) */}
+      {/* 
+        TÍNH NĂNG NỔI BẬT: 
+        Giữ nguyên 4 Feature Cards với tone màu và gradient tương thích
+      */}
       <section className="max-w-6xl mx-auto px-4 space-y-12">
         <div className="text-center space-y-3">
-          <div className="flex items-center justify-center gap-1.5 text-amber-500 text-xs font-bold tracking-widest uppercase">
-            <span>• • • • •</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Bộ Giải Pháp Toàn Diện Cho Lập Trình Viên
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+            Bộ Giải Pháp Tuyển Dụng & Đào Tạo Toàn Diện
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
-            Quy trình chuẩn hóa giúp bạn tự tin vượt qua mọi vòng đánh giá kỹ thuật và phỏng vấn văn hóa doanh nghiệp.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+            Kết hợp trí tuệ nhân tạo thế hệ mới và phương pháp học hiện đại để nâng tầm năng lực ứng viên IT
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {features.map((feat, index) => {
-            const Icon = feat.icon;
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          {features.map((feature, index) => {
+            const Icon = feature.icon;
             return (
-              <Card key={index} hoverEffect className="relative flex flex-col justify-between group p-8 sm:p-10 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${feat.color} flex items-center justify-center text-white shadow-lg shadow-brand-500/10`}>
-                      <Icon className="w-7 h-7" />
-                    </div>
-                    <Badge variant="primary">{feat.badge}</Badge>
+              <Card
+                key={index}
+                className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-800 p-6 sm:p-8"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div
+                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white shadow-lg shrink-0 group-hover:scale-110 transition-transform`}
+                  >
+                    <Icon className="w-6 h-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                    {feat.title}
-                  </h3>
-                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed font-normal">
-                    {feat.description}
-                  </p>
+                  <Badge variant="neutral" size="sm" className="font-semibold text-xs">
+                    {feature.badge}
+                  </Badge>
                 </div>
-                <div className="pt-6 border-t border-slate-100 dark:border-slate-800/80 mt-4">
-                  <span className="text-xs font-bold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1.5 group-hover:translate-x-1.5 transition-transform">
-                    Khám phá tính năng <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
+
+                <div className="mt-5 space-y-2">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                    {feature.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {feature.description}
+                  </p>
                 </div>
               </Card>
             );
           })}
         </div>
       </section>
-
-      {/* Call to Action Section (phong cách ấm áp bottom banner) */}
-      {!isAuthenticated && (
-        <section className="max-w-6xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-3xl p-10 sm:p-16 bg-gradient-to-r from-amber-500 via-brand-600 to-indigo-700 text-white text-center space-y-6 shadow-2xl shadow-brand-600/20">
-            <div className="max-w-2xl mx-auto space-y-4">
-              <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">
-                Sẵn Sàng Chinh Phục Mức Thu Nhập Mơ Ước?
-              </h2>
-              <p className="text-amber-100 text-sm sm:text-base leading-relaxed">
-                Tạo tài khoản ngay hôm nay để nhận đánh giá hồ sơ miễn phí và bắt đầu buổi phỏng vấn thử cùng AI Devie.
-              </p>
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/register')}
-                  className="inline-flex items-center justify-center px-9 py-4 text-base font-bold rounded-full bg-white text-slate-950 hover:bg-slate-100 active:scale-95 transition-all duration-200 shadow-xl shadow-black/20 cursor-pointer"
-                >
-                  Khởi tạo hồ sơ & Luyện tập ngay
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 };
-

@@ -11,6 +11,8 @@ Thumbs.db
 .settings/
 
 # Docs & Temp Planning files (chỉ giữ source code dự án)
+docs/
+IMG/
 *.docx
 *.xlsx
 PHASE_*.md

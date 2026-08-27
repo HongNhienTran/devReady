@@ -24,33 +24,35 @@ export const FlashcardHeader: React.FC = () => {
   const current = slides[activeSlide];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-purple-50/70 dark:from-slate-800/80 dark:via-indigo-950/30 dark:to-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 transition-all duration-300 shadow-sm">
-      <div className="absolute top-0 right-1/4 w-72 h-72 bg-brand-400/10 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="relative w-full max-w-5xl mx-auto py-4 sm:py-6 transition-all duration-300">
+      {/* Background Decorative Ambient Glow */}
+      <div className="absolute -top-10 -left-10 w-80 h-80 bg-blue-300/20 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-1/4 -right-10 w-96 h-96 bg-purple-300/20 dark:bg-purple-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
-      <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 items-center">
         {/* Left Content */}
-        <div className="flex-1 space-y-3.5 text-center md:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-brand-100 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/50">
+        <div className="md:col-span-7 space-y-4 text-center md:text-left">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60 shadow-2xs backdrop-blur-xs">
             <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
             {current.badge}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
             {current.title}
           </h1>
 
-          <p className="text-base sm:text-lg font-medium text-brand-600 dark:text-brand-400">
+          <p className="text-base sm:text-lg font-semibold text-brand-600 dark:text-brand-400">
             {current.subtitle}
           </p>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto md:mx-0 leading-relaxed font-normal">
             {current.description}
           </p>
 
-          <div className="pt-2">
+          <div className="pt-2 flex justify-center md:justify-start">
             <button
               type="button"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 active:scale-95 transition-all shadow-md shadow-brand-500/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-slate-950 bg-[#FBBF24] hover:bg-[#F59E0B] active:scale-95 transition-all shadow-lg shadow-amber-400/25 cursor-pointer"
             >
               <span>{current.cta}</span>
               <ArrowRight className="w-4 h-4" />
@@ -58,21 +60,20 @@ export const FlashcardHeader: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Illustration */}
-        <div className="w-36 sm:w-44 md:w-52 shrink-0 flex items-center justify-center">
-          <div className="relative group">
-            <div className="absolute -inset-2 bg-gradient-to-r from-brand-500 to-indigo-500 rounded-2xl blur-xl opacity-20 group-hover:opacity-40 transition duration-500" />
+        {/* Right Illustration / Learning Banner */}
+        <div className="md:col-span-5 flex justify-center items-center">
+          <div className="relative w-full max-w-xs sm:max-w-sm flex items-center justify-center">
             <img
-              src="/flashcard_stack.svg"
-              alt="Flashcards Stack"
-              className="relative w-32 h-32 sm:w-40 sm:h-40 object-contain transform group-hover:scale-105 transition-transform duration-300 drop-shadow-md"
+              src="/Devie_Learning_Banner.png"
+              alt="Flashcards & Learning Banner"
+              className="relative w-full h-auto max-h-52 sm:max-h-60 object-contain drop-shadow-xl hover:scale-105 transition-transform duration-300"
             />
           </div>
         </div>
       </div>
 
       {/* Carousel Dots */}
-      <div className="flex items-center justify-center gap-2 pt-4">
+      <div className="flex items-center justify-center gap-2 pt-6">
         {slides.map((_, idx) => (
           <button
             key={idx}

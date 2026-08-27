@@ -44,7 +44,7 @@ export const QuizzesPage: React.FC = () => {
       <QuizHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Hãy chọn bộ đề kiểm tra và phương thức làm bài phù hợp: Làm bài thi tính giờ hoặc Hiển thị từng câu nhé!" />
+      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ đề kiểm tra và phương thức làm bài phù hợp: Làm bài thi tính giờ hoặc Hiển thị từng câu nhé!" />
 
       {/* 3. Filter Bar */}
       <FlashcardFilterBar
