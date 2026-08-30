@@ -286,6 +286,8 @@ export const ResumeEditorModal: React.FC<Props> = ({
               <div className="lg:col-span-5 h-full overflow-y-auto p-4 sm:p-6 bg-slate-50/60 dark:bg-slate-900/40">
                 <ResumeAiCopilotPanel
                   analysis={currentAnalysis}
+                  initialScore={initialAnalysis?.overallScore ? Math.round(initialAnalysis.overallScore) : 75}
+                  initialMissingSkillsCount={initialAnalysis?.missingSkills?.length || 0}
                   onAddSkill={handleAddSkillFromAi}
                   onApplyBulletRewrite={handleApplyBulletRewrite}
                   onReEvaluate={handleReEvaluate}

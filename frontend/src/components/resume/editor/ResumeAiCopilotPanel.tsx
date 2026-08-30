@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
 import { Sparkles, AlertTriangle, Lightbulb, Plus, Zap, RefreshCw, Target, TrendingUp } from 'lucide-react';
+import { ResumeBeforeAfterComparison } from './ResumeBeforeAfterComparison';
 
 interface Props {
   analysis: CvAnalysisResult | null;
+  initialScore?: number;
+  initialMissingSkillsCount?: number;
   onAddSkill: (skill: string) => void;
   onApplyBulletRewrite: (rewriteText: string) => void;
   onReEvaluate: () => void;
@@ -12,6 +15,8 @@ interface Props {
 
 export const ResumeAiCopilotPanel: React.FC<Props> = ({
   analysis,
+  initialScore = 75,
+  initialMissingSkillsCount = 0,
   onAddSkill,
   onApplyBulletRewrite,
   onReEvaluate,
@@ -102,6 +107,17 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
             </div>
           </div>
         </div>
+
+        {/* 1.5. Before vs After Comparison Card (if score differs from initial) */}
+        {overallScore !== initialScore && (
+          <ResumeBeforeAfterComparison
+            initialScore={initialScore}
+            currentScore={overallScore}
+            initialMissingCount={initialMissingSkillsCount}
+            currentMissingCount={missingSkills.length}
+            skillsAddedCount={Math.max(0, initialMissingSkillsCount - missingSkills.length)}
+          />
+        )}
 
         {/* 2. Google XYZ Rewrites (1-Click Apply) */}
         {bulletRewrites.length > 0 && (

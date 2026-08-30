@@ -8,7 +8,13 @@ interface Props {
 
 export const ResumePdfPreview: React.FC<Props> = ({ data }) => {
   const handlePrint = () => {
+    const originalTitle = document.title;
+    const cleanName = (data.fullName || 'CV').replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]/g, '_');
+    document.title = `${cleanName}_CV_ATS_Standard`;
     window.print();
+    setTimeout(() => {
+      document.title = originalTitle;
+    }, 1000);
   };
 
   return (
@@ -17,17 +23,21 @@ export const ResumePdfPreview: React.FC<Props> = ({ data }) => {
       <div className="flex items-center justify-between print:hidden p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div>
           <h4 className="text-sm font-bold text-slate-900 dark:text-white">Bản Xem Trước Chuẩn ATS (A4 Preview)</h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Định dạng tối ưu 100% cho bot tuyển dụng tự động</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Tối ưu 100% cho bot tuyển dụng. Bấm in hoặc chọn &ldquo;Save as PDF&rdquo; để xuất file.
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-2 cursor-pointer shadow-md"
-        >
-          <Printer className="w-4 h-4" />
-          <span>In / Xuất PDF Ngay</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-2 cursor-pointer shadow-md"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Xuất PDF / In Bản ATS Ngay</span>
+          </button>
+        </div>
       </div>
 
       {/* A4 Paper Container */}
