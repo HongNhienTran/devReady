@@ -39,6 +39,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isReEvaluating, setIsReEvaluating] = useState<boolean>(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -46,6 +47,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
     if (isOpen && cvId) {
       loadStructuredCv();
       setCurrentAnalysis(initialAnalysis);
+      setHasUnsavedChanges(false);
     }
   }, [isOpen, cvId, initialAnalysis]);
 
@@ -66,6 +68,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
 
   const handleUpdateSection = (updated: Partial<CvStructuredContentDto>) => {
     setStructuredData((prev) => ({ ...prev, ...updated }));
+    setHasUnsavedChanges(true);
   };
 
   const handleSave = async () => {
@@ -75,6 +78,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
     try {
       const response = await resumeService.updateStructuredCv(cvId, structuredData);
       if (response.success) {
+        setHasUnsavedChanges(false);
         setSuccessToast('Đã lưu nội dung CV thành công!');
         setTimeout(() => setSuccessToast(null), 3000);
       }
@@ -199,7 +203,21 @@ export const ResumeEditorModal: React.FC<Props> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center">
+              {hasUnsavedChanges ? (
+                <span className="text-xs text-amber-500 font-medium flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block" />
+                  <span>Có thay đổi chưa lưu</span>
+                </span>
+              ) : (
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Đã lưu</span>
+                </span>
+              )}
+            </div>
+
             <button
               type="button"
               disabled={isSaving}

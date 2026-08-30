@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CvProjectDto, CvStructuredContentDto } from '@/types/resumeEditor';
-import { FolderGit2, Plus, Trash2 } from 'lucide-react';
+import { FolderGit2, Plus, Trash2, Sparkles } from 'lucide-react';
+import { ResumeAiBulletGenerator } from './ResumeAiBulletGenerator';
 
 interface Props {
   data: CvStructuredContentDto;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export const ResumeSectionProjects: React.FC<Props> = ({ data, onChange }) => {
+  const [activeAiProjectIdx, setActiveAiProjectIdx] = useState<number | null>(null);
   const projects = data.projects || [];
 
   const handleAddProject = () => {
@@ -142,18 +144,28 @@ export const ResumeSectionProjects: React.FC<Props> = ({ data, onChange }) => {
 
               {/* Bullet Points */}
               <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                     Câu mô tả kết quả đạt được (Chuẩn Google XYZ Formula)
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBullet(pIdx)}
-                    className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Thêm câu mô tả</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveAiProjectIdx(pIdx)}
+                      className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200/80 dark:border-amber-800 flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Sparkles className="w-3 h-3 text-amber-500" />
+                      <span>Mẫu câu AI</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddBullet(pIdx)}
+                      className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Thêm câu</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -181,6 +193,21 @@ export const ResumeSectionProjects: React.FC<Props> = ({ data, onChange }) => {
             </div>
           ))}
         </div>
+      )}
+
+      {/* AI Bullet Generator Modal */}
+      {activeAiProjectIdx !== null && (
+        <ResumeAiBulletGenerator
+          isOpen={true}
+          onClose={() => setActiveAiProjectIdx(null)}
+          initialTech={projects[activeAiProjectIdx]?.technologies?.[0] || ''}
+          onSelectBullet={(bulletText) => {
+            const clone = [...projects];
+            const currentBullets = clone[activeAiProjectIdx]?.bulletPoints || [];
+            clone[activeAiProjectIdx].bulletPoints = [...currentBullets, bulletText];
+            onChange({ projects: clone });
+          }}
+        />
       )}
     </div>
   );

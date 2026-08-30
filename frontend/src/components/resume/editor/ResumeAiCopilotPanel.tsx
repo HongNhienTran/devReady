@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
-import { Sparkles, AlertTriangle, Lightbulb, Plus, Zap, RefreshCw, Target } from 'lucide-react';
+import { Sparkles, AlertTriangle, Lightbulb, Plus, Zap, RefreshCw, Target, TrendingUp } from 'lucide-react';
 
 interface Props {
   analysis: CvAnalysisResult | null;
@@ -20,6 +20,21 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
   const overallScore = analysis?.overallScore ? Math.round(analysis.overallScore) : 75;
   const matchLevel = analysis?.matchLevel || (overallScore >= 80 ? 'HIGH' : overallScore >= 60 ? 'MEDIUM' : 'LOW');
 
+  const [scoreDelta, setScoreDelta] = useState<number | null>(null);
+  const prevScoreRef = useRef<number>(overallScore);
+
+  useEffect(() => {
+    if (prevScoreRef.current !== overallScore) {
+      const diff = overallScore - prevScoreRef.current;
+      if (diff !== 0) {
+        setScoreDelta(diff);
+        const timer = setTimeout(() => setScoreDelta(null), 6000);
+        return () => clearTimeout(timer);
+      }
+      prevScoreRef.current = overallScore;
+    }
+  }, [overallScore]);
+
   const missingSkills = analysis?.missingSkills || [];
   const bulletRewrites = analysis?.bulletPointRewrites || [];
   const weaknesses = analysis?.weaknesses || [];
@@ -29,7 +44,14 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
     <div className="h-full flex flex-col justify-between space-y-6">
       <div className="space-y-6">
         {/* 1. Header & Live ATS Score Card */}
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl space-y-4 border border-indigo-500/20">
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl space-y-4 border border-indigo-500/20 relative overflow-hidden">
+          {scoreDelta && scoreDelta > 0 && (
+            <div className="absolute top-2 right-2 px-3 py-1 rounded-xl bg-emerald-500/90 text-slate-950 font-black text-xs shadow-lg flex items-center gap-1 animate-bounce">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>+{scoreDelta} điểm!</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
@@ -52,7 +74,9 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
             <div>
               <p className="text-xs text-slate-300 font-medium">Điểm tương thích hiện tại</p>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-4xl font-black tracking-tight text-white">{overallScore}</span>
+                <span className="text-4xl font-black tracking-tight text-white transition-all duration-500">
+                  {overallScore}
+                </span>
                 <span className="text-sm font-bold text-slate-400">/ 100</span>
               </div>
             </div>
