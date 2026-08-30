@@ -26,4 +26,10 @@ public interface ResumeService {
     CvResponse setDefaultCv(UUID candidateId, UUID cvId);
 
     void deleteCv(UUID candidateId, UUID cvId);
+
+    com.devready.resume.dto.response.CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId);
+
+    com.devready.resume.dto.response.CvStructuredContentDto updateStructuredCv(UUID candidateId, UUID cvId, com.devready.resume.dto.response.CvStructuredContentDto structuredContent);
+
+    CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, com.devready.resume.dto.request.ReEvaluateCvRequest request);
 }
