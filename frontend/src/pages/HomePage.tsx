@@ -145,60 +145,14 @@ export const HomePage: React.FC = () => {
 
             </div>
 
-            {/* Cột phải (6 / 12): Floating Devie Hero Card & Tech Chips */}
-            <div className="lg:col-span-6 flex justify-center">
-              <div className="relative w-full max-w-lg">
-
-                {/* Main Glassmorphic Devie Card */}
-                <div className="relative rounded-3xl p-6 sm:p-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-2xl shadow-slate-900/10 dark:shadow-black/50 space-y-6">
-
-                  {/* Devie Header Avatar */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative">
-                        <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-amber-400 p-0.5 shadow-lg shadow-brand-500/25">
-                          <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[14px] flex items-center justify-center">
-                            <span className="text-2xl font-black bg-gradient-to-tr from-brand-600 to-amber-500 bg-clip-text text-transparent">D</span>
-                          </div>
-                        </div>
-                        <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Devie AI</h3>
-                          <Badge variant="warning" size="sm" className="font-bold text-[10px] px-2">Mentor IT</Badge>
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">Trợ lý đồng hành phỏng vấn 1-on-1</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Simulated Prompt Bubble */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 space-y-2">
-                    <p className="text-xs font-semibold text-brand-600 dark:text-brand-400">💬 Câu hỏi mẫu cho Backend Developer:</p>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 italic leading-relaxed">
-                      &ldquo;Bạn hãy giải thích cơ chế giải quyết bài toán Cache Avalanche khi triển khai Redis kết hợp Spring Boot?&rdquo;
-                    </p>
-                  </div>
-
-                  {/* Score Indicator Preview */}
-                  <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50">
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-bold">Điểm Kỹ Thuật</p>
-                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">92/100</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/50">
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">Độ Tương Thích</p>
-                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">88%</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/50">
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400 font-bold">Google XYZ</p>
-                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">Đạt Chuẩn</p>
-                    </div>
-                  </div>
-
-                </div>
-
+            {/* Cột phải (6 / 12): Ảnh Banner Devie Home Banner */}
+            <div className="lg:col-span-6 flex justify-center items-center">
+              <div className="relative w-full max-w-xl flex items-center justify-center">
+                <img
+                  src="/Devie_Home_Banner.png"
+                  alt="Devie Home Banner"
+                  className="w-full h-auto max-h-[420px] sm:max-h-[480px] object-contain drop-shadow-2xl"
+                />
               </div>
             </div>
 

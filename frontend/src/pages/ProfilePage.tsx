@@ -1,13 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  Phone, 
-  MapPin, 
-  Target, 
-  Save, 
-  Sparkles, 
-  CheckCircle2, 
+import {
+  User,
+  Phone,
+  MapPin,
+  Target,
+  Save,
+  CheckCircle2,
   AlertCircle,
   FileText,
   UploadCloud,
@@ -277,7 +276,7 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto py-6 space-y-8 animate-fadeIn">
-      
+
       {/* Top Welcome Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
@@ -288,19 +287,14 @@ export const ProfilePage: React.FC = () => {
             Quản lý hồ sơ, danh sách CV, lịch sử rèn luyện và bảo mật tài khoản
           </p>
         </div>
-
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60 self-start sm:self-auto">
-          <Sparkles className="w-3.5 h-3.5 text-brand-500" />
-          <span>Vị trí mục tiêu: {positionGoal.replace(/_/g, ' ')}</span>
-        </div>
       </div>
 
       {/* Main 2-Column Dashboard Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
+
         {/* ================= LEFT DASHBOARD SIDEBAR (4 COLS) ================= */}
         <div className="lg:col-span-4 space-y-6 sticky top-24">
-          
+
           {/* User Mini Card */}
           <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg space-y-4">
             <div className="flex items-center gap-4">
@@ -323,15 +317,14 @@ export const ProfilePage: React.FC = () => {
 
           {/* Sidebar Navigation Menu */}
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
-            
+
             <button
               type="button"
               onClick={() => handleTabChange('info')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'info'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'info'
                   ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               <User className={`w-4 h-4 ${activeTab === 'info' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
               <span>Thông tin cá nhân</span>
@@ -340,11 +333,10 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleTabChange('cv')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'cv'
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'cv'
                   ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3">
                 <FileText className={`w-4 h-4 ${activeTab === 'cv' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
@@ -358,11 +350,10 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleTabChange('history')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'history'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'history'
                   ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               <BarChart3 className={`w-4 h-4 ${activeTab === 'history' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
               <span>Lịch sử & Thống kê</span>
@@ -371,11 +362,10 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleTabChange('security')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'security'
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'security'
                   ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               <Shield className={`w-4 h-4 ${activeTab === 'security' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
               <span>Bảo mật & Đổi mật khẩu</span>
@@ -424,7 +414,7 @@ export const ProfilePage: React.FC = () => {
               )}
 
               <form onSubmit={handleSaveProfile} className="space-y-6">
-                
+
                 {/* Row 1: Name & Phone */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -612,11 +602,10 @@ export const ProfilePage: React.FC = () => {
                   {savedCvs.map((cv) => (
                     <div
                       key={cv.id}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
-                        cv.isDefault
+                      className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${cv.isDefault
                           ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-300 dark:border-brand-800 shadow-sm'
                           : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
-                      }`}
+                        }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start gap-3.5">
@@ -666,7 +655,7 @@ export const ProfilePage: React.FC = () => {
                               Đặt mặc định
                             </button>
                           )}
-                          
+
                           {cv.fileUrl && (
                             <a
                               href={cv.fileUrl}
@@ -726,11 +715,11 @@ export const ProfilePage: React.FC = () => {
                   <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
                     {interviewHistory.filter((s) => s.status === 'COMPLETED').length > 0
                       ? Math.round(
-                          interviewHistory
-                            .filter((s) => s.status === 'COMPLETED')
-                            .reduce((acc, s) => acc + (s.overallScore || 85), 0) /
-                            interviewHistory.filter((s) => s.status === 'COMPLETED').length
-                        )
+                        interviewHistory
+                          .filter((s) => s.status === 'COMPLETED')
+                          .reduce((acc, s) => acc + (s.overallScore || 85), 0) /
+                        interviewHistory.filter((s) => s.status === 'COMPLETED').length
+                      )
                       : 0}
                     %
                   </p>
@@ -806,11 +795,10 @@ export const ProfilePage: React.FC = () => {
                         >
                           <div className="flex items-start gap-3.5">
                             <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                                isVideo
+                              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${isVideo
                                   ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
                                   : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'
-                              }`}
+                                }`}
                             >
                               {isVideo ? <Video className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
                             </div>
