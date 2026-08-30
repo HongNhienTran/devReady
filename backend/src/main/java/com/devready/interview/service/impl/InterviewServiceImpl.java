@@ -300,29 +300,10 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewReport report = reportRepository.findBySessionId(sessionId)
                 .orElseGet(() -> InterviewReport.builder().session(session).build());
 
-        float finalOverallScore;
-        float tech = reportResult.getTechnicalScore();
-        float prob = reportResult.getProblemSolvingScore();
-        float comm = reportResult.getCommunicationScore();
-
-        if (isTextChat) {
-            if (cvScore != null) {
-                finalOverallScore = (0.30f * tech) + (0.25f * prob) + (0.20f * comm) + (0.25f * cvScore);
-            } else {
-                finalOverallScore = (0.40f * tech) + (0.35f * prob) + (0.25f * comm);
-            }
-        } else {
-            if (cvScore != null) {
-                finalOverallScore = (0.25f * tech) + (0.20f * prob) + (0.15f * comm) + (0.20f * cvScore) + (0.10f * focusScore) + (0.10f * attireScore);
-            } else {
-                finalOverallScore = (0.35f * tech) + (0.25f * prob) + (0.20f * comm) + (0.10f * focusScore) + (0.10f * attireScore);
-            }
-        }
-
-        report.setOverallScore(finalOverallScore);
-        report.setTechnicalScore(tech);
-        report.setProblemSolvingScore(prob);
-        report.setCommunicationScore(comm);
+        report.setOverallScore(reportResult.getOverallScore());
+        report.setTechnicalScore(reportResult.getTechnicalScore());
+        report.setProblemSolvingScore(reportResult.getProblemSolvingScore());
+        report.setCommunicationScore(reportResult.getCommunicationScore());
         report.setConfidenceScore(reportResult.getConfidenceScore());
         report.setFocusScore(focusScore);
         report.setAttireScore(attireScore);
