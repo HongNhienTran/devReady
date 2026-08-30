@@ -34,4 +34,7 @@ public class CvData {
 
     @Column(name = "education", columnDefinition = "TEXT")
     private String education;
+
+    @Column(name = "structured_content", columnDefinition = "TEXT")
+    private String structuredContent;
 }

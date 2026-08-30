@@ -101,4 +101,35 @@ public class ResumeController {
         resumeService.deleteCv(currentUserId, cvId);
         return ResponseEntity.ok(ApiResponse.ok(null, "Đã xóa CV thành công"));
     }
+
+    @GetMapping("/{id}/structured")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy nội dung cấu trúc của CV để hiển thị trong Trình chỉnh sửa trực tiếp (Live CV Editor)")
+    public ResponseEntity<ApiResponse<com.devready.resume.dto.response.CvStructuredContentDto>> getStructuredCv(@PathVariable("id") UUID cvId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        com.devready.resume.dto.response.CvStructuredContentDto response = resumeService.getStructuredCv(currentUserId, cvId);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PutMapping("/{id}/structured")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Cập nhật và lưu nội dung CV đã chỉnh sửa từ Trình chỉnh sửa trực tiếp")
+    public ResponseEntity<ApiResponse<com.devready.resume.dto.response.CvStructuredContentDto>> updateStructuredCv(
+            @PathVariable("id") UUID cvId,
+            @RequestBody com.devready.resume.dto.response.CvStructuredContentDto structuredContent) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        com.devready.resume.dto.response.CvStructuredContentDto response = resumeService.updateStructuredCv(currentUserId, cvId, structuredContent);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Đã lưu nội dung CV thành công"));
+    }
+
+    @PostMapping("/{id}/re-evaluate")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Chấm điểm lại CV trực tiếp sau khi chỉnh sửa hoặc áp dụng gợi ý của AI")
+    public ResponseEntity<ApiResponse<CvAnalysisResponse>> reEvaluateResume(
+            @PathVariable("id") UUID cvId,
+            @Valid @RequestBody com.devready.resume.dto.request.ReEvaluateCvRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        CvAnalysisResponse response = resumeService.reEvaluateStructuredCv(currentUserId, cvId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Chấm điểm lại CV thành công"));
+    }
 }

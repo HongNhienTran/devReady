@@ -113,4 +113,31 @@ export const resumeService = {
   async deleteCv(cvId: string): Promise<ApiResponse<void>> {
     return apiClient.delete(`/resumes/${cvId}`);
   },
+
+  /**
+   * Lấy nội dung cấu trúc của CV để hiển thị trong Trình chỉnh sửa trực tiếp (Live CV Editor)
+   */
+  async getStructuredCv(cvId: string): Promise<ApiResponse<import('@/types/resumeEditor').CvStructuredContentDto>> {
+    return apiClient.get(`/resumes/${cvId}/structured`);
+  },
+
+  /**
+   * Cập nhật và lưu nội dung CV đã chỉnh sửa từ Trình chỉnh sửa trực tiếp
+   */
+  async updateStructuredCv(
+    cvId: string,
+    data: import('@/types/resumeEditor').CvStructuredContentDto
+  ): Promise<ApiResponse<import('@/types/resumeEditor').CvStructuredContentDto>> {
+    return apiClient.put(`/resumes/${cvId}/structured`, data);
+  },
+
+  /**
+   * Chấm điểm lại CV trực tiếp sau khi chỉnh sửa hoặc áp dụng gợi ý của AI
+   */
+  async reEvaluateStructuredCv(
+    cvId: string,
+    request: import('@/types/resumeEditor').ReEvaluateCvRequest
+  ): Promise<ApiResponse<CvAnalysisResult>> {
+    return apiClient.post(`/resumes/${cvId}/re-evaluate`, request);
+  },
 };
