@@ -1,36 +1,103 @@
-import React, { useRef } from 'react';
-import { UploadCloud, FileText, CheckCircle2, X, AlertCircle } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { 
+  UploadCloud, 
+  FileText, 
+  CheckCircle2, 
+  FolderGit2, 
+  Calendar, 
+  HardDrive, 
+  Sparkles, 
+  X
+} from 'lucide-react';
+import { CvItem } from '@/services/resumeService';
 
 interface Step2CvUploadProps {
   selectedFile: File | null;
   onFileSelect: (file: File | null) => void;
-  existingCvName?: string;
-  useExistingCv: boolean;
-  onToggleUseExistingCv: (val: boolean) => void;
+  resumes?: CvItem[];
+  selectedCvId?: string | null;
+  onSelectCvId: (id: string | null) => void;
 }
 
 export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
   selectedFile,
   onFileSelect,
-  existingCvName,
-  useExistingCv,
-  onToggleUseExistingCv
+  resumes = [],
+  selectedCvId,
+  onSelectCvId,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = useState<'EXISTING' | 'UPLOAD_NEW'>(
+    resumes && resumes.length > 0 ? 'EXISTING' : 'UPLOAD_NEW'
+  );
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return '0 KB';
+    const k = 1024;
+    if (bytes < k) return `${bytes} B`;
+    if (bytes < k * k) return `${(bytes / k).toFixed(1)} KB`;
+    return `${(bytes / (k * k)).toFixed(1)} MB`;
+  };
+
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return 'Mới tải lên';
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch {
+      return dateStr;
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.type === 'application/pdf' || file.name.endsWith('.docx') || file.name.endsWith('.pdf')) {
-        onFileSelect(file);
-        onToggleUseExistingCv(false);
-      } else {
-        alert('Vui lòng chọn file định dạng PDF hoặc DOCX (tối đa 10MB)');
-      }
+      processSelectedFile(file);
     }
   };
 
-  const handleClearFile = () => {
+  const processSelectedFile = (file: File) => {
+    const validExtensions = ['.pdf', '.docx', '.doc'];
+    const hasValidExt = validExtensions.some((ext) => file.name.toLowerCase().endsWith(ext));
+
+    if (hasValidExt || file.type === 'application/pdf' || file.type.includes('word')) {
+      if (file.size > 20 * 1024 * 1024) {
+        alert('Dung lượng tệp không được vượt quá 20MB.');
+        return;
+      }
+      onFileSelect(file);
+      onSelectCvId(null);
+      setActiveTab('UPLOAD_NEW');
+    } else {
+      alert('Vui lòng chọn tệp định dạng PDF hoặc Word (.docx, .doc).');
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
+  };
+
+  const handleClearFile = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onFileSelect(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -38,112 +105,212 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Step Header */}
-      <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-          Nộp CV
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <FileText className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+          <span>Nộp CV & Hồ Sơ Phỏng Vấn</span>
         </h3>
+        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          Hỗ trợ PDF, DOCX (Tối đa 20MB)
+        </span>
       </div>
 
-      {/* CV Options Box */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-        {/* Left Label */}
-        <div className="sm:col-span-4 flex items-center gap-2">
-          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Nộp CV tại đây:
-          </span>
-        </div>
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
+        className="hidden"
+      />
 
-        {/* Right Actions */}
-        <div className="sm:col-span-8 flex flex-wrap items-center gap-3">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className="hidden"
-          />
+      {/* 2 Tabs: Kho CV Của Bạn vs Tải Tệp Mới */}
+      <div className="flex items-center gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 max-w-md">
+        <button
+          type="button"
+          onClick={() => setActiveTab('EXISTING')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'EXISTING'
+              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          }`}
+        >
+          <FolderGit2 className="w-4 h-4" />
+          <span>Kho CV Của Bạn ({resumes?.length || 0})</span>
+        </button>
 
-          {/* Upload Button */}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 hover:border-brand-500 transition-all duration-200 shadow-sm active:scale-98 cursor-pointer"
-          >
-            <UploadCloud className="w-4 h-4 text-brand-500" />
-            <span>Chọn từ thiết bị ▾</span>
-          </button>
-
-          {/* Use Profile CV Option */}
-          {existingCvName && (
-            <button
-              type="button"
-              onClick={() => {
-                onToggleUseExistingCv(!useExistingCv);
-                if (!useExistingCv) onFileSelect(null);
-              }}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 border cursor-pointer ${
-                useExistingCv
-                  ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold shadow-sm'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
-              }`}
-            >
-              <CheckCircle2 className={`w-4 h-4 ${useExistingCv ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
-              <span>Dùng CV mặc định trong hồ sơ</span>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('UPLOAD_NEW')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'UPLOAD_NEW'
+              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          }`}
+        >
+          <UploadCloud className="w-4 h-4" />
+          <span>Tải File Mới Từ Máy</span>
+        </button>
       </div>
 
-      {/* Selected File Status Banner */}
-      {selectedFile && (
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-brand-50/80 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800/80 text-sm animate-fadeIn">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-              <FileText className="w-4 h-4" />
+      {/* Tab 1 Content: Danh sách CV đã có trong tài khoản */}
+      {activeTab === 'EXISTING' && (
+        <div className="space-y-3">
+          {resumes && resumes.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {resumes.map((cv) => {
+                const isSelected = selectedCvId === cv.id && !selectedFile;
+                return (
+                  <div
+                    key={cv.id}
+                    onClick={() => {
+                      onSelectCvId(cv.id);
+                      onFileSelect(null);
+                    }}
+                    className={`relative p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 ${
+                      isSelected
+                        ? 'bg-brand-50/80 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 shadow-md shadow-brand-500/10'
+                        : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-slate-50/80'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? 'bg-brand-600 text-white shadow-xs'
+                              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
+                            {cv.fileName}
+                          </h4>
+                          <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <span className="flex items-center gap-1">
+                              <HardDrive className="w-3 h-3" />
+                              {formatFileSize(cv.fileSize)}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {formatDate(cv.uploadedAt)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Selection Radio / Check icon */}
+                      <div
+                        className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all shrink-0 mt-0.5 ${
+                          isSelected
+                            ? 'bg-brand-600 border-brand-600 text-white'
+                            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700'
+                        }`}
+                      >
+                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      </div>
+                    </div>
+
+                    {/* Bottom Badges */}
+                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700/60">
+                      {cv.isDefault && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                          <Sparkles className="w-3 h-3" />
+                          CV Mặc Định
+                        </span>
+                      )}
+                      {cv.latestScore !== undefined && cv.latestScore !== null && (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                          Điểm gần nhất: {Math.round(cv.latestScore)}/100
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div>
-              <p className="font-semibold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">
-                {selectedFile.name}
+          ) : (
+            <div className="text-center p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+              <FolderGit2 className="w-10 h-10 mx-auto text-slate-400" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                Bạn chưa có CV nào được lưu trong kho
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB • File tải lên từ máy
+                Hãy tải lên một tệp CV từ thiết bị của bạn để hệ thống tự động lưu vào hồ sơ
               </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('UPLOAD_NEW')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
+              >
+                <UploadCloud className="w-4 h-4" />
+                <span>Tải CV Lên Ngay</span>
+              </button>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleClearFile}
-            className="text-slate-400 hover:text-red-500 p-1 transition-colors"
-            title="Gỡ file"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          )}
         </div>
       )}
 
-      {useExistingCv && !selectedFile && (
-        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-sm animate-fadeIn">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <FileText className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="font-semibold text-slate-900 dark:text-white">
-              {existingCvName}
-            </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-              ✓ Đã chọn sử dụng hồ sơ CV chính của bạn
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Tab 2 Content: Upload Tệp Mới */}
+      {activeTab === 'UPLOAD_NEW' && (
+        <div className="space-y-3">
+          {selectedFile ? (
+            /* Selected File Display Banner */
+            <div className="flex items-center justify-between p-4 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border-2 border-brand-500 shadow-md">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={selectedFile.name}>
+                    {selectedFile.name}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {formatFileSize(selectedFile.size)} • Sẵn sàng phỏng vấn
+                  </p>
+                </div>
+              </div>
 
-      {!selectedFile && !useExistingCv && (
-        <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          Tải lên CV sẽ giúp AI Devie đọc hiểu kinh nghiệm thực tế và hỏi sát với dự án bạn từng làm!
-        </p>
+              <button
+                type="button"
+                onClick={handleClearFile}
+                className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                title="Hủy chọn file này"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          ) : (
+            /* Drag & Drop Area */
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`p-8 rounded-2xl border-2 border-dashed text-center space-y-3 cursor-pointer transition-all duration-200 ${
+                isDragOver
+                  ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
+                  : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto shadow-xs">
+                <UploadCloud className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  Kéo thả tệp CV vào đây, hoặc <span className="text-brand-600 dark:text-brand-400 underline">duyệt từ thiết bị</span>
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Hỗ trợ các tệp: .pdf, .docx, .doc (Tối đa 20MB)
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

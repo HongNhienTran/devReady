@@ -20,6 +20,7 @@ import {
   ChevronUp,
   ChevronRight,
   RefreshCw,
+  FileText,
 } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -217,93 +218,212 @@ export const InterviewReportPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ================= 2. 5-DIMENSION PILLARS BREAKDOWN ================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        {/* 1. Technical Pillar */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Kỹ thuật</span>
-            <Code2 className="w-4 h-4 text-brand-500" />
+      {/* ================= 2. PILLARS BREAKDOWN (TEXT CHAT vs VIDEO CALL) ================= */}
+      {session?.mode === 'TEXT_CHAT' ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 1. Technical Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Kiến thức chuyên môn</span>
+              <Code2 className="w-4 h-4 text-brand-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.technicalScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand-500 rounded-full"
+                style={{ width: `${report.technicalScore}%` }}
+              />
+            </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {Math.round(report.technicalScore)}%
-          </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-brand-500 rounded-full"
-              style={{ width: `${report.technicalScore}%` }}
-            />
-          </div>
-        </div>
 
-        {/* 2. Problem Solving Pillar */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Giải quyết bài toán</span>
-            <BrainCircuit className="w-4 h-4 text-indigo-500" />
+          {/* 2. Problem Solving Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Giải quyết bài toán</span>
+              <BrainCircuit className="w-4 h-4 text-indigo-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.problemSolvingScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-indigo-500 rounded-full"
+                style={{ width: `${report.problemSolvingScore}%` }}
+              />
+            </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {Math.round(report.problemSolvingScore)}%
-          </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-indigo-500 rounded-full"
-              style={{ width: `${report.problemSolvingScore}%` }}
-            />
-          </div>
-        </div>
 
-        {/* 3. Communication Pillar */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Giao tiếp STAR</span>
-            <MessageSquare className="w-4 h-4 text-emerald-500" />
+          {/* 3. Communication Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Lập luận & Trình bày STAR</span>
+              <MessageSquare className="w-4 h-4 text-emerald-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.communicationScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full"
+                style={{ width: `${report.communicationScore}%` }}
+              />
+            </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {Math.round(report.communicationScore)}%
-          </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-emerald-500 rounded-full"
-              style={{ width: `${report.communicationScore}%` }}
-            />
-          </div>
-        </div>
 
-        {/* 4. Focus Score (Proctoring) */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Độ tập trung</span>
-            <Eye className="w-4 h-4 text-cyan-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {Math.round(report.focusScore)}%
-          </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-cyan-500 rounded-full"
-              style={{ width: `${report.focusScore}%` }}
-            />
+          {/* 4. CV & ATS Match Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Độ khớp CV & ATS</span>
+              <FileText className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.cvScore || 80)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-amber-500 rounded-full"
+                style={{ width: `${report.cvScore || 80}%` }}
+              />
+            </div>
           </div>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {/* 1. Technical Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Kỹ thuật</span>
+              <Code2 className="w-4 h-4 text-brand-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.technicalScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand-500 rounded-full"
+                style={{ width: `${report.technicalScore}%` }}
+              />
+            </div>
+          </div>
 
-        {/* 5. Attire Score (Proctoring) */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Trang phục & Tác phong</span>
-            <Shirt className="w-4 h-4 text-purple-500" />
+          {/* 2. Problem Solving Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Giải quyết bài toán</span>
+              <BrainCircuit className="w-4 h-4 text-indigo-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.problemSolvingScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-indigo-500 rounded-full"
+                style={{ width: `${report.problemSolvingScore}%` }}
+              />
+            </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {Math.round(report.attireScore)}%
+
+          {/* 3. Communication Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Giao tiếp STAR</span>
+              <MessageSquare className="w-4 h-4 text-emerald-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.communicationScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full"
+                style={{ width: `${report.communicationScore}%` }}
+              />
+            </div>
           </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-purple-500 rounded-full"
-              style={{ width: `${report.attireScore}%` }}
-            />
+
+          {/* 4. CV & ATS Match Pillar */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Độ khớp CV</span>
+              <FileText className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.cvScore || 80)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-amber-500 rounded-full"
+                style={{ width: `${report.cvScore || 80}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 5. Focus Score (Proctoring) */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Độ tập trung</span>
+              <Eye className="w-4 h-4 text-cyan-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.focusScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-cyan-500 rounded-full"
+                style={{ width: `${report.focusScore}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 6. Attire Score (Proctoring) */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 col-span-2 sm:col-span-1">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Trang phục</span>
+              <Shirt className="w-4 h-4 text-purple-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">
+              {Math.round(report.attireScore)}%
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-purple-500 rounded-full"
+                style={{ width: `${report.attireScore}%` }}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* ================= 2.5 CV MATCH INSIGHTS BANNER ================= */}
+      {report.cvScore !== undefined && report.cvScore !== null && (
+        <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-indigo-500/10 border border-amber-500/20 dark:border-amber-500/30 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Đánh Giá Hồ Sơ CV Kết Hợp Buổi Phỏng Vấn</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                  ATS: {Math.round(report.cvScore)}/100
+                </span>
+              </h4>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                {report.cvMatchDetails || 'Hồ sơ CV của bạn đã được đối chiếu cùng nội dung trả lời phỏng vấn để tính toán độ tương thích toàn diện.'}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/resume"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-800 dark:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs hover:border-amber-400 transition"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <span>Tối ưu CV với AI Studio</span>
+          </Link>
+        </div>
+      )}
 
       {/* ================= 3. STAR METHOD 4-CARD BREAKDOWN ================= */}
       {report.starBreakdown && report.starBreakdown.length > 0 && (

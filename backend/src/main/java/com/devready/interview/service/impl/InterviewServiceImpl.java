@@ -248,8 +248,9 @@ public class InterviewServiceImpl implements InterviewService {
         session.setEndedAt(Instant.now());
         sessionRepository.save(session);
 
-        float focusScore = request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f;
-        float attireScore = request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f;
+        boolean isTextChat = session.getMode() == InterviewMode.TEXT_CHAT;
+        float focusScore = isTextChat ? 0.0f : (request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f);
+        float attireScore = isTextChat ? 0.0f : (request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f);
 
         // Tập hợp toàn bộ lịch sử câu hỏi & câu trả lời
         List<InterviewQuestion> questions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
@@ -269,6 +270,24 @@ public class InterviewServiceImpl implements InterviewService {
                     .build());
         }
 
+        // Tích hợp điểm chấm CV ATS vào phiên phỏng vấn
+        Float cvScore = null;
+        String cvMatchDetails = null;
+        if (session.getCvId() != null) {
+            Optional<CvAnalysis> cvAnalysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(session.getCvId());
+            if (cvAnalysisOpt.isPresent()) {
+                CvAnalysis cvAnalysis = cvAnalysisOpt.get();
+                cvScore = cvAnalysis.getScore();
+                cvMatchDetails = String.format("Điểm ATS: %.0f | Format: %.0f | Kỹ năng: %.0f | Kinh nghiệm: %.0f",
+                        cvAnalysis.getScore() != null ? cvAnalysis.getScore() : 0.0f,
+                        cvAnalysis.getFormatScore() != null ? cvAnalysis.getFormatScore() : 0.0f,
+                        cvAnalysis.getSkillsScore() != null ? cvAnalysis.getSkillsScore() : 0.0f,
+                        cvAnalysis.getExperienceScore() != null ? cvAnalysis.getExperienceScore() : 0.0f);
+            } else {
+                cvScore = 80.0f; // Mặc định điểm CV hợp lệ khi nộp
+            }
+        }
+
         // Gọi AI Engine tổng hợp báo cáo STAR Report
         InterviewReportResult reportResult = aiEngine.generateFinalReport(
                 session.getPosition(),
@@ -281,13 +300,34 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewReport report = reportRepository.findBySessionId(sessionId)
                 .orElseGet(() -> InterviewReport.builder().session(session).build());
 
-        report.setOverallScore(reportResult.getOverallScore());
-        report.setTechnicalScore(reportResult.getTechnicalScore());
-        report.setProblemSolvingScore(reportResult.getProblemSolvingScore());
-        report.setCommunicationScore(reportResult.getCommunicationScore());
+        float finalOverallScore;
+        float tech = reportResult.getTechnicalScore();
+        float prob = reportResult.getProblemSolvingScore();
+        float comm = reportResult.getCommunicationScore();
+
+        if (isTextChat) {
+            if (cvScore != null) {
+                finalOverallScore = (0.30f * tech) + (0.25f * prob) + (0.20f * comm) + (0.25f * cvScore);
+            } else {
+                finalOverallScore = (0.40f * tech) + (0.35f * prob) + (0.25f * comm);
+            }
+        } else {
+            if (cvScore != null) {
+                finalOverallScore = (0.25f * tech) + (0.20f * prob) + (0.15f * comm) + (0.20f * cvScore) + (0.10f * focusScore) + (0.10f * attireScore);
+            } else {
+                finalOverallScore = (0.35f * tech) + (0.25f * prob) + (0.20f * comm) + (0.10f * focusScore) + (0.10f * attireScore);
+            }
+        }
+
+        report.setOverallScore(finalOverallScore);
+        report.setTechnicalScore(tech);
+        report.setProblemSolvingScore(prob);
+        report.setCommunicationScore(comm);
         report.setConfidenceScore(reportResult.getConfidenceScore());
         report.setFocusScore(focusScore);
         report.setAttireScore(attireScore);
+        report.setCvScore(cvScore);
+        report.setCvMatchDetails(cvMatchDetails);
         report.setRecommendation(parseRecommendation(reportResult.getRecommendation()));
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
@@ -444,6 +484,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .confidenceScore(r.getConfidenceScore())
                 .focusScore(r.getFocusScore())
                 .attireScore(r.getAttireScore())
+                .cvScore(r.getCvScore())
+                .cvMatchDetails(r.getCvMatchDetails())
                 .recommendation(r.getRecommendation())
                 .strengths(readJsonList(r.getStrengths()))
                 .weaknesses(readJsonList(r.getWeaknesses()))

@@ -268,18 +268,34 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             avgAnswerScore = (float) (sum / logs.size());
         }
 
+        boolean isTextMode = focusScore <= 0.01f && attireScore <= 0.01f;
+
         float techScore = Math.min(avgAnswerScore + 2.0f, 100.0f);
         float probScore = Math.min(avgAnswerScore - 3.0f, 100.0f);
         float commScore = Math.min(avgAnswerScore + 1.0f, 100.0f);
-        float confScore = (focusScore * 0.5f) + (attireScore * 0.5f);
+        float confScore = isTextMode
+                ? (0.5f * techScore) + (0.5f * commScore)
+                : (focusScore * 0.5f) + (attireScore * 0.5f);
 
-        float overallScore = (0.35f * techScore) + (0.25f * probScore) + (0.20f * commScore) + (0.10f * focusScore) + (0.10f * attireScore);
+        float overallScore = isTextMode
+                ? (0.40f * techScore) + (0.35f * probScore) + (0.25f * commScore)
+                : (0.35f * techScore) + (0.25f * probScore) + (0.20f * commScore) + (0.10f * focusScore) + (0.10f * attireScore);
 
         String recommendation;
         if (overallScore >= 85.0f) recommendation = "STRONG_HIRE";
         else if (overallScore >= 70.0f) recommendation = "HIRE";
         else if (overallScore >= 50.0f) recommendation = "TRAIN_MORE";
         else recommendation = "NO_HIRE";
+
+        List<String> strengths = isTextMode ? List.of(
+                "Nắm vững các khái niệm kỹ thuật cốt lõi của vị trí " + position,
+                "Tư duy logic, giải thích rõ ràng và có cấu trúc câu chữ kỹ thuật chuẩn mực",
+                "Khả năng diễn đạt súc tích, đi thẳng vào trọng tâm bài toán"
+        ) : List.of(
+                "Nắm vững các khái niệm kỹ thuật cốt lõi của vị trí " + position,
+                "Phong thái tự tin, duy trì độ tập trung tốt trong suốt buổi phỏng vấn",
+                "Trình bày mạch lạc, có tư duy logic khi phân tích bài toán"
+        );
 
         return InterviewReportResult.builder()
                 .overallScore(overallScore)
@@ -288,16 +304,14 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 .communicationScore(commScore)
                 .confidenceScore(confScore)
                 .recommendation(recommendation)
-                .strengths(List.of(
-                        "Nắm vững các khái niệm kỹ thuật cốt lõi của vị trí " + position,
-                        "Phong thái tự tin, duy trì độ tập trung tốt trong suốt buổi phỏng vấn",
-                        "Trình bày mạch lạc, có tư duy logic khi phân tích bài toán"
-                ))
+                .strengths(strengths)
                 .weaknesses(List.of(
                         "Cần bổ sung thêm ví dụ định lượng (Metrics & ROI) khi chia sẻ kết quả dự án",
                         "Nên đào sâu thêm về cơ chế chịu tải cao (High Availability) và xử lý phân tán"
                 ))
-                .overallSummary("Ứng viên đáp ứng tốt yêu cầu tuyển dụng cho vị trí " + position + " cấp bậc " + level + ". Thể hiện nền tảng chuyên môn vững vàng, khả năng tiếp thu và thích nghi nhanh.")
+                .overallSummary(isTextMode
+                        ? "Ứng viên hoàn thành tốt bài phỏng vấn dạng văn bản cho vị trí " + position + " (" + level + "). Khả năng trình bày logic, cấu trúc câu chữ kỹ thuật chuẩn mực."
+                        : "Ứng viên đáp ứng tốt yêu cầu tuyển dụng cho vị trí " + position + " cấp bậc " + level + ". Thể hiện nền tảng chuyên môn vững vàng, khả năng tiếp thu và thích nghi nhanh.")
                 .starBreakdown(List.of(
                         "Situation: Nêu rõ bối cảnh và bài toán kỹ thuật cần giải quyết.",
                         "Task: Xác định chính xác trọng tâm công việc và trách nhiệm được giao.",
