@@ -7,6 +7,7 @@ import { ResumeStep2Upload } from '@/components/resume/ResumeStep2Upload';
 import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
 import { candidateService } from '@/services/candidateService';
+import { ResumeEditorModal } from '@/components/resume/editor/ResumeEditorModal';
 import { Sparkles, FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp, FileText } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
@@ -26,6 +27,7 @@ export const ResumePage: React.FC = () => {
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<CvAnalysisResult | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
 
   // Fetch candidate resumes & analyses on mount
   useEffect(() => {
@@ -435,11 +437,20 @@ export const ResumePage: React.FC = () => {
             )}
 
             {/* Modal Actions */}
-            <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsEditorOpen(true)}
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-black bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 hover:opacity-95 text-white shadow-lg shadow-brand-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>Tối Ưu & Chỉnh Sửa CV Trực Tiếp (AI Studio) 🚀</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setSelectedReport(null)}
-                className="px-6 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
               >
                 Đóng
               </button>
@@ -447,6 +458,23 @@ export const ResumePage: React.FC = () => {
 
           </div>
         </div>
+      )}
+
+      {/* Live CV Editor Studio Modal */}
+      {selectedReport && (
+        <ResumeEditorModal
+          isOpen={isEditorOpen}
+          onClose={() => setIsEditorOpen(false)}
+          cvId={selectedReport.cvId || selectedCvId || ''}
+          initialAnalysis={selectedReport}
+          targetPosition={position || 'BACKEND_DEVELOPER'}
+          targetLevel={level || 'JUNIOR'}
+          targetTechStack={techStack}
+          onAnalysisUpdated={(newAnalysis) => {
+            setSelectedReport(newAnalysis);
+            setHistoryAnalyses((prev) => [newAnalysis, ...prev.filter((a) => a.id !== newAnalysis.id)]);
+          }}
+        />
       )}
     </div>
   );
