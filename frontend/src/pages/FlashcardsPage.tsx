@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CandidateLevel } from '@/types';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
 import { RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { flashcardService } from '@/services/flashcardService';
 
-interface FlashcardSetMock {
+interface FlashcardSetViewModel {
   id: string;
   logo: string;
   bgLogo: string;
@@ -16,26 +18,70 @@ interface FlashcardSetMock {
   status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const MOCK_SETS: FlashcardSetMock[] = [
-  { id: '1', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'Cú pháp & Phương thức JavaScript', total: 20, completed: 0, status: 'NEW' },
-  { id: '2', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'Cú pháp & Phương thức JavaScript ES6+', total: 25, completed: 0, status: 'NEW' },
-  { id: '3', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'JavaScript Async / Await & Promises', total: 20, completed: 0, status: 'NEW' },
-  { id: '4', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'Cú pháp & Phương thức JavaScript DOM', total: 20, completed: 15, status: 'IN_PROGRESS' },
-  { id: '5', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'JavaScript Prototypes & Inheritance', total: 20, completed: 15, status: 'IN_PROGRESS' },
-  { id: '6', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'JavaScript Event Loop & Microtasks', total: 20, completed: 15, status: 'IN_PROGRESS' },
-  { id: '7', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'Cú pháp & Phương thức JavaScript OOP', total: 20, completed: 15, status: 'IN_PROGRESS' },
-  { id: '8', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'JavaScript Scope, Closure & Hoisting', total: 20, completed: 15, status: 'IN_PROGRESS' },
-  { id: '9', logo: 'JS', bgLogo: 'bg-yellow-500', title: 'JavaScript Design Patterns & Clean Code', total: 20, completed: 20, status: 'COMPLETED' },
-];
+const getLogoFromTitle = (title: string, topic?: string) => {
+  const source = (topic || title || '').toUpperCase();
+
+  if (source.includes('JAVASCRIPT') || source.includes('JS')) return 'JS';
+  if (source.includes('REACT')) return 'RE';
+  if (source.includes('TYPESCRIPT')) return 'TS';
+  if (source.includes('HTML')) return 'HTML';
+  if (source.includes('CSS')) return 'CSS';
+
+  const initials = title
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return initials || 'FS';
+};
 
 export const FlashcardsPage: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedTechs, setSelectedTechs] = useState<string[]>(['React Native']);
   const [selectedCareers, setSelectedCareers] = useState<string[]>(['Frontend Dev']);
   const [level, setLevel] = useState<CandidateLevel>('INTERN');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const handleStudy = (setId: string, title: string) => {
-    alert(`🚀 Bắt đầu học bộ thẻ: "${title}" (ID: ${setId})`);
+  useEffect(() => {
+    const loadFlashcardSets = async () => {
+      try {
+        setLoading(true);
+        const data = await flashcardService.getFlashcardSets(currentPage - 1, 9);
+
+        const mapped = data.map((set) => {
+          const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
+          const total = Math.max(0, Number(set.totalCards ?? 0));
+          const completed = Math.min(Math.max(0, Number(set.masteredCards ?? 0)), total);
+
+          return {
+            id: set.id,
+            logo: getLogoFromTitle(set.title, set.topic),
+            bgLogo: 'bg-yellow-500',
+            title: set.title,
+            total,
+            completed,
+            status,
+          };
+        });
+
+        setFlashcardSets(mapped);
+      } catch (error) {
+        console.error('Failed to load flashcard sets:', error);
+        setFlashcardSets([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadFlashcardSets();
+  }, [currentPage]);
+
+  const handleStudy = (setId: string) => {
+    navigate(`/flashcards/${setId}/study`);
   };
 
   return (
@@ -66,13 +112,19 @@ export const FlashcardsPage: React.FC = () => {
               Danh sách Flashcard phù hợp
             </h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Hiển thị 9 / 45 bộ thẻ
+              {loading ? 'Đang tải...' : `Hiển thị ${flashcardSets.length} bộ thẻ`}
             </span>
           </div>
 
           {/* Cards 3-Column Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {MOCK_SETS.map((set) => {
+            {!loading && flashcardSets.length === 0 && (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
+                Không có bộ flashcard nào để hiển thị.
+              </div>
+            )}
+
+            {flashcardSets.map((set) => {
               const isNew = set.status === 'NEW';
               const isInProgress = set.status === 'IN_PROGRESS';
               const isCompleted = set.status === 'COMPLETED';
@@ -117,7 +169,7 @@ export const FlashcardsPage: React.FC = () => {
                     {isNew && (
                       <button
                         type="button"
-                        onClick={() => handleStudy(set.id, set.title)}
+                        onClick={() => handleStudy(set.id)}
                         className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-200 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 text-slate-700 dark:text-slate-200 transition cursor-pointer active:scale-95"
                       >
                         Học ngay
@@ -127,7 +179,7 @@ export const FlashcardsPage: React.FC = () => {
                     {isInProgress && (
                       <button
                         type="button"
-                        onClick={() => handleStudy(set.id, set.title)}
+                        onClick={() => handleStudy(set.id)}
                         className="px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white dark:bg-brand-950/60 dark:hover:bg-brand-600 dark:text-brand-300 transition cursor-pointer active:scale-95"
                       >
                         Tiếp tục
@@ -137,7 +189,7 @@ export const FlashcardsPage: React.FC = () => {
                     {isCompleted && (
                       <button
                         type="button"
-                        onClick={() => handleStudy(set.id, set.title)}
+                        onClick={() => handleStudy(set.id)}
                         className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer active:scale-95 flex items-center gap-1"
                       >
                         <RotateCcw className="w-3 h-3" />
@@ -177,7 +229,7 @@ export const FlashcardsPage: React.FC = () => {
         {/* Right Column: Sidebar (30%) */}
         <div className="lg:col-span-4 space-y-6 sticky top-24">
           <FlashcardSidebar
-            onStartStudy={(setId) => handleStudy(setId, 'Flashcard Set')}
+            onStartStudy={(setId) => handleStudy(setId)}
           />
         </div>
 

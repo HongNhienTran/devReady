@@ -97,6 +97,29 @@ class FlashcardServiceImplTest {
     }
 
     @Test
+    void getFlashcardSets_shouldReturnMappedSummaryForEachSet() {
+        FlashcardSet set = FlashcardSet.builder().id(setId).title("JavaScript - Async").topic("JavaScript").targetPosition("FRONTEND_DEVELOPER").total(2).build();
+        var page = new org.springframework.data.domain.PageImpl<>(List.of(set));
+
+        when(flashcardSetRepository.findAll(any(org.springframework.data.domain.Pageable.class))).thenReturn(page);
+        when(flashcardRepository.countBySetId(setId)).thenReturn(2L);
+        when(flashcardAttemptRepository.countMasteredCardsByCandidateAndSet(candidateId, setId)).thenReturn(1L);
+        when(flashcardAttemptRepository.countDifficultCardsByCandidateAndSet(candidateId, setId)).thenReturn(0L);
+        when(flashcardAttemptRepository.findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(candidateId, setId)).thenReturn(List.of());
+        when(flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, com.devready.learning.enums.AttemptStatus.COMPLETED)).thenReturn(0L);
+        when(flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, com.devready.learning.enums.AttemptStatus.IN_PROGRESS)).thenReturn(0L);
+
+        var response = flashcardService.getFlashcardSets(candidateId, null, null, null, null, org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertNotNull(response);
+        assertEquals(1, response.getTotalElements());
+        assertEquals(setId, response.getContent().get(0).getId());
+        assertEquals(2, response.getContent().get(0).getTotalCards());
+        assertEquals(1, response.getContent().get(0).getMasteredCards());
+        assertEquals("NEW", response.getContent().get(0).getStatus());
+    }
+
+    @Test
     void startStudySession_shouldRejectMissingSet() {
         when(flashcardSetRepository.findById(setId)).thenReturn(Optional.empty());
 
