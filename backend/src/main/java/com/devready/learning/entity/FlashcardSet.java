@@ -2,53 +2,42 @@ package com.devready.learning.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@Entity
-@Table(name = "flashcard_sets")
 @Getter
 @Setter
+@Entity
+@Table(name = "flashcard_sets")
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class FlashcardSet {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @Column(nullable = false, length = 255)
+    @Column(name = "title", nullable = false)
     private String title;
 
-    @Column(length = 100)
+    @Column(name = "topic")
     private String topic;
 
-    @Column(length = 100)
+    @Column(name = "technology")
     private String technology;
 
-    @Column(length = 50)
-    @Builder.Default
-    private String level = "ALL";
+    @Column(name = "level")
+    private String level;
 
-    @Column(name = "target_position", length = 50)
-    @Builder.Default
-    private String targetPosition = "ALL";
+    @Column(name = "target_position")
+    private String targetPosition;
 
-    @OneToMany(mappedBy = "flashcardSet", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "flashcardSet", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder ASC")
     @Builder.Default
     private List<Flashcard> flashcards = new ArrayList<>();
-
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
-
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    private Instant updatedAt;
 }

@@ -1,0 +1,108 @@
+package com.devready.learning.service;
+
+import com.devready.common.exception.BusinessException;
+import com.devready.learning.dto.request.StartStudySessionRequest;
+import com.devready.learning.dto.response.StudySessionProgressResponse;
+import com.devready.learning.entity.Flashcard;
+import com.devready.learning.entity.FlashcardAttempt;
+import com.devready.learning.entity.FlashcardSet;
+import com.devready.learning.enums.AttemptStatus;
+import com.devready.learning.repository.FlashcardAttemptItemRepository;
+import com.devready.learning.repository.FlashcardAttemptRepository;
+import com.devready.learning.repository.FlashcardRepository;
+import com.devready.learning.repository.FlashcardSetRepository;
+import com.devready.learning.service.impl.FlashcardServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class FlashcardServiceImplTest {
+
+    @Mock
+    private FlashcardSetRepository flashcardSetRepository;
+
+    @Mock
+    private FlashcardRepository flashcardRepository;
+
+    @Mock
+    private FlashcardAttemptRepository flashcardAttemptRepository;
+
+    @Mock
+    private FlashcardAttemptItemRepository flashcardAttemptItemRepository;
+
+    @InjectMocks
+    private FlashcardServiceImpl flashcardService;
+
+    private UUID candidateId;
+    private UUID setId;
+
+    @BeforeEach
+    void setUp() {
+        candidateId = UUID.randomUUID();
+        setId = UUID.randomUUID();
+    }
+
+    @Test
+    void startStudySession_shouldCreateAttempt_andReturnCardsOrderedByDifficultyFirst() {
+        FlashcardSet set = FlashcardSet.builder().id(setId).title("Java").topic("Java").technology("Java").level("JUNIOR").build();
+        Flashcard difficult = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Difficult").definition("The hard one").sortOrder(1).build();
+        Flashcard newCard = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Fresh").definition("New card").sortOrder(2).build();
+
+        when(flashcardSetRepository.findById(setId)).thenReturn(Optional.of(set));
+        when(flashcardRepository.findBySetIdOrderBySortOrderAsc(setId)).thenReturn(List.of(difficult, newCard));
+        when(flashcardAttemptRepository.findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, AttemptStatus.IN_PROGRESS)).thenReturn(List.of());
+        when(flashcardAttemptRepository.save(any(FlashcardAttempt.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StartStudySessionRequest request = new StartStudySessionRequest();
+        request.setFlashcardSetId(setId);
+
+        var response = flashcardService.startStudySession(candidateId, request);
+
+        assertNotNull(response);
+        assertEquals(setId, response.getId());
+        assertEquals(2, response.getCards().size());
+        assertEquals(difficult.getId(), response.getCards().get(0).getId());
+        assertEquals(AttemptStatus.IN_PROGRESS.name(), response.getAttemptStatus());
+        verify(flashcardAttemptRepository, times(1)).save(any(FlashcardAttempt.class));
+    }
+
+    @Test
+    void getProgress_shouldReflectCandidateProgressAndCounts() {
+        FlashcardSet set = FlashcardSet.builder().id(setId).title("Java").topic("Java").build();
+
+        when(flashcardSetRepository.findById(setId)).thenReturn(Optional.of(set));
+        when(flashcardRepository.countBySetId(setId)).thenReturn(3L);
+        when(flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, AttemptStatus.COMPLETED)).thenReturn(1L);
+        when(flashcardAttemptRepository.countDifficultCardsByCandidateAndSet(candidateId, setId)).thenReturn(1L);
+        when(flashcardAttemptRepository.countMasteredCardsByCandidateAndSet(candidateId, setId)).thenReturn(2L);
+
+        StudySessionProgressResponse progress = flashcardService.getStudyProgress(candidateId, setId);
+
+        assertNotNull(progress);
+        assertEquals(3, progress.getTotalCards());
+        assertEquals(2, progress.getMasteredCards());
+        assertEquals(1, progress.getDifficultCards());
+    }
+
+    @Test
+    void startStudySession_shouldRejectMissingSet() {
+        when(flashcardSetRepository.findById(setId)).thenReturn(Optional.empty());
+
+        StartStudySessionRequest request = new StartStudySessionRequest();
+        request.setFlashcardSetId(setId);
+
+        assertThrows(BusinessException.class, () -> flashcardService.startStudySession(candidateId, request));
+    }
+}

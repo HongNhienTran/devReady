@@ -1,6 +1,7 @@
 package com.devready.learning.repository;
 
 import com.devready.learning.entity.FlashcardAttempt;
+import com.devready.learning.enums.AttemptStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,13 +14,25 @@ import java.util.UUID;
 @Repository
 public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttempt, UUID> {
 
-    List<FlashcardAttempt> findByCandidateIdOrderByStartedAtDesc(UUID candidateId);
+    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, UUID flashcardSetId);
 
-    @Query("SELECT a FROM FlashcardAttempt a WHERE a.candidateId = :candidateId AND a.flashcardSet.id = :setId AND a.status = 'IN_PROGRESS' ORDER BY a.startedAt DESC")
-    List<FlashcardAttempt> findActiveAttempts(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId);
+    Optional<FlashcardAttempt> findByIdAndCandidateId(UUID id, UUID candidateId);
 
-    @Query("SELECT a FROM FlashcardAttempt a LEFT JOIN FETCH a.items WHERE a.id = :id")
-    Optional<FlashcardAttempt> findByIdWithItems(@Param("id") UUID id);
+    boolean existsByIdAndCandidateId(UUID id, UUID candidateId);
 
-    long countByCandidateIdAndStatus(UUID candidateId, String status);
+    long countByCandidateIdAndFlashcardSetIdAndStatus(UUID candidateId, UUID flashcardSetId, AttemptStatus status);
+
+    @Query("SELECT COUNT(DISTINCT i.flashcardId) FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
+            "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId AND i.isDifficult = true")
+    long countDifficultCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId);
+
+    @Query("SELECT COUNT(DISTINCT i.flashcardId) FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
+            "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId AND i.isDifficult = false")
+    long countMasteredCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId);
+
+    @Query("SELECT fa FROM FlashcardAttempt fa WHERE fa.candidateId = :candidateId AND fa.status = :status ORDER BY fa.startedAt DESC")
+    List<FlashcardAttempt> findByCandidateIdAndStatus(@Param("candidateId") UUID candidateId, @Param("status") AttemptStatus status);
+
+    @Query("SELECT fa FROM FlashcardAttempt fa WHERE fa.candidateId = :candidateId AND fa.flashcardSetId = :setId AND fa.status = :status ORDER BY fa.startedAt DESC")
+    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdAndStatus(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId, @Param("status") AttemptStatus status);
 }

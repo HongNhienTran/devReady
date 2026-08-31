@@ -2,32 +2,34 @@ package com.devready.learning.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "flashcards")
 @Getter
 @Setter
+@Entity
+@Table(name = "flashcards")
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class Flashcard {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    @Column(name = "set_id", nullable = false)
+    private UUID setId;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "set_id", nullable = false)
+    @JoinColumn(name = "set_id", nullable = false, insertable = false, updatable = false)
     private FlashcardSet flashcardSet;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "term", nullable = false, columnDefinition = "TEXT")
     private String term;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "definition", nullable = false, columnDefinition = "TEXT")
     private String definition;
 
     @Column(name = "code_example", columnDefinition = "TEXT")
@@ -36,8 +38,4 @@ public class Flashcard {
     @Column(name = "sort_order")
     @Builder.Default
     private Integer sortOrder = 0;
-
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
 }

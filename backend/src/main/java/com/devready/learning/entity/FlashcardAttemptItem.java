@@ -5,28 +5,31 @@ import lombok.*;
 
 import java.util.UUID;
 
-@Entity
-@Table(name = "flashcard_attempt_items")
 @Getter
 @Setter
+@Entity
+@Table(name = "flashcard_attempt_items")
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class FlashcardAttemptItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "attempt_id", nullable = false)
-    private FlashcardAttempt attempt;
+    @Column(name = "attempt_id", nullable = false)
+    private UUID attemptId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "flashcard_id", nullable = false)
-    private Flashcard flashcard;
+    @JoinColumn(name = "attempt_id", nullable = false, insertable = false, updatable = false)
+    private FlashcardAttempt attempt;
+
+    @Column(name = "flashcard_id", nullable = false)
+    private UUID flashcardId;
 
     @Column(name = "is_difficult", nullable = false)
     @Builder.Default
-    private Boolean isDifficult = false;
+    private Boolean isDifficult = Boolean.TRUE;
 }
