@@ -13,6 +13,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attemptId, setAttemptId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadStudySession = async () => {
@@ -29,6 +30,7 @@ export const FlashcardStudyPage: React.FC = () => {
         const response = await flashcardService.startStudySession(id);
         setTitle(response.title || 'Bộ flashcard');
         setCards(Array.isArray(response.cards) ? response.cards : []);
+        setAttemptId(response.attemptId ?? null);
         setCurrentIndex(0);
         setIsFlipped(false);
       } catch (err: any) {
@@ -84,17 +86,39 @@ export const FlashcardStudyPage: React.FC = () => {
     setIsFlipped(false);
   };
 
-  const handleRecall = (isRemembered: boolean) => {
-    if (!currentCard) return;
-    if (currentIndex < cards.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
+  const handleRecall = async (isRemembered: boolean) => {
+    if (!currentCard || !attemptId) return;
+
+    try {
+      const isDifficult = !isRemembered;
+      await flashcardService.rateCard(attemptId, currentCard.id, isDifficult);
+
+      if (currentIndex < cards.length - 1) {
+        setCurrentIndex((prev) => prev + 1);
+      }
+      setIsFlipped(false);
+    } catch (err: any) {
+      console.error('Failed to rate card:', err);
+      setError(err?.message || 'Không thể lưu kết quả học của thẻ này.');
     }
-    setIsFlipped(false);
-    console.log(`Marked as ${isRemembered ? 'remembered' : 'not remembered'}:`, currentCard.id);
   };
 
-  const handleFinishStudy = () => {
-    navigate('/flashcards');
+  const handleFinishStudy = async () => {
+    if (!attemptId) {
+      navigate('/flashcards');
+      return;
+    }
+
+    const confirmed = window.confirm('Bạn chắc chắn muốn kết thúc học phần này?');
+    if (!confirmed) return;
+
+    try {
+      await flashcardService.finishStudySession(attemptId);
+      navigate('/flashcards');
+    } catch (err: any) {
+      console.error('Failed to finish study session:', err);
+      setError(err?.message || 'Không thể kết thúc phiên học.');
+    }
   };
 
   if (loading) {

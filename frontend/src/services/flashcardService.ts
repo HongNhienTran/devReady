@@ -36,6 +36,15 @@ export interface FlashcardStudySessionResponse extends FlashcardSetApiResponse {
   cards: FlashcardItemApiResponse[];
 }
 
+export interface FlashcardStudySummaryResponse {
+  attemptId: string;
+  totalStudied: number;
+  masteredCount: number;
+  difficultCount: number;
+  streakCount: number;
+  isStreakUpdated: boolean;
+}
+
 export const flashcardService = {
   getFlashcardSets: async (page = 0, size = 9): Promise<FlashcardSetApiResponse[]> => {
     const res: any = await apiClient.get('/flashcards/sets', {
@@ -58,5 +67,32 @@ export const flashcardService = {
 
     const payload = res?.data ?? res;
     return payload ?? { id: setId, title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
+  },
+
+  rateCard: async (attemptId: string, flashcardId: string, isDifficult: boolean): Promise<FlashcardStudySessionResponse> => {
+    const res: any = await apiClient.post('/flashcards/study/rate-card', {
+      attemptId,
+      flashcardId,
+      isDifficult,
+    });
+
+    const payload = res?.data ?? res;
+    return payload ?? { id: '', title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
+  },
+
+  finishStudySession: async (attemptId: string): Promise<FlashcardStudySummaryResponse> => {
+    const res: any = await apiClient.post('/flashcards/study/finish', {
+      attemptId,
+    });
+
+    const payload = res?.data ?? res;
+    return payload ?? {
+      attemptId,
+      totalStudied: 0,
+      masteredCount: 0,
+      difficultCount: 0,
+      streakCount: 0,
+      isStreakUpdated: false,
+    };
   },
 };
