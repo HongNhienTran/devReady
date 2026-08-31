@@ -40,6 +40,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final CvExtractionService cvExtractionService;
     private final FileStorageService fileStorageService;
     private final AtsEvaluationService atsEvaluationService;
+    private final com.devready.resume.service.CvStructuredParser cvStructuredParser;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -248,6 +249,100 @@ public class ResumeServiceImpl implements ResumeService {
         fileStorageService.deleteFile(cv.getFileUrl());
         cvRepository.delete(cv);
         log.info(">>> [ResumeService] Đã xóa thành công CV ID: {}", cvId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId) {
+        cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        CvData cvData = cvDataRepository.findByCvId(cvId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
+
+        return cvStructuredParser.parse(cvData);
+    }
+
+    @Override
+    @Transactional
+    public CvStructuredContentDto updateStructuredCv(UUID candidateId, UUID cvId, CvStructuredContentDto structuredContent) {
+        cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        CvData cvData = cvDataRepository.findByCvId(cvId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
+
+        String json = cvStructuredParser.toJsonString(structuredContent);
+        cvData.setStructuredContent(json);
+        String formatted = cvStructuredParser.toFormattedText(structuredContent);
+        if (!formatted.isBlank()) {
+            cvData.setExtractedText(formatted);
+        }
+        cvDataRepository.save(cvData);
+
+        log.info(">>> [ResumeService] Đã cập nhật thành công nội dung có cấu trúc cho CV ID: {}", cvId);
+        return structuredContent;
+    }
+
+    @Override
+    @Transactional
+    public CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, com.devready.resume.dto.request.ReEvaluateCvRequest request) {
+        Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
+
+        CvData cvData = cvDataRepository.findByCvId(cvId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
+
+        if (request.getStructuredContent() != null) {
+            String json = cvStructuredParser.toJsonString(request.getStructuredContent());
+            cvData.setStructuredContent(json);
+            String formatted = cvStructuredParser.toFormattedText(request.getStructuredContent());
+            if (!formatted.isBlank()) {
+                cvData.setExtractedText(formatted);
+            }
+            cvDataRepository.save(cvData);
+        }
+
+        String safeCvText = cvData.getExtractedText() != null ? cvData.getExtractedText() : "";
+        String techStackStr = (request.getTechStack() != null && !request.getTechStack().isEmpty()) 
+                ? String.join(", ", request.getTechStack()) 
+                : "";
+
+        com.devready.resume.dto.response.AtsEvaluationResultDto atsResult = atsEvaluationService.evaluateResume(
+                safeCvText,
+                request.getPosition(),
+                request.getLevel(),
+                techStackStr,
+                request.getJobDescription()
+        );
+
+        CvAnalysis analysis = CvAnalysis.builder()
+                .cv(cv)
+                .score(atsResult.getOverallScore())
+                .formatScore(atsResult.getFormatScore())
+                .skillsScore(atsResult.getSkillsScore())
+                .experienceScore(atsResult.getExperienceScore())
+                .impactScore(atsResult.getImpactScore())
+                .matchLevel(atsResult.getMatchLevel())
+                .suggestedJob(atsResult.getSuggestedJob())
+                .cosineScore(atsResult.getCosineScore())
+                .techMatchPercentage(atsResult.getTechMatchPercentage())
+                .targetPosition(request.getPosition())
+                .targetLevel(request.getLevel())
+                .targetTechStack(techStackStr)
+                .matchedSkills(toJson(atsResult.getMatchedSkills()))
+                .missingSkills(toJson(atsResult.getMissingSkills()))
+                .strengths(toJson(atsResult.getStrengths()))
+                .weaknesses(toJson(atsResult.getWeaknesses()))
+                .suggestions(toJson(atsResult.getSuggestions()))
+                .bulletPointRewrites(toJson(atsResult.getBulletPointRewrites()))
+                .suggestedQuestions(toJson(atsResult.getSuggestedQuestions()))
+                .build();
+
+        CvAnalysis saved = cvAnalysisRepository.save(analysis);
+        log.info(">>> [ResumeService] Đã chấm điểm lại thành công cho CV ID: {} - Overall Score: {}", cvId, saved.getScore());
+
+        return mapToAnalysisResponse(saved);
     }
 
     private CvResponse mapToCvResponse(Cv cv, Float latestScore) {
