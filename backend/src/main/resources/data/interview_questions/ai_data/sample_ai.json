@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ai_rag_architecture_001",
+    "questionNumber": 1,
+    "question": "Retrieval-Augmented Generation (RAG) giải quyết bài toán gì của Large Language Models (LLM)? Quy trình hoạt động của RAG ra sao?",
+    "answer": {
+      "summary": "RAG kết hợp khả năng sinh ngôn ngữ của LLM với cơ chế truy xuất tri thức ngoài từ Vector Database, giúp khắc phục hiện tượng ảo giác (hallucination) và cập nhật dữ liệu doanh nghiệp thời gian thực mà không cần fine-tune mô hình.",
+      "detail": "1. Ingestion: Document chunking -> Embedding -> Vector DB (pgvector, Pinecone, Milvus).\n2. Retrieval: User query -> Query embedding -> Cosine similarity search -> Top-k relevant chunks.\n3. Generation: Truyền query + context trích xuất vào LLM để sinh câu trả lời chính xác kèm trích dẫn."
+    },
+    "codeExamples": [],
+    "category": "AI/LLM",
+    "tags": [
+      "rag",
+      "llm",
+      "vector-search",
+      "embeddings"
+    ],
+    "source": "https://luyenphongvan.online/c/ai?level=advanced"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "devops_docker_multistage_001",
+    "questionNumber": 1,
+    "question": "Multi-stage build trong Dockerfile mang lại lợi ích gì và hoạt động như thế nào?",
+    "answer": {
+      "summary": "Multi-stage build cho phép chia Dockerfile thành nhiều giai đoạn (stages) để chỉ giữ lại artifact cuối cùng (compiled binary) trong image triển khai, loại bỏ hoàn toàn build tools và dependencies dư thừa.",
+      "detail": "1. Lợi ích: Giảm kích thước image đáng kể (từ vài GB xuống vài chục MB), tăng tính bảo mật (loại bỏ trình biên dịch JDK/Go, mã nguồn gốc), đẩy nhanh thời gian pull/deploy trên Kubernetes.\n2. Cú pháp: Sử dụng nhiều lệnh FROM ... AS <stage_name> và COPY --from=<stage_name>."
+    },
+    "codeExamples": [
+      {
+        "language": "dockerfile",
+        "code": "# Stage 1: Build\nFROM maven:3.9-eclipse-temurin-21 AS builder\nWORKDIR /app\nCOPY . .\nRUN mvn clean package -DskipTests\n\n# Stage 2: Runtime Image\nFROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY --from=builder /app/target/*.jar app.jar\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]"
+      }
+    ],
+    "category": "Docker",
+    "tags": [
+      "docker",
+      "containers",
+      "devops"
+    ],
+    "source": "https://luyenphongvan.online/c/docker?level=intermediate"
+  }
+]

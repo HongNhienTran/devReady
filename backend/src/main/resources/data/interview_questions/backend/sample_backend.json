@@ -1,0 +1,25 @@
+[
+  {
+    "id": "java_spring_ioc_001",
+    "questionNumber": 1,
+    "question": "Inversion of Control (IoC) và Dependency Injection (DI) trong Spring Boot hoạt động như thế nào?",
+    "answer": {
+      "summary": "IoC là nguyên lý chuyển giao quyền quản lý vòng đời đối tượng cho Spring Container. DI là kỹ thuật triển khai IoC bằng cách tiêm các phụ thuộc vào class thay vì tự khởi tạo bằng từ khóa new.",
+      "detail": "1. Spring IoC Container (ApplicationContext) khởi tạo, cấu hình và quản lý các Bean.\n2. Các loại DI: Constructor Injection (khuyên dùng vì tính bất biến và dễ viết unit test), Setter Injection, Field Injection (@Autowired).\n3. Bean Scopes: Singleton (mặc định), Prototype, Request, Session.\nĐiểm hay sai: Lạm dụng Field Injection dẫn đến khó mock dữ liệu khi test và dễ gặp Circular Dependency."
+    },
+    "codeExamples": [
+      {
+        "language": "java",
+        "code": "@Service\npublic class UserService {\n    private final UserRepository userRepository;\n\n    // Constructor Injection (Best Practice)\n    public UserService(UserRepository userRepository) {\n        this.userRepository = userRepository;\n    }\n}"
+      }
+    ],
+    "category": "Java/Spring",
+    "tags": [
+      "java",
+      "spring-boot",
+      "ioc",
+      "di"
+    ],
+    "source": "https://luyenphongvan.online/c/spring?level=beginner"
+  }
+]
