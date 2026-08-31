@@ -93,6 +93,8 @@ export interface InterviewReport {
   confidenceScore: number;
   focusScore: number;
   attireScore: number;
+  cvScore?: number;
+  cvMatchDetails?: string;
   recommendation: HireRecommendation;
   strengths: string[];
   weaknesses: string[];

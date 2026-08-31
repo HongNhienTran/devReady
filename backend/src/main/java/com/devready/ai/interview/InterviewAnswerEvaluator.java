@@ -16,7 +16,15 @@ public interface InterviewAnswerEvaluator {
      * Đánh giá câu trả lời của ứng viên cho từng câu hỏi, đưa ra điểm số, nhận xét, câu trả lời gợi ý
      * và phát hiện câu hỏi phụ đào sâu (Follow-up question).
      */
-    AnswerEvaluationResult evaluateAnswer(String position, String questionText, String answerText, boolean isFollowUp);
+    default AnswerEvaluationResult evaluateAnswer(String position, String questionText, String answerText, boolean isFollowUp) {
+        return evaluateAnswer(position, "FRESHER", questionText, answerText, isFollowUp, null, null, null);
+    }
+
+    /**
+     * Đánh giá câu trả lời của ứng viên có đối chiếu với ĐÁP ÁN CHUẨN (Ground Truth) từ Ngân hàng câu hỏi.
+     */
+    AnswerEvaluationResult evaluateAnswer(String position, String level, String questionText, String answerText, boolean isFollowUp,
+                                         String groundTruthSummary, String groundTruthDetail, String groundTruthCode);
 
     /**
      * Tổng hợp toàn bộ lịch sử trả lời và chỉ số tác phong (Focus/Attire) để sinh báo cáo STAR Report.
