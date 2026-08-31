@@ -11,12 +11,18 @@ import java.util.UUID;
 @Repository
 public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, UUID> {
 
-    Page<FlashcardSet> findByTechnologyContainingIgnoreCase(String technology, Pageable pageable);
+    Page<FlashcardSet> findByTitleContainingIgnoreCase(String title, Pageable pageable);
 
-    Page<FlashcardSet> findByLevelIgnoreCase(String level, Pageable pageable);
+    Page<FlashcardSet> findByTopicContainingIgnoreCase(String topic, Pageable pageable);
 
     Page<FlashcardSet> findByTargetPositionIgnoreCase(String targetPosition, Pageable pageable);
 
-    Page<FlashcardSet> findByTechnologyContainingIgnoreCaseAndLevelIgnoreCaseAndTargetPositionIgnoreCase(
-            String technology, String level, String targetPosition, Pageable pageable);
+    Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTopicContainingIgnoreCase(String title, String topic, Pageable pageable);
+
+    Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTargetPositionIgnoreCase(String title, String targetPosition, Pageable pageable);
+
+    Page<FlashcardSet> findByTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(String topic, String targetPosition, Pageable pageable);
+
+    Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(
+            String title, String topic, String targetPosition, Pageable pageable);
 }

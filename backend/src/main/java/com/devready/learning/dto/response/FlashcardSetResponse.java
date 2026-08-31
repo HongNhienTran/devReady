@@ -23,8 +23,6 @@ public class FlashcardSetResponse {
     private UUID id;
     private String title;
     private String topic;
-    private String technology;
-    private String level;
     private String targetPosition;
     private int totalCards;
     private int masteredCards;
@@ -37,14 +35,13 @@ public class FlashcardSetResponse {
 
     public static FlashcardSetResponse fromEntity(FlashcardSet set, int totalCards, int masteredCards, int difficultCards,
                                                 String status, Instant lastStudiedAt) {
+        int resolvedTotal = totalCards > 0 ? totalCards : set.getTotal();
         return FlashcardSetResponse.builder()
                 .id(set.getId())
                 .title(set.getTitle())
                 .topic(set.getTopic())
-                .technology(set.getTechnology())
-                .level(set.getLevel())
                 .targetPosition(set.getTargetPosition())
-                .totalCards(totalCards)
+                .totalCards(resolvedTotal)
                 .masteredCards(masteredCards)
                 .difficultCards(difficultCards)
                 .status(status)

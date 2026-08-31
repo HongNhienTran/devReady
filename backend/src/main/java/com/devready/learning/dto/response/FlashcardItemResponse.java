@@ -21,7 +21,6 @@ public class FlashcardItemResponse {
     private UUID id;
     private String term;
     private String definition;
-    private String codeExample;
     private boolean difficult;
     private Integer sortOrder;
 
@@ -30,7 +29,6 @@ public class FlashcardItemResponse {
                 .id(flashcard.getId())
                 .term(flashcard.getTerm())
                 .definition(flashcard.getDefinition())
-                .codeExample(flashcard.getCodeExample())
                 .sortOrder(flashcard.getSortOrder())
                 .build();
     }

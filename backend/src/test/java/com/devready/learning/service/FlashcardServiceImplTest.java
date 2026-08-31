@@ -56,7 +56,7 @@ class FlashcardServiceImplTest {
 
     @Test
     void startStudySession_shouldCreateAttempt_andReturnCardsOrderedByDifficultyFirst() {
-        FlashcardSet set = FlashcardSet.builder().id(setId).title("Java").topic("Java").technology("Java").level("JUNIOR").build();
+        FlashcardSet set = FlashcardSet.builder().id(setId).title("Java").topic("Java").total(2).build();
         Flashcard difficult = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Difficult").definition("The hard one").sortOrder(1).build();
         Flashcard newCard = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Fresh").definition("New card").sortOrder(2).build();
 

@@ -27,14 +27,11 @@ public class FlashcardSet {
     @Column(name = "topic")
     private String topic;
 
-    @Column(name = "technology")
-    private String technology;
-
-    @Column(name = "level")
-    private String level;
-
     @Column(name = "target_position")
     private String targetPosition;
+
+    @Column(name = "total")
+    private int total;
 
     @OneToMany(mappedBy = "flashcardSet", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")

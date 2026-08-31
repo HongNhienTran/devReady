@@ -32,8 +32,6 @@ public class Flashcard {
     @Column(name = "definition", nullable = false, columnDefinition = "TEXT")
     private String definition;
 
-    @Column(name = "code_example", columnDefinition = "TEXT")
-    private String codeExample;
 
     @Column(name = "sort_order")
     @Builder.Default

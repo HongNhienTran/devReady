@@ -1,6 +1,7 @@
 package com.devready.learning.entity;
 
 import com.devready.learning.enums.AttemptStatus;
+
 import jakarta.persistence.*;
 import lombok.*;
 
