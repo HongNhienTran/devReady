@@ -35,10 +35,10 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
     @Override
     public List<GeneratedQuestionDto> generateInitialQuestions(String position, String level, String topic, String cvSkills) {
-        String pos = position != null && !position.isBlank() ? position : "Backend Developer";
-        String lvl = level != null && !level.isBlank() ? level : "Junior";
-        String top = topic != null && !topic.isBlank() ? topic : "Lập trình web & Cơ sở dữ liệu";
-        String skills = cvSkills != null && !cvSkills.isBlank() ? cvSkills : "Java, Spring Boot, MySQL, REST API";
+        String pos = position != null && !position.isBlank() ? position : "Frontend Developer";
+        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
+        String top = topic != null && !topic.isBlank() ? topic : "HTML/CSS & Frontend Basics";
+        String skills = cvSkills != null && !cvSkills.isBlank() ? cvSkills : "HTML, CSS, JavaScript, React";
 
         if (chatModel != null) {
             try {
@@ -49,7 +49,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 ));
 
                 String rawResponse = chatModel.call(prompt).getResult().getOutput().getContent();
-                log.info(">>> [InterviewAiEngine] LLM sinh câu hỏi khởi tạo thành công");
                 JsonNode root = parseJsonSafely(rawResponse);
                 if (root != null && root.has("questions") && root.get("questions").isArray()) {
                     List<GeneratedQuestionDto> result = new ArrayList<>();
@@ -75,13 +74,25 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     @Override
-    public AnswerEvaluationResult evaluateAnswer(String position, String questionText, String answerText, boolean isFollowUp) {
-        String pos = position != null && !position.isBlank() ? position : "Software Engineer";
+    public AnswerEvaluationResult evaluateAnswer(String position, String level, String questionText, String answerText, boolean isFollowUp,
+                                                 String groundTruthSummary, String groundTruthDetail, String groundTruthCode) {
+        String pos = position != null && !position.isBlank() ? position : "Frontend Developer";
+        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
         String ans = answerText != null && !answerText.isBlank() ? answerText : "Không có câu trả lời / im lặng";
 
         if (chatModel != null) {
             try {
-                String promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
+                String promptText;
+                if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+                    promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT,
+                            pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính",
+                            groundTruthSummary != null ? groundTruthSummary : "Nắm vững nguyên lý cốt lõi",
+                            groundTruthDetail,
+                            groundTruthCode != null ? groundTruthCode : "[]");
+                } else {
+                    promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
+                }
+
                 Prompt prompt = new Prompt(List.of(
                         new SystemMessage(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT),
                         new UserMessage(promptText)
@@ -92,7 +103,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 if (root != null) {
                     float score = (float) root.path("score").asDouble(75.0);
                     String feedback = root.path("feedback").asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
-                    String suggestedAnswer = root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ dự án thực tế.");
+                    String suggestedAnswer = root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế.");
                     String followUp = root.hasNonNull("followUpQuestion") && !root.get("followUpQuestion").asText().isBlank()
                             ? root.get("followUpQuestion").asText() : null;
 
@@ -114,8 +125,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
     @Override
     public InterviewReportResult generateFinalReport(String position, String level, List<InterviewLogEntry> logs, float focusScore, float attireScore) {
-        String pos = position != null && !position.isBlank() ? position : "Software Engineer";
-        String lvl = level != null && !level.isBlank() ? level : "Junior";
+        String pos = position != null && !position.isBlank() ? position : "Frontend Developer";
+        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
 
         if (chatModel != null) {
             try {
@@ -150,7 +161,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .confidenceScore(conf)
                             .recommendation(rec)
                             .strengths(strengths.isEmpty() ? List.of("Nắm bắt nhanh yêu cầu phỏng vấn", "Giao tiếp rõ ràng") : strengths)
-                            .weaknesses(weaknesses.isEmpty() ? List.of("Cần đào sâu hơn về kiến trúc phân tán", "Nâng cao tốc độ giải quyết bài toán") : weaknesses)
+                            .weaknesses(weaknesses.isEmpty() ? List.of("Cần đào sâu hơn về tối ưu hiệu năng", "Nâng cao tốc độ giải quyết bài toán") : weaknesses)
                             .overallSummary(summary)
                             .starBreakdown(starBreakdown)
                             .actionPlan(actionPlan)
@@ -164,189 +175,129 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         return generateFinalReportFallback(pos, lvl, logs, focusScore, attireScore);
     }
 
-    private List<GeneratedQuestionDto> getFallbackInitialQuestions(String position, String level, String cvSkills) {
-        List<GeneratedQuestionDto> list = new ArrayList<>();
-        list.add(GeneratedQuestionDto.builder()
-                .orderIndex(1)
-                .content("Chào bạn! Hãy giới thiệu ngắn gọn về bản thân, quá trình học tập/làm việc và dự án gần đây nhất mà bạn tâm đắc.")
-                .questionType("WARM_UP")
-                .category("Giới thiệu & Tổng quan")
-                .expectedKeywords("kinh nghiệm, công nghệ, dự án, vai trò")
-                .build());
-
-        list.add(GeneratedQuestionDto.builder()
-                .orderIndex(2)
-                .content("Đối với vị trí " + position + ", bạn hãy giải thích nguyên lý hoạt động cơ bản của RESTful API và cách xử lý xác thực (Authentication/Authorization) an toàn trong hệ thống.")
-                .questionType("TECHNICAL")
-                .category("Kiến thức nền tảng")
-                .expectedKeywords("REST, JWT, OAuth2, Stateless, Session, HTTP Status")
-                .build());
-
-        list.add(GeneratedQuestionDto.builder()
-                .orderIndex(3)
-                .content("Khi làm việc với Cơ sở dữ liệu và các công nghệ (" + cvSkills + "), bạn đã từng tối ưu hóa Index hoặc xử lý vấn đề N+1 Query như thế nào?")
-                .questionType("TECHNICAL")
-                .category("Kiến thức nâng cao & Tối ưu")
-                .expectedKeywords("B-Tree, Index, N+1, Fetch Join, EntityGraph, Cache")
-                .build());
-
-        list.add(GeneratedQuestionDto.builder()
-                .orderIndex(4)
-                .content("Tình huống thực tế: Giả sử hệ thống backend gặp tình trạng nghẽn kết nối và latency tăng vọt lên 5 giây trong giờ cao điểm. Bạn sẽ thực hiện các bước điều tra và khắc phục sự cố này ra sao?")
-                .questionType("SITUATIONAL")
-                .category("Xử lý sự cố thực tế")
-                .expectedKeywords("Logging, APM, Connection Pool, Database Lock, Redis Cache, Load Balancer")
-                .build());
-
-        list.add(GeneratedQuestionDto.builder()
-                .orderIndex(5)
-                .content("Bạn hãy chia sẻ một tình huống khi bạn và đồng nghiệp bất đồng ý kiến về giải pháp kỹ thuật hoặc khi gặp deadline gấp. Bạn đã giải quyết để đảm bảo tiến độ dự án như thế nào?")
-                .questionType("BEHAVIORAL")
-                .category("Kỹ năng làm việc nhóm & Mô hình STAR")
-                .expectedKeywords("Lắng nghe, Thuyết phục, Proof of Concept, Cam kết, Trách nhiệm")
-                .build());
-
-        return list;
+    private List<GeneratedQuestionDto> getFallbackInitialQuestions(String position, String level, String skills) {
+        return List.of(
+                GeneratedQuestionDto.builder()
+                        .orderIndex(1)
+                        .content(String.format("Xin chào! Hãy giới thiệu ngắn gọn về bản thân, các dự án và kỹ năng %s nổi bật của bạn.", skills))
+                        .questionType("WARM_UP")
+                        .category("Giới thiệu bản thân")
+                        .expectedKeywords("kinh nghiệm, kỹ năng, dự án, mục tiêu")
+                        .build(),
+                GeneratedQuestionDto.builder()
+                        .orderIndex(2)
+                        .content("Cascade và Specificity trong CSS hoạt động như thế nào? Thứ tự ưu tiên giữa @layer và ID selector ra sao?")
+                        .questionType("TECHNICAL")
+                        .category("CSS & HTML Core")
+                        .expectedKeywords("Cascade, Specificity, @layer, !important, inline styles")
+                        .build(),
+                GeneratedQuestionDto.builder()
+                        .orderIndex(3)
+                        .content("Sự khác biệt giữa các đơn vị px, em, rem, % và dvh/vh trong thiết kế giao diện Responsive là gì?")
+                        .questionType("TECHNICAL")
+                        .category("CSS Responsive")
+                        .expectedKeywords("rem, em, px, dvh, viewport, typography")
+                        .build(),
+                GeneratedQuestionDto.builder()
+                        .orderIndex(4)
+                        .content("Khi một layout trang web bị vỡ hiển thị trên thiết bị di động do bàn phím ảo hoặc thanh địa chỉ trình duyệt, bạn sẽ xử lý như thế nào?")
+                        .questionType("SITUATIONAL")
+                        .category("Xử lý sự cố layout")
+                        .expectedKeywords("dvh, viewport meta tag, flexbox, overflow")
+                        .build(),
+                GeneratedQuestionDto.builder()
+                        .orderIndex(5)
+                        .content("Bạn hãy chia sẻ một tình huống bạn phải làm việc nhóm và tiếp nhận góp ý (code review) từ đồng nghiệp để tối ưu giao diện.")
+                        .questionType("BEHAVIORAL")
+                        .category("Hành vi & Làm việc nhóm")
+                        .expectedKeywords("STAR, lắng nghe, cải tiến, teamwork")
+                        .build()
+        );
     }
 
     private AnswerEvaluationResult evaluateAnswerFallback(String position, String questionText, String answerText, boolean isFollowUp) {
-        String cleanAns = answerText != null ? answerText.trim() : "";
-        int wordCount = cleanAns.isEmpty() ? 0 : cleanAns.split("\\s+").length;
-
-        if (cleanAns.length() < 20 || wordCount < 6) {
+        String ans = answerText != null ? answerText.trim() : "";
+        if (ans.length() < 15 || ans.equalsIgnoreCase("chưa làm") || ans.toLowerCase().contains("chưa làm")) {
             return AnswerEvaluationResult.builder()
                     .score(40.0f)
-                    .feedback("Câu trả lời quá ngắn hoặc chưa đưa ra được thông tin cụ thể. Bạn nên giải thích chi tiết hơn kèm theo ví dụ dự án.")
-                    .suggestedAnswer("Nêu rõ định nghĩa, nguyên lý hoạt động, cách ứng dụng thực tế và lợi ích mang lại.")
+                    .feedback("Câu trả lời quá ngắn hoặc chưa đi vào trọng tâm kiến thức kỹ thuật.")
+                    .suggestedAnswer("Nên chuẩn bị kỹ các khái niệm cốt lõi của " + position)
                     .followUpQuestion(null)
                     .hasFollowUp(false)
                     .build();
         }
 
-        Set<String> matchedTech = TechStackMatcher.extractTechnologies(cleanAns);
-
-        float baseScore = 65.0f;
-        if (wordCount > 30) baseScore += 15.0f;
-        if (!matchedTech.isEmpty()) baseScore += Math.min(matchedTech.size() * 5.0f, 15.0f);
-        baseScore = Math.min(baseScore, 95.0f);
-
+        float score = 75.0f;
+        String feedback = "Ứng viên đã trả lời bám sát nội dung câu hỏi. Cần bổ sung ví dụ thực tế và giải thích chi tiết hơn các cơ chế cốt lõi.";
+        String suggestedAnswer = "Câu trả lời tối ưu nên giải thích rõ nguyên lý hoạt động, cách ứng dụng trong dự án và các trường hợp lỗi thường gặp.";
         String followUp = null;
-        if (!isFollowUp && !matchedTech.isEmpty()) {
-            for (String tech : matchedTech) {
-                if (tech.equalsIgnoreCase("Redis")) {
-                    followUp = "Bạn có nhắc đến Redis, vậy bạn xử lý vấn đề Cache Avalanche và Cache Penetration như thế nào?";
-                    break;
-                } else if (tech.equalsIgnoreCase("Kafka")) {
-                    followUp = "Bạn có thể giải thích cơ chế Consumer Group và cách đảm bảo Exactly-Once Processing trong Kafka không?";
-                    break;
-                } else if (tech.equalsIgnoreCase("PostgreSQL") || tech.equalsIgnoreCase("MySQL") || tech.equalsIgnoreCase("SQL")) {
-                    followUp = "Trong hệ quản trị CSDL, bạn phân biệt giữa B-Tree Index và Hash Index như thế nào và khi nào nên dùng từng loại?";
-                    break;
-                } else if (tech.equalsIgnoreCase("Spring Boot") || tech.equalsIgnoreCase("Spring")) {
-                    followUp = "Trong Spring Boot, vòng đời (Bean Lifecycle) diễn ra như thế nào và sự khác nhau giữa @Component và @Bean là gì?";
-                    break;
-                } else if (tech.equalsIgnoreCase("React") || tech.equalsIgnoreCase("ReactJS") || tech.equalsIgnoreCase("React JS")) {
-                    followUp = "Trong React, cơ chế Virtual DOM và Reconciliation Algorithm hoạt động ra sao để tối ưu việc render?";
-                    break;
-                }
-            }
+
+        if (!isFollowUp && ans.toLowerCase().contains("redis")) {
+            followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis như thế nào?";
+        } else if (!isFollowUp && ans.length() > 30) {
+            followUp = "Bạn có thể cho một ví dụ cụ thể trong dự án thực tế về cách bạn áp dụng khái niệm này không?";
         }
 
         return AnswerEvaluationResult.builder()
-                .score(baseScore)
-                .feedback("Câu trả lời thể hiện tư duy tốt, đã nêu được các từ khóa chuyên môn quan trọng: " + String.join(", ", matchedTech))
-                .suggestedAnswer("Để đạt điểm tối đa, bạn nên cấu trúc câu trả lời theo chuẩn STAR (Tình huống -> Nhiệm vụ -> Hành động -> Kết quả đạt được).")
+                .score(score)
+                .feedback(feedback)
+                .suggestedAnswer(suggestedAnswer)
                 .followUpQuestion(followUp)
                 .hasFollowUp(followUp != null)
                 .build();
     }
 
     private InterviewReportResult generateFinalReportFallback(String position, String level, List<InterviewLogEntry> logs, float focusScore, float attireScore) {
-        float avgAnswerScore = 75.0f;
-        if (logs != null && !logs.isEmpty()) {
-            double sum = logs.stream().mapToDouble(l -> l.getScore() != null ? l.getScore() : 70.0).sum();
-            avgAnswerScore = (float) (sum / logs.size());
+        float avgScore = 78.0f;
+        if (!logs.isEmpty()) {
+            float total = 0;
+            for (InterviewLogEntry l : logs) {
+                total += l.getScore();
+            }
+            avgScore = total / logs.size();
         }
 
-        boolean isTextMode = focusScore <= 0.01f && attireScore <= 0.01f;
-
-        float techScore = Math.min(avgAnswerScore + 2.0f, 100.0f);
-        float probScore = Math.min(avgAnswerScore - 3.0f, 100.0f);
-        float commScore = Math.min(avgAnswerScore + 1.0f, 100.0f);
-        float confScore = isTextMode
-                ? (0.5f * techScore) + (0.5f * commScore)
-                : (focusScore * 0.5f) + (attireScore * 0.5f);
-
-        float overallScore = isTextMode
-                ? (0.40f * techScore) + (0.35f * probScore) + (0.25f * commScore)
-                : (0.35f * techScore) + (0.25f * probScore) + (0.20f * commScore) + (0.10f * focusScore) + (0.10f * attireScore);
-
-        String recommendation;
-        if (overallScore >= 85.0f) recommendation = "STRONG_HIRE";
-        else if (overallScore >= 70.0f) recommendation = "HIRE";
-        else if (overallScore >= 50.0f) recommendation = "TRAIN_MORE";
-        else recommendation = "NO_HIRE";
-
-        List<String> strengths = isTextMode ? List.of(
-                "Nắm vững các khái niệm kỹ thuật cốt lõi của vị trí " + position,
-                "Tư duy logic, giải thích rõ ràng và có cấu trúc câu chữ kỹ thuật chuẩn mực",
-                "Khả năng diễn đạt súc tích, đi thẳng vào trọng tâm bài toán"
-        ) : List.of(
-                "Nắm vững các khái niệm kỹ thuật cốt lõi của vị trí " + position,
-                "Phong thái tự tin, duy trì độ tập trung tốt trong suốt buổi phỏng vấn",
-                "Trình bày mạch lạc, có tư duy logic khi phân tích bài toán"
-        );
-
         return InterviewReportResult.builder()
-                .overallScore(overallScore)
-                .technicalScore(techScore)
-                .problemSolvingScore(probScore)
-                .communicationScore(commScore)
-                .confidenceScore(confScore)
-                .recommendation(recommendation)
-                .strengths(strengths)
-                .weaknesses(List.of(
-                        "Cần bổ sung thêm ví dụ định lượng (Metrics & ROI) khi chia sẻ kết quả dự án",
-                        "Nên đào sâu thêm về cơ chế chịu tải cao (High Availability) và xử lý phân tán"
-                ))
-                .overallSummary(isTextMode
-                        ? "Ứng viên hoàn thành tốt bài phỏng vấn dạng văn bản cho vị trí " + position + " (" + level + "). Khả năng trình bày logic, cấu trúc câu chữ kỹ thuật chuẩn mực."
-                        : "Ứng viên đáp ứng tốt yêu cầu tuyển dụng cho vị trí " + position + " cấp bậc " + level + ". Thể hiện nền tảng chuyên môn vững vàng, khả năng tiếp thu và thích nghi nhanh.")
+                .overallScore(avgScore)
+                .technicalScore(Math.min(100.0f, avgScore + 2.0f))
+                .problemSolvingScore(Math.max(60.0f, avgScore - 3.0f))
+                .communicationScore(82.0f)
+                .confidenceScore(80.0f)
+                .recommendation(avgScore >= 80.0f ? "STRONG_HIRE" : (avgScore >= 65.0f ? "HIRE" : "TRAIN_MORE"))
+                .overallSummary(String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level))
+                .strengths(List.of("Nắm vững các khái niệm cơ bản", "Giao tiếp rõ ràng, trả lời đúng trọng tâm"))
+                .weaknesses(List.of("Cần trau dồi thêm kinh nghiệm xử lý các tình huống biên", "Tăng tốc độ giải quyết bài toán"))
                 .starBreakdown(List.of(
-                        "Situation: Nêu rõ bối cảnh và bài toán kỹ thuật cần giải quyết.",
-                        "Task: Xác định chính xác trọng tâm công việc và trách nhiệm được giao.",
-                        "Action: Áp dụng công nghệ hợp lý, giải thích rõ lý do lựa chọn giải pháp.",
-                        "Result: Cần bổ sung thêm số liệu cụ thể về hiệu năng sau khi triển khai."
+                        "Situation: Ứng viên nắm bắt nhanh bối cảnh câu hỏi phỏng vấn.",
+                        "Task: Hiểu rõ nhiệm vụ và bài toán kỹ thuật được đặt ra.",
+                        "Action: Trình bày giải pháp logic, có liên hệ thực tế.",
+                        "Result: Đạt yêu cầu phỏng vấn chuyên môn cấp độ " + level + "."
                 ))
-                .actionPlan(List.of(
-                        "Bước 1: Ôn luyện thẻ Flashcard về Kiến trúc hệ thống và Tối ưu Database",
-                        "Bước 2: Hoàn thành 2 bài thi Quiz chuyên sâu để củng cố các câu hỏi bẫy kỹ thuật",
-                        "Bước 3: Luyện tập trả lời súc tích theo mô hình STAR trước khi phỏng vấn thực tế"
-                ))
+                .actionPlan(List.of("Thực hành thêm các bài toán tối ưu CSS & Web Performance", "Đọc thêm tài liệu MDN và chuẩn web W3C"))
                 .build();
     }
 
-    private JsonNode parseJsonSafely(String raw) {
-        if (raw == null || raw.isBlank()) return null;
+    private JsonNode parseJsonSafely(String text) {
+        if (text == null || text.isBlank()) return null;
         try {
-            String clean = raw.trim();
-            int start = clean.indexOf('{');
-            int end = clean.lastIndexOf('}');
+            int start = text.indexOf('{');
+            int end = text.lastIndexOf('}');
             if (start >= 0 && end > start) {
-                clean = clean.substring(start, end + 1);
+                String sub = text.substring(start, end + 1);
+                return objectMapper.readTree(sub);
             }
-            return objectMapper.readTree(clean);
         } catch (Exception e) {
-            log.debug(">>> Không thể parse JSON từ AI output: {}", e.getMessage());
-            return null;
+            log.warn(">>> [InterviewAiEngine] Parse JSON lỗi: {}", e.getMessage());
         }
+        return null;
     }
 
     private List<String> extractStringList(JsonNode node) {
+        if (node == null || !node.isArray()) return Collections.emptyList();
         List<String> list = new ArrayList<>();
-        if (node != null && node.isArray()) {
-            for (JsonNode item : node) {
-                if (item.isTextual()) list.add(item.asText());
+        for (JsonNode n : node) {
+            if (n.isTextual()) {
+                list.add(n.asText());
             }
         }
         return list;

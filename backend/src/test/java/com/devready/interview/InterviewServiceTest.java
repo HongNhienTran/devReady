@@ -16,9 +16,11 @@ import com.devready.interview.entity.InterviewReport;
 import com.devready.interview.entity.InterviewSession;
 import com.devready.interview.enums.*;
 import com.devready.interview.repository.InterviewAnswerRepository;
+import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewQuestionRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
 import com.devready.interview.service.impl.InterviewServiceImpl;
@@ -55,6 +57,10 @@ class InterviewServiceTest {
     private InterviewAnswerRepository answerRepository;
     @Mock
     private InterviewReportRepository reportRepository;
+    @Mock
+    private InterviewQuestionBankRepository questionBankRepository;
+    @Mock
+    private InterviewQuestionBankService questionBankService;
     @Mock
     private CvAnalysisRepository cvAnalysisRepository;
     @Mock
@@ -172,7 +178,7 @@ class InterviewServiceTest {
                 .hasFollowUp(true)
                 .followUpQuestion("Bạn xử lý Cache Avalanche thế nào?")
                 .build();
-        when(aiEngine.evaluateAnswer(any(), any(), any(), anyBoolean())).thenReturn(mockEval);
+        when(aiEngine.evaluateAnswer(any(), any(), any(), any(), anyBoolean(), any(), any(), any())).thenReturn(mockEval);
 
         when(questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
         when(questionRepository.save(any(InterviewQuestion.class))).thenAnswer(invocation -> {

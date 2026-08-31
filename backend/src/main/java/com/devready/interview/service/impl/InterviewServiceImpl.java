@@ -16,13 +16,16 @@ import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.entity.InterviewAnswer;
 import com.devready.interview.entity.InterviewQuestion;
+import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.entity.InterviewReport;
 import com.devready.interview.entity.InterviewSession;
 import com.devready.interview.enums.*;
 import com.devready.interview.repository.InterviewAnswerRepository;
+import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewQuestionRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
@@ -49,6 +52,8 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewQuestionRepository questionRepository;
     private final InterviewAnswerRepository answerRepository;
     private final InterviewReportRepository reportRepository;
+    private final InterviewQuestionBankRepository questionBankRepository;
+    private final InterviewQuestionBankService questionBankService;
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
 
@@ -85,13 +90,58 @@ public class InterviewServiceImpl implements InterviewService {
 
         session = sessionRepository.save(session);
 
-        // Sinh danh sách câu hỏi phỏng vấn chuẩn 5 câu từ AI Engine
-        List<GeneratedQuestionDto> generated = aiEngine.generateInitialQuestions(
-                request.getPosition(),
-                request.getLevel(),
-                request.getTopic(),
-                cvSkills
-        );
+        // Ưu tiên lấy bộ câu hỏi chuẩn hóa từ Question Bank (đặc biệt cho Intern & Fresher)
+        List<GeneratedQuestionDto> generated = null;
+        if (questionBankService != null) {
+            try {
+                List<InterviewQuestionBank> bankQuestions = questionBankService.findQuestionsForSession(
+                        request.getPosition(), request.getLevel(), request.getTopic(), cvSkills, 3);
+                if (bankQuestions != null && !bankQuestions.isEmpty()) {
+                    generated = new ArrayList<>();
+                    // Câu 1: Warm up chào hỏi
+                    generated.add(GeneratedQuestionDto.builder()
+                            .orderIndex(1)
+                            .content(String.format("Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm lập trình nổi bật nhất nhé?", request.getPosition(), request.getLevel()))
+                            .questionType("WARM_UP")
+                            .category("Giới thiệu bản thân")
+                            .expectedKeywords("kinh nghiệm, dự án, mục tiêu")
+                            .build());
+
+                    int idx = 2;
+                    for (InterviewQuestionBank b : bankQuestions) {
+                        if (idx > 4) break;
+                        generated.add(GeneratedQuestionDto.builder()
+                                .orderIndex(idx)
+                                .content(b.getQuestion())
+                                .questionType("TECHNICAL")
+                                .category(b.getCategory())
+                                .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
+                                .build());
+                        idx++;
+                    }
+
+                    // Câu 5: Behavioral STAR
+                    generated.add(GeneratedQuestionDto.builder()
+                            .orderIndex(Math.max(idx, 5))
+                            .content("Trong quá trình làm dự án hoặc bài tập lớn, khi gặp sự cố giao diện bị vỡ trên các màn hình khác nhau hoặc xung đột CSS, bạn thường dùng quy trình và công cụ gì để debug và giải quyết triệt để?")
+                            .questionType("BEHAVIORAL")
+                            .category("Xử lý vấn đề & Debug")
+                            .expectedKeywords("DevTools, inspect element, responsive, test layout")
+                            .build());
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Lỗi lấy câu hỏi từ Question Bank: {}", e.getMessage());
+            }
+        }
+
+        if (generated == null || generated.isEmpty()) {
+            generated = aiEngine.generateInitialQuestions(
+                    request.getPosition(),
+                    request.getLevel(),
+                    request.getTopic(),
+                    cvSkills
+            );
+        }
 
         List<InterviewQuestion> questions = new ArrayList<>();
         for (GeneratedQuestionDto dto : generated) {
@@ -158,12 +208,43 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setAudioUrl(request.getAudioUrl());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
-        // 2. Chấm điểm tức thì & phát hiện Dynamic Follow-up
+        // 2. Tra cứu Đáp án chuẩn (Ground Truth) từ Ngân hàng câu hỏi nếu có
+        String groundTruthSummary = null;
+        String groundTruthDetail = null;
+        String groundTruthCode = null;
+
+        if (questionBankRepository != null) {
+            try {
+                List<InterviewQuestionBank> matchedBank = questionBankRepository.findByCategoryIgnoreCase(question.getCategory() != null ? question.getCategory() : "");
+                if (matchedBank.isEmpty()) {
+                    matchedBank = questionBankRepository.findAll();
+                }
+
+                String qContent = question.getContent() != null ? question.getContent().toLowerCase() : "";
+                for (InterviewQuestionBank b : matchedBank) {
+                    String bQ = b.getQuestion() != null ? b.getQuestion().toLowerCase() : "";
+                    if (qContent.contains(bQ.substring(0, Math.min(25, bQ.length()))) || bQ.contains(qContent.substring(0, Math.min(25, qContent.length())))) {
+                        groundTruthSummary = b.getAnswerSummary();
+                        groundTruthDetail = b.getAnswerDetail();
+                        groundTruthCode = b.getCodeExamples();
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Lỗi tra cứu Ground Truth từ Question Bank: {}", e.getMessage());
+            }
+        }
+
+        // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
         AnswerEvaluationResult evaluation = aiEngine.evaluateAnswer(
                 session.getPosition(),
+                session.getLevel(),
                 question.getContent(),
                 request.getAnswerText(),
-                Boolean.TRUE.equals(question.getIsFollowUp())
+                Boolean.TRUE.equals(question.getIsFollowUp()),
+                groundTruthSummary,
+                groundTruthDetail,
+                groundTruthCode
         );
 
         answer.setScore(evaluation.getScore());
