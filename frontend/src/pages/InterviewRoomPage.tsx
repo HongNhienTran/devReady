@@ -47,6 +47,7 @@ export const InterviewRoomPage: React.FC = () => {
   };
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     fetchSession();
   }, [id]);
 
@@ -155,7 +156,8 @@ export const InterviewRoomPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await interviewService.finishInterview(id, {
+      const isText = session?.mode === 'TEXT_CHAT';
+      await interviewService.finishInterview(id, isText ? { focusScore: 0, attireScore: 0 } : {
         focusScore: 94.0,
         attireScore: 96.0,
       });

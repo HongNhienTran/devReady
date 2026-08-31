@@ -43,6 +43,12 @@ public class InterviewReportResponse {
     @Schema(description = "Điểm trang phục từ MobileNet (0 - 100)")
     private Float attireScore;
 
+    @Schema(description = "Điểm đánh giá & độ tương thích CV ATS (0 - 100)")
+    private Float cvScore;
+
+    @Schema(description = "Chi tiết mức độ khớp CV")
+    private String cvMatchDetails;
+
     @Schema(description = "Mức khuyến nghị tuyển dụng (STRONG_HIRE, HIRE, TRAIN_MORE, NO_HIRE)")
     private HireRecommendation recommendation;
 

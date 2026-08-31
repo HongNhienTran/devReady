@@ -1,0 +1,23 @@
+[
+  {
+    "id": "css_cascade_001",
+    "questionNumber": 1,
+    "question": "Cascade trong CSS nghĩa là gì?",
+    "answer": {
+      "summary": "Cascade là thuật toán chọn ra giá trị thắng khi nhiều khai báo cùng nhắm vào một thuộc tính của một element.",
+      "detail": "Thứ tự xét, từ trên xuống — dừng ngay khi phân định được:\n1. Origin + !important: !important của user agent > !important của user > !important của tác giả > tác giả thường > user > user agent.\n2. @layer — layer khai báo sau thắng layer trước; không nằm trong layer nào thắng mọi layer.\n3. Specificity — inline (1,0,0,0) > id (0,1,0,0) > class/attr/pseudo-class (0,0,1,0) > element (0,0,0,1).\n4. Thứ tự xuất hiện — khai báo sau thắng.\nĐiểm hay sai: nhiều người xếp specificity lên trên @layer. Thực tế layer được xét trước specificity — một selector #id trong layer sớm vẫn thua một selector element ở layer sau.\nChốt: @layer sinh ra để không phải chạy đua !important khi nhúng thư viện ngoài — nhét của thư viện vào layer thấp là ghi đè được bằng class thường."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "@layer reset, components;\n\n@layer reset      { a { color: black; } }\n@layer components { a { color: blue; } }   /* thắng: layer khai báo sau */\n\na.link { color: red; }                     /* thắng cả hai: ngoài mọi layer */"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html",
+      "css"
+    ],
+    "source": "https://luyenphongvan.online/c/css?level=beginner"
+  }
+]

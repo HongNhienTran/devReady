@@ -8,7 +8,7 @@ import {
   Clock,
   Flame,
   BrainCircuit,
-  Award,
+  Sparkles,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 
@@ -28,9 +28,6 @@ interface ChatMessage {
   content: string;
   timestamp: string;
   isFollowUp?: boolean;
-  score?: number;
-  feedback?: string;
-  suggestedAnswer?: string;
 }
 
 export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
@@ -46,50 +43,66 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   const [inputText, setInputText] = useState<string>('');
   const [isMicOn, setIsMicOn] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
-  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<any>(null);
 
-  // Initialize messages from session questions and answers
+  // Initialize messages: ONLY past answered questions + the 1 current active question
   useEffect(() => {
     const list: ChatMessage[] = [];
 
-    // Greeting Message
+    // 1. Greeting Message from Devie
     list.push({
       id: 'greeting',
       sender: 'DEVIE',
-      content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn ngay bây giờ nhé!`,
+      content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn từng câu một nhé!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
 
-    session.questions.forEach((q) => {
-      list.push({
-        id: `q-${q.id}`,
-        sender: 'DEVIE',
-        content: q.content,
-        timestamp: new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isFollowUp: q.isFollowUp,
-      });
+    // 2. Loop through session questions sequentially
+    if (session.questions && session.questions.length > 0) {
+      for (const q of session.questions) {
+        if (q.answer) {
+          // Question has already been answered
+          list.push({
+            id: `q-${q.id}`,
+            sender: 'DEVIE',
+            content: q.content,
+            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            isFollowUp: q.isFollowUp,
+          });
 
-      if (q.answer) {
-        list.push({
-          id: `a-${q.answer.id}`,
-          sender: 'CANDIDATE',
-          content: q.answer.transcriptText,
-          timestamp: new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          score: q.answer.score,
-          feedback: q.answer.feedback,
-          suggestedAnswer: q.answer.suggestedAnswer,
-        });
+          list.push({
+            id: `a-${q.answer.id || q.id}`,
+            sender: 'CANDIDATE',
+            content: q.answer.transcriptText,
+            timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+          });
+        } else if (currentQuestion && q.id === currentQuestion.id) {
+          // Current active unanswered question -> display it and stop (do not reveal future questions!)
+          list.push({
+            id: `q-${q.id}`,
+            sender: 'DEVIE',
+            content: q.content,
+            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            isFollowUp: q.isFollowUp,
+          });
+          break;
+        }
       }
-    });
+    }
 
     setMessages(list);
-  }, [session.questions]);
+  }, [session.questions, currentQuestion?.id]);
 
-  // Scroll to bottom on new message
+  // Scroll ONLY inside the inner chat container, preventing the outer browser page from jumping down
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingText]);
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages, streamingText, isSubmitting]);
 
   // Question Duration timer
   useEffect(() => {
@@ -197,13 +210,16 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             onClick={onFinishInterview}
             className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 transition cursor-pointer"
           >
-            Kết thúc
+            Hoàn thành & Xem kết quả
           </button>
         </div>
       </div>
 
-      {/* Chat Messages Feed Container */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[480px] max-h-[580px] overflow-y-auto space-y-5">
+      {/* Chat Messages Feed Container - isolated internal scroll */}
+      <div
+        ref={chatContainerRef}
+        className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[480px] max-h-[580px] overflow-y-auto space-y-5"
+      >
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -221,7 +237,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             </div>
 
             {/* Bubble */}
-            <div className={`space-y-2 max-w-[82%] sm:max-w-[75%]`}>
+            <div className={`space-y-1 max-w-[82%] sm:max-w-[75%]`}>
               <div
                 className={`p-4 rounded-3xl text-sm leading-relaxed shadow-xs ${
                   msg.sender === 'DEVIE'
@@ -240,25 +256,9 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 <p className="whitespace-pre-wrap">{msg.content}</p>
               </div>
 
-              {/* Evaluation score pill for candidate answers */}
-              {msg.sender === 'CANDIDATE' && msg.score !== undefined && (
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-brand-600 dark:text-brand-400 flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5" /> Điểm đánh giá câu này: {msg.score}/100
-                    </span>
-                    <span className="text-[10px] text-slate-400">{msg.timestamp}</span>
-                  </div>
-                  {msg.feedback && (
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
-                      <strong>Nhận xét:</strong> {msg.feedback}
-                    </p>
-                  )}
-                  {msg.suggestedAnswer && (
-                    <p className="text-emerald-700 dark:text-emerald-300 text-[11px] leading-relaxed">
-                      <strong>Đáp án mẫu tối ưu:</strong> {msg.suggestedAnswer}
-                    </p>
-                  )}
+              {msg.timestamp && (
+                <div className={`text-[10px] text-slate-400 px-2 ${msg.sender === 'CANDIDATE' ? 'text-right' : 'text-left'}`}>
+                  {msg.timestamp}
                 </div>
               )}
             </div>
@@ -280,7 +280,13 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           </div>
         )}
 
-        <div ref={chatBottomRef} />
+        {/* Submitting Loading Indicator */}
+        {isSubmitting && (
+          <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-500 max-w-fit animate-pulse">
+            <Sparkles className="w-4 h-4 text-brand-500 animate-spin" />
+            <span>Devie đang lắng nghe và chuẩn bị câu hỏi tiếp theo...</span>
+          </div>
+        )}
       </div>
 
       {/* Input Text Box Bar */}
@@ -326,7 +332,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-2">
-          <span>{isMicOn ? '🎙️ Đang nghe giọng nói của bạn...' : '💡 Gõ câu trả lời theo chuẩn STAR để đạt điểm cao'}</span>
+          <span>{isMicOn ? '🎙️ Đang nghe giọng nói của bạn...' : '💡 Hãy trả lời chi tiết và bấm gửi để chuyển sang câu tiếp theo'}</span>
           <span>{inputText.length} ký tự</span>
         </div>
       </div>

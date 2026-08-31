@@ -84,6 +84,36 @@ public final class InterviewPromptTemplates {
             }
             """;
 
+    public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
+            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
+
+            Vị trí ứng tuyển: "%s"
+            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
+            Câu hỏi phỏng vấn: "%s"
+            Câu trả lời của ứng viên: "%s"
+            Loại câu hỏi: %s
+
+            ĐÁP ÁN CHUẨN & LƯU Ý KỸ THUẬT TỪ CHUYÊN GIA:
+            - Tóm tắt cốt lõi: %s
+            - Phân tích chi tiết & Các điểm bẫy hay sai: %s
+            - Code mẫu minh họa: %s
+
+            Quy tắc chấm điểm đối chiếu:
+            1. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN ở trên.
+            2. Chỉ ra ứng viên đã trả lời đúng những ý nào, thiếu ý nào hoặc có bị rơi vào "Điểm hay sai" không.
+            3. Chấm điểm số từ 0 đến 100 khách quan (Nếu ứng viên là Intern/Fresher, khích lệ thái độ nắm vững khái niệm cốt lõi).
+            4. Đưa ra câu trả lời mẫu tối ưu ngắn gọn và code gợi ý nếu cần.
+            5. Nếu câu trả lời tốt và là câu hỏi chính, hãy đặt 1 câu hỏi phụ (followUpQuestion) đào sâu thêm.
+
+            BẮT BUỘC trả về kết quả dưới định dạng JSON sau:
+            {
+              "score": 85.0,
+              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn...",
+              "suggestedAnswer": "Câu trả lời gợi ý chuẩn xác...",
+              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+            }
+            """;
+
     public static final String GENERATE_FINAL_REPORT_PROMPT = """
             Bạn là Giám đốc Công nghệ (CTO) và Chuyên gia Đánh giá Nhân sự cấp cao.
             Hãy đọc toàn bộ lịch sử câu hỏi, câu trả lời, thời lượng và điểm số của ứng viên dưới đây cho vị trí: "%s" (Cấp bậc: "%s"):

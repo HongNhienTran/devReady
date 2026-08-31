@@ -1,0 +1,19 @@
+[
+  {
+    "id": "star_conflict_resolution_001",
+    "questionNumber": 1,
+    "question": "Hãy kể về một lần bạn và Tech Lead/Đồng nghiệp có bất đồng quan điểm kỹ thuật lớn trong dự án. Bạn đã giải quyết tình huống đó như thế nào?",
+    "answer": {
+      "summary": "Ứng viên trả lời theo mô hình STAR (Situation, Task, Action, Result), thể hiện thái độ chuyên nghiệp, lắng nghe dựa trên số liệu/benchmark thay vì cảm xúc cá nhân.",
+      "detail": "1. Situation: Dự án chọn kiến trúc Microservices vs Monolith hoặc NoSQL vs SQL.\n2. Task: Cần thống nhất giải pháp trước hạn chót phát hành tính năng.\n3. Action: Tổ chức buổi họp PoC (Proof of Concept), đo đạc hiệu năng (latency, throughput) bằng số liệu cụ thể.\n4. Result: Đội ngũ thống nhất giải pháp tối ưu và bàn giao đúng hạn.\nĐiểm cộng: Tinh thần hợp tác (Disagree and Commit) sau khi đã có quyết định cuối cùng."
+    },
+    "codeExamples": [],
+    "category": "Behavioral",
+    "tags": [
+      "star-method",
+      "teamwork",
+      "conflict-resolution"
+    ],
+    "source": "https://luyenphongvan.online/c/behavioral?level=intermediate"
+  }
+]
