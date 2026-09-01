@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { flashcardService, FlashcardItemApiResponse } from '@/services/flashcardService';
 
+type ReviewState = 'remembered' | 'forgotten';
+
 export const FlashcardStudyPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -16,7 +18,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);
-  const [reviewMap, setReviewMap] = useState<Record<string, 'remembered' | 'forgotten'>>({});
+  const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
 
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
@@ -56,15 +58,12 @@ export const FlashcardStudyPage: React.FC = () => {
     loadStudySession();
   }, [id]);
 
-  useEffect(() => {
-    if (!currentCard) {
-      setStatusMessage('Chưa đánh giá');
-      setStatusTone('neutral');
-      return;
-    }
+  const getReviewState = (cardId: string | undefined): ReviewState | undefined => {
+    if (!cardId) return undefined;
+    return reviewMap[cardId];
+  };
 
-    const reviewState = reviewMap[currentCard.id];
-
+  const syncStatusFromReviewState = (reviewState?: ReviewState) => {
     if (!reviewState) {
       setStatusMessage('Chưa đánh giá');
       setStatusTone('neutral');
@@ -73,6 +72,16 @@ export const FlashcardStudyPage: React.FC = () => {
 
     setStatusMessage(reviewState === 'remembered' ? 'Đã ghi nhận: Đã nhớ' : 'Đã ghi nhận: Chưa nhớ');
     setStatusTone(reviewState === 'remembered' ? 'success' : 'danger');
+  };
+
+  useEffect(() => {
+    if (!currentCard) {
+      setStatusMessage('Chưa đánh giá');
+      setStatusTone('neutral');
+      return;
+    }
+
+    syncStatusFromReviewState(getReviewState(currentCard.id));
   }, [currentCard, reviewMap]);
 
   useEffect(() => {
@@ -88,8 +97,7 @@ export const FlashcardStudyPage: React.FC = () => {
 
         if (currentIndex === 0) return;
 
-        setCurrentIndex((prev) => prev - 1);
-        setIsFlipped(false);
+        void goPrev();
         return;
       }
 
@@ -101,8 +109,7 @@ export const FlashcardStudyPage: React.FC = () => {
           return;
         }
 
-        setCurrentIndex((prev) => prev + 1);
-        setIsFlipped(false);
+        void goNext();
         return;
       }
 
@@ -130,15 +137,37 @@ export const FlashcardStudyPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cards, currentIndex, isFlipped, attemptId]);
 
-  const goPrev = () => {
+  const persistCardRating = async (cardId: string, isDifficult: boolean, shouldUpdateLocalState: boolean) => {
+    if (!attemptId) return;
+
+    await flashcardService.rateCard(attemptId, cardId, isDifficult);
+
+    if (shouldUpdateLocalState) {
+      const reviewState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
+      setReviewMap((prev) => ({
+        ...prev,
+        [cardId]: reviewState,
+      }));
+    }
+  };
+
+  const goPrev = async () => {
     if (cards.length === 0 || currentIndex === 0) return;
+
+    if (currentCard && attemptId && !reviewMap[currentCard.id]) {
+      await persistCardRating(currentCard.id, false, false);
+    }
 
     setCurrentIndex((prev) => prev - 1);
     setIsFlipped(false);
   };
 
-  const goNext = () => {
+  const goNext = async () => {
     if (cards.length === 0) return;
+
+    if (currentCard && attemptId && !reviewMap[currentCard.id]) {
+      await persistCardRating(currentCard.id, false, false);
+    }
 
     if (currentIndex >= cards.length - 1) {
       setShowFinishModal(true);
@@ -157,16 +186,13 @@ export const FlashcardStudyPage: React.FC = () => {
     }
 
     try {
-      await flashcardService.rateCard(attemptId, currentCard.id, isDifficult);
+      const reviewState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
+      const dbIsDifficult = reviewState === 'forgotten';
 
-      setReviewMap((prev) => ({
-        ...prev,
-        [currentCard.id]: isDifficult ? 'forgotten' : 'remembered',
-      }));
+      await persistCardRating(currentCard.id, dbIsDifficult, true);
 
       if (direction === 'next' && currentIndex >= cards.length - 1) {
-        setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
-        setStatusTone(isDifficult ? 'danger' : 'success');
+        syncStatusFromReviewState(reviewState);
         setShowFinishModal(true);
         return;
       }
@@ -182,8 +208,7 @@ export const FlashcardStudyPage: React.FC = () => {
         return;
       }
 
-      setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
-      setStatusTone(isDifficult ? 'danger' : 'success');
+      syncStatusFromReviewState(reviewState);
 
       setTimeout(() => {
         if (direction === 'next' && currentIndex < cards.length - 1) {
