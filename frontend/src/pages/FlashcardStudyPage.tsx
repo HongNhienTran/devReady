@@ -88,11 +88,8 @@ export const FlashcardStudyPage: React.FC = () => {
 
         if (currentIndex === 0) return;
 
-        if (!isFlipped) {
-          void handleRecall(false, 'prev');
-        } else {
-          goPrev();
-        }
+        setCurrentIndex((prev) => prev - 1);
+        setIsFlipped(false);
         return;
       }
 
@@ -104,7 +101,8 @@ export const FlashcardStudyPage: React.FC = () => {
           return;
         }
 
-        void handleRecall(false, 'next');
+        setCurrentIndex((prev) => prev + 1);
+        setIsFlipped(false);
         return;
       }
 
@@ -135,15 +133,8 @@ export const FlashcardStudyPage: React.FC = () => {
   const goPrev = () => {
     if (cards.length === 0 || currentIndex === 0) return;
 
-    if (!isFlipped) {
-      void handleRecall(false, 'prev');
-      return;
-    }
-
     setCurrentIndex((prev) => prev - 1);
     setIsFlipped(false);
-    setStatusMessage('Thẻ trước');
-    setStatusTone('neutral');
   };
 
   const goNext = () => {
@@ -154,7 +145,8 @@ export const FlashcardStudyPage: React.FC = () => {
       return;
     }
 
-    void handleRecall(false, 'next');
+    setCurrentIndex((prev) => prev + 1);
+    setIsFlipped(false);
   };
 
   const handleRecall = async (isDifficult: boolean, direction: 'next' | 'prev' = 'next') => {
@@ -179,13 +171,22 @@ export const FlashcardStudyPage: React.FC = () => {
         return;
       }
 
+      if (direction === 'prev' && currentIndex > 0) {
+        setStatusMessage('');
+        setStatusTone('neutral');
+
+        setTimeout(() => {
+          setCurrentIndex((prev) => prev - 1);
+          setIsFlipped(false);
+        }, 300);
+        return;
+      }
+
       setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
       setStatusTone(isDifficult ? 'danger' : 'success');
 
       setTimeout(() => {
-        if (direction === 'prev' && currentIndex > 0) {
-          setCurrentIndex((prev) => prev - 1);
-        } else if (direction === 'next' && currentIndex < cards.length - 1) {
+        if (direction === 'next' && currentIndex < cards.length - 1) {
           setCurrentIndex((prev) => prev + 1);
         }
 
