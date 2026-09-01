@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { flashcardService, FlashcardItemApiResponse } from '@/services/flashcardService';
 
 export const FlashcardStudyPage: React.FC = () => {
@@ -14,7 +13,15 @@ export const FlashcardStudyPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
-  const [starredMap, setStarredMap] = useState<Record<string, boolean>>({});
+  const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
+  const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
+  const [showFinishModal, setShowFinishModal] = useState(false);
+
+  const currentCard = cards[currentIndex] ?? null;
+  const totalCards = cards.length;
+  const studiedCount = totalCards === 0 ? 0 : Math.min(currentIndex + 1, totalCards);
+  const progress = totalCards === 0 ? 0 : ((studiedCount / totalCards) * 100);
+  const progressText = totalCards === 0 ? '0 / 0' : `${studiedCount} / ${totalCards}`;
 
   useEffect(() => {
     const loadStudySession = async () => {
@@ -34,6 +41,8 @@ export const FlashcardStudyPage: React.FC = () => {
         setAttemptId(response.attemptId ?? null);
         setCurrentIndex(0);
         setIsFlipped(false);
+        setStatusMessage('Chưa đánh giá');
+        setStatusTone('neutral');
       } catch (err: any) {
         console.error('Failed to load flashcard session:', err);
         setError(err?.message || 'Không thể tải bộ flashcard.');
@@ -48,60 +57,117 @@ export const FlashcardStudyPage: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        event.preventDefault();
+        setIsFlipped((prev) => !prev);
+        return;
+      }
+
       if (event.key === 'ArrowLeft') {
-        if (currentIndex > 0) {
-          event.preventDefault();
-          setCurrentIndex((prev) => Math.max(0, prev - 1));
-          setIsFlipped(false);
+        event.preventDefault();
+
+        if (currentIndex === 0) return;
+
+        if (!isFlipped) {
+          void handleRecall(false, 'prev');
+        } else {
+          goPrev();
         }
         return;
       }
 
       if (event.key === 'ArrowRight') {
-        if (currentIndex < cards.length - 1) {
-          event.preventDefault();
-          setCurrentIndex((prev) => Math.min(cards.length - 1, prev + 1));
-          setIsFlipped(false);
+        event.preventDefault();
+
+        if (currentIndex >= cards.length - 1) {
+          setShowFinishModal(true);
+          return;
         }
+
+        void handleRecall(false, 'next');
+        return;
+      }
+
+      if (event.key === '1') {
+        event.preventDefault();
+        if (currentIndex >= cards.length - 1) {
+          setShowFinishModal(true);
+          return;
+        }
+        void handleRecall(true, 'next');
+        return;
+      }
+
+      if (event.key === '2') {
+        event.preventDefault();
+        if (currentIndex >= cards.length - 1) {
+          setShowFinishModal(true);
+          return;
+        }
+        void handleRecall(false, 'next');
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cards.length, currentIndex]);
-
-  const currentCard = cards[currentIndex] ?? null;
-
-  const progress = cards.length === 0 ? 0 : ((currentIndex + 1) / cards.length) * 100;
-  const progressText = cards.length === 0 ? '0 / 0' : `${currentIndex + 1} / ${cards.length}`;
+  }, [cards, currentIndex, isFlipped, attemptId]);
 
   const goPrev = () => {
     if (cards.length === 0 || currentIndex === 0) return;
+
+    if (!isFlipped) {
+      void handleRecall(false, 'prev');
+      return;
+    }
+
     setCurrentIndex((prev) => prev - 1);
     setIsFlipped(false);
+    setStatusMessage('Thẻ trước');
+    setStatusTone('neutral');
   };
 
   const goNext = () => {
-    if (cards.length === 0 || currentIndex >= cards.length - 1) return;
-    setCurrentIndex((prev) => prev + 1);
-    setIsFlipped(false);
+    if (cards.length === 0) return;
+
+    if (currentIndex >= cards.length - 1) {
+      setShowFinishModal(true);
+      return;
+    }
+
+    void handleRecall(false, 'next');
   };
 
-  const handleRecall = async (isDifficult: boolean) => {
-    if (!currentCard || !attemptId) return;
+  const handleRecall = async (isDifficult: boolean, direction: 'next' | 'prev' = 'next') => {
+    if (!currentCard || !attemptId) {
+      setStatusMessage('Vui lòng mở lại bộ flashcard.');
+      setStatusTone('neutral');
+      return;
+    }
 
     try {
       await flashcardService.rateCard(attemptId, currentCard.id, isDifficult);
 
-      setStarredMap((prev) => ({
-        ...prev,
-        [currentCard.id]: isDifficult,
-      }));
-
-      if (currentIndex < cards.length - 1) {
-        setCurrentIndex((prev) => prev + 1);
+      if (currentIndex >= cards.length - 1) {
+        setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
+        setStatusTone(isDifficult ? 'danger' : 'success');
+        setShowFinishModal(true);
+        return;
       }
-      setIsFlipped(false);
+
+      setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
+      setStatusTone(isDifficult ? 'danger' : 'success');
+
+      setTimeout(() => {
+        if (direction === 'prev' && currentIndex > 0) {
+          setCurrentIndex((prev) => prev - 1);
+        } else if (direction === 'next' && currentIndex < cards.length - 1) {
+          setCurrentIndex((prev) => prev + 1);
+        }
+
+        setIsFlipped(false);
+        setStatusMessage('Chưa đánh giá');
+        setStatusTone('neutral');
+      }, 300);
     } catch (err: any) {
       console.error('Failed to rate card:', err);
       setError(err?.message || 'Không thể lưu kết quả học của thẻ này.');
@@ -114,8 +180,7 @@ export const FlashcardStudyPage: React.FC = () => {
       return;
     }
 
-    const confirmed = window.confirm('Bạn chắc chắn muốn kết thúc học phần này?');
-    if (!confirmed) return;
+    setShowFinishModal(false);
 
     try {
       await flashcardService.finishStudySession(attemptId);
@@ -125,6 +190,12 @@ export const FlashcardStudyPage: React.FC = () => {
       setError(err?.message || 'Không thể kết thúc phiên học.');
     }
   };
+
+  const statusClassName = useMemo(() => {
+    if (statusTone === 'danger') return 'text-xs font-semibold text-rose-400';
+    if (statusTone === 'success') return 'text-xs font-semibold text-emerald-500';
+    return 'text-xs text-slate-400';
+  }, [statusTone]);
 
   if (loading) {
     return (
@@ -155,135 +226,171 @@ export const FlashcardStudyPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => navigate('/flashcards')}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại
-        </button>
+    <div className="min-h-screen overflow-hidden bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-white">
+      <div className="flex min-h-screen flex-col">
+        <header className="border-b border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-950/90">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1 sm:px-6">
+            <div>
+              <h1 className="text-xl font-black">Phòng học Flashcard</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{title}</p>
+            </div>
 
-        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
-          {title}
-        </div>
-      </div>
-
-      <div className="rounded-[28px] border border-slate-200 bg-slate-200/60 p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900/70 sm:p-6">
-        <div className="mb-3 overflow-hidden rounded-full bg-[#f3d0d0]">
-          <div
-            className="h-3 rounded-full bg-[#f7a4a4] transition-all duration-300"
-            style={{ width: `${cards.length === 0 ? 0 : progress}%` }}
-          />
-        </div>
-
-        <div className="mb-5 text-center text-sm font-medium text-slate-700 dark:text-slate-300">
-          Tiến độ: {progressText}
-        </div>
-
-        {currentCard ? (
-          <>
-            <div className="relative mx-auto flex w-full max-w-5xl items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={goPrev}
-                disabled={currentIndex === 0}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-2xl font-bold text-slate-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                aria-label="Flashcard trước"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-
-              <div className="relative w-full max-w-4xl">
-                <button
-                  type="button"
-                  onClick={() => setIsFlipped((prev) => !prev)}
-                  className="group relative block h-[320px] w-full cursor-pointer perspective-[1200px]"
-                  aria-label="Lật thẻ flashcard"
-                >
-                  <div
-                    className={`relative h-full w-full rounded-[28px] border-2 border-[#1d9bf0] bg-[#dfe4ea] shadow-[0_0_0_3px_rgba(29,155,240,0.12)] transition-transform duration-500 [transform-style:preserve-3d] ${
-                      isFlipped ? '[transform:rotateY(180deg)]' : ''
-                    }`}
-                  >
-                    <div className="absolute inset-0 flex items-center justify-center rounded-[28px] bg-[#dfe4ea] px-8 text-center [backface-visibility:hidden]">
-                      <div className="w-full">
-                        <p className="mb-4 text-2xl font-bold text-slate-900">{currentCard.term}</p>
-                      </div>
-                    </div>
-
-                    <div className="absolute inset-0 flex items-center justify-center rounded-[28px] bg-[#dfe4ea] px-8 text-center [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                      <div className="w-full">
-                        <p className="mb-4 text-2xl font-bold text-slate-900">{currentCard.definition}</p>
-                      </div>
-                    </div>
-                  </div>
-                </button>
-
-                <div
-                  className={`absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border transition ${
-                    starredMap[currentCard.id]
-                      ? 'border-yellow-400 bg-yellow-100 text-yellow-500 shadow-sm'
-                      : 'border-slate-300 bg-white text-slate-400 hover:border-yellow-300 hover:text-yellow-500'
-                  } ${
-                    isFlipped ? '[transform:rotateY(180deg)]' : ''
-                  }`}
-                  style={{ transformStyle: 'preserve-3d' }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleRecall(!Boolean(starredMap[currentCard.id]))}
-                    aria-label={starredMap[currentCard.id] ? 'Thẻ đang được đánh dấu chưa thuộc' : 'Đánh dấu thẻ chưa thuộc'}
-                    className="flex h-full w-full items-center justify-center"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className={`h-5 w-5 ${starredMap[currentCard.id] ? 'fill-current' : 'fill-none stroke-current stroke-[1.8]'}`}
-                      aria-hidden="true"
-                    >
-                      <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                    </svg>
-                  </button>
-                </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-400">Đã học</div>
+                <div className="font-bold">{progressText}</div>
               </div>
 
               <button
                 type="button"
-                onClick={goNext}
-                disabled={currentIndex >= cards.length - 1}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-2xl font-bold text-slate-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                aria-label="Flashcard sau"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="mt-5 flex justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsFlipped((prev) => !prev)}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Lật thẻ
-              </button>
-
-              <button
-                type="button"
                 onClick={handleFinishStudy}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500"
               >
-                Học xong
+                Kết thúc học
               </button>
             </div>
-          </>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
-            Bộ flashcard này chưa có thẻ nào để học.
           </div>
-        )}
+        </header>
+
+        <main className="flex h-[80vh] w-full items-center justify-center overflow-hidden  py-2 sm:py-1">
+          <div className="w-full max-w-2xl">
+            <div className="mb-3 text-center">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Click vào thẻ để lật</p>
+            </div>
+
+            <div className="mb-3 overflow-hidden rounded-full bg-[#f3d0d0]">
+              <div
+                className="h-2.5 rounded-full bg-[#f7a4a4] transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            {currentCard ? (
+              <>
+                {showFinishModal && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                      <div className="mb-4 text-center">
+                        <p className="text-lg font-black text-slate-900 dark:text-white">Bạn đã học xong</p>
+                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                          Bạn đã hoàn thành {progressText} thẻ. Bạn có muốn kết thúc bộ flashcard này không?
+                        </p>
+                      </div>
+
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowFinishModal(false)}
+                          className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          Xem lại
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleFinishStudy}
+                          className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                        >
+                          Kết thúc
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className="perspective-[1000px] h-[40vh] min-h-[320px] max-h-[500px] w-full cursor-pointer select-none"
+                  onClick={() => setIsFlipped((prev) => !prev)}
+                >
+                  <div
+                    className={`relative h-full w-full duration-500 [transform-style:preserve-3d] transition-transform ${
+                      isFlipped ? '[transform:rotateY(180deg)]' : ''
+                    }`}
+                  >
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-slate-200 bg-white p-6 shadow-2xl [backface-visibility:hidden] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">
+                          Thuật ngữ IT
+                        </span>
+                        <span className="text-xs font-medium text-slate-400">
+                          Thẻ {Math.min(currentIndex + 1, totalCards)} / {totalCards}
+                        </span>
+                      </div>
+
+                      <h3 className="my-auto px-2 text-center text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
+                        {currentCard.term}
+                      </h3>
+
+                      <p className="text-center text-xs text-slate-400">
+                        Nhấn Phím Cách (Space) hoặc Click để lật thẻ
+                      </p>
+                    </div>
+
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-brand-500 bg-slate-900 p-6 text-white shadow-2xl [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+                        Giải nghĩa
+                      </span>
+
+                      <p className="my-4 text-base leading-relaxed text-slate-200 sm:text-lg">
+                        {currentCard.definition}
+                      </p>
+
+                      <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-800 pt-4" onClick={(event) => event.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => void handleRecall(true)}
+                          className="flex-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-3 text-sm font-bold text-rose-400 transition-all hover:bg-rose-500/20"
+                        >
+                          Chưa nhớ
+                          <span className="mt-1 block text-[10px] font-normal opacity-70">Phím 1 </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleRecall(false)}
+                          className="flex-1 rounded-xl bg-emerald-500 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-600"
+                        >
+                          Đã nhớ
+                          <span className="mt-1 block text-[10px] font-normal opacity-80">Phím 2</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    disabled={currentIndex === 0}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  >
+                    ← Thẻ trước
+                  </button>
+
+                  <span className={statusClassName}>{statusMessage}</span>
+
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  >
+                    Thẻ tiếp →
+                  </button>
+                </div>
+
+               
+                <div className="mt-4 text-center text-xs text-slate-400">
+                  Space: Lật thẻ &nbsp; | &nbsp; 1: Chưa nhớ &nbsp; | &nbsp; 2: Đã nhớ
+                </div>
+              </>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
+                Bộ flashcard này chưa có thẻ nào để học.
+              </div>
+            )}
+          </div>
+        </main>
       </div>
     </div>
   );
