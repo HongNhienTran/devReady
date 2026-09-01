@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CandidateLevel } from '@/types';
 import { Layers, Briefcase, Award, X } from 'lucide-react';
 
@@ -9,16 +9,13 @@ interface FlashcardFilterBarProps {
   onCareersChange: (careers: string[]) => void;
   level: CandidateLevel;
   onLevelChange: (lvl: CandidateLevel) => void;
+  techOptions?: string[];
+  careerOptions?: string[];
 }
 
-const TECH_OPTIONS = ['React Native', 'JavaScript', 'TypeScript', 'Java', 'Spring Boot', 'Python', 'SQL', 'Docker', 'Git'];
-const CAREER_OPTIONS = ['Frontend Dev', 'Backend Dev', 'Fullstack Dev', 'Mobile Dev', 'DevOps', 'Data/AI'];
 const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
-  { value: 'MIDDLE', label: 'Middle' },
-  { value: 'SENIOR', label: 'Senior' },
 ];
 
 export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
@@ -27,10 +24,29 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   selectedCareers,
   onCareersChange,
   level,
-  onLevelChange
+  onLevelChange,
+  techOptions,
+  careerOptions,
 }) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [techDropdown, setTechDropdown] = useState(false);
   const [careerDropdown, setCareerDropdown] = useState(false);
+  const visibleTechOptions = techOptions ?? [];
+  const visibleCareerOptions = careerOptions ?? [];
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!rootRef.current) return;
+
+      if (event.target instanceof Node && !rootRef.current.contains(event.target)) {
+        setTechDropdown(false);
+        setCareerDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const toggleTech = (tech: string) => {
     if (selectedTechs.includes(tech)) {
@@ -49,7 +65,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+    <div ref={rootRef} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         
         {/* 1. Kỹ năng công nghệ */}
@@ -84,7 +100,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           {/* Dropdown Menu */}
           {techDropdown && (
             <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {TECH_OPTIONS.map((t) => (
+              {visibleTechOptions.map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -134,7 +150,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
 
           {careerDropdown && (
             <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {CAREER_OPTIONS.map((c) => (
+              {visibleCareerOptions.map((c) => (
                 <button
                   key={c}
                   type="button"

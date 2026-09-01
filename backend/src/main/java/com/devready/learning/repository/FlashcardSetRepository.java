@@ -4,8 +4,10 @@ import com.devready.learning.entity.FlashcardSet;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -25,4 +27,10 @@ public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, UUID
 
     Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(
             String title, String topic, String targetPosition, Pageable pageable);
+
+    @Query("SELECT DISTINCT f.topic FROM FlashcardSet f WHERE f.topic IS NOT NULL AND TRIM(f.topic) <> '' ORDER BY f.topic ASC")
+    List<String> findDistinctTopics();
+
+    @Query("SELECT DISTINCT f.targetPosition FROM FlashcardSet f WHERE f.targetPosition IS NOT NULL AND TRIM(f.targetPosition) <> '' ORDER BY f.targetPosition ASC")
+    List<String> findDistinctTargetPositions();
 }

@@ -5,6 +5,7 @@ import com.devready.common.security.SecurityUtils;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
+import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.dto.response.FlashcardItemResponse;
 import com.devready.learning.dto.response.FlashcardSetResponse;
 import com.devready.learning.dto.response.StudySessionProgressResponse;
@@ -37,15 +38,23 @@ public class FlashcardController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy danh sách bộ flashcard theo công nghệ, level và vị trí")
     public ResponseEntity<ApiResponse<Page<FlashcardSetResponse>>> getFlashcardSets(
-            @RequestParam(required = false) String technology,
+            @RequestParam(required = false) String technology,//flashcardSet.getTopic
             @RequestParam(required = false) String level,
-            @RequestParam(required = false) String position,
+            @RequestParam(required = false) String position,//targetPosition
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
         Page<FlashcardSetResponse> response = flashcardService.getFlashcardSets(candidateId, technology, level, position, status, pageable);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/filter-options")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy danh sách technology và target position để render filter trên frontend")
+    public ResponseEntity<ApiResponse<FlashcardFilterOptionsResponse>> getFilterOptions() {
+        FlashcardFilterOptionsResponse response = flashcardService.getFilterOptions();
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

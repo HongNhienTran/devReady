@@ -14,6 +14,11 @@ export interface FlashcardSetApiResponse {
   attemptStatus?: string | null;
 }
 
+export interface FlashcardFilterOptionsResponse {
+  technologies: string[];
+  positions: string[];
+}
+
 export interface FlashcardSetsPageResponse {
   content: FlashcardSetApiResponse[];
   totalElements: number;
@@ -46,6 +51,16 @@ export interface FlashcardStudySummaryResponse {
 }
 
 export const flashcardService = {
+  getFilterOptions: async (): Promise<FlashcardFilterOptionsResponse> => {
+    const res: any = await apiClient.get('/flashcards/filter-options');
+    const payload = res?.data ?? res;
+
+    return {
+      technologies: Array.isArray(payload?.technologies) ? payload.technologies : [],
+      positions: Array.isArray(payload?.positions) ? payload.positions : [],
+    };
+  },
+
   getFlashcardSets: async (page = 0, size = 9): Promise<FlashcardSetApiResponse[]> => {
     const res: any = await apiClient.get('/flashcards/sets', {
       params: {

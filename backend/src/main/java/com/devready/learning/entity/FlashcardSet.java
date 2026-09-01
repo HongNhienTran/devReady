@@ -25,7 +25,7 @@ public class FlashcardSet {
     private String title;
 
     @Column(name = "topic")
-    private String topic;
+    private String topic;//technology
 
     @Column(name = "target_position")
     private String targetPosition;

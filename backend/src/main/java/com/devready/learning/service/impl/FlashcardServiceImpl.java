@@ -5,6 +5,7 @@ import com.devready.common.exception.ErrorCode;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
+import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.dto.response.FlashcardItemResponse;
 import com.devready.learning.dto.response.FlashcardSetResponse;
 import com.devready.learning.dto.response.StudySessionProgressResponse;
@@ -48,6 +49,26 @@ public class FlashcardServiceImpl implements FlashcardService {
                                                      String status, Pageable pageable) {
         Page<FlashcardSet> sets = flashcardSetRepository.findAll(pageable);
         return sets.map(set -> buildSetSummary(candidateId, set));
+    }
+
+    @Override
+    public FlashcardFilterOptionsResponse getFilterOptions() {
+        List<String> technologies = flashcardSetRepository.findDistinctTopics().stream()
+                .filter(topic -> topic != null && !topic.isBlank())
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+
+        List<String> positions = flashcardSetRepository.findDistinctTargetPositions().stream()
+                .filter(position -> position != null && !position.isBlank())
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+
+        return FlashcardFilterOptionsResponse.builder()
+                .technologies(technologies)
+                .positions(positions)
+                .build();
     }
 
     @Override

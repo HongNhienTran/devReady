@@ -120,6 +120,18 @@ class FlashcardServiceImplTest {
     }
 
     @Test
+    void getFilterOptions_shouldReturnDistinctTechnologyAndPositionValues() {
+        when(flashcardSetRepository.findDistinctTopics()).thenReturn(List.of("JavaScript", "React Native", "Java"));
+        when(flashcardSetRepository.findDistinctTargetPositions()).thenReturn(List.of("FRONTEND_DEVELOPER", "BACKEND_DEVELOPER"));
+
+        var response = flashcardService.getFilterOptions();
+
+        assertNotNull(response);
+        assertEquals(List.of("Java", "JavaScript", "React Native"), response.getTechnologies());
+        assertEquals(List.of("BACKEND_DEVELOPER", "FRONTEND_DEVELOPER"), response.getPositions());
+    }
+
+    @Test
     void startStudySession_shouldRejectMissingSet() {
         when(flashcardSetRepository.findById(setId)).thenReturn(Optional.empty());
 

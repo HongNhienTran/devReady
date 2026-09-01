@@ -18,6 +18,23 @@ interface FlashcardSetViewModel {
   status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
+const mapPositionToCareerLabel = (position?: string): string => {
+  const normalized = (position ?? '').trim();
+
+  if (!normalized) return 'Frontend Dev';
+
+  const labelMap: Record<string, string> = {
+    FRONTEND_DEVELOPER: 'Frontend Dev',
+    BACKEND_DEVELOPER: 'Backend Dev',
+    FULLSTACK_DEVELOPER: 'Fullstack Dev',
+    MOBILE_DEVELOPER: 'Mobile Dev',
+    DEVOPS: 'DevOps',
+    DATA_AI: 'Data/AI',
+  };
+
+  return labelMap[normalized] ?? normalized.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
 const getLogoFromTitle = (title: string, topic?: string) => {
   const source = (topic || title || '').toUpperCase();
 
@@ -39,12 +56,34 @@ const getLogoFromTitle = (title: string, topic?: string) => {
 
 export const FlashcardsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedTechs, setSelectedTechs] = useState<string[]>(['React Native']);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>(['Frontend Dev']);
+  const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
+  const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
+  const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<CandidateLevel>('INTERN');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const loadInitialFilterData = async () => {
+      try {
+        const options = await flashcardService.getFilterOptions();
+        const techValues = options.technologies ?? [];
+        const careerValues = (options.positions ?? []).map(mapPositionToCareerLabel);
+
+        setFilterTechOptions(techValues);
+        setFilterCareerOptions(careerValues);
+
+        setSelectedTechs([]);
+setSelectedCareers([]);
+      } catch (error) {
+        console.error('Failed to load flashcard filter options:', error);
+      }
+    };
+
+    loadInitialFilterData();
+  }, []);
 
   useEffect(() => {
     const loadFlashcardSets = async () => {
@@ -100,6 +139,8 @@ export const FlashcardsPage: React.FC = () => {
         onCareersChange={setSelectedCareers}
         level={level}
         onLevelChange={setLevel}
+        techOptions={filterTechOptions}
+        careerOptions={filterCareerOptions}
       />
 
       {/* 4. Main 2-Column Grid */}
