@@ -22,8 +22,10 @@ import com.devready.learning.repository.FlashcardSetRepository;
 import com.devready.learning.service.FlashcardService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,9 +47,43 @@ public class FlashcardServiceImpl implements FlashcardService {
     private final FlashcardAttemptItemRepository flashcardAttemptItemRepository;
 
     @Override
-    public Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, String technology, String level, String position,
+    public Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
                                                      String status, Pageable pageable) {
-        Page<FlashcardSet> sets = flashcardSetRepository.findAll(pageable);
+        Specification<FlashcardSet> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new java.util.ArrayList<>();
+
+            if (technology != null && !technology.isEmpty()) {
+                List<String> cleanTechnologies = technology.stream()
+                        .filter(t -> t != null && !t.isBlank())
+                        .map(t -> t.trim())
+                        .distinct()
+                        .toList();
+                if (!cleanTechnologies.isEmpty()) {
+                    List<Predicate> technologyPredicates = cleanTechnologies.stream()
+                            .map(t -> cb.equal(cb.lower(root.get("topic")), t.toLowerCase()))
+                            .toList();
+                    predicates.add(cb.or(technologyPredicates.toArray(new Predicate[0])));
+                }
+            }
+
+            if (position != null && !position.isEmpty()) {
+                List<String> cleanPositions = position.stream()
+                        .filter(p -> p != null && !p.isBlank())
+                        .map(p -> p.trim())
+                        .distinct()
+                        .toList();
+                if (!cleanPositions.isEmpty()) {
+                    List<Predicate> positionPredicates = cleanPositions.stream()
+                            .map(p -> cb.equal(cb.lower(root.get("targetPosition")), p.toLowerCase()))
+                            .toList();
+                    predicates.add(cb.or(positionPredicates.toArray(new Predicate[0])));
+                }
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<FlashcardSet> sets = flashcardSetRepository.findAll(spec, pageable);
         return sets.map(set -> buildSetSummary(candidateId, set));
     }
 

@@ -61,13 +61,33 @@ export const flashcardService = {
     };
   },
 
-  getFlashcardSets: async (page = 0, size = 9): Promise<FlashcardSetApiResponse[]> => {
-    const res: any = await apiClient.get('/flashcards/sets', {
-      params: {
-        page,
-        size,
-      },
-    });
+  getFlashcardSets: async (
+    page = 0,
+    size = 9,
+    filters?: {
+      technologies?: string[];
+      positions?: string[];
+      level?: string;
+    },
+  ): Promise<FlashcardSetApiResponse[]> => {
+    const params: Record<string, string | number | string[] | undefined> = {
+      page,
+      size,
+    };
+
+    if (filters?.technologies && filters.technologies.length > 0) {
+      params.technology = filters.technologies;
+    }
+
+    if (filters?.positions && filters.positions.length > 0) {
+      params.position = filters.positions;
+    }
+
+    if (filters?.level) {
+      params.level = filters.level;
+    }
+
+    const res: any = await apiClient.get('/flashcards/sets', { params });
 
     const payload = res?.data ?? res;
     const content = payload?.content ?? payload?.items ?? [];

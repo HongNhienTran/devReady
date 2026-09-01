@@ -38,9 +38,9 @@ public class FlashcardController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy danh sách bộ flashcard theo công nghệ, level và vị trí")
     public ResponseEntity<ApiResponse<Page<FlashcardSetResponse>>> getFlashcardSets(
-            @RequestParam(required = false) String technology,//flashcardSet.getTopic
+            @RequestParam(required = false) List<String> technology,
             @RequestParam(required = false) String level,
-            @RequestParam(required = false) String position,//targetPosition
+            @RequestParam(required = false) List<String> position,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {

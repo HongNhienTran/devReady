@@ -70,13 +70,12 @@ export const FlashcardsPage: React.FC = () => {
       try {
         const options = await flashcardService.getFilterOptions();
         const techValues = options.technologies ?? [];
-        const careerValues = (options.positions ?? []).map(mapPositionToCareerLabel);
+        const careerValues = options.positions ?? [];
 
         setFilterTechOptions(techValues);
         setFilterCareerOptions(careerValues);
-
         setSelectedTechs([]);
-setSelectedCareers([]);
+        setSelectedCareers([]);
       } catch (error) {
         console.error('Failed to load flashcard filter options:', error);
       }
@@ -89,7 +88,11 @@ setSelectedCareers([]);
     const loadFlashcardSets = async () => {
       try {
         setLoading(true);
-        const data = await flashcardService.getFlashcardSets(currentPage - 1, 9);
+        const data = await flashcardService.getFlashcardSets(currentPage - 1, 9, {
+          technologies: selectedTechs,
+          positions: selectedCareers,
+          level,
+        });
 
         const mapped = data.map((set) => {
           const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
@@ -117,7 +120,7 @@ setSelectedCareers([]);
     };
 
     loadFlashcardSets();
-  }, [currentPage]);
+  }, [currentPage, selectedTechs, selectedCareers, level]);
 
   const handleStudy = (setId: string) => {
     navigate(`/flashcards/${setId}/study`);

@@ -132,6 +132,29 @@ class FlashcardServiceImplTest {
     }
 
     @Test
+    void getFlashcardSets_shouldFilterByTechnologyAndPosition() {
+        FlashcardSet jsSet = FlashcardSet.builder().id(UUID.randomUUID()).title("JavaScript UI").topic("JavaScript").targetPosition("FRONTEND_DEVELOPER").build();
+        FlashcardSet javaSet = FlashcardSet.builder().id(UUID.randomUUID()).title("Java Spring").topic("Java").targetPosition("BACKEND_DEVELOPER").build();
+        var page = new org.springframework.data.domain.PageImpl<>(List.of(jsSet));
+
+        when(flashcardSetRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(page);
+        when(flashcardRepository.countBySetId(jsSet.getId())).thenReturn(2L);
+        when(flashcardAttemptRepository.countMasteredCardsByCandidateAndSet(candidateId, jsSet.getId())).thenReturn(0L);
+        when(flashcardAttemptRepository.countDifficultCardsByCandidateAndSet(candidateId, jsSet.getId())).thenReturn(0L);
+        when(flashcardAttemptRepository.findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(candidateId, jsSet.getId())).thenReturn(List.of());
+        when(flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, jsSet.getId(), com.devready.learning.enums.AttemptStatus.COMPLETED)).thenReturn(0L);
+        when(flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, jsSet.getId(), com.devready.learning.enums.AttemptStatus.IN_PROGRESS)).thenReturn(0L);
+
+        var response = flashcardService.getFlashcardSets(candidateId, "JavaScript", null, "FRONTEND_DEVELOPER", null, org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertNotNull(response);
+        assertEquals(1, response.getTotalElements());
+        assertEquals("JavaScript", response.getContent().get(0).getTopic());
+        assertEquals("FRONTEND_DEVELOPER", response.getContent().get(0).getTargetPosition());
+    }
+
+    @Test
     void startStudySession_shouldRejectMissingSet() {
         when(flashcardSetRepository.findById(setId)).thenReturn(Optional.empty());
 

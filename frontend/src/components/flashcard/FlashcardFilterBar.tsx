@@ -2,6 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CandidateLevel } from '@/types';
 import { Layers, Briefcase, Award, X } from 'lucide-react';
 
+const mapPositionToCareerLabel = (position?: string): string => {
+  const normalized = (position ?? '').trim();
+
+  if (!normalized) return 'Frontend Dev';
+
+  const labelMap: Record<string, string> = {
+    FRONTEND_DEVELOPER: 'Frontend Dev',
+    BACKEND_DEVELOPER: 'Backend Dev',
+    FULLSTACK_DEVELOPER: 'Fullstack Dev',
+    MOBILE_DEVELOPER: 'Mobile Dev',
+    DEVOPS: 'DevOps',
+    DATA_AI: 'Data/AI',
+  };
+
+  return labelMap[normalized] ?? normalized.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
 interface FlashcardFilterBarProps {
   selectedTechs: string[];
   onTechsChange: (techs: string[]) => void;
@@ -135,13 +152,13 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               <span>Chọn nghề nghiệp ▾</span>
             </button>
 
-            {selectedCareers.map((c) => (
+            {selectedCareers.map((career) => (
               <span
-                key={c}
+                key={career}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
               >
-                <span>{c}</span>
-                <button type="button" onClick={() => toggleCareer(c)} className="hover:text-red-500">
+                <span>{mapPositionToCareerLabel(career)}</span>
+                <button type="button" onClick={() => toggleCareer(career)} className="hover:text-red-500">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -150,19 +167,19 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
 
           {careerDropdown && (
             <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {visibleCareerOptions.map((c) => (
+              {visibleCareerOptions.map((career) => (
                 <button
-                  key={c}
+                  key={career}
                   type="button"
                   onClick={() => {
-                    toggleCareer(c);
+                    toggleCareer(career);
                     setCareerDropdown(false);
                   }}
                   className={`w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition ${
-                    selectedCareers.includes(c) ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                    selectedCareers.includes(career) ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {selectedCareers.includes(c) ? '✓ ' : '+ '} {c}
+                  {selectedCareers.includes(career) ? '✓ ' : '+ '} {mapPositionToCareerLabel(career)}
                 </button>
               ))}
             </div>

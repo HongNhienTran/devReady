@@ -16,7 +16,7 @@ import java.util.UUID;
 
 public interface FlashcardService {
 
-    Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, String technology, String level, String position,
+    Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
                                               String status, Pageable pageable);
 
     FlashcardFilterOptionsResponse getFilterOptions();
