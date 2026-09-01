@@ -16,6 +16,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);
+  const [reviewMap, setReviewMap] = useState<Record<string, 'remembered' | 'forgotten'>>({});
 
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
@@ -54,6 +55,25 @@ export const FlashcardStudyPage: React.FC = () => {
 
     loadStudySession();
   }, [id]);
+
+  useEffect(() => {
+    if (!currentCard) {
+      setStatusMessage('Chưa đánh giá');
+      setStatusTone('neutral');
+      return;
+    }
+
+    const reviewState = reviewMap[currentCard.id];
+
+    if (!reviewState) {
+      setStatusMessage('Chưa đánh giá');
+      setStatusTone('neutral');
+      return;
+    }
+
+    setStatusMessage(reviewState === 'remembered' ? 'Đã ghi nhận: Đã nhớ' : 'Đã ghi nhận: Chưa nhớ');
+    setStatusTone(reviewState === 'remembered' ? 'success' : 'danger');
+  }, [currentCard, reviewMap]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -147,7 +167,12 @@ export const FlashcardStudyPage: React.FC = () => {
     try {
       await flashcardService.rateCard(attemptId, currentCard.id, isDifficult);
 
-      if (currentIndex >= cards.length - 1) {
+      setReviewMap((prev) => ({
+        ...prev,
+        [currentCard.id]: isDifficult ? 'forgotten' : 'remembered',
+      }));
+
+      if (direction === 'next' && currentIndex >= cards.length - 1) {
         setStatusMessage(isDifficult ? 'Đã ghi nhận: Chưa nhớ' : 'Đã ghi nhận: Đã nhớ');
         setStatusTone(isDifficult ? 'danger' : 'success');
         setShowFinishModal(true);
@@ -165,8 +190,6 @@ export const FlashcardStudyPage: React.FC = () => {
         }
 
         setIsFlipped(false);
-        setStatusMessage('Chưa đánh giá');
-        setStatusTone('neutral');
       }, 300);
     } catch (err: any) {
       console.error('Failed to rate card:', err);
