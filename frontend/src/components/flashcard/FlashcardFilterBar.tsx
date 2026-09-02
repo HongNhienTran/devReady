@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CandidateLevel } from '@/types';
-import { Layers, Briefcase, Award, X } from 'lucide-react';
+import { Layers, Briefcase,  X } from 'lucide-react';
 
 const mapPositionToCareerLabel = (position?: string): string => {
   const normalized = (position ?? '').trim();
@@ -30,18 +30,18 @@ interface FlashcardFilterBarProps {
   careerOptions?: string[];
 }
 
-const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
-  { value: 'INTERN', label: 'Intern' },
-  { value: 'FRESHER', label: 'Fresher' },
-];
+// const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
+//   { value: 'INTERN', label: 'Intern' },
+//   { value: 'FRESHER', label: 'Fresher' },
+// ];
 
 export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   selectedTechs,
   onTechsChange,
   selectedCareers,
   onCareersChange,
-  level,
-  onLevelChange,
+  // level,
+  // onLevelChange,
   techOptions,
   careerOptions,
 }) => {
