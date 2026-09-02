@@ -17,7 +17,7 @@ import java.util.UUID;
 @Schema(description = "Tóm tắt kết quả phiên học")
 public class StudySessionSummaryResponse {
 
-    private UUID attemptId;
+    private Long attemptId;
     private int totalStudied;
     private int masteredCount;
     private int difficultCount;

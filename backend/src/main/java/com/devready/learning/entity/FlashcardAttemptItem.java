@@ -15,12 +15,12 @@ import java.util.UUID;
 public class FlashcardAttemptItem {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "attempt_id", nullable = false)
-    private UUID attemptId;
+    private Long attemptId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "attempt_id", nullable = false, insertable = false, updatable = false)

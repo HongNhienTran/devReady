@@ -12,13 +12,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttempt, UUID> {
+public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttempt, Long> {
 
     List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, UUID flashcardSetId);
 
-    Optional<FlashcardAttempt> findByIdAndCandidateId(UUID id, UUID candidateId);
+        Optional<FlashcardAttempt> findByIdAndCandidateId(Long id, UUID candidateId);
 
-    boolean existsByIdAndCandidateId(UUID id, UUID candidateId);
+        boolean existsByIdAndCandidateId(Long id, UUID candidateId);
 
     long countByCandidateIdAndFlashcardSetIdAndStatus(UUID candidateId, UUID flashcardSetId, AttemptStatus status);
 

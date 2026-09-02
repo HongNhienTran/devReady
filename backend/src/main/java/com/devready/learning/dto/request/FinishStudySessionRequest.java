@@ -19,6 +19,6 @@ import java.util.UUID;
 public class FinishStudySessionRequest {
 
     @NotNull(message = "attemptId không được để trống")
-    @Schema(description = "ID phiên học cần kết thúc", example = "123e4567-e89b-12d3-a456-426614174000")
-    private UUID attemptId;
+    @Schema(description = "ID phiên học cần kết thúc", example = "123")
+    private Long attemptId;
 }

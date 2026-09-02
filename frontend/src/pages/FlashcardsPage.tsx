@@ -18,23 +18,6 @@ interface FlashcardSetViewModel {
   status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const mapPositionToCareerLabel = (position?: string): string => {
-  const normalized = (position ?? '').trim();
-
-  if (!normalized) return 'Frontend Dev';
-
-  const labelMap: Record<string, string> = {
-    FRONTEND_DEVELOPER: 'Frontend Dev',
-    BACKEND_DEVELOPER: 'Backend Dev',
-    FULLSTACK_DEVELOPER: 'Fullstack Dev',
-    MOBILE_DEVELOPER: 'Mobile Dev',
-    DEVOPS: 'DevOps',
-    DATA_AI: 'Data/AI',
-  };
-
-  return labelMap[normalized] ?? normalized.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-};
-
 const getLogoFromTitle = (title: string, topic?: string) => {
   const source = (topic || title || '').toUpperCase();
 

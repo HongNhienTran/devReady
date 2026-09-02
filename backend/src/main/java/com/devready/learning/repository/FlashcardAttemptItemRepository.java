@@ -9,11 +9,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface FlashcardAttemptItemRepository extends JpaRepository<FlashcardAttemptItem, UUID> {
+public interface FlashcardAttemptItemRepository extends JpaRepository<FlashcardAttemptItem, Long> {
 
-    Optional<FlashcardAttemptItem> findByAttemptIdAndFlashcardId(UUID attemptId, UUID flashcardId);
+    Optional<FlashcardAttemptItem> findByAttemptIdAndFlashcardId(Long attemptId, UUID flashcardId);
 
-    List<FlashcardAttemptItem> findByAttemptId(UUID attemptId);
+    List<FlashcardAttemptItem> findByAttemptId(Long attemptId);
 
-    boolean existsByAttemptIdAndFlashcardId(UUID attemptId, UUID flashcardId);
+    boolean existsByAttemptIdAndFlashcardId(Long attemptId, UUID flashcardId);
 }

@@ -29,7 +29,7 @@ public class FlashcardSetResponse {
     private int difficultCards;
     private String status;
     private Instant lastStudiedAt;
-    private UUID attemptId;
+    private Long attemptId;
     private String attemptStatus;
     private List<FlashcardItemResponse> cards;
 

@@ -14,7 +14,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [attemptId, setAttemptId] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);

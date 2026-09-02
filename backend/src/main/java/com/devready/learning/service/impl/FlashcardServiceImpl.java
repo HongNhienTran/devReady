@@ -228,7 +228,7 @@ public class FlashcardServiceImpl implements FlashcardService {
     }
 
     @Override
-    public List<FlashcardItemResponse> getCardsForAttempt(UUID candidateId, UUID attemptId) {
+        public List<FlashcardItemResponse> getCardsForAttempt(UUID candidateId, Long attemptId) {
         FlashcardAttempt attempt = flashcardAttemptRepository.findByIdAndCandidateId(attemptId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "Attempt không tồn tại hoặc không thuộc về ứng viên hiện tại"));
         return getCardsForSet(attempt.getFlashcardSetId(), candidateId);
@@ -249,7 +249,7 @@ public class FlashcardServiceImpl implements FlashcardService {
 
     private List<FlashcardItemResponse> getCardsForSet(UUID setId, UUID candidateId) {
         List<Flashcard> cards = flashcardRepository.findBySetIdOrderBySortOrderAsc(setId);
-        UUID attemptId = flashcardAttemptRepository.findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, AttemptStatus.IN_PROGRESS)
+        Long attemptId = flashcardAttemptRepository.findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, AttemptStatus.IN_PROGRESS)
                 .stream().findFirst().map(FlashcardAttempt::getId).orElse(null);
 
         Map<UUID, Boolean> difficultMap = (attemptId == null)

@@ -39,13 +39,6 @@ ON CONFLICT (id) DO NOTHING;
 -- 5. FOREIGN KEY CONSTRAINTS
 -- =========================================================================
 
--- Khóa ngoại từ bảng flashcards trỏ về flashcard_sets
-ALTER TABLE flashcards
-ADD CONSTRAINT fk_flashcards_set_id 
-FOREIGN KEY (set_id) 
-REFERENCES flashcard_sets(id) 
-ON DELETE CASCADE;
-
 -- Khóa ngoại từ bảng flashcard_attempts trỏ về flashcards (cho last_flashcard)
 ALTER TABLE flashcard_attempts
 ADD CONSTRAINT fk_flashcard_attempts_last_flashcard 
@@ -80,3 +73,4 @@ ADD CONSTRAINT fk_flashcard_attempt_items_flashcards
 FOREIGN KEY (flashcard_id) 
 REFERENCES flashcards(id) 
 ON DELETE CASCADE;
+

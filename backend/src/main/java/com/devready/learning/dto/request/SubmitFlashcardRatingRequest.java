@@ -19,8 +19,8 @@ import java.util.UUID;
 public class SubmitFlashcardRatingRequest {
 
     @NotNull(message = "attemptId không được để trống")
-    @Schema(description = "ID phiên học", example = "123e4567-e89b-12d3-a456-426614174000")
-    private UUID attemptId;
+    @Schema(description = "ID phiên học", example = "123")
+    private Long attemptId;
 
     @NotNull(message = "flashcardId không được để trống")
     @Schema(description = "ID thẻ cần đánh giá", example = "123e4567-e89b-12d3-a456-426614174001")

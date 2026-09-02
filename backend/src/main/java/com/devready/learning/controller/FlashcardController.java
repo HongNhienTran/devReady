@@ -106,7 +106,7 @@ public class FlashcardController {
     @GetMapping("/attempts/{attemptId}/cards")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy danh sách thẻ trong một phiên học")
-    public ResponseEntity<ApiResponse<List<FlashcardItemResponse>>> getCardsForAttempt(@PathVariable UUID attemptId) {
+    public ResponseEntity<ApiResponse<List<FlashcardItemResponse>>> getCardsForAttempt(@PathVariable Long attemptId) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         List<FlashcardItemResponse> response = flashcardService.getCardsForAttempt(candidateId, attemptId);
         return ResponseEntity.ok(ApiResponse.ok(response));

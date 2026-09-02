@@ -31,5 +31,5 @@ public interface FlashcardService {
 
     StudySessionProgressResponse getStudyProgress(UUID candidateId, UUID setId);
 
-    List<FlashcardItemResponse> getCardsForAttempt(UUID candidateId, UUID attemptId);
+    List<FlashcardItemResponse> getCardsForAttempt(UUID candidateId, Long attemptId);
 }
