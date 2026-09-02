@@ -1,0 +1,286 @@
+[
+  {
+    "id": "html_q_001",
+    "questionNumber": 1,
+    "question": "Mutable vs Immutable types trong Python?",
+    "answer": {
+      "summary": "Immutable (không thể thay đổi sau khi tạo): int, float, str, tuple, frozenset, bytes.",
+      "detail": "Mutable (có thể thay đổi tại chỗ): list, dict, set, bytearray.\nLưu ý: Không dùng mutable làm default argument — def func(lst=[]) sẽ share cùng list giữa các lần gọi."
+    },
+    "codeExamples": [],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_002",
+    "questionNumber": 2,
+    "question": "list, tuple, set, dict — khi nào dùng cái nào?",
+    "answer": {
+      "summary": "Dùng list khi cần ordered collection có thể thay đổi.",
+      "detail": "Dùng tuple cho dữ liệu bất biến, làm dict key, trả về nhiều giá trị từ function.\nDùng set để loại bỏ duplicate và kiểm tra membership O(1).\nDùng dict cho key-value lookup O(1).\nLưu ý: set và dict không ordered trước Python 3.7; dict từ Python 3.7+ giữ insertion order."
+    },
+    "codeExamples": [],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_003",
+    "questionNumber": 3,
+    "question": "Exception handling — try/except/else/finally hoạt động thế nào?",
+    "answer": {
+      "summary": "try — khối code có thể raise exception",
+      "detail": "except — xử lý exception\nelse — chạy nếu KHÔNG có exception trong try\nfinally — LUÔN chạy, dù có exception hay không — dùng để cleanup\nPYTHON"
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "try:\n    result = 10 / divisor\nexcept ZeroDivisionError as e:\n    print(f\"Error: {e}\")\nexcept (TypeError, ValueError):\n    print(\"Type or value error\")\nelse:\n    print(f\"Success: {result}\")  # Chỉ khi không có exception\nfinally:\n    print(\"Cleanup\")  # Luôn chạy"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_004",
+    "questionNumber": 4,
+    "question": "f-string, .format(), % formatting — nên dùng cái nào?",
+    "answer": {
+      "summary": "Dùng f-string (Python 3.6+) — nhanh nhất, dễ đọc nhất, hỗ trợ expression trực tiếp. f\"Name: {name!r}, Score: {score:.2f}\". .format() khi cần template string tái sử dụng. % formatting là cũ, không nên dùng trong code mới.",
+      "detail": "Ví dụ: f\"2+2={2+2}\" in ra \"2+2=4\" — expression được evaluate ngay trong string. Python 3.12+ (PEP 701): f-string hỗ trợ nested quotes và multi-line expression — f\"result: {'pass' if ok else 'fail'}\" là hợp lệ."
+    },
+    "codeExamples": [],
+    "category": "HTML",
+    "tags": [
+      "html",
+      "form"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_005",
+    "questionNumber": 5,
+    "question": "FastAPI là gì? Ưu điểm so với Flask và Django?",
+    "answer": {
+      "summary": "FastAPI là modern Python web framework dựa trên Starlette (ASGI) + Pydantic.",
+      "detail": "Ưu điểm:\nAsync native — ~20K RPS, Flask/Django ~4-5K RPS\nAuto OpenAPI docs — Swagger UI + ReDoc tự động từ type hints\nType-based validation — Pydantic validate request/response\nDependency Injection built-in\nASGI hỗ trợ WebSocket, HTTP/2. Dùng FastAPI cho: microservices, AI/ML serving, real-time APIs. Django vẫn tốt cho enterprise apps với admin panel và nhiều features built-in"
+    },
+    "codeExamples": [],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_006",
+    "questionNumber": 6,
+    "question": "Type hints — tại sao quan trọng trong Python hiện đại?",
+    "answer": {
+      "summary": "Type hints (PEP 484, Python 3.5+) không enforce lúc runtime nhưng mang lại:",
+      "detail": "IDE autocompletion và refactoring tốt hơn\nStatic analysis với mypy/pyright bắt lỗi trước runtime\nDocumentation tự động — code tự giải thích\nPydantic/FastAPI dùng type hints để validation\nÍt bugs hơn trong team lớn\nLưu ý: Type hints không prevent runtime errors — cần mypy --strict hoặc pyright trong CI pipeline."
+    },
+    "codeExamples": [],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_007",
+    "questionNumber": 7,
+    "question": "enumerate, zip, map, filter — dùng khi nào?",
+    "answer": {
+      "summary": "Các built-ins quan trọng để xử lý collections hiệu quả:",
+      "detail": "PYTHON\nLưu ý: map và filter trả về lazy iterators — cần list() để materialize.\nModern Python ưu tiên list comprehension hơn map/filter vì dễ đọc hơn."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "# enumerate — loop có index\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor i, fruit in enumerate(fruits, start=1):\n    print(f\"{i}. {fruit}\")\n\n# zip — gộp nhiều iterables song song\nnames = [\"Alice\", \"Bob\"]\nscores = [95, 87]\nfor name, score in zip(names, scores):\n    print(f\"{name}: {score}\")\n\n# map — transform mỗi element (lazy)\ndoubled = list(map(lambda x: x * 2, [1, 2, 3]))  # [2, 4, 6]\n# Prefer list comprehension: [x*2 for x in [1,2,3]]\n\n# filter — lọc elements (lazy)\nevens = list(filter(lambda x: x % 2 == 0, range(10)))\n# Prefer: [x for x in range(10) if x % 2 == 0]"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_008",
+    "questionNumber": 8,
+    "question": "Python truyền tham số vào hàm theo cơ chế nào?",
+    "answer": {
+      "summary": "Python dùng cơ chế thường gọi là pass-by-object-reference (hay \"call by assignment\"): mỗi tham số được gán vào đúng object mà caller truyền vào — không copy object, cũng không phải pass-by-reference kiểu C++.",
+      "detail": "Hệ quả tùy object là mutable hay không:\n- Mutable (list, dict, set): sửa tại chỗ (.append, gán phần tử) → caller thấy thay đổi.\n- Rebind (gán lại tên tham số) → chỉ đổi tên local, caller không thấy.\n- Immutable (int, str, tuple): mọi phép \"đổi\" thực ra tạo object mới, bản gốc không đổi.\nPYTHON"
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "def f(xs, n):\n    xs.append(1)   # mutate → caller thấy\n    n = n + 1      # rebind → caller không thấy"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_009",
+    "questionNumber": 9,
+    "question": "List/dict/set comprehension là gì và khi nào nên dùng?",
+    "answer": {
+      "summary": "Cú pháp gọn để dựng collection mới bằng transform + filter trong một biểu thức:",
+      "detail": "PYTHON\nDùng khi map/filter một iterable — ngắn và thường nhanh hơn vòng for + append. Không nên dùng khi logic nhiều nhánh, lồng sâu, hay có side-effect → vòng for dễ đọc hơn.\nNếu chỉ cần duyệt một lần và muốn tiết kiệm bộ nhớ, chọn generator expression (...) thay vì tạo hẳn list."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "[x*x for x in nums if x > 0]        # list\n{k: v for k, v in pairs}            # dict\n{x % 3 for x in nums}               # set\n(x*x for x in nums)                 # generator (lazy)"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_010",
+    "questionNumber": 10,
+    "question": "if __name__ == \"__main__\": dùng để làm gì?",
+    "answer": {
+      "summary": "Mỗi module có biến __name__. Khi bạn chạy file trực tiếp (python foo.py), __name__ của file đó bằng \"__main__\". Khi file bị import từ nơi khác, __name__ bằng tên module (\"foo\").",
+      "detail": "Đặt code chạy-thử / entry-point CLI trong khối này để nó chỉ chạy khi gọi trực tiếp, không chạy lúc bị import:\nPYTHON\nNhờ vậy một file vừa là module tái sử dụng (import lấy hàm), vừa là script chạy được."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "def main():\n    ...\n\nif __name__ == \"__main__\":\n    main()"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_011",
+    "questionNumber": 11,
+    "question": "list.sort() và sorted() khác nhau thế nào?",
+    "answer": {
+      "summary": "list.sort(): sắp xếp tại chỗ, trả về None, chỉ dùng cho list.",
+      "detail": "sorted(iterable): trả về list mới, nhận mọi iterable (kể cả tuple, dict keys...).\nCả hai đều nhận key= (hàm rút khóa so sánh) và reverse=. Cả hai dùng Timsort và ổn định (stable) — các phần tử bằng khóa giữ nguyên thứ tự tương đối, cho phép sort nhiều tầng bằng cách sort lần lượt từ khóa phụ đến khóa chính.\nPYTHON"
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "users.sort(key=lambda u: u.age)     # in-place, None\ntop = sorted(users, key=lambda u: u.score, reverse=True)"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_012",
+    "questionNumber": 12,
+    "question": "Vì sao hàm khai báo def add(item, bucket=[]) lại giữ nguyên dữ liệu của những lần gọi trước?",
+    "answer": {
+      "summary": "Giá trị mặc định chỉ được tính đúng một lần, tại thời điểm câu lệnh def chạy — không phải mỗi lần gọi hàm.",
+      "detail": "List đó được gắn vào chính object hàm (add.__defaults__), nên mọi lần gọi không truyền bucket đều dùng chung một list.\nPYTHON\nCách sửa chuẩn: dùng None làm sentinel rồi khởi tạo bên trong hàm.\nPYTHON\nQuy tắc: default là immutable (None, số, chuỗi, tuple) thì an toàn; default là mutable (list, dict, set, instance) thì bắt buộc dùng sentinel.\nLỗi này hay lộ ra ở __init__ của class hoặc hàm cache tự viết, vì dữ liệu rò rỉ giữa các object."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nadd(1)   # [1]\nadd(2)   # [1, 2] — same list, not a fresh one"
+      },
+      {
+        "language": "javascript",
+        "code": "def add(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_013",
+    "questionNumber": 13,
+    "question": "grid = [[0] * 3] * 2 rồi grid[0][0] = 1 cho kết quả gì? Vì sao?",
+    "answer": {
+      "summary": "Kết quả là [[1, 0, 0], [1, 0, 0]] — cả hai hàng cùng đổi.",
+      "detail": "Toán tử * trên list không sao chép phần tử, nó chỉ nhân bản tham chiếu: hai \"hàng\" thực chất là một object.\nPYTHON\nRiêng [0] * 3 vẫn đúng như mong đợi vì 0 là immutable: gán row[0] = 1 là thay ô trong list chứ không sửa chính số 0.\nCách đúng — tạo list mới cho từng hàng bằng comprehension:\nPYTHON\nBản chất giống bẫy default argument: trong Python, gán và nhân bản container mặc định là chia sẻ tham chiếu, không phải copy."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "row = [0] * 3\ngrid = [row] * 2\ngrid[0] is grid[1]   # True — the same list object"
+      },
+      {
+        "language": "javascript",
+        "code": "grid = [[0] * 3 for _ in range(2)]\ngrid[0][0] = 1       # [[1, 0, 0], [0, 0, 0]]"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_014",
+    "questionNumber": 14,
+    "question": "[x * x for x in data] và (x * x for x in data) khác nhau thế nào? Khi nào nên chọn generator expression?",
+    "answer": {
+      "summary": "List comprehension dựng sẵn toàn bộ list trong RAM; generator expression trả về một iterator lười (lazy), chỉ tính từng phần tử khi được duyệt.",
+      "detail": "PYTHON\nKhác biệt thực tế:\n- Bộ nhớ: genexp giữ một phần tử tại một thời điểm, hợp với file lớn, cursor DB, response stream.\n- Một lần dùng: genexp cạn sau khi duyệt xong; duyệt lần hai ra rỗng. List thì duyệt lại bao nhiêu lần cũng được.\n- API: genexp không có len(), không index, không slice.\n- Lazy nghĩa là lỗi xảy ra muộn — exception chỉ nổ khi thực sự duyệt tới phần tử đó.\nChọn genexp khi dữ liệu lớn hoặc kết quả chỉ đi thẳng vào sum(), min(), any(), vòng for. Chọn list khi cần dùng lại, cần độ dài, hoặc cần truy cập ngẫu nhiên."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "squares = [x * x for x in range(10_000_000)]   # allocates ~400MB\ntotal = sum(x * x for x in range(10_000_000))  # constant memory"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  },
+  {
+    "id": "html_q_015",
+    "questionNumber": 15,
+    "question": "Vì sao a = 256; b = 256; a is b cho True nhưng thay bằng 257 lại False?",
+    "answer": {
+      "summary": "Vì CPython cấp phát sẵn và dùng chung các object số nguyên nhỏ trong khoảng -5 đến 256.",
+      "detail": "Với giá trị nằm ngoài khoảng đó, mỗi lần tạo là một object mới nên is (so sánh identity) trả về False, dù == (so sánh giá trị) vẫn True.\nPYTHON\nĐây là chi tiết cài đặt của CPython, không phải quy tắc ngôn ngữ: chạy trong REPL và chạy trong cùng một file có thể ra kết quả khác nhau (compiler gộp hằng số trong cùng code object). PyPy hay phiên bản khác có quyền làm khác.\nChốt cách dùng:\n- == cho mọi so sánh giá trị (số, chuỗi, list...).\n- is chỉ dùng với singleton: is None, is True/False, và sentinel tự định nghĩa.\nTừ Python 3.8, viết if x is 257 sẽ bị cảnh báo SyntaxWarning: \"is\" with a literal."
+    },
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "a, b = 256, 256\na is b        # True  — cached object\nx, y = 257, 257\nx is y        # False — two distinct objects\nx == y        # True"
+      }
+    ],
+    "category": "HTML",
+    "tags": [
+      "html"
+    ],
+    "source": "https://luyenphongvan.online/c/python?level=beginner"
+  }
+]

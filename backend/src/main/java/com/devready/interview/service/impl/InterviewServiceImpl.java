@@ -7,6 +7,7 @@ import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.dto.request.FinishInterviewRequest;
 import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
@@ -70,6 +71,8 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String cvSkills = extractCvSkills(request.getCvId());
+        String cvExperience = extractCvExperience(request.getCvId());
+        String cvMissingSkills = extractCvMissingSkills(request.getCvId());
 
         log.info(">>> [Interview] Khởi tạo phiên phỏng vấn cho candidate: {} - Vị trí: {} - Level: {}",
                 candidateId, request.getPosition(), request.getLevel());
@@ -90,25 +93,35 @@ public class InterviewServiceImpl implements InterviewService {
 
         session = sessionRepository.save(session);
 
-        // Ưu tiên lấy bộ câu hỏi chuẩn hóa từ Question Bank (đặc biệt cho Intern & Fresher)
+        // Xây dựng Bản đồ phỏng vấn thích ứng động bám sát CV (CV-Driven Interview Blueprint)
         List<GeneratedQuestionDto> generated = null;
         if (questionBankService != null) {
             try {
-                List<InterviewQuestionBank> bankQuestions = questionBankService.findQuestionsForSession(
-                        request.getPosition(), request.getLevel(), request.getTopic(), cvSkills, 3);
-                if (bankQuestions != null && !bankQuestions.isEmpty()) {
+                InterviewBlueprintDto blueprint = questionBankService.buildInterviewBlueprint(
+                        request.getPosition(),
+                        request.getLevel(),
+                        request.getTopic(),
+                        cvSkills,
+                        cvExperience,
+                        cvMissingSkills
+                );
+
+                if (blueprint != null && blueprint.getPrioritizedQuestions() != null && !blueprint.getPrioritizedQuestions().isEmpty()) {
                     generated = new ArrayList<>();
-                    // Câu 1: Warm up chào hỏi
+
+                    // Câu 1: Warm-up chào hỏi & bám sát dự án thực tế trong CV
                     generated.add(GeneratedQuestionDto.builder()
                             .orderIndex(1)
-                            .content(String.format("Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm lập trình nổi bật nhất nhé?", request.getPosition(), request.getLevel()))
+                            .content(blueprint.getWarmUpContext() != null ? blueprint.getWarmUpContext() :
+                                    String.format("Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm lập trình nổi bật nhất nhé?", request.getPosition(), request.getLevel()))
                             .questionType("WARM_UP")
                             .category("Giới thiệu bản thân")
-                            .expectedKeywords("kinh nghiệm, dự án, mục tiêu")
+                            .expectedKeywords("kinh nghiệm, dự án, mục tiêu, vai trò")
                             .build());
 
+                    // Câu 2 & 3: Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV
                     int idx = 2;
-                    for (InterviewQuestionBank b : bankQuestions) {
+                    for (InterviewQuestionBank b : blueprint.getPrioritizedQuestions()) {
                         if (idx > 4) break;
                         generated.add(GeneratedQuestionDto.builder()
                                 .orderIndex(idx)
@@ -120,17 +133,18 @@ public class InterviewServiceImpl implements InterviewService {
                         idx++;
                     }
 
-                    // Câu 5: Behavioral STAR
+                    // Câu cuối: Behavioral STAR & Tình huống thực chiến
+                    String situationalTopic = blueprint.getMatchedTechStacks().isEmpty() ? "dự án" : String.join(" / ", blueprint.getMatchedTechStacks().subList(0, Math.min(2, blueprint.getMatchedTechStacks().size())));
                     generated.add(GeneratedQuestionDto.builder()
                             .orderIndex(Math.max(idx, 5))
-                            .content("Trong quá trình làm dự án hoặc bài tập lớn, khi gặp sự cố giao diện bị vỡ trên các màn hình khác nhau hoặc xung đột CSS, bạn thường dùng quy trình và công cụ gì để debug và giải quyết triệt để?")
+                            .content(String.format("Trong quá trình làm việc với %s, khi gặp sự cố bug phức tạp hoặc xung đột kỹ thuật trong nhóm, bạn đã xử lý và phối hợp giải quyết triệt để như thế nào theo mô hình STAR?", situationalTopic))
                             .questionType("BEHAVIORAL")
-                            .category("Xử lý vấn đề & Debug")
-                            .expectedKeywords("DevTools, inspect element, responsive, test layout")
+                            .category("Xử lý vấn đề & Teamwork STAR")
+                            .expectedKeywords("STAR, debugging, trao đổi, tối ưu, kết quả")
                             .build());
                 }
             } catch (Exception e) {
-                log.warn(">>> [InterviewService] Lỗi lấy câu hỏi từ Question Bank: {}", e.getMessage());
+                log.warn(">>> [InterviewService] Lỗi tạo Interview Blueprint từ Question Bank: {}", e.getMessage());
             }
         }
 
@@ -449,6 +463,41 @@ public class InterviewServiceImpl implements InterviewService {
             log.warn(">>> [Interview] Không thể trích xuất kỹ năng từ CV {}: {}", cvId, e.getMessage());
         }
         return "Java, Spring Boot, Microservices, PostgreSQL";
+    }
+
+    private String extractCvExperience(UUID cvId) {
+        if (cvId == null) return "";
+        try {
+            Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
+            if (dataOpt.isPresent()) {
+                CvData d = dataOpt.get();
+                if (d.getExperience() != null && !d.getExperience().isBlank()) {
+                    return d.getExperience();
+                }
+                if (d.getExtractedText() != null) {
+                    return d.getExtractedText();
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi trích xuất kinh nghiệm từ CV {}: {}", cvId, e.getMessage());
+        }
+        return "";
+    }
+
+    private String extractCvMissingSkills(UUID cvId) {
+        if (cvId == null) return "";
+        try {
+            Optional<CvAnalysis> analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
+            if (analysisOpt.isPresent()) {
+                CvAnalysis a = analysisOpt.get();
+                if (a.getMissingSkills() != null && !a.getMissingSkills().isBlank()) {
+                    return a.getMissingSkills();
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi trích xuất missing skills từ CV {}: {}", cvId, e.getMessage());
+        }
+        return "";
     }
 
     private InterviewSessionResponse mapToSessionResponse(InterviewSession session) {
