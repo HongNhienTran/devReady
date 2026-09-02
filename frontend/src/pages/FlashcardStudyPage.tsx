@@ -43,12 +43,23 @@ export const FlashcardStudyPage: React.FC = () => {
         setTitle(response.title || 'Bộ flashcard');
         setCards(Array.isArray(response.cards) ? response.cards : []);
         setAttemptId(response.attemptId ?? null);
-        setCurrentIndex(0);
+        const nextCards = Array.isArray(response.cards) ? response.cards : [];
+        const viewedIds = Array.isArray(response.viewedFlashcardIds) ? response.viewedFlashcardIds : [];
+        const restoredReviewMap = nextCards.reduce<Record<string, ReviewState>>((map, card) => {
+          if (viewedIds.includes(card.id)) {
+            map[card.id] = card.difficult ? 'forgotten' : 'remembered';
+          }
+          return map;
+        }, {});
+        const restoredIndex = response.lastFlashcard
+          ? nextCards.findIndex((card) => card.id === response.lastFlashcard)
+          : -1;
+        setCurrentIndex(restoredIndex >= 0 ? restoredIndex : 0);
         setIsFlipped(false);
         setStatusMessage('Chưa đánh giá');
         setStatusTone('neutral');
-        setViewedCardIds([]);
-        setReviewMap({});
+        setViewedCardIds(viewedIds);
+        setReviewMap(restoredReviewMap);
       } catch (err: any) {
         console.error('Failed to load flashcard session:', err);
         setError(err?.message || 'Không thể tải bộ flashcard.');
@@ -237,6 +248,18 @@ export const FlashcardStudyPage: React.FC = () => {
     }
   };
 
+  const handleExitStudy = async () => {
+    if (attemptId && currentCard) {
+      try {
+        await flashcardService.saveStudyProgress(attemptId, currentCard.id);
+      } catch (err: any) {
+        console.error('Failed to save study progress:', err);
+      }
+    }
+
+    navigate(-1);
+  };
+
   const statusClassName = useMemo(() => {
     if (statusTone === 'danger') return 'text-xs font-semibold text-rose-400';
     if (statusTone === 'success') return 'text-xs font-semibold text-emerald-500';
@@ -276,12 +299,20 @@ export const FlashcardStudyPage: React.FC = () => {
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-950/90">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1 sm:px-6">
+            <button
+                type="button"
+                onClick={() => void handleExitStudy()}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                ← Quay lại
+             </button>
+            
             <div>
               <h1 className="text-xl font-black">Phòng học Flashcard</h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">{title}</p>
             </div>
-
             <div className="flex items-center gap-3">
+              
               <div className="text-right">
                 <div className="text-[10px] uppercase tracking-[0.15em] text-slate-400">Đã học</div>
                 <div className="font-bold">{progressText}</div>

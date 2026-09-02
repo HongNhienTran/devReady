@@ -5,6 +5,7 @@ import com.devready.common.security.SecurityUtils;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
+import com.devready.learning.dto.request.SaveStudyProgressRequest;
 import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.dto.response.FlashcardItemResponse;
 import com.devready.learning.dto.response.FlashcardSetResponse;
@@ -83,6 +84,15 @@ public class FlashcardController {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         FlashcardSetResponse response = flashcardService.rateCard(candidateId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Đánh giá thẻ thành công"));
+    }
+
+    @PostMapping("/study/progress")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lưu thẻ cuối cùng đang học khi rời phiên")
+    public ResponseEntity<ApiResponse<Void>> saveStudyProgress(@Valid @RequestBody SaveStudyProgressRequest request) {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        flashcardService.saveStudyProgress(candidateId, request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã lưu tiến độ học"));
     }
 
     @PostMapping("/study/finish")

@@ -3,6 +3,7 @@ package com.devready.learning.service;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
+import com.devready.learning.dto.request.SaveStudyProgressRequest;
 import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.dto.response.FlashcardItemResponse;
 import com.devready.learning.dto.response.FlashcardSetResponse;
@@ -26,6 +27,8 @@ public interface FlashcardService {
     FlashcardSetResponse startStudySession(UUID candidateId, StartStudySessionRequest request);
 
     FlashcardSetResponse rateCard(UUID candidateId, SubmitFlashcardRatingRequest request);
+
+    void saveStudyProgress(UUID candidateId, SaveStudyProgressRequest request);
 
     StudySessionSummaryResponse finishStudySession(UUID candidateId, FinishStudySessionRequest request);
 

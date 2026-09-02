@@ -12,6 +12,8 @@ export interface FlashcardSetApiResponse {
   lastStudiedAt?: string | null;
   attemptId?: number | null;
   attemptStatus?: string | null;
+  lastFlashcard?: string | null;
+  viewedFlashcardIds?: string[];
 }
 
 export interface FlashcardFilterOptionsResponse {
@@ -121,6 +123,13 @@ export const flashcardService = {
 
     const payload = res?.data ?? res;
     return payload ?? { id: '', title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
+  },
+
+  saveStudyProgress: async (attemptId: number, flashcardId: string): Promise<void> => {
+    await apiClient.post('/flashcards/study/progress', {
+      attemptId,
+      flashcardId,
+    });
   },
 
   finishStudySession: async (attemptId: number, viewedFlashcardIds: string[] = []): Promise<FlashcardStudySummaryResponse> => {

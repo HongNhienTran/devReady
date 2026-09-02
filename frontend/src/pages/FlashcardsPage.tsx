@@ -184,7 +184,7 @@ export const FlashcardsPage: React.FC = () => {
                     <div>
                       {isNew && (
                         <span className="text-slate-500 dark:text-slate-400">
-                          Bao gồm: <strong>{set.total} thẻ</strong>
+                          Bao gồm: <strong>{set.total } thẻ</strong>
                         </span>
                       )}
                       {isInProgress && (

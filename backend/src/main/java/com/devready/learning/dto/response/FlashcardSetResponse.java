@@ -31,6 +31,8 @@ public class FlashcardSetResponse {
     private Instant lastStudiedAt;
     private Long attemptId;
     private String attemptStatus;
+    private UUID lastFlashcard;
+    private List<UUID> viewedFlashcardIds;
     private List<FlashcardItemResponse> cards;
 
     public static FlashcardSetResponse fromEntity(FlashcardSet set, int totalCards, int masteredCards, int difficultCards,

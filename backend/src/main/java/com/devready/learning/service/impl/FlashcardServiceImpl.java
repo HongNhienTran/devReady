@@ -3,6 +3,7 @@ package com.devready.learning.service.impl;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
+import com.devready.learning.dto.request.SaveStudyProgressRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
 import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
@@ -123,25 +124,54 @@ public class FlashcardServiceImpl implements FlashcardService {
         FlashcardSet set = flashcardSetRepository.findById(request.getFlashcardSetId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ ghi nhớ với ID: " + request.getFlashcardSetId()));
 
-        FlashcardAttempt attempt = FlashcardAttempt.builder()
-                .candidateId(candidateId)
-                .flashcardSetId(set.getId())
-                .startedAt(Instant.now())
-                .status(AttemptStatus.IN_PROGRESS)
-                .build();
-
-        FlashcardAttempt savedAttempt = flashcardAttemptRepository.save(attempt);
+        FlashcardAttempt attempt = flashcardAttemptRepository
+                .findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, set.getId(), AttemptStatus.IN_PROGRESS)
+                .stream()
+                .findFirst()
+                .orElseGet(() -> flashcardAttemptRepository.save(FlashcardAttempt.builder()
+                        .candidateId(candidateId)
+                        .flashcardSetId(set.getId())
+                        .startedAt(Instant.now())
+                        .status(AttemptStatus.IN_PROGRESS)
+                        .build()));
 
         List<FlashcardItemResponse> orderedCards = getCardsForSet(set.getId(), candidateId);
         orderedCards.sort(Comparator.comparing((FlashcardItemResponse card) -> Boolean.TRUE.equals(card.isDifficult()) ? 0 : 1));
 
         FlashcardSetResponse response = buildSetSummary(candidateId, set);
-        response.setAttemptId(savedAttempt.getId());
-        response.setAttemptStatus(savedAttempt.getStatus().name());
+        response.setAttemptId(attempt.getId());
+        response.setAttemptStatus(attempt.getStatus().name());
+        response.setLastFlashcard(attempt.getLastFlashcard());
+        response.setViewedFlashcardIds(getViewedFlashcardIds(attempt.getId()));
         response.setCards(orderedCards);
         response.setStatus(AttemptStatus.IN_PROGRESS.name());
         return response;
     }
+
+        @Override
+        @Transactional
+        public void saveStudyProgress(UUID candidateId, SaveStudyProgressRequest request) {
+                FlashcardAttempt attempt = flashcardAttemptRepository.findByIdAndCandidateId(request.getAttemptId(), candidateId)
+                                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "Attempt không tồn tại hoặc không thuộc về ứng viên hiện tại"));
+
+                if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) {
+                        throw new BusinessException(ErrorCode.INVALID_INPUT, "Attempt đã kết thúc, không thể lưu tiến độ");
+                }
+
+                Flashcard flashcard = flashcardRepository.findByIdAndSetId(request.getFlashcardId(), attempt.getFlashcardSetId())
+                                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "Flashcard không thuộc bộ flashcard của attempt"));
+
+                if (flashcardAttemptItemRepository.findByAttemptIdAndFlashcardId(attempt.getId(), flashcard.getId()).isEmpty()) {
+                        flashcardAttemptItemRepository.save(FlashcardAttemptItem.builder()
+                                        .attemptId(attempt.getId())
+                                        .flashcardId(flashcard.getId())
+                                        .isDifficult(Boolean.FALSE)
+                                        .build());
+                }
+
+                attempt.setLastFlashcard(flashcard.getId());
+                flashcardAttemptRepository.save(attempt);
+        }
 
     @Override
     @Transactional
@@ -285,6 +315,12 @@ public class FlashcardServiceImpl implements FlashcardService {
                 })
                 .collect(Collectors.toList());
     }
+
+        private List<UUID> getViewedFlashcardIds(Long attemptId) {
+                return flashcardAttemptItemRepository.findByAttemptId(attemptId).stream()
+                                .map(FlashcardAttemptItem::getFlashcardId)
+                                .toList();
+        }
 
     private String determineStatus(UUID candidateId, UUID setId) {
         long completedAttempts = flashcardAttemptRepository.countByCandidateIdAndFlashcardSetIdAndStatus(candidateId, setId, AttemptStatus.COMPLETED);
