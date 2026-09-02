@@ -115,9 +115,10 @@ export const flashcardService = {
     return payload ?? { id: '', title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
   },
 
-  finishStudySession: async (attemptId: number): Promise<FlashcardStudySummaryResponse> => {
+  finishStudySession: async (attemptId: number, viewedFlashcardIds: string[] = []): Promise<FlashcardStudySummaryResponse> => {
     const res: any = await apiClient.post('/flashcards/study/finish', {
       attemptId,
+      viewedFlashcardIds,
     });
 
     const payload = res?.data ?? res;

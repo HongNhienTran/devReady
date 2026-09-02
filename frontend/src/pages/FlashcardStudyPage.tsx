@@ -19,6 +19,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
+  const [viewedCardIds, setViewedCardIds] = useState<string[]>([]);
 
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
@@ -46,6 +47,8 @@ export const FlashcardStudyPage: React.FC = () => {
         setIsFlipped(false);
         setStatusMessage('Chưa đánh giá');
         setStatusTone('neutral');
+        setViewedCardIds([]);
+        setReviewMap({});
       } catch (err: any) {
         console.error('Failed to load flashcard session:', err);
         setError(err?.message || 'Không thể tải bộ flashcard.');
@@ -103,32 +106,18 @@ export const FlashcardStudyPage: React.FC = () => {
 
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-
-        if (currentIndex >= cards.length - 1) {
-          setShowFinishModal(true);
-          return;
-        }
-
         void goNext();
         return;
       }
 
       if (event.key === '1') {
         event.preventDefault();
-        if (currentIndex >= cards.length - 1) {
-          setShowFinishModal(true);
-          return;
-        }
         void handleRecall(true, 'next');
         return;
       }
 
       if (event.key === '2') {
         event.preventDefault();
-        if (currentIndex >= cards.length - 1) {
-          setShowFinishModal(true);
-          return;
-        }
         void handleRecall(false, 'next');
       }
     };
@@ -165,6 +154,10 @@ export const FlashcardStudyPage: React.FC = () => {
   const goNext = async () => {
     if (cards.length === 0) return;
 
+    if (currentCard) {
+      setViewedCardIds((previous) => previous.includes(currentCard.id) ? previous : [...previous, currentCard.id]);
+    }
+
     if (currentCard && attemptId && !reviewMap[currentCard.id]) {
       await persistCardRating(currentCard.id, false, false);
     }
@@ -186,6 +179,7 @@ export const FlashcardStudyPage: React.FC = () => {
     }
 
     try {
+      setViewedCardIds((previous) => previous.includes(currentCard.id) ? previous : [...previous, currentCard.id]);
       const reviewState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
       const dbIsDifficult = reviewState === 'forgotten';
 
@@ -232,7 +226,10 @@ export const FlashcardStudyPage: React.FC = () => {
     setShowFinishModal(false);
 
     try {
-      await flashcardService.finishStudySession(attemptId);
+      const idsToFinish = currentCard && !viewedCardIds.includes(currentCard.id)
+        ? [...viewedCardIds, currentCard.id]
+        : viewedCardIds;
+      await flashcardService.finishStudySession(attemptId, idsToFinish);
       navigate('/flashcards');
     } catch (err: any) {
       console.error('Failed to finish study session:', err);

@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -192,7 +193,26 @@ public class FlashcardServiceImpl implements FlashcardService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Attempt không còn ở trạng thái đang học");
         }
 
-        List<FlashcardAttemptItem> items = flashcardAttemptItemRepository.findByAttemptId(attempt.getId());
+        List<FlashcardAttemptItem> items = new ArrayList<>(flashcardAttemptItemRepository.findByAttemptId(attempt.getId()));
+        List<UUID> viewedFlashcardIds = request.getViewedFlashcardIds() == null
+                ? List.of()
+                : request.getViewedFlashcardIds().stream().distinct().toList();
+
+        for (UUID flashcardId : viewedFlashcardIds) {
+            Flashcard flashcard = flashcardRepository.findByIdAndSetId(flashcardId, attempt.getFlashcardSetId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "Flashcard không thuộc bộ flashcard của attempt"));
+
+            if (flashcardAttemptItemRepository.findByAttemptIdAndFlashcardId(attempt.getId(), flashcard.getId()).isEmpty()) {
+                FlashcardAttemptItem item = FlashcardAttemptItem.builder()
+                        .attemptId(attempt.getId())
+                        .flashcardId(flashcard.getId())
+                        .isDifficult(Boolean.FALSE)
+                        .build();
+                flashcardAttemptItemRepository.save(item);
+                items.add(item);
+            }
+        }
+
         long masteredCount = items.stream().filter(item -> Boolean.FALSE.equals(item.getIsDifficult())).count();
         long difficultCount = items.stream().filter(item -> Boolean.TRUE.equals(item.getIsDifficult())).count();
 
