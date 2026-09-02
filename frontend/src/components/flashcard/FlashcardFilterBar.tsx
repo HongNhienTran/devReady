@@ -186,7 +186,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           )}
         </div>
 
-        {/* 3. Cấp bậc Radio */}
+        {/* 3. Cấp bậc Radio
         <div className="md:col-span-4 space-y-1.5">
           <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-brand-500" />
@@ -218,7 +218,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               </label>
             ))}
           </div>
-        </div>
+        </div> */}
 
       </div>
     </div>

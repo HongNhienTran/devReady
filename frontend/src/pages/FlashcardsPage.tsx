@@ -115,11 +115,7 @@ export const FlashcardsPage: React.FC = () => {
   useEffect(() => {
     const loadSidebarFlashcardSets = async () => {
       try {
-        const data = await flashcardService.getFlashcardSets(0, 100, {
-          technologies: selectedTechs,
-          positions: selectedCareers,
-          level,
-        });
+        const data = await flashcardService.getFlashcardSets(0, 100);
 
         const mapped = data.content.map((set) => {
           const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
@@ -145,7 +141,7 @@ export const FlashcardsPage: React.FC = () => {
     };
 
     loadSidebarFlashcardSets();
-  }, [selectedTechs, selectedCareers, level]);
+  }, []);
 
   const handleStudy = (setId: string) => {
     navigate(`/flashcards/${setId}/study`);
@@ -180,9 +176,9 @@ export const FlashcardsPage: React.FC = () => {
             <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Danh sách Flashcard phù hợp
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            {/* <span className="text-xs text-slate-500 dark:text-slate-400">
               {loading ? 'Đang tải...' : `Hiển thị ${flashcardSets.length} bộ thẻ`}
-            </span>
+            </span> */}
           </div>
 
           {/* Cards 3-Column Grid */}
