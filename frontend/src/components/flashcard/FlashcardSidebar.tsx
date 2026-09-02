@@ -4,6 +4,7 @@ import { flashcardService, FlashcardChallengeResponse } from '@/services/flashca
 
 interface FlashcardSidebarProps {
   inProgressSets?: FlashcardStudySet[];
+  completedSets?: FlashcardStudySet[];
   onStartStudy?: (setId: string) => void;
   onStartChallenge?: (challengeId: string) => void;
 }
@@ -16,7 +17,7 @@ export interface FlashcardStudySet {
   completed: number;
 }
 
-export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ inProgressSets = [], onStartStudy, onStartChallenge }) => {
+export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSets = [], inProgressSets = [], onStartStudy, onStartChallenge }) => {
   const [challenge, setChallenge] = useState<FlashcardChallengeResponse | null>(null);
   const [challengeLoading, setChallengeLoading] = useState(true);
   const [challengeError, setChallengeError] = useState<string | null>(null);
@@ -141,38 +142,45 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ inProgressSe
             <span>Flashcard hoàn thành</span>
           </div>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
-            3 bộ
+            {completedSets.length} bộ
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {/* Item 1 */}
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
-            <div className="flex items-start gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                TS
-              </span>
-              <div className="flex-1 min-w-0">
-                <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                  TypeScript Generics & Utility Types
-                </h5>
-                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
-                  ✓ Đã thành thạo 20/20 thẻ
-                </p>
+        <div className="max-h-[17rem] space-y-2.5 overflow-y-auto pr-1">
+          {completedSets.length === 0 && (
+            <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              Chưa có bộ flashcard hoàn thành.
+            </p>
+          )}
+
+          {completedSets.map((set) => (
+            <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+              <div className="flex items-start gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                  {set.logo}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    {set.title}
+                  </h5>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
+                    Đã thành thạo {set.completed}/{set.total} thẻ
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs pt-1">
+                <span className="text-slate-400 text-[11px]">Đã hoàn thành</span>
+                <button
+                  type="button"
+                  onClick={() => onStartStudy?.(set.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Học lại</span>
+                </button>
               </div>
             </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-400 text-[11px]">Hoàn thành: 28/12</span>
-              <button
-                type="button"
-                onClick={() => onStartStudy?.('ts-generics')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Học lại</span>
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 

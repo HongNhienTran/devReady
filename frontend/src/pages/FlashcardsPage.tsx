@@ -46,6 +46,7 @@ export const FlashcardsPage: React.FC = () => {
   const [level, setLevel] = useState<CandidateLevel>('INTERN');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
+  const [sidebarFlashcardSets, setSidebarFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -110,6 +111,41 @@ export const FlashcardsPage: React.FC = () => {
 
     loadFlashcardSets();
   }, [currentPage, selectedTechs, selectedCareers, level]);
+
+  useEffect(() => {
+    const loadSidebarFlashcardSets = async () => {
+      try {
+        const data = await flashcardService.getFlashcardSets(0, 100, {
+          technologies: selectedTechs,
+          positions: selectedCareers,
+          level,
+        });
+
+        const mapped = data.content.map((set) => {
+          const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
+          const total = Math.max(0, Number(set.totalCards ?? 0));
+          const completed = Math.min(Math.max(0, Number(set.masteredCards ?? 0)), total);
+
+          return {
+            id: set.id,
+            logo: getLogoFromTitle(set.title, set.topic),
+            bgLogo: 'bg-yellow-500',
+            title: set.title,
+            total,
+            completed,
+            status,
+          };
+        });
+
+        setSidebarFlashcardSets(mapped);
+      } catch (error) {
+        console.error('Failed to load flashcard sidebar sets:', error);
+        setSidebarFlashcardSets([]);
+      }
+    };
+
+    loadSidebarFlashcardSets();
+  }, [selectedTechs, selectedCareers, level]);
 
   const handleStudy = (setId: string) => {
     navigate(`/flashcards/${setId}/study`);
@@ -275,7 +311,8 @@ export const FlashcardsPage: React.FC = () => {
         {/* Right Column: Sidebar (30%) */}
         <div className="lg:col-span-4 space-y-6 sticky top-24">
           <FlashcardSidebar
-            inProgressSets={flashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
+            inProgressSets={sidebarFlashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
+            completedSets={sidebarFlashcardSets.filter((set) => set.status === 'COMPLETED')}
             onStartStudy={(setId) => handleStudy(setId)}
             onStartChallenge={(challengeId) => navigate(`/flashcards/challenge/${challengeId}`)}
           />
