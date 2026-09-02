@@ -69,7 +69,7 @@ export const flashcardService = {
       positions?: string[];
       level?: string;
     },
-  ): Promise<FlashcardSetApiResponse[]> => {
+  ): Promise<FlashcardSetsPageResponse> => {
     const params: Record<string, string | number | string[] | undefined> = {
       page,
       size,
@@ -92,7 +92,15 @@ export const flashcardService = {
     const payload = res?.data ?? res;
     const content = payload?.content ?? payload?.items ?? [];
 
-    return Array.isArray(content) ? content : [];
+    return {
+      content: Array.isArray(content) ? content : [],
+      totalElements: Number(payload?.totalElements ?? 0),
+      totalPages: Number(payload?.totalPages ?? 0),
+      number: Number(payload?.number ?? page),
+      size: Number(payload?.size ?? size),
+      first: Boolean(payload?.first ?? page === 0),
+      last: Boolean(payload?.last ?? true),
+    };
   },
 
   startStudySession: async (setId: string): Promise<FlashcardStudySessionResponse> => {

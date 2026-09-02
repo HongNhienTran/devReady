@@ -46,6 +46,7 @@ export const FlashcardsPage: React.FC = () => {
   const [level, setLevel] = useState<CandidateLevel>('INTERN');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
+  const [totalPages, setTotalPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export const FlashcardsPage: React.FC = () => {
           level,
         });
 
-        const mapped = data.map((set) => {
+        const mapped = data.content.map((set) => {
           const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
           const total = Math.max(0, Number(set.totalCards ?? 0));
           const completed = Math.min(Math.max(0, Number(set.masteredCards ?? 0)), total);
@@ -94,9 +95,14 @@ export const FlashcardsPage: React.FC = () => {
         });
 
         setFlashcardSets(mapped);
+        setTotalPages(Math.max(0, data.totalPages));
+        if (data.totalPages > 0 && currentPage > data.totalPages) {
+          setCurrentPage(data.totalPages);
+        }
       } catch (error) {
         console.error('Failed to load flashcard sets:', error);
         setFlashcardSets([]);
+        setTotalPages(0);
       } finally {
         setLoading(false);
       }
@@ -230,7 +236,8 @@ export const FlashcardsPage: React.FC = () => {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-center gap-2 pt-6">
+          {totalPages > 0 && (
+            <div className="flex items-center justify-center gap-2 pt-6">
             <button
               type="button"
               disabled={currentPage === 1}
@@ -239,18 +246,30 @@ export const FlashcardsPage: React.FC = () => {
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button className="w-8 h-8 rounded-lg bg-brand-600 text-white font-bold text-xs">1</button>
-            <button className="w-8 h-8 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs">2</button>
-            <span className="text-slate-400 text-xs">...</span>
-            <button className="w-8 h-8 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs">5</button>
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setCurrentPage(page)}
+                className={`w-8 h-8 rounded-lg font-bold text-xs ${
+                  currentPage === page
+                    ? 'bg-brand-600 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.min(5, p + 1))}
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Sidebar (30%) */}

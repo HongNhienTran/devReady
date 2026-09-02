@@ -43,7 +43,7 @@ public class FlashcardController {
             @RequestParam(required = false) List<String> position,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "9") int size) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
         Page<FlashcardSetResponse> response = flashcardService.getFlashcardSets(candidateId, technology, level, position, status, pageable);
