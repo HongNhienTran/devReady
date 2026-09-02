@@ -275,6 +275,7 @@ export const FlashcardsPage: React.FC = () => {
         {/* Right Column: Sidebar (30%) */}
         <div className="lg:col-span-4 space-y-6 sticky top-24">
           <FlashcardSidebar
+            inProgressSets={flashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
             onStartStudy={(setId) => handleStudy(setId)}
             onStartChallenge={(challengeId) => navigate(`/flashcards/challenge/${challengeId}`)}
           />

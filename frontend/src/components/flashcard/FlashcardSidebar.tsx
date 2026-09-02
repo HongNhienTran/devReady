@@ -3,11 +3,20 @@ import { Target, History, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-rea
 import { flashcardService, FlashcardChallengeResponse } from '@/services/flashcardService';
 
 interface FlashcardSidebarProps {
+  inProgressSets?: FlashcardStudySet[];
   onStartStudy?: (setId: string) => void;
   onStartChallenge?: (challengeId: string) => void;
 }
 
-export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ onStartStudy, onStartChallenge }) => {
+export interface FlashcardStudySet {
+  id: string;
+  logo: string;
+  title: string;
+  total: number;
+  completed: number;
+}
+
+export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ inProgressSets = [], onStartStudy, onStartChallenge }) => {
   const [challenge, setChallenge] = useState<FlashcardChallengeResponse | null>(null);
   const [challengeLoading, setChallengeLoading] = useState(true);
   const [challengeError, setChallengeError] = useState<string | null>(null);
@@ -79,64 +88,48 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ onStartStudy
             <span>Lịch sử đang học</span>
           </div>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-            2 bộ
+            {inProgressSets.length} bộ
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {/* Item 1 */}
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
-            <div className="flex items-start gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-yellow-100 dark:bg-yellow-950/80 text-yellow-800 dark:text-yellow-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                JS
-              </span>
-              <div className="flex-1 min-w-0">
-                <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                  Cú pháp & Phương thức JavaScript
-                </h5>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                  <div className="bg-brand-500 h-full rounded-full" style={{ width: '75%' }} />
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500 dark:text-slate-400">Tiến độ: <strong>15/20</strong></span>
-              <button
-                type="button"
-                onClick={() => onStartStudy?.('js-methods')}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-slate-200 transition cursor-pointer"
-              >
-                Tiếp tục
-              </button>
-            </div>
-          </div>
+        <div className="max-h-[17rem] space-y-2.5 overflow-y-auto pr-1">
+          {inProgressSets.length === 0 && (
+            <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              Chưa có bộ flashcard đang học.
+            </p>
+          )}
 
-          {/* Item 2 */}
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
-            <div className="flex items-start gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                ⚛️
-              </span>
-              <div className="flex-1 min-w-0">
-                <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                  React Hooks & Custom Hooks
-                </h5>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                  <div className="bg-brand-500 h-full rounded-full" style={{ width: '60%' }} />
+          {inProgressSets.map((set) => {
+            const progress = set.total > 0 ? Math.round((set.completed / set.total) * 100) : 0;
+
+            return (
+              <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+                <div className="flex items-start gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-yellow-100 dark:bg-yellow-950/80 text-yellow-800 dark:text-yellow-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                    {set.logo}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {set.title}
+                    </h5>
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                      <div className="bg-brand-500 h-full rounded-full" style={{ width: `${progress}%` }} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="text-slate-500 dark:text-slate-400">Tiến độ: <strong>{set.completed}/{set.total}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => onStartStudy?.(set.id)}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-slate-200 transition cursor-pointer"
+                  >
+                    Tiếp tục
+                  </button>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-500 dark:text-slate-400">Tiến độ: <strong>12/20</strong></span>
-              <button
-                type="button"
-                onClick={() => onStartStudy?.('react-hooks')}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-slate-200 transition cursor-pointer"
-              >
-                Tiếp tục
-              </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
 
