@@ -1,6 +1,6 @@
 [
   {
-    "id": "html_q_001",
+    "id": "js_q_001",
     "questionNumber": 1,
     "question": "Sự khác biệt giữa var, let và const là gì?",
     "answer": {
@@ -13,14 +13,14 @@
         "code": "const user = { name: \"An\" };\nuser.name = \"Binh\"; // Hợp lệ"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_002",
+    "id": "js_q_002",
     "questionNumber": 2,
     "question": "JavaScript có những kiểu dữ liệu nguyên thủy (primitive types) nào?",
     "answer": {
@@ -41,14 +41,14 @@
         "code": "const s = 'abc'\ns.foo = 1\nconsole.log(s.foo)   // undefined — wrapper đã bị huỷ"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_003",
+    "id": "js_q_003",
     "questionNumber": 3,
     "question": "Toán tử == và === khác nhau như thế nào?",
     "answer": {
@@ -69,14 +69,14 @@
         "code": "Object.is(NaN, NaN)   // true  — khác ===\nObject.is(0, -0)      // false — khác ==="
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_004",
+    "id": "js_q_004",
     "questionNumber": 4,
     "question": "Type coercion (ép kiểu tự động) trong JavaScript là gì?",
     "answer": {
@@ -93,14 +93,14 @@
         "code": "const money = {\n  amount: 50000,\n  valueOf() { return this.amount },\n  toString() { return `${this.amount}đ` },\n}\nmoney + 1000     // 51000  — dùng valueOf\n`${money}`       // '50000đ' — template string dùng toString"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_005",
+    "id": "js_q_005",
     "questionNumber": 5,
     "question": "Truthy và falsy values trong JavaScript là gì?",
     "answer": {
@@ -125,14 +125,14 @@
         "code": "const limit = input || 20    // input = 0 → thành 20, SAI\nconst limit = input ?? 20    // chỉ thay khi null/undefined, ĐÚNG"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_006",
+    "id": "js_q_006",
     "questionNumber": 6,
     "question": "Hoisting trong JavaScript là gì?",
     "answer": {
@@ -145,14 +145,14 @@
         "code": "console.log(a); // undefined (var hoisted)\nconsole.log(b); // ReferenceError (let TDZ)\nvar a = 1;\nlet b = 2;\n\nfn(); // hoạt động bình thường\nfunction fn() { return \"hoisted\"; }"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_007",
+    "id": "js_q_007",
     "questionNumber": 7,
     "question": "Sự khác biệt giữa function declaration, function expression và arrow function là gì?",
     "answer": {
@@ -173,14 +173,14 @@
         "code": "class Timer {\n  start() {\n    setInterval(() => this.tick(), 1000)   // this vẫn là instance\n  }\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_008",
+    "id": "js_q_008",
     "questionNumber": 8,
     "question": "Callback function là gì? Tại sao JavaScript dùng callbacks?",
     "answer": {
@@ -201,14 +201,14 @@
         "code": "try {\n  setTimeout(() => { throw new Error('bùm') }, 0)\n} catch (e) {\n  // KHÔNG vào đây — lỗi ném ở lượt sau\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_009",
+    "id": "js_q_009",
     "questionNumber": 9,
     "question": "strict mode ảnh hưởng đến this như thế nào?",
     "answer": {
@@ -221,14 +221,14 @@
         "code": "function foo() { console.log(this); }\nfoo();                    // non-strict: Window (browser)\n'use strict';\nfunction bar() { console.log(this); }\nbar();                    // strict: undefined"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_010",
+    "id": "js_q_010",
     "questionNumber": 10,
     "question": "this trong class JavaScript là gì?",
     "answer": {
@@ -241,14 +241,14 @@
         "code": "class Counter {\n  count = 0;\n\n  // Class field arrow: auto-binds this\n  increment = () => { this.count++; };\n}\n\nconst c = new Counter();\nconst { increment } = c; // destructure method\nincrement(); // OK — this vẫn là Counter instance\nconsole.log(c.count); // 1"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_011",
+    "id": "js_q_011",
     "questionNumber": 11,
     "question": "__proto__ và prototype khác nhau như thế nào?",
     "answer": {
@@ -261,14 +261,14 @@
         "code": "function Dog(name) { this.name = name; }\nDog.prototype.bark = function() { return 'Woof'; };\n\nconst d = new Dog('Rex');\nd.__proto__ === Dog.prototype; // true\nObject.getPrototypeOf(d) === Dog.prototype; // true (cách khuyến nghị)"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_012",
+    "id": "js_q_012",
     "questionNumber": 12,
     "question": "Destructuring assignment là gì? Cho ví dụ với array và object.",
     "answer": {
@@ -281,14 +281,14 @@
         "code": "// Object destructuring:\nconst { name, age = 18, address: { city } } = user;\n\n// Array destructuring (bỏ qua phần tử):\nconst [first, , third] = [1, 2, 3];\n\n// Trong function parameter:\nfunction greet({ name, role = 'user' }) {\n  return `Hi ${name} (${role})`;\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_013",
+    "id": "js_q_013",
     "questionNumber": 13,
     "question": "Spread operator (...) và rest parameters (...) khác nhau như thế nào?",
     "answer": {
@@ -301,14 +301,14 @@
         "code": "// Spread: \"mở ra\"\nconst arr = [1, 2, 3];\nconsole.log(Math.max(...arr)); // 3\nconst merged = [...arr1, ...arr2];\nconst copy = { ...obj, extra: true };\n\n// Rest: \"thu lại\"\nfunction sum(first, ...rest) { // rest là mảng\n  return first + rest.reduce((a, b) => a + b, 0);\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_014",
+    "id": "js_q_014",
     "questionNumber": 14,
     "question": "Template literals là gì? Có những tính năng gì?",
     "answer": {
@@ -321,14 +321,14 @@
         "code": "// Interpolation + multi-line:\nconst msg = `Hello ${name},\nWelcome!`;\n\n// Tagged template (styled-components pattern):\nfunction css(strings, ...values) {\n  return strings.reduce((acc, str, i) => acc + str + (values[i] ?? ''), '');\n}\nconst color = 'blue';\nconst style = css`color: ${color}; font-size: 16px;`;"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_015",
+    "id": "js_q_015",
     "questionNumber": 15,
     "question": "Class trong ES6 là gì? Có điểm gì khác với function constructor?",
     "answer": {
@@ -341,14 +341,14 @@
         "code": "class Animal {\n  #name; // private field\n  constructor(name) {\n    this.#name = name;\n  }\n  speak() {\n    return this.#name + ' speaks';\n  }\n  static create(name) {\n    return new Animal(name);\n  }\n}\nconst a = Animal.create('Cat');\na.speak(); // 'Cat speaks'"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_016",
+    "id": "js_q_016",
     "questionNumber": 16,
     "question": "for...of và for...in khác nhau như thế nào?",
     "answer": {
@@ -369,14 +369,14 @@
         "code": "for (const [key, value] of Object.entries(obj)) { }\nObject.keys(obj).forEach((k) => { })\n\n// nếu buộc dùng for...in thì lọc lại\nfor (const k in obj) {\n  if (!Object.hasOwn(obj, k)) continue\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_017",
+    "id": "js_q_017",
     "questionNumber": 17,
     "question": "ES modules (import/export) là gì?",
     "answer": {
@@ -393,14 +393,14 @@
         "code": "// counter.js\nexport let count = 0\nexport const inc = () => count++\n\n// app.js\nimport { count, inc } from './counter.js'\ninc()\nconsole.log(count)   // 1 — thấy giá trị MỚI\n\n// CommonJS thì ngược lại: require() sao chép giá trị tại thời điểm gọi"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_018",
+    "id": "js_q_018",
     "questionNumber": 18,
     "question": "String methods mới trong ES6+ như padStart, padEnd, includes, startsWith là gì?",
     "answer": {
@@ -421,14 +421,14 @@
         "code": "'a.b'.replaceAll('.', '-')      // 'a-b'\n'a.b'.replaceAll(/\\./, '-')     // TypeError — thiếu cờ g\n'a.b'.replaceAll(/\\./g, '-')    // 'a-b'"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_019",
+    "id": "js_q_019",
     "questionNumber": 19,
     "question": "Promise là gì? Có những trạng thái nào?",
     "answer": {
@@ -441,14 +441,14 @@
         "code": "const p = new Promise((resolve, reject) => {\n  setTimeout(() => resolve('done'), 1000);\n  // hoặc reject(new Error('failed')) nếu có lỗi\n});\np.then(val => console.log(val)).catch(err => console.error(err));"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_020",
+    "id": "js_q_020",
     "questionNumber": 20,
     "question": ".then(), .catch() và .finally() hoạt động như thế nào?",
     "answer": {
@@ -461,14 +461,14 @@
         "code": "fetch(url)\n  .then(r => r.json())\n  .then(data => console.log(data))\n  .catch(err => console.error(err))\n  .finally(() => setLoading(false))"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_021",
+    "id": "js_q_021",
     "questionNumber": 21,
     "question": "async/await là gì? Tại sao nó dễ hơn Promise chains?",
     "answer": {
@@ -481,14 +481,14 @@
         "code": "async function loadUser() {\n  try {\n    const res = await fetch(\"/api/user\")\n    const data = await res.json()\n    return data\n  } catch (err) {\n    console.error(err)\n  }\n}"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_022",
+    "id": "js_q_022",
     "questionNumber": 22,
     "question": "DOM là gì? JavaScript tương tác với DOM như thế nào?",
     "answer": {
@@ -501,14 +501,14 @@
         "code": "const el = document.querySelector('.title');\nel.textContent = 'Hello';\n\nconst btn = document.createElement('button');\nbtn.innerHTML = 'Click me';\ndocument.body.appendChild(btn);"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_023",
+    "id": "js_q_023",
     "questionNumber": 23,
     "question": "Sự khác biệt giữa getElementById, querySelector và querySelectorAll là gì?",
     "answer": {
@@ -525,14 +525,14 @@
         "code": "const divs = document.getElementsByTagName('div')   // sống\nfor (let i = 0; i < divs.length; i++) {\n  divs[i].remove()          // xoá một cái là length giảm → BỎ SÓT một nửa\n}\n\nconst all = document.querySelectorAll('div')        // tĩnh\nall.forEach((d) => d.remove())                      // đúng"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_024",
+    "id": "js_q_024",
     "questionNumber": 24,
     "question": "preventDefault() và stopPropagation() khác nhau như thế nào?",
     "answer": {
@@ -553,14 +553,14 @@
         "code": "window.addEventListener('wheel', handler, { passive: false })   // phải khai báo rõ"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_025",
+    "id": "js_q_025",
     "questionNumber": 25,
     "question": "Cookie, localStorage và sessionStorage khác nhau như thế nào về bảo mật và sử dụng?",
     "answer": {
@@ -577,16 +577,14 @@
         "code": "Set-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html",
-      "storage",
-      "cookie"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_026",
+    "id": "js_q_026",
     "questionNumber": 26,
     "question": "Array.prototype.at(), findLast() và findLastIndex() làm được gì mà cách cũ khó hơn?",
     "answer": {
@@ -599,14 +597,14 @@
         "code": "const arr = [5, 12, 8, 130, 44];\narr.at(-1);                       // 44\narr.at(-2);                       // 130\n\narr.findLast((n) => n < 100);     // 44  (khớp cuối cùng)\narr.findLastIndex((n) => n < 100);// 4"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_027",
+    "id": "js_q_027",
     "questionNumber": 27,
     "question": "Đoạn code sau in ra thứ tự nào? Giải thích. ``js setTimeout(() => console.log('timeout'), 0) setImmediate(() => console.log('immediate')) Promise.resolve().then(() => console.log('promise')) process.nextTick(() => console.log('nextTick')) console.log('sync') ``",
     "answer": {
@@ -614,14 +612,14 @@
       "detail": "Vì sao:\n1. console.log('sync') chạy đồng bộ trước hết.\n2. Sau khi stack đồng bộ rỗng, Node xử lý nextTick queue trước, rồi mới tới microtask queue của Promise. process.nextTick không thuộc event loop — nó chạy xen giữa các thao tác, ưu tiên cao hơn .then.\n3. setTimeout chạy ở phase timers, setImmediate chạy ở phase check. Khi cả hai được đăng ký ở main module, thứ tự phụ thuộc thời gian khởi động tiến trình: nếu vòng lặp bắt đầu sau hơn 1ms thì timeout trước, ngược lại immediate trước. Chạy nhiều lần sẽ thấy đổi thứ tự.\nĐiểm cần nhớ: nextTick > Promise microtask > timers/check, và cặp timeout/immediate ở top-level là không xác định."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_028",
+    "id": "js_q_028",
     "questionNumber": 28,
     "question": "[] + {} và {} + [] cho ra kết quả gì? Giải thích vì sao.",
     "answer": {
@@ -634,14 +632,14 @@
         "code": "const a = [] + {};   // '[object Object]'\nconst b = {} + [];   // '[object Object]'\nconsole.log({} + []); // '[object Object]'\n// nhưng gõ thẳng vào console: {} + []  →  0"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_029",
+    "id": "js_q_029",
     "questionNumber": 29,
     "question": "Vì sao 0.1 + 0.2 !== 0.3? Trong hệ thống có tiền tệ bạn xử lý thế nào?",
     "answer": {
@@ -654,14 +652,14 @@
         "code": "0.1 + 0.2;              // 0.30000000000000004\n0.1 + 0.2 === 0.3;      // false\nMath.abs(0.1 + 0.2 - 0.3) < Number.EPSILON; // true — cách so sánh đúng"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_030",
+    "id": "js_q_030",
     "questionNumber": 30,
     "question": "Dùng object thường làm cache với key là object thì có vấn đề gì? Khi nào phải dùng Map?",
     "answer": {
@@ -674,14 +672,14 @@
         "code": "const cache = {};\nconst u1 = { id: 1 };\nconst u2 = { id: 2 };\ncache[u1] = 'a';\ncache[u2] = 'b';\nObject.keys(cache);   // ['[object Object]'] — chỉ 1 key\ncache[u1];            // 'b' — đã bị u2 ghi đè\n\ncache[1] === cache['1'];   // true — số cũng bị ép về chuỗi"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_031",
+    "id": "js_q_031",
     "questionNumber": 31,
     "question": "delete obj.x khác obj.x = undefined thế nào?",
     "answer": {
@@ -694,14 +692,14 @@
         "code": "const a = { x: 1 };\nconst b = { x: 1 };\ndelete a.x;\nb.x = undefined;\n\n'x' in a;              // false\n'x' in b;              // true\nObject.keys(a);        // []\nObject.keys(b);        // ['x']\nJSON.stringify(a);     // '{}'\nJSON.stringify(b);     // '{}'  — undefined bị bỏ khi serialize"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_032",
+    "id": "js_q_032",
     "questionNumber": 32,
     "question": "Đoạn code sau in ra thứ tự nào? Giải thích tại sao.",
     "answer": {
@@ -714,14 +712,14 @@
         "code": "console.log('1')\nsetTimeout(() => console.log('2'), 0)\nPromise.resolve().then(() => console.log('3'))\nconsole.log('4')"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_033",
+    "id": "js_q_033",
     "questionNumber": 33,
     "question": "Tại sao async function luôn trả về Promise? Gọi nó mà không await thì chuyện gì xảy ra?",
     "answer": {
@@ -738,14 +736,14 @@
         "code": "void trackEvent(payload).catch((err) => console.error(err))"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_034",
+    "id": "js_q_034",
     "questionNumber": 34,
     "question": "Tại sao array.forEach(async (item) => await save(item)) không chờ xong? Sửa thế nào?",
     "answer": {
@@ -762,14 +760,14 @@
         "code": "// 1. Tuần tự — cần thứ tự, hoặc sợ quá tải backend\nfor (const item of items) {\n  await save(item)\n}\n\n// 2. Song song — độc lập nhau, muốn nhanh\nawait Promise.all(items.map((item) => save(item)))"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_035",
+    "id": "js_q_035",
     "questionNumber": 35,
     "question": "Tại sao try/catch không bắt được lỗi ném bên trong callback của setTimeout?",
     "answer": {
@@ -786,14 +784,14 @@
         "code": "setTimeout(() => {\n  try {\n    risky()\n  } catch (err) {\n    report(err)\n  }\n}, 0)"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_036",
+    "id": "js_q_036",
     "questionNumber": 36,
     "question": "Trình duyệt đi từ HTML tới pixel trên màn hình qua những bước nào (critical rendering path)?",
     "answer": {
@@ -801,14 +799,14 @@
       "detail": "1. Parse  → DOM: đọc byte  thành cây node.\n2. Parse  → CSSOM: mọi stylesheet được tải và parse thành cây style.\n3. Render tree: ghép DOM + CSSOM, bỏ node không hiển thị (display: none, <head>).\n4. Layout (reflow): tính vị trí và kích thước từng box theo viewport.\n5. Paint + Composite: vẽ pixel vào các layer rồi ghép layer lại, phần này thường do GPU làm.\nHai điểm chặn cần nhớ khi phỏng vấn:\n-  chặn render: chưa có CSSOM thì không dựng được render tree, nên <link rel=\"stylesheet\"> trong <head> làm trắng màn hình cho tới khi tải xong.\n- <script> đồng bộ chặn parser: gặp thẻ script không có defer/async, trình duyệt dừng dựng DOM, tải và chạy script rồi mới đi tiếp.\nTối ưu đường này = giảm số resource chặn render, nén  quan trọng vào đầu trang, và đẩy  không cần thiết xuống sau."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_037",
+    "id": "js_q_037",
     "questionNumber": 37,
     "question": "Cookie, localStorage, sessionStorage và IndexedDB khác nhau thế nào? Khi nào chọn cái nào?",
     "answer": {
@@ -816,16 +814,14 @@
       "detail": "Cookie — ~4KB mỗi cookie, tự động đính kèm mọi request cùng origin (kể cả ảnh, API). Có Expires, và quan trọng là có HttpOnly để  không đọc được. Dùng cho phiên đăng nhập.\nlocalStorage — ~5-10MB, sống mãi tới khi bị xóa tay, dùng chung cho mọi tab cùng origin, API đồng bộ (chặn main thread nếu ghi dữ liệu lớn). Dùng cho cấu hình UI: theme, ngôn ngữ, trạng thái sidebar.\nsessionStorage — giống localStorage nhưng riêng từng tab và mất khi đóng tab. Dùng cho state tạm của một luồng: bước wizard, vị trí scroll khi quay lại.\nIndexedDB — database bất đồng bộ, dung lượng lớn (hàng trăm MB, theo quota), lưu được cả object và Blob. Dùng cho offline data, cache danh sách lớn, file đính kèm.\nTiêu chí chọn: server có cần đọc không → cookie. Vài chuỗi nhỏ → localStorage/sessionStorage. Dữ liệu có cấu trúc và lớn → IndexedDB.\nLưu ý: cả ba loại storage phía client đều  đọc được, nên không đặt secret ở đó."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html",
-      "storage",
-      "cookie"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_038",
+    "id": "js_q_038",
     "questionNumber": 38,
     "question": "Sự kiện DOM lan truyền thế nào (capturing và bubbling)? Event delegation là gì?",
     "answer": {
@@ -838,14 +834,14 @@
         "code": "document.querySelector('#list').addEventListener('click', (e) => {\n  const btn = e.target.closest('[data-id]')\n  if (!btn) return\n  remove(btn.dataset.id)\n})"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_039",
+    "id": "js_q_039",
     "questionNumber": 39,
     "question": "Hiển thị tiền VND và ngày giờ theo chuẩn Việt Nam thế nào cho đúng?",
     "answer": {
@@ -858,14 +854,14 @@
         "code": "const vnd = new Intl.NumberFormat('vi-VN', {\n  style: 'currency', currency: 'VND',\n})\nvnd.format(1250000)          // \"1.250.000 ₫\"\n\nconst dt = new Intl.DateTimeFormat('vi-VN', {\n  dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',\n})\ndt.format(new Date())        // \"06/08/2026 09:15\""
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   },
   {
-    "id": "html_q_040",
+    "id": "js_q_040",
     "questionNumber": 40,
     "question": "Người dùng mất mạng giữa chừng thì frontend nên xử lý thế nào?",
     "answer": {
@@ -878,9 +874,9 @@
         "code": "useEffect(() => {\n  const sync = () => setOnline(navigator.onLine)\n  addEventListener('online', sync)\n  addEventListener('offline', sync)\n  return () => { removeEventListener('online', sync); removeEventListener('offline', sync) }\n}, [])"
       }
     ],
-    "category": "HTML",
+    "category": "JavaScript",
     "tags": [
-      "html"
+      "javascript"
     ],
     "source": "https://luyenphongvan.online/c/javascript?level=beginner"
   }

@@ -261,9 +261,19 @@ public class InterviewServiceImpl implements InterviewService {
                 groundTruthCode
         );
 
+        String optimalAnswer = evaluation.getSuggestedAnswer();
+        if (groundTruthSummary != null && !groundTruthSummary.isBlank()) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(groundTruthSummary);
+            if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+                sb.append("\n\n*Chi tiết & Điểm bẫy kỹ thuật:*\n").append(groundTruthDetail);
+            }
+            optimalAnswer = sb.toString();
+        }
+
         answer.setScore(evaluation.getScore());
         answer.setFeedback(evaluation.getFeedback());
-        answer.setSuggestedAnswer(evaluation.getSuggestedAnswer());
+        answer.setSuggestedAnswer(optimalAnswer);
         answer = answerRepository.save(answer);
 
         // 3. Xử lý tạo câu hỏi phụ đào sâu (Follow-up Question) nếu có

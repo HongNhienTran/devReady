@@ -1,6 +1,6 @@
 [
   {
-    "id": "html_q_001",
+    "id": "ts_q_001",
     "questionNumber": 1,
     "question": "TypeScript là gì và tại sao nên dùng TypeScript thay JavaScript?",
     "answer": {
@@ -9,22 +9,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "function total(items: { price: number; qty: number }[]): number {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0)\n}\n\ntotal([{ price: 10, qty: '2' }])\n//                       ~~~ Type 'string' is not assignable to type 'number'"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const data: User = await res.json()   // KHÔNG có gì đảm bảo — chỉ là lời hứa"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_002",
+    "id": "ts_q_002",
     "questionNumber": 2,
     "question": "Type annotation trong TypeScript là gì?",
     "answer": {
@@ -33,18 +33,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "function greet(name: string): string {\n  return 'Hi ' + name;\n}\nlet count: number = 0; // annotation thường dư (inference đủ)\nlet data: unknown;    // cần annotation vì chưa gán"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_003",
+    "id": "ts_q_003",
     "questionNumber": 3,
     "question": "any, unknown và never khác nhau như thế nào?",
     "answer": {
@@ -53,22 +53,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// any — TẮT kiểm tra kiểu. Gán đi đâu cũng được, gọi gì cũng được.\nlet a: any = 'text'\na.toFixed(2)        // không báo lỗi lúc biên dịch, NỔ lúc chạy\n\n// unknown — nhận mọi giá trị, nhưng PHẢI thu hẹp trước khi dùng\nlet u: unknown = JSON.parse(raw)\nu.toFixed(2)        // Lỗi: 'u' is of type 'unknown'\nif (typeof u === 'number') u.toFixed(2)   // ok sau khi thu hẹp\n\n// never — kiểu KHÔNG BAO GIỜ có giá trị\nfunction fail(msg: string): never { throw new Error(msg) }"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type Status = 'draft' | 'published' | 'archived'\n\nfunction label(s: Status): string {\n  switch (s) {\n    case 'draft': return 'Nháp'\n    case 'published': return 'Đã đăng'\n    case 'archived': return 'Lưu trữ'\n    default: {\n      const _exhaustive: never = s   // thêm status mới → lỗi biên dịch tại đây\n      return _exhaustive\n    }\n  }\n}"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_004",
+    "id": "ts_q_004",
     "questionNumber": 4,
     "question": "Union types và intersection types là gì?",
     "answer": {
@@ -77,26 +77,26 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type Id = string | number            // union: một trong hai\ntype Admin = User & { role: 'admin' } // intersection: có đủ cả hai"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type A = { a: string; shared: string }\ntype B = { b: number; shared: string }\n\nconst u: A | B = getSomething()\nu.shared    // OK — thuộc tính CHUNG mới truy cập được\nu.a         // Lỗi: không chắc là A hay B\n\nconst i: A & B = { a: 'x', b: 1, shared: 's' }\ni.a; i.b    // OK — có tất cả"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type Never = string & number      // never — không giá trị nào vừa là string vừa là number\n\ntype C = { x: string } & { x: number }\n// x có kiểu never — không thể tạo được object hợp lệ"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_005",
+    "id": "ts_q_005",
     "questionNumber": 5,
     "question": "as keyword (type assertion) là gì? Khi nào dùng?",
     "answer": {
@@ -105,30 +105,30 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const canvas = document.getElementById('c') as HTMLCanvasElement\ncanvas.getContext('2d')     // TS cho phép; nếu #c không tồn tại → lỗi lúc chạy"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const user = JSON.parse(raw) as User    // lời hứa suông, không ai kiểm tra\nconst x = something as unknown as Foo   // double assertion — dấu hiệu mô hình kiểu đang sai"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "import { z } from 'zod'\nconst UserSchema = z.object({ id: z.number(), name: z.string() })\nconst user = UserSchema.parse(JSON.parse(raw))   // sai kiểu là ném lỗi ngay"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "function isUser(v: unknown): v is User {\n  return typeof v === 'object' && v !== null && 'id' in v\n}\nif (isUser(data)) data.id    // TS thu hẹp kiểu, và có kiểm tra thật"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_006",
+    "id": "ts_q_006",
     "questionNumber": 6,
     "question": "Tuple type trong TypeScript là gì?",
     "answer": {
@@ -137,18 +137,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type Point = [number, number];\ntype Entry = [key: string, value: number]; // named elements\n\nconst [count, setCount]: [number, React.Dispatch<React.SetStateAction<number>>]\n  = useState(0);\n\n// Hoặc đơn giản hơn:\nconst pair: [string, number] = ['age', 25];"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_007",
+    "id": "ts_q_007",
     "questionNumber": 7,
     "question": "TypeScript strict mode bao gồm những gì?",
     "answer": {
@@ -157,30 +157,30 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "{\n  \"compilerOptions\": {\n    \"strict\": true\n    // bật kèm: strictNullChecks, noImplicitAny, strictFunctionTypes,\n    // strictBindCallApply, strictPropertyInitialization, noImplicitThis,\n    // alwaysStrict, useUnknownInCatchVariables (TS 4.4+)\n  }\n}"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// strictNullChecks — cờ giá trị nhất trong cả nhóm\nfunction len(s: string | null) {\n  return s.length      // Lỗi: 's' is possibly 'null'\n}\n\n// noImplicitAny — không cho tham số lọt qua mà không có kiểu\nfunction f(x) { }      // Lỗi: Parameter 'x' implicitly has an 'any' type"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "try { risky() }\ncatch (e) {\n  e.message            // Lỗi: 'e' is of type 'unknown'\n  if (e instanceof Error) e.message   // đúng\n}"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "{ \"noImplicitAny\": true }        // bước 1\n{ \"strictNullChecks\": true }     // bước 2 — nặng nhất, làm sau cùng"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_008",
+    "id": "ts_q_008",
     "questionNumber": 8,
     "question": "interface và type alias khác nhau như thế nào? Khi nào dùng cái nào?",
     "answer": {
@@ -189,22 +189,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// chỉ type làm được\ntype Id = string | number                    // union\ntype Pair = [number, number]                 // tuple\ntype Keys = keyof User                       // mapped / conditional\ntype Fn = (a: number) => void\n\n// chỉ interface làm được — declaration merging\ninterface Window { myApp: App }              // gộp vào Window có sẵn\ninterface Window { analytics: Tracker }       // gộp tiếp — không lỗi"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// type khai báo trùng tên là LỖI\ntype A = { x: number }\ntype A = { y: number }    // Error: Duplicate identifier 'A'"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_009",
+    "id": "ts_q_009",
     "questionNumber": 9,
     "question": "Cách extend interface và type trong TypeScript?",
     "answer": {
@@ -213,18 +213,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "interface Animal { name: string }\ninterface Pet extends Animal { owner: string }\ninterface Named { label: string }\n\ninterface RegisteredPet extends Pet, Named { id: number } // đa extends\n\n// Type intersection tương đương:\ntype Combined = Pet & Named & { id: number };"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_010",
+    "id": "ts_q_010",
     "questionNumber": 10,
     "question": "Optional properties (?) và readonly properties là gì?",
     "answer": {
@@ -233,18 +233,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "interface User {\n  id: number;\n  nickname?: string;          // caller có thể bỏ qua\n  bio: string | undefined;    // caller phải cung cấp key, nhưng value có thể undefined\n  readonly createdAt: Date;   // không thể reassign\n}"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_011",
+    "id": "ts_q_011",
     "questionNumber": 11,
     "question": "Partial<T> và Required<T> là gì?",
     "answer": {
@@ -253,18 +253,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "interface User { id: number; name: string; bio?: string }\n\n// Partial: dùng cho PATCH requests\nfunction updateUser(id: string, data: Partial<User>) { /* ... */ }\nupdateUser('1', { name: 'New Name' }); // OK, không cần gửi toàn bộ\n\n// Required: enforce tất cả fields sau validation\nconst validated: Required<User> = { id: 1, name: 'An', bio: 'Dev' };"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_012",
+    "id": "ts_q_012",
     "questionNumber": 12,
     "question": "Record<K, V> là gì? Khác index signature như thế nào?",
     "answer": {
@@ -273,18 +273,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const routes: Record<'home' | 'about' | 'contact', string> = {\n  home: '/',\n  about: '/about',\n  contact: '/contact', // thiếu key này → Error\n};\n\n// Dùng với string key rộng hơn:\nconst cache: Record<string, unknown> = {};"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_013",
+    "id": "ts_q_013",
     "questionNumber": 13,
     "question": "Pick<T, K> và Omit<T, K> là gì?",
     "answer": {
@@ -292,14 +292,14 @@
       "detail": "Hữu ích cho DTOs, API response shaping, và form state management khi chỉ cần một phần của type.\nMẹo: dùng Omit khi cần loại ít field, Pick khi cần giữ ít field — chọn cái nào viết ngắn hơn."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_014",
+    "id": "ts_q_014",
     "questionNumber": 14,
     "question": "Trong dự án đang lẫn lộn type và interface, bạn chốt quy ước dùng cái nào cho trường hợp nào?",
     "answer": {
@@ -308,18 +308,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "interface User { id: string; name: string }\ntype Status = 'idle' | 'loading' | 'error'   // union: interface không viết được\ntype Pair = [number, number]"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_015",
+    "id": "ts_q_015",
     "questionNumber": 15,
     "question": "Bật strictNullChecks trên một codebase cũ thì hay nổ ra những lỗi nào? Sửa theo hướng nào cho đúng?",
     "answer": {
@@ -328,18 +328,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const el = document.getElementById('root')   // HTMLElement | null\nel.textContent = 'hi'                        // error"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_016",
+    "id": "ts_q_016",
     "questionNumber": 16,
     "question": "Với một tập giá trị cố định (trạng thái đơn hàng, role), nên dùng enum hay union of string literal?",
     "answer": {
@@ -348,18 +348,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "type OrderStatus = 'pending' | 'paid' | 'shipped'\n\nconst ORDER_STATUSES = ['pending', 'paid', 'shipped'] as const\ntype Status = (typeof ORDER_STATUSES)[number]   // suy ra union từ mảng"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   },
   {
-    "id": "html_q_017",
+    "id": "ts_q_017",
     "questionNumber": 17,
     "question": "await res.json() trả về kiểu gì? Viết const user = await res.json() as User có an toàn không?",
     "answer": {
@@ -368,17 +368,17 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const user = await res.json() as User\nconsole.log(user.profile.name)   // biên dịch OK, runtime có thể TypeError"
       },
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "function isUser(v: unknown): v is User {\n  return typeof v === 'object' && v !== null && 'id' in v\n}"
       }
     ],
-    "category": "HTML",
+    "category": "TypeScript",
     "tags": [
-      "html"
+      "typescript"
     ],
     "source": "https://luyenphongvan.online/c/typescript?level=beginner"
   }

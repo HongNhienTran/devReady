@@ -1,6 +1,6 @@
 [
   {
-    "id": "html_q_001",
+    "id": "next_q_001",
     "questionNumber": 1,
     "question": "File-based routing trong Next.js App Router hoạt động như thế nào?",
     "answer": {
@@ -8,14 +8,14 @@
       "detail": "File conventions: page.tsx, layout.tsx, loading.tsx, error.tsx, not-found.tsx."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_002",
+    "id": "next_q_002",
     "questionNumber": 2,
     "question": "Metadata trong Next.js App Router được định nghĩa như thế nào?",
     "answer": {
@@ -23,14 +23,14 @@
       "detail": "Tự động merge metadata từ parent layouts. export const metadata = { title: 'Page Title', description: '...' }. generateMetadata là async function nhận params để tạo dynamic metadata cho dynamic routes.\nThay thế cho next/head."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_003",
+    "id": "next_q_003",
     "questionNumber": 3,
     "question": "'use client' directive trong Next.js dùng khi nào?",
     "answer": {
@@ -39,18 +39,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// components/like-button.tsx\n'use client'  // ← bắt buộc vì dùng useState và onClick\n\nimport { useState } from 'react'\n\nexport function LikeButton({ initialCount }: { initialCount: number }) {\n  const [count, setCount] = useState(initialCount)\n  return (\n    <button onClick={() => setCount(c => c + 1)}>\n      ❤{count}\n    </button>\n  )\n}\n\n// app/post/page.tsx — Server Component, không cần 'use client'\nimport { LikeButton } from '@/components/like-button'\n\nexport default async function PostPage() {\n  const post = await fetchPost()\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      {/* Server Component chứa Client Component — OK */}\n      <LikeButton initialCount={post.likes} />\n    </article>\n  )\n}"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_004",
+    "id": "next_q_004",
     "questionNumber": 4,
     "question": "Server-only và client-only packages trong Next.js là gì?",
     "answer": {
@@ -58,14 +58,14 @@
       "detail": "Dùng: import 'server-only' đầu file chứa database connections, API keys.\nGiúp catch mistakes sớm thay vì runtime errors hay security issues."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_005",
+    "id": "next_q_005",
     "questionNumber": 5,
     "question": "SSR (Server-Side Rendering) trong Next.js là gì?",
     "answer": {
@@ -73,14 +73,14 @@
       "detail": "Nhược điểm: server phải xử lý nhiều, TTFB cao hơn SSG."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_006",
+    "id": "next_q_006",
     "questionNumber": 6,
     "question": "SSG (Static Site Generation) trong Next.js là gì?",
     "answer": {
@@ -88,14 +88,14 @@
       "detail": "Nhược điểm: phải rebuild để cập nhật content."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_007",
+    "id": "next_q_007",
     "questionNumber": 7,
     "question": "getStaticProps và getServerSideProps khác nhau như thế nào?",
     "answer": {
@@ -103,14 +103,14 @@
       "detail": "Cả hai chỉ có trong Pages Router.\nApp Router thay thế bằng Server Components với fetch cache options."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_008",
+    "id": "next_q_008",
     "questionNumber": 8,
     "question": "Route Handlers (API Routes) trong Next.js App Router là gì?",
     "answer": {
@@ -119,18 +119,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// app/api/users/route.ts → endpoint: /api/users\n\nimport { NextRequest, NextResponse } from 'next/server'\n\nexport async function GET(request: NextRequest) {\n  const { searchParams } = new URL(request.url)\n  const page = Number(searchParams.get('page') ?? 1)\n  const users = await db.users.findMany({ skip: (page - 1) * 10, take: 10 })\n  return NextResponse.json(users)\n}\n\nexport async function POST(request: NextRequest) {\n  const body = await request.json()\n  const user = await db.users.create({ data: body })\n  return NextResponse.json(user, { status: 201 })\n}"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_009",
+    "id": "next_q_009",
     "questionNumber": 9,
     "question": "Deploy Next.js lên Vercel hoạt động ra sao, và những tính năng nào Vercel xử lý tự động mà nếu self-host bạn phải tự lo?",
     "answer": {
@@ -138,14 +138,14 @@
       "detail": "Vercel làm sẵn cho bạn:\n- Server Components / SSR / Route Handlers chạy trên Serverless/Edge Functions — tự scale theo request.\n- Static assets + ISR phục vụ qua CDN toàn cầu, tự đặt cache header.\n- next/image optimize ảnh on-the-fly.\n- Preview deployment cho mỗi PR, rollback 1 click.\nNếu self-host bạn phải tự dựng: một Node server (next start), CDN/reverse proxy đứng trước, cơ chế lưu cache cho ISR (revalidate), tối ưu ảnh (cần sharp), và auto-scale.\nLưu ý: Vercel functions có giới hạn thời gian chạy và payload — tác vụ dài (vd export PDF nặng) nên tách ra background job, đừng chạy trong request handler."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_010",
+    "id": "next_q_010",
     "questionNumber": 10,
     "question": "Trong App Router, tại sao CSS-in-JS runtime (styled-components, Emotion) gặp khó với Server Components, còn CSS Modules và Tailwind thì không?",
     "answer": {
@@ -154,18 +154,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// CSS Module — chạy thẳng trong Server Component\nimport styles from './card.module.css'\nexport default function Card() {\n  return <div className={styles.card}>...</div>\n}"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_011",
+    "id": "next_q_011",
     "questionNumber": 11,
     "question": "Đặt 'use client' ở đâu cho đúng? Nếu để ở layout gốc thì chuyện gì xảy ra?",
     "answer": {
@@ -174,18 +174,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// app/products/page.tsx  — server, không có 'use client'\nimport { AddToCart } from './add-to-cart'\n\nexport default async function Page() {\n  const products = await db.product.findMany()\n  return products.map(p => <AddToCart key={p.id} id={p.id} />)\n}\n\n// app/products/add-to-cart.tsx\n'use client'\nexport function AddToCart({ id }: { id: string }) {\n  const [busy, setBusy] = useState(false)\n  // ...\n}"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_012",
+    "id": "next_q_012",
     "questionNumber": 12,
     "question": "Truyền hàm hoặc instance của class từ Server Component xuống Client Component thì lỗi gì? Cách xử lý?",
     "answer": {
@@ -194,18 +194,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "const rows = await prisma.order.findMany()\nconst plain = rows.map(r => ({ id: r.id, total: r.total.toString() }))\nreturn <OrderTable rows={plain} />"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_013",
+    "id": "next_q_013",
     "questionNumber": 13,
     "question": "layout.tsx và template.tsx khác nhau ra sao? Khi nào bắt buộc dùng template.tsx?",
     "answer": {
@@ -214,18 +214,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "app/\n  layout.tsx      // sidebar, header — không muốn reset\n  (dash)/\n    template.tsx  // wrapper animation fade-in mỗi trang\n    page.tsx"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_014",
+    "id": "next_q_014",
     "questionNumber": 14,
     "question": "Tiền tố NEXT_PUBLIC_ trong biến môi trường có nghĩa gì? Vì sao đặt sai tiền tố lại làm lộ secret?",
     "answer": {
@@ -234,18 +234,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// Server Component - fine\nconst db = process.env.DATABASE_URL\n\n// Client Component - inlined into the JS bundle at build time\nconst gaId = process.env.NEXT_PUBLIC_GA_ID"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   },
   {
-    "id": "html_q_015",
+    "id": "next_q_015",
     "questionNumber": 15,
     "question": "redirects và rewrites trong next.config khác nhau ra sao? Khi nào dùng cái nào?",
     "answer": {
@@ -254,13 +254,13 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "typescript",
         "code": "// next.config.js\nmodule.exports = {\n  async redirects() {\n    return [{ source: '/blog/:slug', destination: '/posts/:slug', permanent: true }]\n  },\n  async rewrites() {\n    return [{ source: '/api/legacy/:path*', destination: 'https://old.example.com/:path*' }]\n  },\n}"
       }
     ],
-    "category": "HTML",
+    "category": "Next.js",
     "tags": [
-      "html"
+      "nextjs"
     ],
     "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
   }
