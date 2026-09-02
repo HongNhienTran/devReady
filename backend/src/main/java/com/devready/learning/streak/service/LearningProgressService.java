@@ -14,4 +14,6 @@ public interface LearningProgressService {
     LearningProgressResponse updateLearningProgress(UUID candidateId, LearningProgressUpdateRequest request);
 
     LearningProgressResponse getOrCreateLearningProgress(UUID candidateId);
+
+    LearningProgressResponse recordFlashcardStudy(UUID candidateId);
 }

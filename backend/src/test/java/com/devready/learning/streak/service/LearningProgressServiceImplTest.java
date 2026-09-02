@@ -126,6 +126,100 @@ class LearningProgressServiceImplTest {
     }
 
     @Test
+    void getLearningProgress_shouldShowZeroAfterMissedDayWithoutChangingLastStudyDate() {
+        LocalDateTime lastStudy = LocalDateTime.now().minusDays(2);
+        LearningProgress progress = LearningProgress.builder()
+                .candidateId(candidateId)
+                .streak(3)
+                .updatedAt(lastStudy)
+                .build();
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.of(progress));
+
+        LearningProgressResponse response = learningProgressService.getLearningProgress(candidateId);
+
+        assertEquals(0, response.getStreak());
+        assertEquals(lastStudy, response.getUpdatedAt());
+    }
+
+    @Test
+    void getLearningProgress_shouldKeepYesterdayStreakDuringMissedDay() {
+        LearningProgress progress = LearningProgress.builder()
+                .candidateId(candidateId)
+                .streak(2)
+                .updatedAt(LocalDateTime.now().minusDays(1))
+                .build();
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.of(progress));
+
+        LearningProgressResponse response = learningProgressService.getLearningProgress(candidateId);
+
+        assertEquals(2, response.getStreak());
+    }
+
+        @Test
+        void recordFlashcardStudy_shouldStartStreakAtOneForNewProgress() {
+            when(candidateRepository.existsById(candidateId)).thenReturn(true);
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.empty());
+        when(learningProgressRepository.save(any(LearningProgress.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        LearningProgressResponse response = learningProgressService.recordFlashcardStudy(candidateId);
+
+        assertEquals(1, response.getStreak());
+        assertNotNull(response.getUpdatedAt());
+        }
+
+        @Test
+        void recordFlashcardStudy_shouldNotIncrementTwiceOnSameDay() {
+            when(candidateRepository.existsById(candidateId)).thenReturn(true);
+        LearningProgress progress = LearningProgress.builder()
+            .candidateId(candidateId)
+            .streak(3)
+            .updatedAt(LocalDateTime.now())
+            .build();
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.of(progress));
+        when(learningProgressRepository.save(any(LearningProgress.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        LearningProgressResponse response = learningProgressService.recordFlashcardStudy(candidateId);
+
+        assertEquals(3, response.getStreak());
+        }
+
+        @Test
+        void recordFlashcardStudy_shouldIncrementAfterYesterday() {
+            when(candidateRepository.existsById(candidateId)).thenReturn(true);
+        LearningProgress progress = LearningProgress.builder()
+            .candidateId(candidateId)
+            .streak(3)
+            .updatedAt(LocalDateTime.now().minusDays(1))
+            .build();
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.of(progress));
+        when(learningProgressRepository.save(any(LearningProgress.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        LearningProgressResponse response = learningProgressService.recordFlashcardStudy(candidateId);
+
+        assertEquals(4, response.getStreak());
+        }
+
+        @Test
+        void recordFlashcardStudy_shouldResetToOneAfterMissedDay() {
+            when(candidateRepository.existsById(candidateId)).thenReturn(true);
+        LearningProgress progress = LearningProgress.builder()
+            .candidateId(candidateId)
+            .streak(3)
+            .updatedAt(LocalDateTime.now().minusDays(2))
+            .build();
+        when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.of(progress));
+        when(learningProgressRepository.save(any(LearningProgress.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        LearningProgressResponse response = learningProgressService.recordFlashcardStudy(candidateId);
+
+        assertEquals(1, response.getStreak());
+        }
+
+    @Test
     void createLearningProgress_shouldRejectMissingCandidate() {
         when(candidateRepository.existsById(candidateId)).thenReturn(false);
 

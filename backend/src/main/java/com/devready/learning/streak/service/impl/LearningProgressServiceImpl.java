@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -25,7 +26,11 @@ public class LearningProgressServiceImpl implements LearningProgressService {
     @Override
     @Transactional(readOnly = true)
     public LearningProgressResponse getLearningProgress(UUID candidateId) {
-        return toResponse(findProgress(candidateId));
+        LearningProgress progress = findProgress(candidateId);
+        if (isBeforeYesterday(progress.getUpdatedAt())) {
+            progress.setStreak(0);
+        }
+        return toResponse(progress);
     }
 
     @Override
@@ -68,8 +73,40 @@ public class LearningProgressServiceImpl implements LearningProgressService {
     public LearningProgressResponse getOrCreateLearningProgress(UUID candidateId) {
         ensureCandidateExists(candidateId);
         return learningProgressRepository.findById(candidateId)
-                .map(this::toResponse)
+                .map(progress -> {
+                    if (isBeforeYesterday(progress.getUpdatedAt())) {
+                        progress.setStreak(0);
+                    }
+                    return toResponse(progress);
+                })
                 .orElseGet(() -> createLearningProgress(candidateId));
+    }
+
+    @Override
+    @Transactional
+    public LearningProgressResponse recordFlashcardStudy(UUID candidateId) {
+        ensureCandidateExists(candidateId);
+        LearningProgress progress = learningProgressRepository.findById(candidateId)
+                .orElseGet(() -> LearningProgress.builder()
+                        .candidateId(candidateId)
+                        .streak(0)
+                        .build());
+
+        LocalDate today = LocalDate.now();
+        LocalDate lastStudyDate = progress.getUpdatedAt() == null
+                ? null
+                : progress.getUpdatedAt().toLocalDate();
+
+        if (lastStudyDate == null || lastStudyDate.isBefore(today.minusDays(1))) {
+            progress.setStreak(1);
+        } else if (lastStudyDate.equals(today.minusDays(1))) {
+            progress.setStreak(progress.getStreak() + 1);
+        }
+
+        if (!today.equals(lastStudyDate)) {
+            progress.setUpdatedAt(LocalDateTime.now());
+        }
+        return toResponse(learningProgressRepository.save(progress));
     }
 
     private LearningProgress findProgress(UUID candidateId) {
@@ -94,5 +131,9 @@ public class LearningProgressServiceImpl implements LearningProgressService {
 
     private LearningProgressResponse toResponse(LearningProgress progress) {
         return LearningProgressResponse.fromEntity(progress);
+    }
+
+    private boolean isBeforeYesterday(LocalDateTime updatedAt) {
+        return updatedAt != null && updatedAt.toLocalDate().isBefore(LocalDate.now().minusDays(1));
     }
 }

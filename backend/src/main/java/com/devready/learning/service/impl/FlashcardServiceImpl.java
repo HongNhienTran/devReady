@@ -21,6 +21,7 @@ import com.devready.learning.repository.FlashcardAttemptRepository;
 import com.devready.learning.repository.FlashcardRepository;
 import com.devready.learning.repository.FlashcardSetRepository;
 import com.devready.learning.service.FlashcardService;
+import com.devready.learning.streak.service.LearningProgressService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.persistence.criteria.Predicate;
@@ -47,6 +48,7 @@ public class FlashcardServiceImpl implements FlashcardService {
     private final FlashcardRepository flashcardRepository;
     private final FlashcardAttemptRepository flashcardAttemptRepository;
     private final FlashcardAttemptItemRepository flashcardAttemptItemRepository;
+        private final LearningProgressService learningProgressService;
 
     @Override
     public Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
@@ -123,6 +125,8 @@ public class FlashcardServiceImpl implements FlashcardService {
     public FlashcardSetResponse startStudySession(UUID candidateId, StartStudySessionRequest request) {
         FlashcardSet set = flashcardSetRepository.findById(request.getFlashcardSetId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ ghi nhớ với ID: " + request.getFlashcardSetId()));
+
+        learningProgressService.recordFlashcardStudy(candidateId);
 
         FlashcardAttempt attempt = flashcardAttemptRepository
                 .findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, set.getId(), AttemptStatus.IN_PROGRESS)
