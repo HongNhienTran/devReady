@@ -177,6 +177,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Top Header Card */}
+      {/* Top Header */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold">
@@ -187,6 +188,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 Phòng Chat Phỏng Vấn AI
               </span>
+              {currentQuestion?.category && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                  {currentQuestion.category}
+                </span>
+              )}
               {currentQuestion?.isFollowUp && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
                   <Flame className="w-3 h-3 fill-current" /> Hỏi Xoáy Follow-up
@@ -205,12 +211,25 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             <span>{formatTimer(questionDuration)}</span>
           </div>
 
+          <div className="hidden sm:flex items-center gap-2">
+            <div className="w-24 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
+                style={{ width: `${session.progressPercentage}%` }}
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
+              {session.progressPercentage}%
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onFinishInterview}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-xs hover:shadow-md transition cursor-pointer"
           >
-            Hoàn thành & Xem kết quả
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Hoàn thành & Xem kết quả</span>
           </button>
         </div>
       </div>

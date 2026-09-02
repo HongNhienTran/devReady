@@ -329,6 +329,23 @@ public class InterviewServiceImpl implements InterviewService {
                 "suggestedAnswer", answer.getSuggestedAnswer()
         ));
 
+        // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
+        if (updatedIndex < currentQuestions.size() && !stateMachine.isSessionCompleted(nextStage)) {
+            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+            streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
+                    "questionId", nextQ.getId().toString(),
+                    "orderIndex", nextQ.getOrderIndex(),
+                    "content", nextQ.getContent(),
+                    "type", nextQ.getQuestionType().name(),
+                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+            ));
+        } else if (stateMachine.isSessionCompleted(nextStage)) {
+            streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
+                    "sessionId", sessionId.toString(),
+                    "message", "Phiên phỏng vấn đã hoàn tất thành công!"
+            ));
+        }
+
         return mapToAnswerResponse(answer);
     }
 
