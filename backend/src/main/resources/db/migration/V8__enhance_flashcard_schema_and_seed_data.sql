@@ -35,3 +35,48 @@ VALUES
 ('11111111-1111-1111-2111-000000000006', '11111111-1111-1111-1111-111111111003', 'Promise có những trạng thái nào?', 'Promise có ba trạng thái: pending, fulfilled, rejected.', 1),
 ('11111111-1111-1111-2111-000000000007', '11111111-1111-1111-1111-111111111003', 'async/await giúp giải quyết vấn đề gì?', 'Giúp viết code bất đồng bộ theo kiểu đồng bộ, dễ đọc và dễ xử lý lỗi hơn với try/catch.', 2)
 ON CONFLICT (id) DO NOTHING;
+-- =========================================================================
+-- 5. FOREIGN KEY CONSTRAINTS
+-- =========================================================================
+
+-- Khóa ngoại từ bảng flashcards trỏ về flashcard_sets
+ALTER TABLE flashcards
+ADD CONSTRAINT fk_flashcards_set_id 
+FOREIGN KEY (set_id) 
+REFERENCES flashcard_sets(id) 
+ON DELETE CASCADE;
+
+-- Khóa ngoại từ bảng flashcard_attempts trỏ về flashcards (cho last_flashcard)
+ALTER TABLE flashcard_attempts
+ADD CONSTRAINT fk_flashcard_attempts_last_flashcard 
+FOREIGN KEY (last_flashcard) 
+REFERENCES flashcards(id) 
+ON DELETE SET NULL;
+
+-- Khóa ngoại từ bảng flashcard_attempts trỏ về flashcard_sets 
+ALTER TABLE flashcard_attempts
+ADD CONSTRAINT fk_flashcard_attempts_set_id 
+FOREIGN KEY (flashcard_set_id) 
+REFERENCES flashcard_sets(id) 
+ON DELETE SET NULL;
+
+-- Khóa ngoại từ bảng flashcard_attempt_items  trỏ về flashcard_attempts 
+ALTER TABLE flashcard_attempt_items
+ADD CONSTRAINT fk_flashcard_attempt_items_flashcard_attempts 
+FOREIGN KEY (attempt_id) 
+REFERENCES flashcard_attempts(id) 
+ON DELETE CASCADE;
+
+-- Khóa ngoại từ bảng flashcard_attempts trỏ về cadidate 
+ALTER TABLE flashcard_attempts
+ADD CONSTRAINT fk_flashcard_attempts_candidates 
+FOREIGN KEY (candidate_id) 
+REFERENCES candidates(id) 
+ON DELETE CASCADE;
+
+-- Khóa ngoại từ bảng flashcard_attempt_items trỏ về flashcards 
+ALTER TABLE flashcard_attempt_items
+ADD CONSTRAINT fk_flashcard_attempt_items_flashcards 
+FOREIGN KEY (flashcard_id) 
+REFERENCES flashcards(id) 
+ON DELETE CASCADE;
