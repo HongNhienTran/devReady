@@ -1,11 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Target, History, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { flashcardService, FlashcardChallengeResponse } from '@/services/flashcardService';
 
 interface FlashcardSidebarProps {
   onStartStudy?: (setId: string) => void;
+  onStartChallenge?: (challengeId: string) => void;
 }
 
-export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ onStartStudy }) => {
+export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ onStartStudy, onStartChallenge }) => {
+  const [challenge, setChallenge] = useState<FlashcardChallengeResponse | null>(null);
+  const [challengeLoading, setChallengeLoading] = useState(true);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    flashcardService.getOrCreateTodayChallenge()
+      .then((data) => {
+        if (active) setChallenge(data);
+      })
+      .catch(() => {
+        if (active) setChallengeError('Không thể tải thử thách hôm nay.');
+      })
+      .finally(() => {
+        if (active) setChallengeLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const challengeStatus = challenge?.status === 'COMPLETED'
+    ? 'Đã hoàn thành'
+    : challenge?.status === 'IN_PROGRESS'
+      ? 'Đang học'
+      : 'Sẵn sàng';
+
   return (
     <div className="space-y-6">
       
@@ -18,22 +48,23 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ onStartStudy
 
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/80 space-y-3 shadow-xs">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
-            Tổng hợp bộ flashcard khó nhớ hôm nay
+            {challengeLoading ? 'Đang chuẩn bị thử thách...' : challenge?.title || 'Thử thách flashcard hôm nay'}
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Dựa trên thuật toán Spaced Repetition phân bổ thẻ bạn từng đánh dấu khó.
+            {challengeError || challenge?.description || 'Các thẻ bạn chưa thuộc được chọn cho hôm nay.'}
           </p>
 
           <div className="flex items-center justify-between pt-1 text-xs">
             <span className="font-semibold text-amber-700 dark:text-amber-400">
-              Bao gồm: 25 thẻ
+              {challengeLoading ? 'Đang tải...' : `${challenge?.itemCount ?? 0} thẻ · ${challengeStatus}`}
             </span>
             <button
               type="button"
-              onClick={() => onStartStudy?.('challenge-today')}
+              disabled={challengeLoading || !challenge || Boolean(challengeError)}
+              onClick={() => challenge && onStartChallenge?.(challenge.id)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm cursor-pointer active:scale-95"
             >
-              <span>Học ngay</span>
+              <span>{challenge?.status === 'COMPLETED' ? 'Xem lại' : challenge?.status === 'IN_PROGRESS' ? 'Tiếp tục' : 'Học ngay'}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>

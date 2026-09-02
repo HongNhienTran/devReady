@@ -52,7 +52,50 @@ export interface FlashcardStudySummaryResponse {
   isStreakUpdated: boolean;
 }
 
+export interface FlashcardChallengeItemResponse {
+  id: number;
+  flashcardId: string;
+  term: string;
+  definition: string;
+  isDifficult: boolean;
+  sortOrder?: number | null;
+}
+
+export interface FlashcardChallengeResponse {
+  id: string;
+  title: string;
+  description?: string | null;
+  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+  challengeDate: string;
+  generatedAt: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  attemptId?: number | null;
+  itemCount: number;
+  items: FlashcardChallengeItemResponse[];
+}
+
 export const flashcardService = {
+  getOrCreateTodayChallenge: async (): Promise<FlashcardChallengeResponse> => {
+    const res: any = await apiClient.post('/flashcards/challenges/today');
+    return res?.data ?? res;
+  },
+
+  startChallenge: async (challengeId: string): Promise<FlashcardChallengeResponse> => {
+    const res: any = await apiClient.post(`/flashcards/challenges/${challengeId}/start`);
+    return res?.data ?? res;
+  },
+
+  reviewChallengeItem: async (itemId: number, isDifficult: boolean): Promise<FlashcardChallengeResponse> => {
+    const res: any = await apiClient.patch(`/flashcards/attempt-items/${itemId}`, { isDifficult });
+    return res?.data ?? res;
+  },
+
+  completeChallenge: async (challengeId: string): Promise<FlashcardChallengeResponse> => {
+    const res: any = await apiClient.post(`/flashcards/challenges/${challengeId}/complete`);
+    return res?.data ?? res;
+  },
+
   getFilterOptions: async (): Promise<FlashcardFilterOptionsResponse> => {
     const res: any = await apiClient.get('/flashcards/filter-options');
     const payload = res?.data ?? res;

@@ -276,6 +276,7 @@ export const FlashcardsPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-6 sticky top-24">
           <FlashcardSidebar
             onStartStudy={(setId) => handleStudy(setId)}
+            onStartChallenge={(challengeId) => navigate(`/flashcards/challenge/${challengeId}`)}
           />
         </div>
 

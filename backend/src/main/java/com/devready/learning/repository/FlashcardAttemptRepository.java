@@ -3,6 +3,7 @@ package com.devready.learning.repository;
 import com.devready.learning.entity.FlashcardAttempt;
 import com.devready.learning.enums.AttemptStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -17,6 +18,19 @@ public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttem
     List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, UUID flashcardSetId);
 
         Optional<FlashcardAttempt> findByIdAndCandidateId(Long id, UUID candidateId);
+
+        Optional<FlashcardAttempt> findByChallengeIdAndCandidateId(UUID challengeId, UUID candidateId);
+
+            @Modifying
+            @Query(value = """
+                INSERT INTO flashcard_attempts (candidate_id, challenge_id, started_at, status)
+                VALUES (:candidateId, :challengeId, :startedAt, :status)
+                ON CONFLICT (challenge_id) DO NOTHING
+                """, nativeQuery = true)
+            int insertForChallengeIfAbsent(@Param("candidateId") UUID candidateId,
+                            @Param("challengeId") UUID challengeId,
+                            @Param("startedAt") java.time.Instant startedAt,
+                            @Param("status") String status);
 
         boolean existsByIdAndCandidateId(Long id, UUID candidateId);
 

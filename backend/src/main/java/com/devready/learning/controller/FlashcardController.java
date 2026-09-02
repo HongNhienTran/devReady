@@ -3,15 +3,18 @@ package com.devready.learning.controller;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
 import com.devready.learning.dto.request.FinishStudySessionRequest;
+import com.devready.learning.dto.request.ReviewChallengeItemRequest;
 import com.devready.learning.dto.request.StartStudySessionRequest;
 import com.devready.learning.dto.request.SubmitFlashcardRatingRequest;
 import com.devready.learning.dto.request.SaveStudyProgressRequest;
 import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
+import com.devready.learning.dto.response.FlashcardChallengeResponse;
 import com.devready.learning.dto.response.FlashcardItemResponse;
 import com.devready.learning.dto.response.FlashcardSetResponse;
 import com.devready.learning.dto.response.StudySessionProgressResponse;
 import com.devready.learning.dto.response.StudySessionSummaryResponse;
 import com.devready.learning.service.FlashcardService;
+import com.devready.learning.service.FlashcardChallengeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,6 +37,40 @@ import java.util.UUID;
 public class FlashcardController {
 
     private final FlashcardService flashcardService;
+    private final FlashcardChallengeService flashcardChallengeService;
+
+    @PostMapping("/challenges/today")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy hoặc tạo thử thách flashcard hôm nay")
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> getOrCreateTodayChallenge() {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.getOrCreateTodayChallenge(candidateId)));
+    }
+
+    @PostMapping("/challenges/{challengeId}/start")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Bắt đầu thử thách flashcard")
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> startChallenge(@PathVariable UUID challengeId) {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.startChallenge(candidateId, challengeId)));
+    }
+
+    @PatchMapping("/attempt-items/{itemId}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Đánh giá một flashcard trong thử thách")
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> reviewChallengeItem(
+            @PathVariable Long itemId, @Valid @RequestBody ReviewChallengeItemRequest request) {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.reviewItem(candidateId, itemId, request)));
+    }
+
+    @PostMapping("/challenges/{challengeId}/complete")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Hoàn thành thử thách flashcard")
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> completeChallenge(@PathVariable UUID challengeId) {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.completeChallenge(candidateId, challengeId)));
+    }
 
     @GetMapping("/sets")
     @PreAuthorize("isAuthenticated()")
