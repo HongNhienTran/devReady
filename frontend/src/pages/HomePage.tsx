@@ -116,7 +116,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                 <button
                   type="button"
-                  onClick={() => navigate('/auth?tab=register')}
+                  onClick={() => navigate('/register')}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-base font-bold text-white bg-slate-900 dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all duration-200 shadow-md cursor-pointer group"
                 >
                   <span>Bắt đầu miễn phí</span>
@@ -124,7 +124,7 @@ export const HomePage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate('/auth?tab=login')}
+                  onClick={() => navigate('/login')}
                   className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-full text-base font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200 cursor-pointer"
                 >
                   Đăng nhập
@@ -145,7 +145,7 @@ export const HomePage: React.FC = () => {
 
             </div>
 
-            {/* Cột phải (6 / 12): Ảnh Banner Devie Home Banner */}
+            {/* Cột phải (6 / 12): Ảnh Banner Chiếm Trọn Nửa Phần Phải (Đồng bộ với giao diện khi đăng nhập) */}
             <div className="lg:col-span-6 flex justify-center items-center">
               <div className="relative w-full max-w-xl flex items-center justify-center">
                 <img

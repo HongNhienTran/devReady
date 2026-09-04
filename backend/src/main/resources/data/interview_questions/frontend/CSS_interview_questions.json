@@ -1,6 +1,6 @@
 [
   {
-    "id": "html_q_001",
+    "id": "css_q_001",
     "questionNumber": 1,
     "question": "Cascade trong CSS nghĩa là gì?",
     "answer": {
@@ -9,18 +9,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "@layer reset, components;\n\n@layer reset      { a { color: black; } }\n@layer components { a { color: blue; } }   /* thắng: layer khai báo sau */\n\na.link { color: red; }                     /* thắng cả hai: ngoài mọi layer */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_002",
+    "id": "css_q_002",
     "questionNumber": 2,
     "question": "Inheritance trong CSS là gì?",
     "answer": {
@@ -29,26 +29,26 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "body { color: #333; font-family: system-ui; }\n/* mọi <p>, <span>, <li> bên trong đều nhận — không cần khai báo lại */\n\n.card { border: 1px solid #ddd; padding: 16px; }\n/* con của .card KHÔNG có border hay padding */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".child {\n  color: inherit;   /* ép lấy của cha, kể cả khi vốn không kế thừa */\n  border: initial;  /* về giá trị mặc định của spec */\n  margin: unset;    /* = inherit nếu thuộc tính kế thừa, ngược lại = initial */\n  all: revert;      /* về giá trị của browser stylesheet */\n}"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "button, input, select, textarea { font: inherit; }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_003",
+    "id": "css_q_003",
     "questionNumber": 3,
     "question": "Đơn vị px, em, rem, %, vw, vh khác nhau?",
     "answer": {
@@ -57,22 +57,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".a { font-size: 16px; }     /* tuyệt đối, không đổi theo ngữ cảnh */\n.b { padding: 1em; }        /* = font-size CỦA CHÍNH element (kế thừa từ cha nếu không đặt) */\n.c { padding: 1rem; }       /* = font-size của <html>, thường 16px */\n.d { width: 50%; }          /* = kích thước của element cha */\n.e { width: 50vw; }         /* = 50% chiều rộng viewport */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".menu    { font-size: 0.9em; }\n.menu li { font-size: 0.9em; }   /* thực tế = 0.81em so với gốc */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_004",
+    "id": "css_q_004",
     "questionNumber": 4,
     "question": "!important dùng khi nào? Tại sao nên tránh?",
     "answer": {
@@ -81,22 +81,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".btn { color: blue !important; }\n#page .btn.primary { color: red; }   /* thua, dù specificity cao hơn nhiều */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "@layer vendor, app;\n@layer vendor { /* CSS thư viện */ }\n@layer app    { .btn { color: red; } }   /* thắng, không cần !important */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_005",
+    "id": "css_q_005",
     "questionNumber": 5,
     "question": "Box model gồm những gì?",
     "answer": {
@@ -105,22 +105,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".box {\n  width: 200px;      /* mặc định: CHỈ tính phần content */\n  padding: 20px;\n  border: 5px solid;\n  margin: 10px;\n}\n/* chiều rộng chiếm chỗ thực tế = 200 + 20*2 + 5*2 = 250px\n   cộng thêm 10px margin mỗi bên khi tính khoảng cách với element khác */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* chuẩn hoá cho cả dự án — width là width thật */\n*, *::before, *::after { box-sizing: border-box; }\n\n.box { width: 200px; padding: 20px; border: 5px solid; }\n/* giờ tổng chiều rộng đúng 200px, content tự co còn 150px */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_006",
+    "id": "css_q_006",
     "questionNumber": 6,
     "question": "box-sizing: content-box vs border-box?",
     "answer": {
@@ -129,22 +129,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".a {\n  box-sizing: content-box;   /* mặc định của CSS */\n  width: 300px; padding: 20px; border: 2px solid;\n}\n/* chiếm chỗ: 300 + 40 + 4 = 344px */\n\n.b {\n  box-sizing: border-box;\n  width: 300px; padding: 20px; border: 2px solid;\n}\n/* chiếm chỗ: đúng 300px, content tự co còn 256px */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "*, *::before, *::after { box-sizing: border-box; }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_007",
+    "id": "css_q_007",
     "questionNumber": 7,
     "question": "Position property có những giá trị nào?",
     "answer": {
@@ -153,22 +153,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".static   { position: static; }    /* mặc định — top/left KHÔNG có tác dụng */\n.relative { position: relative; top: 10px; }  /* dịch 10px, CHỖ CŨ vẫn được giữ */\n.absolute { position: absolute; top: 0; right: 0; }  /* thoát flow */\n.fixed    { position: fixed; bottom: 24px; right: 24px; }  /* neo vào viewport */\n.sticky   { position: sticky; top: 0; }  /* lai relative + fixed */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".card { position: relative; }\n.card .badge { position: absolute; top: 8px; right: 8px; }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_008",
+    "id": "css_q_008",
     "questionNumber": 8,
     "question": "Flexbox là gì? Khi nào nên dùng?",
     "answer": {
@@ -177,26 +177,26 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".nav {\n  display: flex;\n  align-items: center;      /* căn giữa theo trục phụ */\n  gap: 16px;                /* khoảng cách, thay margin */\n}\n.nav .spacer { flex: 1; }   /* nuốt hết chỗ trống, đẩy phần sau sang phải */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".sidebar { flex: 0 0 280px; }   /* không giãn, không co, cố định 280px */\n.content { flex: 1 1 auto; }    /* ăn hết phần còn lại */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".item { min-width: 0; }   /* cho phép co lại — dòng cứu sinh của flex layout */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_009",
+    "id": "css_q_009",
     "questionNumber": 9,
     "question": "justify-content và align-items khác nhau?",
     "answer": {
@@ -205,22 +205,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".row {\n  display: flex;\n  flex-direction: row;      /* trục chính = ngang */\n  justify-content: space-between;  /* dàn ngang */\n  align-items: center;             /* căn giữa theo chiều dọc */\n}\n\n.col {\n  display: flex;\n  flex-direction: column;   /* trục chính = DỌC — hai thuộc tính ĐỔI VAI */\n  justify-content: center;  /* giờ căn giữa theo chiều DỌC */\n  align-items: stretch;     /* giờ kéo giãn theo chiều NGANG */\n}"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".center { display: flex; justify-content: center; align-items: center; }\n/* hoặc: display: grid; place-items: center; */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_010",
+    "id": "css_q_010",
     "questionNumber": 10,
     "question": "CSS Grid là gì? Khác Flexbox thế nào?",
     "answer": {
@@ -229,18 +229,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".page {\n  display: grid;\n  grid-template-columns: 240px 1fr;\n  grid-template-rows: auto 1fr auto;\n  grid-template-areas:\n    'header  header'\n    'sidebar main'\n    'footer  footer';\n  min-height: 100dvh;\n  gap: 16px;\n}\n.header { grid-area: header; }\n.side   { grid-area: sidebar; }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_011",
+    "id": "css_q_011",
     "questionNumber": 11,
     "question": "fr unit là gì?",
     "answer": {
@@ -249,30 +249,30 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".grid {\n  display: grid;\n  grid-template-columns: 200px 1fr 2fr;\n  gap: 16px;\n}\n/* container 1000px:\n   1000 - 200 (cột cố định) - 32 (2 gap) = 768px còn lại\n   1fr = 256px, 2fr = 512px */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".a { grid-template-columns: 33.33% 33.33% 33.33%; gap: 16px; }  /* TRÀN: % không trừ gap */\n.b { grid-template-columns: repeat(3, 1fr); gap: 16px; }        /* vừa khít */"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_012",
+    "id": "css_q_012",
     "questionNumber": 12,
     "question": "Responsive design là gì?",
     "answer": {
@@ -281,18 +281,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* mobile-first: base là mobile, thêm dần cho màn lớn */\n.grid { display: grid; gap: 16px; }\n\n@media (min-width: 768px)  { .grid { grid-template-columns: repeat(2, 1fr); } }\n@media (min-width: 1200px) { .grid { grid-template-columns: repeat(4, 1fr); } }\n\n/* nhiều trường hợp không cần media query nữa */\n.cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }\nh1     { font-size: clamp(1.5rem, 4vw, 2.5rem); }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_013",
+    "id": "css_q_013",
     "questionNumber": 13,
     "question": "Mobile-first approach là gì?",
     "answer": {
@@ -301,22 +301,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* base: mobile — không media query */\n.nav { display: flex; flex-direction: column; gap: 8px; }\n\n/* bổ sung khi có chỗ */\n@media (min-width: 768px) {\n  .nav { flex-direction: row; gap: 24px; }\n}"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* desktop-first: base là desktop, phải GỠ BỎ dần cho mobile */\n.nav { display: flex; flex-direction: row; gap: 24px; }\n@media (max-width: 767px) {\n  .nav { flex-direction: column; gap: 8px; }   /* ghi đè lại thứ vừa viết */\n}"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_014",
+    "id": "css_q_014",
     "questionNumber": 14,
     "question": "Media queries dùng như thế nào?",
     "answer": {
@@ -325,18 +325,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* mobile-first: chỉ thêm khi màn đủ rộng */\n@media (min-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }\n\n/* kết hợp điều kiện */\n@media (min-width: 768px) and (max-width: 1023px) { ... }\n\n/* cú pháp khoảng, gọn hơn (Chrome 104+, Safari 16.4+) */\n@media (768px <= width < 1024px) { ... }\n\n/* không chỉ có kích thước */\n@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }\n@media (prefers-color-scheme: dark)     { ... }\n@media (hover: none)                    { .tooltip { display: none; } }\n@media print                            { nav { display: none; } }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_015",
+    "id": "css_q_015",
     "questionNumber": 15,
     "question": "BEM (Block Element Modifier) là gì?",
     "answer": {
@@ -345,22 +345,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "<article class=\"card card--featured\">\n  <h3 class=\"card__title\">Tiêu đề</h3>\n  <p  class=\"card__desc\">Mô tả</p>\n  <button class=\"card__btn card__btn--ghost\">Xem</button>\n</article>"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".card { }                  /* Block: component đứng độc lập */\n.card__title { }           /* Element: bộ phận, không tồn tại ngoài block */\n.card--featured { }        /* Modifier: biến thể của block */\n.card__btn--ghost { }      /* Modifier của element */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_016",
+    "id": "css_q_016",
     "questionNumber": 16,
     "question": "border và outline trong CSS khác nhau như thế nào?",
     "answer": {
@@ -368,14 +368,14 @@
       "detail": "outline: vẽ bên ngoài border, không chiếm chỗ trong box model nên không ảnh hưởng layout (có thể chồng lên phần tử bên cạnh). Không tách riêng từng cạnh, và có outline-offset để đẩy ra xa.\nHình dung: border là khung tranh tính vào kích thước bức tranh; outline là vệt sáng highlight vẽ đè bên ngoài, không xê dịch gì.\nOutline mặc định dùng làm focus indicator — đừng outline: none mà không thay bằng chỉ báo focus khác, sẽ hỏng khả năng truy cập (accessibility)."
     },
     "codeExamples": [],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_017",
+    "id": "css_q_017",
     "questionNumber": 17,
     "question": "flex: 1 là viết tắt của những giá trị nào? Khác flex: auto ở đâu?",
     "answer": {
@@ -384,18 +384,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".equal > * { flex: 1; }      /* 1 1 0%  -> chia đều */\n.natural > * { flex: auto; } /* 1 1 auto -> theo nội dung + chia phần dư */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_018",
+    "id": "css_q_018",
     "questionNumber": 18,
     "question": "Với một thanh toolbar (logo trái, menu giữa, nút phải) và một lưới card sản phẩm, bạn chọn Flexbox hay Grid cho từng cái? Vì sao?",
     "answer": {
@@ -404,18 +404,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".toolbar {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n}\n.toolbar .menu { flex: 1; } /* đẩy nút sang phải */\n\n.products {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 16px;\n}"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_019",
+    "id": "css_q_019",
     "questionNumber": 19,
     "question": "align-items và align-content khác nhau thế nào? Vì sao đặt align-content mà không thấy gì thay đổi?",
     "answer": {
@@ -424,18 +424,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".wrap {\n  display: flex;\n  flex-wrap: wrap;      /* bắt buộc, nếu không align-content vô nghĩa */\n  height: 400px;        /* phải có không gian thừa */\n  align-content: center; /* dồn các dòng vào giữa */\n  align-items: center;   /* căn item trong từng dòng */\n}"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_020",
+    "id": "css_q_020",
     "questionNumber": 20,
     "question": "Vì sao nên dùng gap thay cho margin-right + :last-child { margin-right: 0 } khi tạo khoảng cách giữa các item?",
     "answer": {
@@ -444,18 +444,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "/* cách cũ: 2 luật, dễ sai khi item wrap xuống dòng */\n.list > * { margin-right: 12px; }\n.list > *:last-child { margin-right: 0; }\n\n/* cách hiện tại */\n.list { display: flex; flex-wrap: wrap; gap: 12px; }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_021",
+    "id": "css_q_021",
     "questionNumber": 21,
     "question": "Một rule viết sau trong file vẫn không đè được rule viết trước. Bạn giải thích thứ tự thắng thua của CSS thế nào?",
     "answer": {
@@ -464,18 +464,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "#sidebar .title { color: red; }   /* (1,1,0) */\n.page .card .title { color: blue; } /* (0,3,0) -> thua dù viết sau */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_022",
+    "id": "css_q_022",
     "questionNumber": 22,
     "question": "Style của thư viện UI đè style của bạn, đồng nghiệp thêm !important cho nhanh. Vì sao đó là dấu hiệu xấu và bạn xử lý thế nào?",
     "answer": {
@@ -484,18 +484,18 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": "@layer vendor, app;\n@layer vendor { @import 'antd/dist/reset.css'; }\n@layer app   { .btn { padding: 12px; } }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_023",
+    "id": "css_q_023",
     "questionNumber": 23,
     "question": "Bạn muốn dùng một thuộc tính CSS mới nhưng vẫn phải chạy được trên trình duyệt cũ. @supports viết thế nào và lưu ý gì?",
     "answer": {
@@ -504,22 +504,22 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".layout { display: flex; gap: 16px; }\n\n@supports (display: grid) {\n  .layout { display: grid; grid-template-columns: repeat(3, 1fr); }\n}"
       },
       {
-        "language": "javascript",
+        "language": "css",
         "code": "@supports selector(:has(a)) { /* browser understands :has() */ }\n@supports (backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px)) { }"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   },
   {
-    "id": "html_q_024",
+    "id": "css_q_024",
     "questionNumber": 24,
     "question": "Biến CSS khai báo trong một component không dùng được ở component khác. Vì sao? var(--x, giá trị) fallback chạy khi nào?",
     "answer": {
@@ -528,13 +528,13 @@
     },
     "codeExamples": [
       {
-        "language": "javascript",
+        "language": "css",
         "code": ".card { --gap: 12px; }\n.card .row { gap: var(--gap); }   /* 12px */\n.footer   { gap: var(--gap); }   /* invalid: --gap not in scope */"
       }
     ],
-    "category": "HTML",
+    "category": "CSS",
     "tags": [
-      "html"
+      "css"
     ],
     "source": "https://luyenphongvan.online/c/css?level=beginner"
   }

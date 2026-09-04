@@ -27,6 +27,16 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
             @Param("category") String category
     );
 
+    @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
+           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER')) AND " +
+           "(:keyword IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "OR LOWER(q.tags) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "OR LOWER(q.question) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+    List<InterviewQuestionBank> findBySkillKeyword(
+            @Param("level") String level,
+            @Param("keyword") String keyword
+    );
+
     @Query(value = "SELECT * FROM interview_question_bank ORDER BY RANDOM() LIMIT :limit", nativeQuery = true)
     List<InterviewQuestionBank> findRandomQuestions(@Param("limit") int limit);
 }
