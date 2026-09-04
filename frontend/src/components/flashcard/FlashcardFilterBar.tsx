@@ -1,6 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CandidateLevel } from '@/types';
-import { Layers, Briefcase, Award, X } from 'lucide-react';
+import { Layers, Briefcase,  X } from 'lucide-react';
+
+const mapPositionToCareerLabel = (position?: string): string => {
+  const normalized = (position ?? '').trim();
+
+  if (!normalized) return 'Frontend Dev';
+
+  const labelMap: Record<string, string> = {
+    FRONTEND_DEVELOPER: 'Frontend Dev',
+    BACKEND_DEVELOPER: 'Backend Dev',
+    FULLSTACK_DEVELOPER: 'Fullstack Dev',
+    MOBILE_DEVELOPER: 'Mobile Dev',
+    DEVOPS: 'DevOps',
+    DATA_AI: 'Data/AI',
+  };
+
+  return labelMap[normalized] ?? normalized.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
 interface FlashcardFilterBarProps {
   selectedTechs: string[];
@@ -9,28 +26,44 @@ interface FlashcardFilterBarProps {
   onCareersChange: (careers: string[]) => void;
   level: CandidateLevel;
   onLevelChange: (lvl: CandidateLevel) => void;
+  techOptions?: string[];
+  careerOptions?: string[];
 }
 
-const TECH_OPTIONS = ['React Native', 'JavaScript', 'TypeScript', 'Java', 'Spring Boot', 'Python', 'SQL', 'Docker', 'Git'];
-const CAREER_OPTIONS = ['Frontend Dev', 'Backend Dev', 'Fullstack Dev', 'Mobile Dev', 'DevOps', 'Data/AI'];
-const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
-  { value: 'INTERN', label: 'Intern' },
-  { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
-  { value: 'MIDDLE', label: 'Middle' },
-  { value: 'SENIOR', label: 'Senior' },
-];
+// const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
+//   { value: 'INTERN', label: 'Intern' },
+//   { value: 'FRESHER', label: 'Fresher' },
+// ];
 
 export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   selectedTechs,
   onTechsChange,
   selectedCareers,
   onCareersChange,
-  level,
-  onLevelChange
+  // level,
+  // onLevelChange,
+  techOptions,
+  careerOptions,
 }) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [techDropdown, setTechDropdown] = useState(false);
   const [careerDropdown, setCareerDropdown] = useState(false);
+  const visibleTechOptions = techOptions ?? [];
+  const visibleCareerOptions = careerOptions ?? [];
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!rootRef.current) return;
+
+      if (event.target instanceof Node && !rootRef.current.contains(event.target)) {
+        setTechDropdown(false);
+        setCareerDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const toggleTech = (tech: string) => {
     if (selectedTechs.includes(tech)) {
@@ -49,7 +82,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+    <div ref={rootRef} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         
         {/* 1. Kỹ năng công nghệ */}
@@ -84,7 +117,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           {/* Dropdown Menu */}
           {techDropdown && (
             <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {TECH_OPTIONS.map((t) => (
+              {visibleTechOptions.map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -119,13 +152,13 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               <span>Chọn nghề nghiệp ▾</span>
             </button>
 
-            {selectedCareers.map((c) => (
+            {selectedCareers.map((career) => (
               <span
-                key={c}
+                key={career}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
               >
-                <span>{c}</span>
-                <button type="button" onClick={() => toggleCareer(c)} className="hover:text-red-500">
+                <span>{mapPositionToCareerLabel(career)}</span>
+                <button type="button" onClick={() => toggleCareer(career)} className="hover:text-red-500">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -134,26 +167,26 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
 
           {careerDropdown && (
             <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {CAREER_OPTIONS.map((c) => (
+              {visibleCareerOptions.map((career) => (
                 <button
-                  key={c}
+                  key={career}
                   type="button"
                   onClick={() => {
-                    toggleCareer(c);
+                    toggleCareer(career);
                     setCareerDropdown(false);
                   }}
                   className={`w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition ${
-                    selectedCareers.includes(c) ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                    selectedCareers.includes(career) ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {selectedCareers.includes(c) ? '✓ ' : '+ '} {c}
+                  {selectedCareers.includes(career) ? '✓ ' : '+ '} {mapPositionToCareerLabel(career)}
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* 3. Cấp bậc Radio */}
+        {/* 3. Cấp bậc Radio
         <div className="md:col-span-4 space-y-1.5">
           <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-brand-500" />
@@ -185,7 +218,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               </label>
             ))}
           </div>
-        </div>
+        </div> */}
 
       </div>
     </div>

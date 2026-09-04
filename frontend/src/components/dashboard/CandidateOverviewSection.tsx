@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
+import { learningProgressService, LearningProgress } from '@/services/learningProgressService';
 import { InterviewSessionItem } from '@/types';
 
 interface CandidateOverviewSectionProps {
@@ -24,6 +25,7 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
   const { user } = useAuthStore();
   const [profile, setProfile] = useState<CandidateProfile | null>(initialProfile || null);
   const [recentInterviews] = useState<InterviewSessionItem[]>([]);
+  const [learningProgress, setLearningProgress] = useState<LearningProgress | null>(null);
 
   useEffect(() => {
     // Fetch profile if not provided
@@ -37,6 +39,14 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
         .catch(() => { });
     }
   }, []);
+
+  useEffect(() => {
+    if (user?.id) {
+      learningProgressService.get(user.id)
+        .then(setLearningProgress)
+        .catch(() => setLearningProgress(null));
+    }
+  }, [user?.id]);
 
   // Display Name priority: user.fullName -> profile.fullName -> 'Lập trình viên'
   const candidateName = user?.fullName || 'Lập trình viên';
@@ -64,11 +74,10 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
   const currentTopic = getTopicByPosition(profile?.positionGoal);
 
   // Dynamic / Real Stats Calculation
-  const totalInterviewsCount = recentInterviews.length;
-  // Learning data stats (temporarily set to 0 as learning progress tracking is in active development)
-  const streakDays = 0;
-  const masteredFlashcards = 0;
-  const completedQuizzes = 0;
+  const totalInterviewsCount = learningProgress?.totalInterviews ?? recentInterviews.length;
+  const streakDays = learningProgress?.streak ?? 0;
+  const masteredFlashcards = learningProgress?.totalFlashcards ?? 0;
+  const completedQuizzes = learningProgress?.totalQuizzes ?? 0;
 
   const stats = [
     {
