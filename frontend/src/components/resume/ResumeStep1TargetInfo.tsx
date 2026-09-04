@@ -25,13 +25,10 @@ const POSITION_OPTIONS: { value: Position; label: string }[] = [
 const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
-  { value: 'MIDDLE', label: 'Middle' },
-  { value: 'SENIOR', label: 'Senior' },
 ];
 
 const POPULAR_TECHS = [
-  'React Native', 'React.js', 'TypeScript', 'Java', 'Spring Boot', 
+  'React Native', 'React.js', 'TypeScript', 'Java', 'Spring Boot',
   'Node.js', 'Python', 'Docker', 'PostgreSQL', 'AWS', 'Next.js', 'Tailwind'
 ];
 
@@ -109,11 +106,10 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
               return (
                 <label
                   key={opt.value}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-all duration-200 border ${
-                    isSelected
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-all duration-200 border ${isSelected
                       ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold shadow-sm'
                       : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
-                  }`}
+                    }`}
                 >
                   <input
                     type="radio"
@@ -124,11 +120,10 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
                     className="sr-only"
                   />
                   <span
-                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                      isSelected
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${isSelected
                         ? 'border-brand-600 bg-brand-600'
                         : 'border-slate-400 dark:border-slate-500'
-                    }`}
+                      }`}
                   >
                     {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </span>
@@ -195,11 +190,10 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
               type="button"
               onClick={() => handleAddTag(tech)}
               disabled={techStack.includes(tech)}
-              className={`px-2 py-0.5 rounded-md border text-xs transition ${
-                techStack.includes(tech)
+              className={`px-2 py-0.5 rounded-md border text-xs transition ${techStack.includes(tech)
                   ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800'
                   : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400'
-              }`}
+                }`}
             >
               +{tech}
             </button>

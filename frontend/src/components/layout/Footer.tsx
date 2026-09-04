@@ -1,15 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Sparkles, Heart, Github } from 'lucide-react';
+import { Mail, MapPin, Github } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
     <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#070b14] pt-12 pb-8 mt-auto transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        
+
         {/* Main 4-Column Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
-          
+
           {/* Column 1: Brand, Team & Mission (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             {/* Logo */}
@@ -29,8 +29,7 @@ export const Footer: React.FC = () => {
             </p>
 
             <div className="pt-1 text-xs text-slate-500 dark:text-slate-400 space-y-1">
-              <p>🎓 <strong>Đề tài:</strong> Khóa luận tốt nghiệp ngành Công nghệ Thông tin</p>
-              <p>👥 <strong>Tác giả:</strong> <span className="font-semibold text-brand-600 dark:text-brand-400">devReady Team</span></p>
+              <p><strong>Tác giả:</strong> <span className="font-semibold text-brand-600 dark:text-brand-400">devReady Team</span></p>
             </div>
 
             {/* Social & Contact Icons */}
@@ -62,7 +61,6 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <Link to="/interview" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-500" />
                   <span>Phỏng vấn AI Devie (Video/Chat)</span>
                 </Link>
               </li>
@@ -109,7 +107,7 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Liên Hệ & Hỗ Trợ
             </h4>
-            
+
             <div className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
               <div className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
@@ -126,12 +124,6 @@ export const Footer: React.FC = () => {
                 <span>TP. Hồ Chí Minh, Việt Nam</span>
               </div>
             </div>
-
-            {/* System Status Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Hệ thống hoạt động ổn định</span>
-            </div>
           </div>
 
         </div>
@@ -144,7 +136,6 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-center gap-1 text-slate-500">
             <span>Được phát triển với</span>
-            <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 mx-0.5" />
             <span>bởi <strong>devReady Team</strong></span>
           </div>
 
