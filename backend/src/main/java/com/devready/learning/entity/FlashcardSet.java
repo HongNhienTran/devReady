@@ -31,7 +31,8 @@ public class FlashcardSet {
     private String targetPosition;
 
     @Column(name = "total")
-    private int total;
+    @Builder.Default
+    private Integer total = 0;
 
     @OneToMany(mappedBy = "flashcardSet", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
