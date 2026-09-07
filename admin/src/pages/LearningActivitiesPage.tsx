@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { LearningMonitorStatCards } from '@/components/learning-monitor/LearningMonitorStatCards';
+import { LearningMonitorAnalyticsChart } from '@/components/learning-monitor/LearningMonitorAnalyticsChart';
 import { LearningMonitorFilterBar } from '@/components/learning-monitor/LearningMonitorFilterBar';
 import { LearningMonitorTable, CandidateLearningRecord } from '@/components/learning-monitor/LearningMonitorTable';
 import { LearningCandidateDetailModal } from '@/components/learning-monitor/LearningCandidateDetailModal';
+import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 
 export const LearningActivitiesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -124,9 +126,58 @@ export const LearningActivitiesPage: React.FC = () => {
     setTimeout(() => setIsLoading(false), 300);
   };
 
+  // Export Columns definition
+  const learningExportColumns: ExportColumn<CandidateLearningRecord>[] = [
+    { header: 'ID Học viên', key: 'id' },
+    { header: 'Họ và tên', key: 'fullName' },
+    { header: 'Email', key: 'email' },
+    { header: 'Vị trí mục tiêu', key: 'targetPosition' },
+    { header: 'Chuỗi học liên tục (Streak ngày)', key: 'streak' },
+    { header: 'Số thẻ Flashcard đã học', key: 'totalFlashcardsLearned' },
+    {
+      header: 'Độ thành thạo Flashcard (%)',
+      key: 'flashcardMasteryPct',
+      formatter: (r) => `${r.flashcardMasteryPct}%`,
+    },
+    { header: 'Số bài thi Quiz đã làm', key: 'totalQuizzesTaken' },
+    {
+      header: 'Điểm Quiz trung bình (/100)',
+      key: 'averageQuizScore',
+      formatter: (r) => r.averageQuizScore.toFixed(1),
+    },
+    {
+      header: 'Trạng thái học tập',
+      key: 'statusLevel',
+      formatter: (r) =>
+        r.statusLevel === 'DILIGENT'
+          ? 'Chăm chỉ (Diligent)'
+          : r.statusLevel === 'ACTIVE'
+          ? 'Đang hoạt động (Active)'
+          : 'Cần nhắc nhở (Needs Reminder)',
+    },
+    { header: 'Hoạt động lần cuối', key: 'lastActiveAt' },
+  ];
+
+  const handleExportExcel = () => {
+    exportUtils.exportToExcel(
+      filteredRecords,
+      learningExportColumns,
+      'Bao_cao_giam_sat_hoc_tap_DevReady',
+      'Giám sát học tập'
+    );
+  };
+
+  const handleExportCsv = () => {
+    exportUtils.exportToCsv(
+      filteredRecords,
+      learningExportColumns,
+      'Bao_cao_giam_sat_hoc_tap_DevReady'
+    );
+  };
+
   return (
-    <div className="space-y-4 animate-fadeIn">
-      {/* KPI Stats */}
+    <div className="space-y-5 animate-fadeIn">
+      {/* 1. KPI Stats */}
       <LearningMonitorStatCards
         stats={{
           activeStreakCandidates: 4,
@@ -137,7 +188,10 @@ export const LearningActivitiesPage: React.FC = () => {
         }}
       />
 
-      {/* Filter Bar */}
+      {/* 2. Learning Analytics Charts */}
+      <LearningMonitorAnalyticsChart records={filteredRecords} />
+
+      {/* 3. Filter Bar */}
       <LearningMonitorFilterBar
         totalCandidates={filteredRecords.length}
         onRefresh={handleRefresh}
@@ -147,9 +201,11 @@ export const LearningActivitiesPage: React.FC = () => {
         onStreakChange={setStreakFilter}
         positionFilter={positionFilter}
         onPositionChange={setPositionFilter}
+        onExportExcel={handleExportExcel}
+        onExportCsv={handleExportCsv}
       />
 
-      {/* Learners Data Table */}
+      {/* 4. Learners Data Table */}
       <LearningMonitorTable
         records={filteredRecords}
         isLoading={isLoading}
@@ -160,7 +216,7 @@ export const LearningActivitiesPage: React.FC = () => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Candidate Learning History Modal */}
+      {/* 5. Candidate Learning History Modal */}
       <LearningCandidateDetailModal
         isOpen={Boolean(selectedRecord)}
         onClose={() => setSelectedRecord(null)}

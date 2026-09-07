@@ -2,8 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminInterviewService } from '@/services/adminInterviewService';
 import { AdminInterviewSession } from '@/types';
+import { InterviewStatCards } from '@/components/interviews/InterviewStatCards';
+import { InterviewAnalyticsChart } from '@/components/interviews/InterviewAnalyticsChart';
 import { InterviewFilterBar } from '@/components/interviews/InterviewFilterBar';
 import { InterviewTable } from '@/components/interviews/InterviewTable';
+import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 
 export const InterviewsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -48,9 +51,71 @@ export const InterviewsPage: React.FC = () => {
     loadSessions();
   }, [loadSessions]);
 
+  // Export Columns definition
+  const interviewExportColumns: ExportColumn<AdminInterviewSession>[] = [
+    { header: 'ID Phiên', key: 'id' },
+    { header: 'Họ tên ứng viên', key: 'candidateName' },
+    { header: 'Email ứng viên', key: 'candidateEmail' },
+    { header: 'Vị trí phỏng vấn', key: 'position' },
+    { header: 'Cấp bậc mục tiêu', key: 'targetLevel' },
+    {
+      header: 'Hình thức phỏng vấn',
+      key: 'interviewType',
+      formatter: (r) => (r.interviewType === 'VIDEO' ? 'Video Mock' : 'Text Chat'),
+    },
+    {
+      header: 'Trạng thái',
+      key: 'status',
+      formatter: (r) =>
+        r.status === 'COMPLETED'
+          ? 'Hoàn thành'
+          : r.status === 'IN_PROGRESS'
+          ? 'Đang phỏng vấn'
+          : 'Khởi tạo',
+    },
+    {
+      header: 'Điểm số AI (/100)',
+      key: 'overallScore',
+      formatter: (r) => (r.overallScore !== undefined ? r.overallScore.toFixed(1) : 'Chưa có điểm'),
+    },
+    {
+      header: 'Thời lượng (giây)',
+      key: 'durationSeconds',
+      formatter: (r) => (r.durationSeconds ? `${r.durationSeconds}s` : 'N/A'),
+    },
+    {
+      header: 'Thời gian tạo',
+      key: 'createdAt',
+      formatter: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : 'N/A'),
+    },
+  ];
+
+  const handleExportExcel = () => {
+    exportUtils.exportToExcel(
+      sessions,
+      interviewExportColumns,
+      'Bao_cao_phien_phong_van_AI_DevReady',
+      'Phiên phỏng vấn'
+    );
+  };
+
+  const handleExportCsv = () => {
+    exportUtils.exportToCsv(
+      sessions,
+      interviewExportColumns,
+      'Bao_cao_phien_phong_van_AI_DevReady'
+    );
+  };
+
   return (
-    <div className="space-y-4 animate-fadeIn">
-      {/* Top Filter & Control Bar */}
+    <div className="space-y-5 animate-fadeIn">
+      {/* 1. Stat Cards */}
+      <InterviewStatCards sessions={sessions} totalElements={totalElements} />
+
+      {/* 2. Analytics Charts */}
+      <InterviewAnalyticsChart sessions={sessions} />
+
+      {/* 3. Top Filter & Control Bar */}
       <InterviewFilterBar
         totalElements={totalElements}
         onRefresh={loadSessions}
@@ -64,9 +129,11 @@ export const InterviewsPage: React.FC = () => {
           setStatusFilter(val);
           setCurrentPage(0);
         }}
+        onExportExcel={handleExportExcel}
+        onExportCsv={handleExportCsv}
       />
 
-      {/* Table */}
+      {/* 4. Data Table */}
       <InterviewTable
         sessions={sessions}
         isLoading={isLoading}
