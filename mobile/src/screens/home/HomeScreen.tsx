@@ -34,7 +34,6 @@ export const HomeScreen: React.FC = () => {
   const loadData = useCallback(async () => {
     try {
       if (!user) return;
-      // Fetch today challenge
       try {
         const challengeData = await flashcardApi.getTodayChallenge();
         setChallenge(challengeData);
@@ -42,7 +41,6 @@ export const HomeScreen: React.FC = () => {
         console.log('Error loading challenge:', e);
       }
 
-      // Fetch learning progress & streak
       try {
         const progressData = await progressApi.getLearningProgress(user.id);
         setProgress(progressData);
@@ -50,9 +48,8 @@ export const HomeScreen: React.FC = () => {
         console.log('Error loading progress:', e);
       }
 
-      // Fetch featured/recent flashcard sets
       try {
-        const setsData = await flashcardApi.getFlashcardSets({ page: 0, size: 3 });
+        const setsData = await flashcardApi.getFlashcardSets({ page: 0, size: 4 });
         setRecentSets(setsData.content || []);
       } catch (e) {
         console.log('Error loading recent sets:', e);
@@ -72,6 +69,8 @@ export const HomeScreen: React.FC = () => {
     loadData();
   };
 
+  const completedToday = (progress?.todayStudiedCards || 0) >= (progress?.dailyGoalCards || 20);
+
   return (
     <ScreenContainer
       scrollable
@@ -80,13 +79,13 @@ export const HomeScreen: React.FC = () => {
       {/* 1. Candidate Header Greeting */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greetingSub}>Chào bạn quay trở lại 👋</Text>
+          <Text style={styles.greetingSub}>Chào mừng trở lại 👋</Text>
           <Text style={styles.greetingName}>{user?.fullName || 'Ứng viên'}</Text>
         </View>
         <View style={styles.streakBadge}>
-          <Ionicons name="flame" size={22} color="#F97316" />
+          <Ionicons name="flame" size={20} color="#D97706" />
           <Text style={styles.streakNumber}>{progress?.streakCount || 0}</Text>
-          <Text style={styles.streakLabel}>ngày</Text>
+          <Text style={styles.streakLabel}>ngày streak</Text>
         </View>
       </View>
 
@@ -94,7 +93,7 @@ export const HomeScreen: React.FC = () => {
       <Card elevated style={styles.progressCard}>
         <View style={styles.progressHeader}>
           <View style={styles.iconCircle}>
-            <Ionicons name="trophy-outline" size={20} color={COLORS.primary} />
+            <Ionicons name="trophy" size={18} color={COLORS.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.progressTitle}>Mục tiêu học hôm nay</Text>
@@ -103,16 +102,8 @@ export const HomeScreen: React.FC = () => {
             </Text>
           </View>
           <Badge
-            label={
-              (progress?.todayStudiedCards || 0) >= (progress?.dailyGoalCards || 20)
-                ? 'Đạt mục tiêu 🎉'
-                : 'Đang tiến hành'
-            }
-            variant={
-              (progress?.todayStudiedCards || 0) >= (progress?.dailyGoalCards || 20)
-                ? 'emerald'
-                : 'cyan'
-            }
+            label={completedToday ? 'Đạt mục tiêu 🎉' : 'Đang học'}
+            variant={completedToday ? 'emerald' : 'blue'}
           />
         </View>
 
@@ -138,13 +129,13 @@ export const HomeScreen: React.FC = () => {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{progress?.longestStreak || 0} ngày</Text>
+            <Text style={[styles.statValue, { color: '#D97706' }]}>{progress?.longestStreak || 0} ngày</Text>
             <Text style={styles.statLabel}>Kỷ lục chuỗi</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{progress?.totalQuizzesTaken || 0}</Text>
-            <Text style={styles.statLabel}>Bài test hoàn thành</Text>
+            <Text style={styles.statLabel}>Bài test</Text>
           </View>
         </View>
       </Card>
@@ -152,13 +143,13 @@ export const HomeScreen: React.FC = () => {
       {/* 3. Daily Challenge Banner */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Thử Thách Hàng Ngày</Text>
-        <Badge label="Daily Challenge" variant="indigo" />
+        <Badge label="Adaptive Challenge" variant="indigo" />
       </View>
 
-      <Card style={styles.challengeCard}>
+      <View style={styles.challengeCard}>
         <View style={styles.challengeIconRow}>
           <View style={styles.challengeIcon}>
-            <Ionicons name="flash" size={24} color="#F59E0B" />
+            <Ionicons name="flash" size={22} color="#D97706" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.challengeTitle}>
@@ -172,13 +163,13 @@ export const HomeScreen: React.FC = () => {
 
         <View style={styles.challengeMeta}>
           <View style={styles.metaItem}>
-            <Ionicons name="layers-outline" size={16} color={COLORS.textMuted} />
+            <Ionicons name="layers-outline" size={15} color={COLORS.textSecondary} />
             <Text style={styles.metaText}>{challenge?.totalCards || 10} Flashcard</Text>
           </View>
           <View style={styles.metaItem}>
-            <Ionicons name="checkmark-circle-outline" size={16} color={COLORS.success} />
-            <Text style={styles.metaText}>
-              {challenge?.reviewedCards || 0}/{challenge?.totalCards || 10} đã trả lời
+            <Ionicons name="checkmark-circle-outline" size={15} color={COLORS.successDark} />
+            <Text style={[styles.metaText, { color: COLORS.successDark, fontWeight: '600' }]}>
+              {challenge?.reviewedCards || 0}/{challenge?.totalCards || 10} đã làm
             </Text>
           </View>
         </View>
@@ -186,12 +177,12 @@ export const HomeScreen: React.FC = () => {
         <Button
           title={
             challenge?.status === 'COMPLETED'
-              ? 'Đã Hoàn Thành Hôm Nay'
+              ? 'Đã Hoàn Thành Hôm Nay ✓'
               : challenge?.status === 'IN_PROGRESS'
               ? 'Tiếp Tục Thử Thách'
               : 'Bắt Đầu Thử Thách Ngay'
           }
-          variant={challenge?.status === 'COMPLETED' ? 'outline' : 'secondary'}
+          variant={challenge?.status === 'COMPLETED' ? 'secondary' : 'primary'}
           disabled={challenge?.status === 'COMPLETED'}
           onPress={() => {
             if (challenge) {
@@ -200,10 +191,10 @@ export const HomeScreen: React.FC = () => {
           }}
           style={{ marginTop: SPACING.sm }}
         />
-      </Card>
+      </View>
 
       {/* 4. Featured Flashcard Sets */}
-      <View style={[styles.sectionHeader, { marginTop: SPACING.lg }]}>
+      <View style={[styles.sectionHeader, { marginTop: SPACING.xl }]}>
         <Text style={styles.sectionTitle}>Bộ Thẻ Nổi Bật</Text>
         <TouchableOpacity
           onPress={() => (navigation as any).navigate('FlashcardsTab')}
@@ -230,6 +221,11 @@ export const HomeScreen: React.FC = () => {
           >
             <Card style={styles.setCard}>
               <View style={styles.setCardHeader}>
+                <View style={styles.setLogoBox}>
+                  <Text style={styles.setLogoText}>
+                    {set.topic ? set.topic.slice(0, 2).toUpperCase() : 'FC'}
+                  </Text>
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.setTitle} numberOfLines={1}>
                     {set.title}
@@ -245,12 +241,12 @@ export const HomeScreen: React.FC = () => {
               <View style={styles.setFooter}>
                 <View style={styles.progressInfo}>
                   <Text style={styles.progressText}>
-                    Thuộc {set.masteredCards} / {set.totalCards} thẻ
+                    Thuộc <Text style={{ color: COLORS.successDark, fontWeight: '700' }}>{set.masteredCards}</Text> / {set.totalCards} thẻ
                   </Text>
                 </View>
                 <View style={styles.studyBtnRow}>
                   <Text style={styles.studyNowText}>Học ngay</Text>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+                  <Ionicons name="chevron-forward" size={15} color={COLORS.primary} />
                 </View>
               </View>
             </Card>
@@ -266,36 +262,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   greetingSub: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
   },
   greetingName: {
     fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   streakBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(249, 115, 22, 0.15)',
+    backgroundColor: '#FEF3C7',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 6,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: 'rgba(249, 115, 22, 0.3)',
+    borderColor: '#FDE68A',
     gap: 4,
   },
   streakNumber: {
-    fontSize: FONT_SIZES.lg,
+    fontSize: FONT_SIZES.md + 1,
     fontWeight: '800',
-    color: '#F97316',
+    color: '#D97706',
   },
   streakLabel: {
     fontSize: FONT_SIZES.xs,
-    color: '#F97316',
+    color: '#B45309',
     fontWeight: '600',
   },
   progressCard: {
@@ -312,7 +308,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -323,11 +319,12 @@ const styles = StyleSheet.create({
   },
   progressSubtitle: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
+    marginTop: 1,
   },
   progressBarTrack: {
     height: 8,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: '#E2E8F0',
     borderRadius: RADIUS.full,
     overflow: 'hidden',
     marginBottom: SPACING.md,
@@ -343,7 +340,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.borderLight,
   },
   statItem: {
     alignItems: 'center',
@@ -361,7 +358,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: FONT_SIZES.xs - 1,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   sectionHeader: {
@@ -381,21 +378,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   challengeCard: {
-    padding: SPACING.md,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
-    backgroundColor: '#171E38',
+    backgroundColor: '#F0F9FF',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    ...COLORS.shadow,
   },
   challengeIconRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: SPACING.sm,
+    gap: SPACING.md,
     marginBottom: SPACING.sm,
   },
   challengeIcon: {
     width: 42,
     height: 42,
     borderRadius: RADIUS.md,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -406,7 +408,7 @@ const styles = StyleSheet.create({
   },
   challengeDesc: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
     lineHeight: 18,
   },
@@ -422,7 +424,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
   },
   setCard: {
     marginBottom: SPACING.sm,
@@ -430,9 +432,24 @@ const styles = StyleSheet.create({
   },
   setCardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    alignItems: 'center',
     marginBottom: SPACING.sm,
+  },
+  setLogoBox: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  setLogoText: {
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   setTitle: {
     fontSize: FONT_SIZES.md,
@@ -441,21 +458,23 @@ const styles = StyleSheet.create({
   },
   setTopic: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: 2,
+    color: COLORS.textSecondary,
+    marginTop: 1,
   },
   setFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: SPACING.xs,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
   },
   progressInfo: {
     flex: 1,
   },
   progressText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textSubtle,
+    color: COLORS.textSecondary,
   },
   studyBtnRow: {
     flexDirection: 'row',
@@ -472,7 +491,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
   },
 });

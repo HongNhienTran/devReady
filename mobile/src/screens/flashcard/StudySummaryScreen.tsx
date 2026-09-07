@@ -3,7 +3,6 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
-import { Badge } from '../../components/common/Badge';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -19,7 +18,7 @@ export const StudySummaryScreen: React.FC = () => {
     <ScreenContainer scrollable safeAreaEdges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <View style={styles.trophyCircle}>
-          <Ionicons name="sparkles" size={36} color={COLORS.primary} />
+          <Ionicons name="sparkles" size={32} color="#D97706" />
         </View>
         <Text style={styles.title}>Hoàn Thành Phiên Học!</Text>
         <Text style={styles.subtitle}>{setTitle}</Text>
@@ -34,26 +33,26 @@ export const StudySummaryScreen: React.FC = () => {
             <Text style={styles.statLabel}>Tổng thẻ đã học</Text>
           </View>
 
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: COLORS.success }]}>
+          <View style={[styles.statBox, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
+            <Text style={[styles.statValue, { color: COLORS.successDark }]}>
               {summary?.masteredCount || 0}
             </Text>
-            <Text style={styles.statLabel}>Đã thuộc</Text>
+            <Text style={[styles.statLabel, { color: COLORS.successDark }]}>Đã thuộc</Text>
           </View>
 
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: COLORS.danger }]}>
+          <View style={[styles.statBox, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
+            <Text style={[styles.statValue, { color: COLORS.dangerDark }]}>
               {summary?.difficultCount || 0}
             </Text>
-            <Text style={styles.statLabel}>Cần ôn lại</Text>
+            <Text style={[styles.statLabel, { color: COLORS.dangerDark }]}>Cần ôn lại</Text>
           </View>
         </View>
 
         {summary?.isStreakUpdated && (
           <View style={styles.streakAlert}>
-            <Ionicons name="flame" size={24} color="#F97316" />
+            <Ionicons name="flame" size={24} color="#D97706" />
             <View style={{ flex: 1 }}>
-              <Text style={styles.streakTitle}>Chuỗi ngày học tăng lên!</Text>
+              <Text style={styles.streakTitle}>Chuỗi ngày học tăng lên! 🎉</Text>
               <Text style={styles.streakDesc}>
                 Bạn hiện đang giữ chuỗi {summary?.streakCount || 1} ngày học liên tiếp.
               </Text>
@@ -71,7 +70,7 @@ export const StudySummaryScreen: React.FC = () => {
         />
         <Button
           title="Chọn Bộ Thẻ Khác"
-          variant="outline"
+          variant="secondary"
           size="md"
           onPress={() => navigation.navigate('Main', { screen: 'FlashcardsTab' } as any)}
           style={{ marginTop: SPACING.sm }}
@@ -87,13 +86,16 @@ const styles = StyleSheet.create({
     marginVertical: SPACING.xl,
   },
   trophyCircle: {
-    width: 72,
-    height: 72,
+    width: 68,
+    height: 68,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1.5,
+    borderColor: '#FDE68A',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
+    ...COLORS.shadow,
   },
   title: {
     fontSize: FONT_SIZES.xxl,
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 4,
   },
   summaryCard: {
@@ -122,7 +124,9 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     alignItems: 'center',
@@ -134,16 +138,17 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: FONT_SIZES.xs - 2,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 4,
     textAlign: 'center',
+    fontWeight: '500',
   },
   streakAlert: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(249, 115, 22, 0.15)',
+    backgroundColor: '#FEF3C7',
     borderWidth: 1,
-    borderColor: 'rgba(249, 115, 22, 0.3)',
+    borderColor: '#FDE68A',
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     gap: SPACING.sm,
@@ -152,11 +157,11 @@ const styles = StyleSheet.create({
   streakTitle: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '700',
-    color: '#F97316',
+    color: '#D97706',
   },
   streakDesc: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: '#B45309',
     marginTop: 2,
   },
   actionsContainer: {

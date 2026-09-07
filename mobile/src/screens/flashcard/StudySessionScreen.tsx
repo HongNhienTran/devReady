@@ -9,7 +9,6 @@ import {
   Alert,
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
-import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
@@ -33,7 +32,6 @@ export const StudySessionScreen: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Flip card animation ref
   const flipAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -44,7 +42,6 @@ export const StudySessionScreen: React.FC = () => {
         setCards(session.cards || []);
         setAttemptId(session.attemptId || null);
 
-        // Resume at last studied card if available
         if (session.lastFlashcard && session.cards?.length) {
           const foundIdx = session.cards.findIndex((c) => c.id === session.lastFlashcard);
           if (foundIdx > 0) {
@@ -65,7 +62,6 @@ export const StudySessionScreen: React.FC = () => {
     initSession();
   }, [setId]);
 
-  // Flip toggle
   const handleFlipCard = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isFlipped) {
@@ -102,20 +98,17 @@ export const StudySessionScreen: React.FC = () => {
 
       await flashcardApi.rateCard(attemptId, currentCard.id, rating);
 
-      // Reset flip back to front
       if (isFlipped) {
         flipAnim.setValue(0);
         setIsFlipped(false);
       }
 
-      // Check if finished
       if (currentIndex + 1 >= cards.length) {
         const summary = await flashcardApi.finishStudySession(attemptId);
         navigation.replace('StudySummary', { summary, setTitle: title });
       } else {
         const nextIdx = currentIndex + 1;
         setCurrentIndex(nextIdx);
-        // Background save progress
         flashcardApi.saveStudyProgress(attemptId, cards[nextIdx].id);
       }
     } catch (e) {
@@ -140,7 +133,6 @@ export const StudySessionScreen: React.FC = () => {
     );
   };
 
-  // Interpolations for 3D flip effect
   const frontInterpolate = flipAnim.interpolate({
     inputRange: [0, 180],
     outputRange: ['0deg', '180deg'],
@@ -174,7 +166,7 @@ export const StudySessionScreen: React.FC = () => {
       {/* Top Session Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={handleQuit} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="close" size={26} color={COLORS.textMuted} />
+          <Ionicons name="close" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
 
         <View style={styles.progressCounter}>
@@ -186,7 +178,7 @@ export const StudySessionScreen: React.FC = () => {
         <TouchableOpacity
           onPress={() => Alert.alert('Gợi ý', 'Chạm vào thẻ để lật xem lời giải đáp hoặc thuật ngữ.')}
         >
-          <Ionicons name="help-circle-outline" size={24} color={COLORS.textMuted} />
+          <Ionicons name="help-circle-outline" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -217,7 +209,7 @@ export const StudySessionScreen: React.FC = () => {
             ]}
           >
             <View style={styles.cardBadgeRow}>
-              <Badge label="Thuật ngữ / Câu hỏi" variant="cyan" />
+              <Badge label="Thuật ngữ / Câu hỏi" variant="blue" />
               <Ionicons name="sync-outline" size={18} color={COLORS.textMuted} />
             </View>
 
@@ -225,7 +217,10 @@ export const StudySessionScreen: React.FC = () => {
               <Text style={styles.cardTerm}>{currentCard?.term}</Text>
             </View>
 
-            <Text style={styles.hintTap}>Chạm để lật xem câu trả lời 👆</Text>
+            <View style={styles.hintContainer}>
+              <Ionicons name="hand-left-outline" size={15} color={COLORS.textMuted} />
+              <Text style={styles.hintTap}>Chạm để lật xem câu trả lời</Text>
+            </View>
           </Animated.View>
 
           {/* BACK of card */}
@@ -239,14 +234,17 @@ export const StudySessionScreen: React.FC = () => {
           >
             <View style={styles.cardBadgeRow}>
               <Badge label="Giải thích & Trả lời" variant="emerald" />
-              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.success} />
+              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.successDark} />
             </View>
 
             <View style={styles.cardContent}>
               <Text style={styles.cardDefinition}>{currentCard?.definition}</Text>
             </View>
 
-            <Text style={styles.hintTap}>Chạm để quay lại mặt trước 🔄</Text>
+            <View style={styles.hintContainer}>
+              <Ionicons name="sync" size={14} color={COLORS.textMuted} />
+              <Text style={styles.hintTap}>Chạm để quay lại mặt trước</Text>
+            </View>
           </Animated.View>
         </TouchableOpacity>
       </View>
@@ -259,8 +257,8 @@ export const StudySessionScreen: React.FC = () => {
           disabled={isSubmitting}
           onPress={() => handleRate('DIFFICULT')}
         >
-          <Ionicons name="alert-circle-outline" size={22} color={COLORS.danger} />
-          <Text style={[styles.rateBtnText, { color: COLORS.danger }]}>Chưa Thuộc</Text>
+          <Ionicons name="close-circle" size={20} color={COLORS.dangerDark} />
+          <Text style={[styles.rateBtnText, { color: COLORS.dangerDark }]}>Chưa Thuộc</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -269,8 +267,8 @@ export const StudySessionScreen: React.FC = () => {
           disabled={isSubmitting}
           onPress={() => handleRate('MASTERED')}
         >
-          <Ionicons name="checkmark-circle-outline" size={22} color={COLORS.success} />
-          <Text style={[styles.rateBtnText, { color: COLORS.success }]}>Đã Nhớ</Text>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.successDark} />
+          <Text style={[styles.rateBtnText, { color: COLORS.successDark }]}>Đã Nhớ</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>
@@ -283,12 +281,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.md,
     marginTop: SPACING.md,
   },
   emptyText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.md,
     marginBottom: SPACING.md,
   },
@@ -299,12 +297,12 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   progressCounter: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#BFDBFE',
   },
   progressCounterText: {
     fontSize: FONT_SIZES.sm,
@@ -312,25 +310,26 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
   },
   progressTrack: {
-    height: 4,
-    backgroundColor: COLORS.surfaceLight,
+    height: 6,
+    backgroundColor: '#E2E8F0',
     borderRadius: RADIUS.full,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.full,
   },
   cardArea: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: SPACING.md,
+    marginVertical: SPACING.sm,
   },
   cardTouchWrapper: {
     width: '100%',
-    height: 380,
+    height: 400,
   },
   flipCard: {
     position: 'absolute',
@@ -343,14 +342,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backfaceVisibility: 'hidden',
     borderWidth: 1,
+    ...COLORS.shadowMd,
   },
   cardFront: {
-    backgroundColor: COLORS.surface,
-    borderColor: 'rgba(6, 182, 212, 0.3)',
+    backgroundColor: '#FFFFFF',
+    borderColor: COLORS.border,
   },
   cardBack: {
-    backgroundColor: '#132034',
-    borderColor: 'rgba(16, 185, 129, 0.4)',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#A7F3D0',
   },
   cardBadgeRow: {
     flexDirection: 'row',
@@ -372,14 +372,20 @@ const styles = StyleSheet.create({
   },
   cardDefinition: {
     fontSize: FONT_SIZES.md,
-    color: COLORS.text,
+    color: '#1E293B',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 25,
+  },
+  hintContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   hintTap: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textSubtle,
-    textAlign: 'center',
+    color: COLORS.textMuted,
+    fontWeight: '500',
   },
   ratingActionsContainer: {
     flexDirection: 'row',
@@ -391,18 +397,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.md,
+    paddingVertical: 13,
     borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    gap: SPACING.xs,
+    borderWidth: 1.5,
+    gap: SPACING.xs + 2,
+    ...COLORS.shadow,
   },
   difficultBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderColor: 'rgba(239, 68, 68, 0.3)',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   masteredBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   rateBtnText: {
     fontSize: FONT_SIZES.md,

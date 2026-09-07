@@ -64,7 +64,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <ScreenContainer scrollable>
+    <ScreenContainer scrollable contentContainerStyle={{ paddingHorizontal: SPACING.lg }}>
       <View style={styles.headerContainer}>
         <View style={styles.logoBadge}>
           <Ionicons name="sparkles" size={28} color={COLORS.primary} />
@@ -95,7 +95,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Email</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="mail-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+            <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="candidate@devready.com"
@@ -112,7 +112,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Mật khẩu</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="lock-closed-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+            <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="••••••••"
@@ -124,8 +124,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               <Ionicons
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={COLORS.textMuted}
+                size={18}
+                color={COLORS.textSecondary}
               />
             </TouchableOpacity>
           </View>
@@ -133,8 +133,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 
         {/* Quick Demo Autofill Button */}
         <TouchableOpacity style={styles.demoFillBtn} onPress={handleFillDemo}>
-          <Ionicons name="flash-outline" size={14} color={COLORS.secondary} />
-          <Text style={styles.demoFillText}>Điền tài khoản demo (candidate@devready.com)</Text>
+          <Ionicons name="flash" size={13} color={COLORS.amber} />
+          <Text style={styles.demoFillText}>Điền tài khoản mẫu (candidate@devready.com)</Text>
         </TouchableOpacity>
 
         {/* Login Button */}
@@ -162,7 +162,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           style={styles.toolButton}
           onPress={() => setShowConnectionModal(true)}
         >
-          <Ionicons name="settings-outline" size={16} color={COLORS.textMuted} />
+          <Ionicons name="settings-outline" size={15} color={COLORS.textSecondary} />
           <Text style={styles.toolButtonText}>Cấu hình IP Backend</Text>
         </TouchableOpacity>
       </View>
@@ -182,15 +182,16 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   logoBadge: {
-    width: 60,
-    height: 60,
+    width: 56,
+    height: 56,
     borderRadius: RADIUS.xl,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: 'rgba(6, 182, 212, 0.4)',
+    borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
+    ...COLORS.shadow,
   },
   brandTitle: {
     fontSize: FONT_SIZES.hero,
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   brandSubtitle: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: SPACING.xs,
     textAlign: 'center',
   },
@@ -215,32 +216,32 @@ const styles = StyleSheet.create({
   },
   cardSub: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: SPACING.xs,
     marginBottom: SPACING.sm,
   },
   serverPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: 'rgba(6, 182, 212, 0.3)',
+    borderColor: '#BFDBFE',
     borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: 4,
+    paddingHorizontal: SPACING.sm + 4,
+    paddingVertical: 5,
     marginBottom: SPACING.md,
     gap: 6,
   },
   serverStatusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
     backgroundColor: COLORS.primary,
   },
   serverPillText: {
     flex: 1,
-    fontSize: FONT_SIZES.xs - 1,
-    color: COLORS.primary,
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.primaryDark,
     fontWeight: '600',
   },
   inputGroup: {
@@ -249,14 +250,14 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '600',
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginBottom: SPACING.xs,
     textTransform: 'uppercase',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
@@ -274,13 +275,13 @@ const styles = StyleSheet.create({
   demoFillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     paddingVertical: 4,
     alignSelf: 'flex-start',
   },
   demoFillText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.secondary,
+    color: COLORS.primaryDark,
     fontWeight: '600',
   },
   footerRow: {
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   footerText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
   },
   registerLink: {
@@ -309,13 +310,14 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     gap: SPACING.xs,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...COLORS.shadow,
   },
   toolButtonText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.xs,
     fontWeight: '500',
   },

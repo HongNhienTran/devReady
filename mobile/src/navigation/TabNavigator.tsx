@@ -17,17 +17,18 @@ export const TabNavigator: React.FC = () => {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
+          backgroundColor: '#FFFFFF',
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 88 : 64,
           paddingBottom: Platform.OS === 'ios' ? 28 : 10,
           paddingTop: 8,
+          ...COLORS.shadow,
         },
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.textSubtle,
         tabBarLabelStyle: {
-          fontSize: FONT_SIZES.xs - 1,
+          fontSize: FONT_SIZES.xs,
           fontWeight: '600',
         },
         tabBarIcon: ({ focused, color, size }) => {

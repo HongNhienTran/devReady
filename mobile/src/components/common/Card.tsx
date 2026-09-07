@@ -13,7 +13,7 @@ export const Card: React.FC<CardProps> = ({ children, style, elevated = false })
     <View
       style={[
         styles.card,
-        elevated && styles.elevated,
+        elevated ? styles.elevated : styles.flat,
         style,
       ]}
     >
@@ -30,12 +30,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+  flat: {
+    ...COLORS.shadow,
+  },
   elevated: {
-    backgroundColor: COLORS.surfaceElevated,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    ...COLORS.shadowMd,
   },
 });

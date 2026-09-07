@@ -137,6 +137,11 @@ export const FlashcardsScreen: React.FC = () => {
             >
               <Card style={styles.card}>
                 <View style={styles.cardTop}>
+                  <View style={styles.logoBox}>
+                    <Text style={styles.logoText}>
+                      {item.topic ? item.topic.slice(0, 2).toUpperCase() : 'FC'}
+                    </Text>
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>{item.title}</Text>
                     <Text style={styles.cardTopic}>{item.topic || 'Kiến thức cốt lõi'}</Text>
@@ -154,7 +159,7 @@ export const FlashcardsScreen: React.FC = () => {
                         ? 'emerald'
                         : item.status === 'IN_PROGRESS'
                         ? 'amber'
-                        : 'cyan'
+                        : 'blue'
                     }
                   />
                 </View>
@@ -166,13 +171,13 @@ export const FlashcardsScreen: React.FC = () => {
                     <Text style={styles.statLabel}>Tổng thẻ</Text>
                   </View>
                   <View style={styles.statCol}>
-                    <Text style={[styles.statNumber, { color: COLORS.success }]}>
+                    <Text style={[styles.statNumber, { color: COLORS.successDark }]}>
                       {item.masteredCards}
                     </Text>
                     <Text style={styles.statLabel}>Đã thuộc</Text>
                   </View>
                   <View style={styles.statCol}>
-                    <Text style={[styles.statNumber, { color: COLORS.danger }]}>
+                    <Text style={[styles.statNumber, { color: COLORS.dangerDark }]}>
                       {item.difficultCards}
                     </Text>
                     <Text style={styles.statLabel}>Cần ôn</Text>
@@ -207,24 +212,25 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   subtitle: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     marginBottom: SPACING.sm,
+    ...COLORS.shadow,
   },
   searchInput: {
     flex: 1,
@@ -240,23 +246,24 @@ const styles = StyleSheet.create({
   },
   pill: {
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 6,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...COLORS.shadow,
   },
   pillActive: {
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
   pillText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    fontWeight: '500',
+    color: COLORS.textSecondary,
+    fontWeight: '600',
   },
   pillTextActive: {
-    color: COLORS.primary,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   listContent: {
@@ -268,23 +275,38 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: SPACING.sm,
     marginBottom: SPACING.md,
+  },
+  logoBox: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoText: {
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   cardTitle: {
     fontSize: FONT_SIZES.md,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
   },
   cardTopic: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: 2,
+    color: COLORS.textSecondary,
+    marginTop: 1,
   },
   cardStats: {
     flexDirection: 'row',
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSecondary,
     borderRadius: RADIUS.md,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
@@ -301,7 +323,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: FONT_SIZES.xs - 2,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
     textTransform: 'uppercase',
   },
@@ -312,7 +334,7 @@ const styles = StyleSheet.create({
   startStudyText: {
     fontSize: FONT_SIZES.sm,
     color: COLORS.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   loadingContainer: {
     flex: 1,
@@ -320,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
     marginTop: SPACING.sm,
   },
@@ -338,7 +360,7 @@ const styles = StyleSheet.create({
   },
   emptySub: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     textAlign: 'center',
   },
 });

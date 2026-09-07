@@ -4,32 +4,33 @@ import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 
 interface BadgeProps {
   label: string;
-  variant?: 'cyan' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
+  variant?: 'cyan' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate' | 'blue';
   style?: ViewStyle;
   textStyle?: TextStyle;
 }
 
 export const Badge: React.FC<BadgeProps> = ({
   label,
-  variant = 'cyan',
+  variant = 'blue',
   style,
   textStyle,
 }) => {
   const getColors = () => {
     switch (variant) {
+      case 'blue':
       case 'cyan':
-        return { bg: COLORS.primaryMuted, text: COLORS.primary, border: 'rgba(6, 182, 212, 0.3)' };
+        return { bg: '#EFF6FF', text: '#1D4ED8', border: '#BFDBFE' };
       case 'indigo':
-        return { bg: COLORS.secondaryMuted, text: COLORS.secondary, border: 'rgba(99, 102, 241, 0.3)' };
+        return { bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE' };
       case 'emerald':
-        return { bg: COLORS.successMuted, text: COLORS.success, border: 'rgba(16, 185, 129, 0.3)' };
+        return { bg: '#ECFDF5', text: '#047857', border: '#A7F3D0' };
       case 'amber':
-        return { bg: COLORS.warningMuted, text: COLORS.warning, border: 'rgba(245, 158, 11, 0.3)' };
+        return { bg: '#FEF3C7', text: '#B45309', border: '#FDE68A' };
       case 'rose':
-        return { bg: COLORS.dangerMuted, text: COLORS.danger, border: 'rgba(239, 68, 68, 0.3)' };
+        return { bg: '#FEF2F2', text: '#B91C1C', border: '#FECACA' };
       case 'slate':
       default:
-        return { bg: COLORS.surfaceLight, text: COLORS.textMuted, border: COLORS.border };
+        return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
     }
   };
 
@@ -61,6 +62,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '600',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
 });

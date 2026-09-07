@@ -66,12 +66,12 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({ visible, onClo
               <Text style={styles.title}>Cấu Hình Máy Chủ Backend</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={24} color={COLORS.textMuted} />
+              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <Text style={styles.description}>
-            Khi chạy qua <Text style={{ color: COLORS.primary, fontWeight: '700' }}>Expo Go</Text> trên điện thoại thật, hãy nhập địa chỉ IP mạng LAN của máy tính (Ví dụ: http://192.168.1.15:8080/api/v1).
+            Khi chạy qua <Text style={{ color: COLORS.primary, fontWeight: '700' }}>Expo Go</Text> trên điện thoại thật, hãy nhập địa chỉ IP mạng LAN của máy tính (Ví dụ: http://192.168.1.7:8080/api/v1).
           </Text>
 
           <View style={styles.inputContainer}>
@@ -113,19 +113,19 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({ visible, onClo
                 styles.testResultBox,
                 {
                   backgroundColor: testResult.success ? COLORS.successMuted : COLORS.dangerMuted,
-                  borderColor: testResult.success ? COLORS.success : COLORS.danger,
+                  borderColor: testResult.success ? COLORS.successBorder : COLORS.dangerBorder,
                 },
               ]}
             >
               <Ionicons
                 name={testResult.success ? 'checkmark-circle' : 'alert-circle'}
                 size={18}
-                color={testResult.success ? COLORS.success : COLORS.danger}
+                color={testResult.success ? COLORS.successDark : COLORS.dangerDark}
               />
               <Text
                 style={[
                   styles.testResultText,
-                  { color: testResult.success ? COLORS.success : COLORS.danger },
+                  { color: testResult.success ? COLORS.successDark : COLORS.dangerDark },
                 ]}
               >
                 {testResult.message}
@@ -159,7 +159,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({ visible, onClo
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.lg,
@@ -172,6 +172,7 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...COLORS.shadowMd,
   },
   header: {
     flexDirection: 'row',
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     lineHeight: 20,
     marginBottom: SPACING.md,
   },
@@ -201,12 +202,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '600',
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginBottom: SPACING.xs,
     textTransform: 'uppercase',
   },
   input: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSecondary,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
@@ -221,16 +222,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   presetChip: {
-    backgroundColor: COLORS.surfaceLight,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#BFDBFE',
   },
   presetChipText: {
-    fontSize: FONT_SIZES.xs - 1,
-    color: COLORS.primary,
+    fontSize: FONT_SIZES.xs,
+    color: '#1D4ED8',
     fontWeight: '600',
   },
   testResultBox: {
@@ -246,6 +247,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.xs,
     flex: 1,
     lineHeight: 16,
+    fontWeight: '500',
   },
   buttonRow: {
     flexDirection: 'row',

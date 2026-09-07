@@ -50,7 +50,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   };
 
   return (
-    <ScreenContainer scrollable>
+    <ScreenContainer scrollable contentContainerStyle={{ paddingHorizontal: SPACING.lg }}>
       <View style={styles.headerContainer}>
         <View style={styles.logoBadge}>
           <Ionicons name="person-add" size={26} color={COLORS.primary} />
@@ -63,7 +63,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Họ và tên</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="person-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+            <Ionicons name="person-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Nguyễn Văn A"
@@ -77,10 +77,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Email</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="mail-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+            <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="candidate@devready.vn"
+              placeholder="candidate@devready.com"
               placeholderTextColor={COLORS.textSubtle}
               value={email}
               onChangeText={setEmail}
@@ -93,7 +93,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Mật khẩu</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="lock-closed-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+            <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="••••••••"
@@ -105,8 +105,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               <Ionicons
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={COLORS.textMuted}
+                size={18}
+                color={COLORS.textSecondary}
               />
             </TouchableOpacity>
           </View>
@@ -142,12 +142,13 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: RADIUS.xl,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: 'rgba(6, 182, 212, 0.4)',
+    borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
+    ...COLORS.shadow,
   },
   brandTitle: {
     fontSize: FONT_SIZES.xxl,
@@ -156,7 +157,7 @@ const styles = StyleSheet.create({
   },
   brandSubtitle: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: SPACING.xs,
     textAlign: 'center',
   },
@@ -170,14 +171,14 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '600',
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginBottom: SPACING.xs,
     textTransform: 'uppercase',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   footerText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
   },
   loginLink: {

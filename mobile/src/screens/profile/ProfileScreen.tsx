@@ -47,7 +47,7 @@ export const ProfileScreen: React.FC = () => {
         <View style={styles.badgeRow}>
           <Badge label={user?.role || 'CANDIDATE'} variant="indigo" />
           {user?.targetPosition && (
-            <Badge label={user.targetPosition} variant="cyan" />
+            <Badge label={user.targetPosition} variant="blue" />
           )}
           {user?.candidateLevel && (
             <Badge label={user.candidateLevel} variant="emerald" />
@@ -63,7 +63,7 @@ export const ProfileScreen: React.FC = () => {
           onPress={() => setShowConfigModal(true)}
         >
           <View style={styles.settingIconBox}>
-            <Ionicons name="server-outline" size={20} color={COLORS.primary} />
+            <Ionicons name="server-outline" size={18} color={COLORS.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.settingTitle}>Địa chỉ Máy Chủ Backend</Text>
@@ -71,14 +71,14 @@ export const ProfileScreen: React.FC = () => {
               {serverUrl}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+          <Ionicons name="chevron-forward" size={18} color={COLORS.textSubtle} />
         </TouchableOpacity>
 
         <View style={styles.divider} />
 
         <View style={styles.settingItem}>
           <View style={styles.settingIconBox}>
-            <Ionicons name="phone-portrait-outline" size={20} color={COLORS.secondary} />
+            <Ionicons name="phone-portrait-outline" size={18} color={COLORS.purple} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.settingTitle}>Nền Tảng Chạy</Text>
@@ -90,7 +90,7 @@ export const ProfileScreen: React.FC = () => {
 
         <View style={styles.settingItem}>
           <View style={styles.settingIconBox}>
-            <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.success} />
+            <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.successDark} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.settingTitle}>Bảo Mật</Text>
@@ -105,7 +105,7 @@ export const ProfileScreen: React.FC = () => {
         variant="danger"
         size="lg"
         onPress={handleLogout}
-        icon={<Ionicons name="log-out-outline" size={20} color={COLORS.text} />}
+        icon={<Ionicons name="log-out-outline" size={18} color="#FFFFFF" />}
         style={{ marginTop: SPACING.xl }}
       />
 
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   profileCard: {
@@ -135,21 +135,22 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: '#EFF6FF',
     borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
+    ...COLORS.shadow,
   },
   candidateName: {
     fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   candidateEmail: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
     marginBottom: SPACING.md,
   },
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSecondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -189,12 +190,12 @@ const styles = StyleSheet.create({
   },
   settingSub: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.border,
+    backgroundColor: COLORS.borderLight,
     marginHorizontal: SPACING.md,
   },
 });

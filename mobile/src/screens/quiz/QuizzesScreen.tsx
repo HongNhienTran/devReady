@@ -104,13 +104,13 @@ export const QuizzesScreen: React.FC = () => {
                     {item.title}
                   </Text>
                   <View style={styles.metaRow}>
-                    <Badge label={item.topic} variant="cyan" />
+                    <Badge label={item.topic} variant="blue" />
                     <View style={styles.timeInfo}>
-                      <Ionicons name="time-outline" size={14} color={COLORS.textMuted} />
+                      <Ionicons name="time-outline" size={13} color={COLORS.textSecondary} />
                       <Text style={styles.timeText}>{item.durationMinutes} phút</Text>
                     </View>
                     <View style={styles.timeInfo}>
-                      <Ionicons name="help-circle-outline" size={14} color={COLORS.textMuted} />
+                      <Ionicons name="help-circle-outline" size={13} color={COLORS.textSecondary} />
                       <Text style={styles.timeText}>{item.totalQuestions} câu</Text>
                     </View>
                   </View>
@@ -120,7 +120,7 @@ export const QuizzesScreen: React.FC = () => {
               <View style={styles.cardFooter}>
                 {item.hasTaken ? (
                   <View style={styles.scoreRow}>
-                    <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
+                    <Ionicons name="checkmark-circle" size={15} color={COLORS.successDark} />
                     <Text style={styles.scoreText}>
                       Điểm gần nhất: {item.lastScore}/{item.totalQuestions}
                     </Text>
@@ -130,7 +130,7 @@ export const QuizzesScreen: React.FC = () => {
                 )}
                 <View style={styles.startRow}>
                   <Text style={styles.startText}>Làm bài</Text>
-                  <Ionicons name="arrow-forward" size={14} color={COLORS.primary} />
+                  <Ionicons name="arrow-forward" size={13} color={COLORS.primary} />
                 </View>
               </View>
             </Card>
@@ -147,12 +147,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   subtitle: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   topicTabs: {
@@ -160,23 +160,24 @@ const styles = StyleSheet.create({
   },
   tab: {
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 6,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...COLORS.shadow,
   },
   tabActive: {
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
   tabText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    fontWeight: '500',
+    color: COLORS.textSecondary,
+    fontWeight: '600',
   },
   tabTextActive: {
-    color: COLORS.primary,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   listContent: {
@@ -188,25 +189,27 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    gap: SPACING.sm,
     alignItems: 'flex-start',
   },
   quizIcon: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
   },
   quizIconText: {
-    fontSize: FONT_SIZES.lg,
+    fontSize: FONT_SIZES.md,
     fontWeight: '800',
     color: COLORS.primary,
   },
   quizTitle: {
     fontSize: FONT_SIZES.md,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: SPACING.xs,
   },
@@ -219,11 +222,11 @@ const styles = StyleSheet.create({
   timeInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 3,
   },
   timeText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.borderLight,
   },
   scoreRow: {
     flexDirection: 'row',
@@ -241,7 +244,7 @@ const styles = StyleSheet.create({
   },
   scoreText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.success,
+    color: COLORS.successDark,
     fontWeight: '600',
   },
   notTakenText: {
@@ -256,6 +259,6 @@ const styles = StyleSheet.create({
   startText: {
     fontSize: FONT_SIZES.sm,
     color: COLORS.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

@@ -12,7 +12,7 @@ import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost' | 'amber';
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   loading?: boolean;
@@ -35,32 +35,39 @@ export const Button: React.FC<ButtonProps> = ({
   const getContainerStyle = (): ViewStyle => {
     let base: ViewStyle = styles.base;
 
-    if (size === 'sm') base = { ...base, paddingVertical: 8, paddingHorizontal: 12 };
-    if (size === 'md') base = { ...base, paddingVertical: 12, paddingHorizontal: 16 };
-    if (size === 'lg') base = { ...base, paddingVertical: 16, paddingHorizontal: 24 };
+    if (size === 'sm') base = { ...base, paddingVertical: 7, paddingHorizontal: 12 };
+    if (size === 'md') base = { ...base, paddingVertical: 11, paddingHorizontal: 16 };
+    if (size === 'lg') base = { ...base, paddingVertical: 14, paddingHorizontal: 22 };
 
     switch (variant) {
       case 'primary':
         return {
           ...base,
-          backgroundColor: disabled ? COLORS.surfaceLight : COLORS.primary,
+          backgroundColor: disabled ? COLORS.border : COLORS.primary,
         };
       case 'secondary':
         return {
           ...base,
-          backgroundColor: disabled ? COLORS.surfaceLight : COLORS.secondary,
+          backgroundColor: disabled ? COLORS.borderLight : COLORS.surfaceSecondary,
+          borderWidth: 1,
+          borderColor: COLORS.border,
+        };
+      case 'amber':
+        return {
+          ...base,
+          backgroundColor: disabled ? COLORS.border : COLORS.gold,
         };
       case 'outline':
         return {
           ...base,
           backgroundColor: 'transparent',
-          borderWidth: 1,
-          borderColor: disabled ? COLORS.surfaceLight : COLORS.primary,
+          borderWidth: 1.5,
+          borderColor: disabled ? COLORS.border : COLORS.primary,
         };
       case 'danger':
         return {
           ...base,
-          backgroundColor: disabled ? COLORS.surfaceLight : COLORS.danger,
+          backgroundColor: disabled ? COLORS.border : COLORS.danger,
         };
       case 'ghost':
         return {
@@ -73,13 +80,14 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const getTextStyle = (): TextStyle => {
-    let color = COLORS.text;
-    if (variant === 'outline') color = COLORS.primary;
-    if (variant === 'primary') color = '#0F172A'; // dark text on cyan
+    let color = COLORS.textInverse; // White by default for primary/danger
+    if (variant === 'secondary') color = COLORS.text;
+    if (variant === 'amber') color = '#0F172A';
+    if (variant === 'outline' || variant === 'ghost') color = COLORS.primary;
     if (disabled) color = COLORS.textSubtle;
 
     return {
-      fontSize: size === 'sm' ? FONT_SIZES.sm : size === 'lg' ? FONT_SIZES.lg : FONT_SIZES.md,
+      fontSize: size === 'sm' ? FONT_SIZES.sm : size === 'lg' ? FONT_SIZES.md + 1 : FONT_SIZES.md,
       fontWeight: '600',
       color,
     };
@@ -95,7 +103,7 @@ export const Button: React.FC<ButtonProps> = ({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? '#0F172A' : COLORS.text}
+          color={variant === 'outline' || variant === 'ghost' ? COLORS.primary : COLORS.textInverse}
         />
       ) : (
         <>

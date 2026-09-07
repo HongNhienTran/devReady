@@ -13,7 +13,7 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
-import { FlashcardChallenge, FlashcardChallengeItem } from '../../types';
+import { FlashcardChallenge } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -93,7 +93,6 @@ export const DailyChallengeStudyScreen: React.FC = () => {
 
       const total = challenge?.items?.length || 0;
       if (currentIndex + 1 >= total) {
-        // Complete challenge
         const completed = await flashcardApi.completeChallenge(challengeId);
         Alert.alert(
           'Xuất sắc! 🎉',
@@ -123,7 +122,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
   if (loading) {
     return (
       <ScreenContainer style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.secondary} />
+        <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={styles.loadingText}>Đang chuẩn bị thử thách hôm nay...</Text>
       </ScreenContainer>
     );
@@ -136,7 +135,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
       {/* Top Header */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="close" size={26} color={COLORS.textMuted} />
+          <Ionicons name="close" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
 
         <Badge label="Daily Challenge" variant="indigo" />
@@ -183,7 +182,10 @@ export const DailyChallengeStudyScreen: React.FC = () => {
               <Text style={styles.cardTerm}>{currentItem?.term}</Text>
             </View>
 
-            <Text style={styles.hintTap}>Chạm để lật đáp án 👆</Text>
+            <View style={styles.hintContainer}>
+              <Ionicons name="hand-left-outline" size={15} color={COLORS.textMuted} />
+              <Text style={styles.hintTap}>Chạm để lật đáp án</Text>
+            </View>
           </Animated.View>
 
           {/* Back */}
@@ -197,14 +199,17 @@ export const DailyChallengeStudyScreen: React.FC = () => {
           >
             <View style={styles.cardBadgeRow}>
               <Badge label="Đáp Án Đúng" variant="emerald" />
-              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.success} />
+              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.successDark} />
             </View>
 
             <View style={styles.cardContent}>
               <Text style={styles.cardDefinition}>{currentItem?.definition}</Text>
             </View>
 
-            <Text style={styles.hintTap}>Chạm để xem lại câu hỏi 🔄</Text>
+            <View style={styles.hintContainer}>
+              <Ionicons name="sync" size={14} color={COLORS.textMuted} />
+              <Text style={styles.hintTap}>Chạm để xem lại câu hỏi</Text>
+            </View>
           </Animated.View>
         </TouchableOpacity>
       </View>
@@ -217,8 +222,8 @@ export const DailyChallengeStudyScreen: React.FC = () => {
           disabled={isSubmitting}
           onPress={() => handleReview(true)}
         >
-          <Ionicons name="close-circle-outline" size={22} color={COLORS.danger} />
-          <Text style={[styles.rateBtnText, { color: COLORS.danger }]}>Chưa Rõ</Text>
+          <Ionicons name="close-circle" size={20} color={COLORS.dangerDark} />
+          <Text style={[styles.rateBtnText, { color: COLORS.dangerDark }]}>Chưa Rõ</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -227,8 +232,8 @@ export const DailyChallengeStudyScreen: React.FC = () => {
           disabled={isSubmitting}
           onPress={() => handleReview(false)}
         >
-          <Ionicons name="checkmark-circle-outline" size={22} color={COLORS.success} />
-          <Text style={[styles.rateBtnText, { color: COLORS.success }]}>Chính Xác</Text>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.successDark} />
+          <Text style={[styles.rateBtnText, { color: COLORS.successDark }]}>Chính Xác</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>
@@ -241,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: FONT_SIZES.md,
     marginTop: SPACING.md,
   },
@@ -252,38 +257,39 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   progressCounter: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C7D2FE',
   },
   progressCounterText: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '700',
-    color: COLORS.secondary,
+    color: COLORS.purple,
   },
   progressTrack: {
-    height: 4,
-    backgroundColor: COLORS.surfaceLight,
+    height: 6,
+    backgroundColor: '#E2E8F0',
     borderRadius: RADIUS.full,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: COLORS.secondary,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.full,
   },
   cardArea: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: SPACING.md,
+    marginVertical: SPACING.sm,
   },
   cardTouchWrapper: {
     width: '100%',
-    height: 380,
+    height: 400,
   },
   flipCard: {
     position: 'absolute',
@@ -296,14 +302,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backfaceVisibility: 'hidden',
     borderWidth: 1,
+    ...COLORS.shadowMd,
   },
   cardFront: {
-    backgroundColor: COLORS.surface,
-    borderColor: 'rgba(99, 102, 241, 0.4)',
+    backgroundColor: '#FFFFFF',
+    borderColor: COLORS.border,
   },
   cardBack: {
-    backgroundColor: '#181C30',
-    borderColor: 'rgba(16, 185, 129, 0.4)',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#A7F3D0',
   },
   cardBadgeRow: {
     flexDirection: 'row',
@@ -325,14 +332,20 @@ const styles = StyleSheet.create({
   },
   cardDefinition: {
     fontSize: FONT_SIZES.md,
-    color: COLORS.text,
+    color: '#1E293B',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 25,
+  },
+  hintContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   hintTap: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.textSubtle,
-    textAlign: 'center',
+    color: COLORS.textMuted,
+    fontWeight: '500',
   },
   ratingActionsContainer: {
     flexDirection: 'row',
@@ -344,18 +357,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.md,
+    paddingVertical: 13,
     borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    gap: SPACING.xs,
+    borderWidth: 1.5,
+    gap: SPACING.xs + 2,
+    ...COLORS.shadow,
   },
   difficultBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderColor: 'rgba(239, 68, 68, 0.3)',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   masteredBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   rateBtnText: {
     fontSize: FONT_SIZES.md,
