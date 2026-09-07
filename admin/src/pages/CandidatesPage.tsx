@@ -2,9 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminCandidateService } from '@/services/adminCandidateService';
 import { CandidateItem } from '@/types';
+import { CandidateStatCards } from '@/components/candidates/CandidateStatCards';
+import { CandidateDistributionChart } from '@/components/candidates/CandidateDistributionChart';
 import { CandidateFilterBar } from '@/components/candidates/CandidateFilterBar';
 import { CandidateTable } from '@/components/candidates/CandidateTable';
 import { CandidateStatusModal } from '@/components/candidates/CandidateStatusModal';
+import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 
 export const CandidatesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -74,9 +77,52 @@ export const CandidatesPage: React.FC = () => {
     }
   };
 
+  // Export Columns definition
+  const candidateExportColumns: ExportColumn<CandidateItem>[] = [
+    { header: 'ID', key: 'id' },
+    { header: 'Họ và tên', key: 'fullName' },
+    { header: 'Email', key: 'email' },
+    { header: 'Số điện thoại', key: 'phone', formatter: (r) => r.phone || 'N/A' },
+    { header: 'Trạng thái', key: 'status', formatter: (r) => (r.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa') },
+    { header: 'Định hướng nghề nghiệp', key: 'careerGoal', formatter: (r) => r.careerGoal || 'N/A' },
+    { header: 'Vị trí mong muốn', key: 'positionGoal', formatter: (r) => r.positionGoal || 'N/A' },
+    { header: 'Học vấn', key: 'education', formatter: (r) => r.education || 'N/A' },
+    { header: 'Kinh nghiệm', key: 'experience', formatter: (r) => r.experience || 'N/A' },
+    { header: 'Số phiên phỏng vấn AI', key: 'totalInterviews', formatter: (r) => r.totalInterviews ?? 0 },
+    { header: 'Số lượt chấm CV ATS', key: 'totalCvEvaluations', formatter: (r) => r.totalCvEvaluations ?? 0 },
+    {
+      header: 'Ngày đăng ký',
+      key: 'createdAt',
+      formatter: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'N/A'),
+    },
+  ];
+
+  const handleExportExcel = () => {
+    exportUtils.exportToExcel(
+      candidates,
+      candidateExportColumns,
+      'Bao_cao_danh_sach_ung_vien_DevReady',
+      'Ứng viên'
+    );
+  };
+
+  const handleExportCsv = () => {
+    exportUtils.exportToCsv(
+      candidates,
+      candidateExportColumns,
+      'Bao_cao_danh_sach_ung_vien_DevReady'
+    );
+  };
+
   return (
-    <div className="space-y-4 animate-fadeIn">
-      {/* Top Filter & Control Bar */}
+    <div className="space-y-5 animate-fadeIn">
+      {/* 1. Stat Summary Cards */}
+      <CandidateStatCards candidates={candidates} totalElements={totalElements} />
+
+      {/* 2. Candidate Distribution Charts */}
+      <CandidateDistributionChart candidates={candidates} />
+
+      {/* 3. Top Filter & Control Bar */}
       <CandidateFilterBar
         totalElements={totalElements}
         onRefresh={loadCandidates}
@@ -95,9 +141,11 @@ export const CandidatesPage: React.FC = () => {
           setCareerFilter(val);
           setCurrentPage(0);
         }}
+        onExportExcel={handleExportExcel}
+        onExportCsv={handleExportCsv}
       />
 
-      {/* Candidates Data Table */}
+      {/* 4. Candidates Data Table */}
       <CandidateTable
         candidates={candidates}
         isLoading={isLoading}
@@ -112,7 +160,7 @@ export const CandidatesPage: React.FC = () => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Confirmation Modal */}
+      {/* 5. Confirmation Modal */}
       <CandidateStatusModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

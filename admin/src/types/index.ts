@@ -111,6 +111,50 @@ export interface AdminInterviewDetail extends AdminInterviewSession {
   };
 }
 
+export interface AdminCvEvaluationItem {
+  id: string;
+  cvId: string;
+  candidateId: string;
+  candidateName: string;
+  candidateEmail: string;
+  fileName: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
+
+  // Scores
+  score?: number;
+  formatScore?: number;
+  skillsScore?: number;
+  experienceScore?: number;
+  impactScore?: number;
+  cosineScore?: number;
+  techMatchPercentage?: number;
+
+  // Target & analysis
+  targetPosition?: string;
+  targetLevel?: string;
+  targetTechStack?: string;
+  matchedSkills?: string;
+  missingSkills?: string;
+  matchLevel?: string;
+  suggestedJob?: string;
+  strengths?: string;
+  weaknesses?: string;
+  suggestions?: string;
+
+  analyzedAt: string;
+}
+
+export interface AdminCvEvaluationDetail extends AdminCvEvaluationItem {
+  candidatePhone?: string;
+  candidateAvatar?: string;
+  matchedSkillsList?: string[];
+  missingSkillsList?: string[];
+  bulletPointRewrites?: string;
+  suggestedQuestions?: string;
+}
+
 export interface FlashcardCardItem {
   id?: string;
   term: string;
@@ -147,18 +191,63 @@ export interface FlashcardItem {
 }
 
 
-export interface QuizQuestionItem {
-  id: string;
-  externalId?: string;
-  technology: string;
-  level?: string;
+export interface QuizOptionItem {
+  id?: string;
+  content: string;
+  isCorrect: boolean;
+  orderIndex?: number;
+}
+
+export interface QuizQuestionDetailItem {
+  id?: string;
+  quizId?: string;
   questionText: string;
+  codeSnippet?: string;
+  explanation?: string;
+  questionType?: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
+  orderIndex?: number;
+  technology?: string;
+  level?: string;
+  options: QuizOptionItem[];
   answerSummary?: string;
   answerDetail?: string;
   codeExamples?: string;
   targetPositions?: string;
   tags?: string[];
-  options?: string[];
+  createdAt?: string;
+}
+
+export interface QuizSetItem {
+  id: string;
+  title: string;
+  topic: string;
+  level?: string;
+  targetPosition?: string;
+  durationMinutes: number;
+  passingScore?: number;
+  totalQuestions?: number;
+  total?: number;
+  questionsCount?: number;
+  isActive?: boolean;
+  questions?: QuizQuestionDetailItem[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface QuizQuestionItem {
+  id: string;
+  quizId?: string;
+  externalId?: string;
+  technology: string;
+  level?: string;
+  questionText: string;
+  codeSnippet?: string;
+  answerSummary?: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  targetPositions?: string;
+  tags?: string[];
+  options?: (string | QuizOptionItem)[];
   correctOptionIndex?: number;
   explanation?: string;
   createdAt?: string;
