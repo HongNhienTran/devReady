@@ -1,8 +1,55 @@
 import { apiClient } from '@/config/axiosClient';
-import { ApiResponse, PageResponse, FlashcardItem, QuizQuestionItem } from '@/types';
+import {
+  ApiResponse,
+  PageResponse,
+  FlashcardItem,
+  FlashcardSetItem,
+  FlashcardCardItem,
+  QuizQuestionItem,
+} from '@/types';
 
 export const adminLearningService = {
-  // Flashcards
+  // Flashcard Sets (Quản lý theo Bộ thẻ - Tối thiểu 5 thẻ)
+  async getFlashcardSets(params?: {
+    page?: number;
+    size?: number;
+    search?: string;
+    topic?: string;
+    position?: string;
+  }): Promise<ApiResponse<PageResponse<FlashcardSetItem>>> {
+    return apiClient.get('/admin/learning/flashcard-sets', { params });
+  },
+
+  async getFlashcardSetDetail(id: string): Promise<ApiResponse<FlashcardSetItem>> {
+    return apiClient.get(`/admin/learning/flashcard-sets/${id}`);
+  },
+
+  async createFlashcardSet(payload: {
+    title: string;
+    topic: string;
+    targetPosition: string;
+    cards: FlashcardCardItem[];
+  }): Promise<ApiResponse<FlashcardSetItem>> {
+    return apiClient.post('/admin/learning/flashcard-sets', payload);
+  },
+
+  async updateFlashcardSet(
+    id: string,
+    payload: {
+      title: string;
+      topic: string;
+      targetPosition: string;
+      cards: FlashcardCardItem[];
+    }
+  ): Promise<ApiResponse<FlashcardSetItem>> {
+    return apiClient.put(`/admin/learning/flashcard-sets/${id}`, payload);
+  },
+
+  async deleteFlashcardSet(id: string): Promise<ApiResponse<void>> {
+    return apiClient.delete(`/admin/learning/flashcard-sets/${id}`);
+  },
+
+  // Individual Flashcards (legacy/fallback)
   async getFlashcards(params?: {
     page?: number;
     size?: number;

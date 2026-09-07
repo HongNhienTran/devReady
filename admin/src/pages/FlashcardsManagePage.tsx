@@ -1,419 +1,605 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Plus,
-  Trash2,
-  Edit3,
-  Search,
-  Layers,
-  ChevronLeft,
-  ChevronRight,
-  Code,
-  Sparkles,
-  RefreshCw,
-} from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Layers, Library, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
 import { adminLearningService } from '@/services/adminLearningService';
-import { FlashcardItem } from '@/types';
+import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
+import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
+import { FlashcardTopTabs } from '@/components/flashcards/FlashcardTopTabs';
+import {
+  FlashcardSetsFilterBar,
+  SortOption,
+} from '@/components/flashcards/FlashcardSetsFilterBar';
+import { FlashcardSetCard } from '@/components/flashcards/FlashcardSetCard';
+import {
+  FlashcardCardsFilterBar,
+  CardSortOption,
+} from '@/components/flashcards/FlashcardCardsFilterBar';
+import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
+import { FlashcardCreateSetModal } from '@/components/flashcards/FlashcardCreateSetModal';
+import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
+import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
 
 export const FlashcardsManagePage: React.FC = () => {
-  const [flashcards, setFlashcards] = useState<FlashcardItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  // Search & Filters
+  // Tab Management: 'SETS' (Quản lý Bộ) vs 'CARDS' (Kho Thẻ Lẻ)
+  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>('SETS');
+
+  // ==========================================
+  // FLASHCARD SETS STATE
+  // ==========================================
+  const [sets, setSets] = useState<FlashcardSetItem[]>([]);
+  const [isLoadingSets, setIsLoadingSets] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTech, setSelectedTech] = useState('ALL');
-
-  // Pagination
+  const [selectedTopic, setSelectedTopic] = useState('ALL');
+  const [selectedPosition, setSelectedPosition] = useState('ALL');
+  const [sortBy, setSortBy] = useState<SortOption>('NEWEST');
   const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize] = useState(9);
+  const [pageSize] = useState(6);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
 
-  // Create / Edit Modal
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCard, setEditingCard] = useState<Partial<FlashcardItem> | null>(null);
+  // Create Set Modal State
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [setTitle, setSetTitle] = useState('');
+  const [setTopic, setSetTopic] = useState('Java');
+  const [setTargetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
+  const [cardsInNewSet, setCardsInNewSet] = useState<FlashcardCardItem[]>([
+    { term: '', definition: '', sortOrder: 1 },
+    { term: '', definition: '', sortOrder: 2 },
+    { term: '', definition: '', sortOrder: 3 },
+    { term: '', definition: '', sortOrder: 4 },
+    { term: '', definition: '', sortOrder: 5 },
+  ]);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmittingSet, setIsSubmittingSet] = useState(false);
 
-  // Delete Confirmation Modal
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Delete Set Confirmation
+  const [deletingSet, setDeletingSet] = useState<FlashcardSetItem | null>(null);
 
-  const loadFlashcards = useCallback(async () => {
-    setIsLoading(true);
+  // Import Modal State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+
+  // ==========================================
+  // INDIVIDUAL CARDS STATE
+  // ==========================================
+  const [allCards, setAllCards] = useState<FlashcardItem[]>([]);
+  const [isLoadingCards, setIsLoadingCards] = useState(true);
+  const [cardSearchQuery, setCardSearchQuery] = useState('');
+  const [cardSelectedTech, setCardSelectedTech] = useState('ALL');
+  const [cardSelectedPosition, setCardSelectedPosition] = useState('ALL');
+  const [cardSortBy, setCardSortBy] = useState<CardSortOption>('NEWEST');
+  const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
+  const [cardsPageSize] = useState(8);
+  const [cardsTotalPages, setCardsTotalPages] = useState(1);
+  const [cardsTotalElements, setCardsTotalElements] = useState(0);
+
+  // Single Card Create/Edit Modal
+  const [isSingleCardModalOpen, setIsSingleCardModalOpen] = useState(false);
+  const [editingSingleCard, setEditingSingleCard] = useState<Partial<FlashcardItem> | null>(null);
+  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
+
+  // ==========================================
+  // LOAD DATA
+  // ==========================================
+  const loadFlashcardSets = useCallback(async () => {
+    setIsLoadingSets(true);
     try {
-      const res = await adminLearningService.getFlashcards({
+      const res = await adminLearningService.getFlashcardSets({
         page: currentPage,
         size: pageSize,
-        tech: selectedTech === 'ALL' ? undefined : selectedTech,
+        search: searchQuery.trim() || undefined,
+        topic: selectedTopic === 'ALL' ? undefined : selectedTopic,
+        position: selectedPosition === 'ALL' ? undefined : selectedPosition,
       });
 
       if (res.data) {
         const list = res.data.content || res.data.items || [];
-        setFlashcards(list);
+        setSets(list);
         setTotalElements(res.data.totalElements ?? list.length);
         setTotalPages(res.data.totalPages ?? 1);
       }
     } catch (e) {
-      console.error('Failed to load flashcards:', e);
-      setFlashcards([]);
+      console.error('Failed to load flashcard sets:', e);
+      setSets([]);
     } finally {
-      setIsLoading(false);
+      setIsLoadingSets(false);
     }
-  }, [currentPage, pageSize, selectedTech]);
+  }, [currentPage, pageSize, searchQuery, selectedTopic, selectedPosition]);
 
   useEffect(() => {
-    loadFlashcards();
-  }, [loadFlashcards]);
+    loadFlashcardSets();
+  }, [loadFlashcardSets]);
 
-  const handleSaveCard = async () => {
-    if (!editingCard?.frontQuestion?.trim() || !editingCard?.backAnswer?.trim()) return;
-
-    setIsSubmitting(true);
+  const loadIndividualCards = useCallback(async () => {
+    setIsLoadingCards(true);
     try {
-      if (editingCard.id) {
-        // Update API
-        await adminLearningService.updateFlashcard(editingCard.id, {
-          frontQuestion: editingCard.frontQuestion,
-          backAnswer: editingCard.backAnswer,
-          codeExample: editingCard.codeExample,
-        });
-      } else {
-        // Create API
-        await adminLearningService.createFlashcard({
-          frontQuestion: editingCard.frontQuestion,
-          backAnswer: editingCard.backAnswer,
-          codeExample: editingCard.codeExample,
-        });
+      const res = await adminLearningService.getFlashcards({
+        page: cardsCurrentPage,
+        size: cardsPageSize,
+        tech: cardSelectedTech === 'ALL' ? undefined : cardSelectedTech,
+      });
+
+      if (res.data) {
+        const list = res.data.content || res.data.items || [];
+        setAllCards(list);
+        setCardsTotalElements(res.data.totalElements ?? list.length);
+        setCardsTotalPages(res.data.totalPages ?? 1);
       }
-      setIsModalOpen(false);
-      loadFlashcards();
     } catch (e) {
-      console.error('Failed to save flashcard:', e);
+      console.error('Failed to load cards:', e);
+      setAllCards([]);
     } finally {
-      setIsSubmitting(false);
+      setIsLoadingCards(false);
     }
+  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech]);
+
+  useEffect(() => {
+    loadIndividualCards();
+  }, [loadIndividualCards]);
+
+  // Sorting for Sets
+  const sortedSets = useMemo(() => {
+    const list = [...sets];
+    switch (sortBy) {
+      case 'TITLE_AZ':
+        return list.sort((a, b) => a.title.localeCompare(b.title));
+      case 'TITLE_ZA':
+        return list.sort((a, b) => b.title.localeCompare(a.title));
+      case 'CARDS_DESC':
+        return list.sort((a, b) => (b.total || 0) - (a.total || 0));
+      case 'CARDS_ASC':
+        return list.sort((a, b) => (a.total || 0) - (b.total || 0));
+      case 'OLDEST':
+        return list.reverse();
+      case 'NEWEST':
+      default:
+        return list;
+    }
+  }, [sets, sortBy]);
+
+  // Filtered & Sorted Cards for Tab 2
+  const sortedAndFilteredCards = useMemo(() => {
+    let list = [...allCards];
+
+    if (cardSearchQuery.trim()) {
+      const q = cardSearchQuery.toLowerCase();
+      list = list.filter((c) => {
+        const termStr = (c.term || c.frontQuestion || '').toLowerCase();
+        const defStr = (c.definition || c.backAnswer || '').toLowerCase();
+        const techStr = (c.tech || c.technology || '').toLowerCase();
+        const setStr = (c.setTitle || '').toLowerCase();
+        return termStr.includes(q) || defStr.includes(q) || techStr.includes(q) || setStr.includes(q);
+      });
+    }
+
+    if (cardSelectedPosition !== 'ALL') {
+      const posQ = cardSelectedPosition.toLowerCase();
+      list = list.filter((c) => {
+        const posStr = (c.targetPosition || c.level || '').toLowerCase();
+        return posStr.includes(posQ);
+      });
+    }
+
+    switch (cardSortBy) {
+      case 'TERM_AZ':
+        return list.sort((a, b) =>
+          (a.term || a.frontQuestion || '').localeCompare(b.term || b.frontQuestion || '')
+        );
+      case 'TERM_ZA':
+        return list.sort((a, b) =>
+          (b.term || b.frontQuestion || '').localeCompare(a.term || a.frontQuestion || '')
+        );
+      case 'OLDEST':
+        return list.reverse();
+      case 'NEWEST':
+      default:
+        return list;
+    }
+  }, [allCards, cardSearchQuery, cardSelectedPosition, cardSortBy]);
+
+  // Handlers
+  const handleOpenCreateSetModal = () => {
+    setSetTitle('');
+    setSetTopic('Java');
+    setSetTargetPosition('BACKEND_DEVELOPER');
+    setCardsInNewSet([
+      { term: '', definition: '', sortOrder: 1 },
+      { term: '', definition: '', sortOrder: 2 },
+      { term: '', definition: '', sortOrder: 3 },
+      { term: '', definition: '', sortOrder: 4 },
+      { term: '', definition: '', sortOrder: 5 },
+    ]);
+    setFormError(null);
+    setIsCreateModalOpen(true);
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deletingId) return;
-    setIsSubmitting(true);
+  const handleCreateSetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setTitle.trim()) {
+      setFormError('Vui lòng nhập tiêu đề bộ thẻ.');
+      return;
+    }
+    if (cardsInNewSet.length < 5) {
+      setFormError('Một bộ thẻ yêu cầu tối thiểu 5 thẻ flashcard.');
+      return;
+    }
+    const hasEmpty = cardsInNewSet.some((c) => !c.term.trim() || !c.definition.trim());
+    if (hasEmpty) {
+      setFormError('Vui lòng điền đầy đủ thuật ngữ và định nghĩa cho tất cả các thẻ.');
+      return;
+    }
+
+    setIsSubmittingSet(true);
+    setFormError(null);
     try {
-      await adminLearningService.deleteFlashcard(deletingId);
-      setDeletingId(null);
-      loadFlashcards();
-    } catch (e) {
-      console.error('Failed to delete flashcard:', e);
+      const res = await adminLearningService.createFlashcardSet({
+        title: setTitle.trim(),
+        topic: setTopic,
+        targetPosition: setTargetPosition,
+        cards: cardsInNewSet.map((c, i) => ({
+          term: c.term.trim(),
+          definition: c.definition.trim(),
+          sortOrder: i + 1,
+        })),
+      });
+
+      if (res.data?.id) {
+        setIsCreateModalOpen(false);
+        navigate(`/flashcards/sets/${res.data.id}`);
+      } else {
+        setIsCreateModalOpen(false);
+        loadFlashcardSets();
+      }
+    } catch (err: any) {
+      console.error('Failed to create set:', err);
+      setFormError(err.message || 'Tạo bộ thẻ thất bại. Vui lòng thử lại.');
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingSet(false);
     }
   };
 
-  const filteredCards = flashcards.filter((f) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      f.frontQuestion.toLowerCase().includes(q) ||
-      f.backAnswer.toLowerCase().includes(q) ||
-      (f.technology && f.technology.toLowerCase().includes(q))
-    );
-  });
+  const handleConfirmDeleteSet = async () => {
+    if (!deletingSet) return;
+    try {
+      await adminLearningService.deleteFlashcardSet(deletingSet.id);
+      setDeletingSet(null);
+      loadFlashcardSets();
+    } catch (err) {
+      console.error('Failed to delete set:', err);
+      alert('Không thể xóa bộ flashcard. Vui lòng thử lại.');
+    }
+  };
+
+  const handleSaveSingleCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const termVal = editingSingleCard?.term || editingSingleCard?.frontQuestion || '';
+    const defVal = editingSingleCard?.definition || editingSingleCard?.backAnswer || '';
+    const techVal = editingSingleCard?.tech || editingSingleCard?.technology || 'Java';
+
+    if (!termVal.trim() || !defVal.trim()) {
+      alert('Vui lòng nhập đầy đủ thuật ngữ và định nghĩa');
+      return;
+    }
+
+    try {
+      const payload: FlashcardItem = {
+        id: editingSingleCard?.id || '',
+        frontQuestion: termVal,
+        backAnswer: defVal,
+        term: termVal,
+        definition: defVal,
+        technology: techVal,
+        tech: techVal,
+      };
+
+      if (editingSingleCard?.id) {
+        await adminLearningService.updateFlashcard(editingSingleCard.id, payload);
+      } else {
+        await adminLearningService.createFlashcard(payload);
+      }
+      setIsSingleCardModalOpen(false);
+      setEditingSingleCard(null);
+      loadIndividualCards();
+    } catch (err) {
+      console.error('Failed to save flashcard:', err);
+      alert('Không thể lưu thẻ flashcard. Vui lòng thử lại.');
+    }
+  };
+
+  const handleConfirmDeleteCard = async () => {
+    if (!deletingCardId) return;
+    try {
+      await adminLearningService.deleteFlashcard(deletingCardId);
+      setDeletingCardId(null);
+      loadIndividualCards();
+    } catch (err) {
+      console.error('Failed to delete flashcard:', err);
+      alert('Không thể xóa thẻ flashcard. Vui lòng thử lại.');
+    }
+  };
+
+  const handleImportCards = (importedCards: { term: string; definition: string }[]) => {
+    if (isCreateModalOpen) {
+      setCardsInNewSet(
+        importedCards.map((c, i) => ({
+          term: c.term,
+          definition: c.definition,
+          sortOrder: i + 1,
+        }))
+      );
+    } else {
+      importedCards.forEach(async (c) => {
+        try {
+          await adminLearningService.createFlashcard({
+            frontQuestion: c.term,
+            backAnswer: c.definition,
+            term: c.term,
+            definition: c.definition,
+            tech: 'Java',
+            technology: 'Java',
+          });
+        } catch (e) {
+          console.error(e);
+        }
+      });
+      loadIndividualCards();
+    }
+    setIsImportModalOpen(false);
+  };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Kho Thẻ Flashcards
-            </h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand-500/15 text-brand-400 border border-brand-500/30">
-              {totalElements} THẺ DATABASE
-            </span>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Quản trị ngân hàng thẻ ghi nhớ kiến thức kỹ thuật lập trình & phỏng vấn
-          </p>
-        </div>
+    <div className="space-y-4">
+      {/* Top Tabs & Actions */}
+      <FlashcardTopTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        totalSets={totalElements}
+        totalCards={cardsTotalElements}
+        onOpenImportModal={() => setIsImportModalOpen(true)}
+        onOpenCreateSetModal={handleOpenCreateSetModal}
+      />
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => loadFlashcards()}
-            leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-          >
-            Làm mới
-          </Button>
-
-          <Button
-            variant="primary"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => {
-              setEditingCard({
-                technology: 'Java',
-                frontQuestion: '',
-                backAnswer: '',
-                codeExample: '',
-              });
-              setIsModalOpen(true);
+      {/* ========================================== */}
+      {/* TAB 1: QUẢN LÝ BỘ THẺ (FLASHCARD SETS)     */}
+      {/* ========================================== */}
+      <div className={activeTab === 'SETS' ? 'space-y-6 block' : 'hidden'}>
+        <div className="space-y-6">
+          <FlashcardSetsFilterBar
+            searchQuery={searchQuery}
+            onSearchChange={(val) => {
+              setSearchQuery(val);
+              setCurrentPage(0);
             }}
-          >
-            Thêm Thẻ Mới
-          </Button>
+            selectedTopic={selectedTopic}
+            onTopicChange={(val) => {
+              setSelectedTopic(val);
+              setCurrentPage(0);
+            }}
+            selectedPosition={selectedPosition}
+            onPositionChange={(val) => {
+              setSelectedPosition(val);
+              setCurrentPage(0);
+            }}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            onRefresh={loadFlashcardSets}
+          />
+
+          {/* Sets Grid */}
+          {isLoadingSets && sets.length === 0 ? (
+            <div className="flex h-64 flex-col items-center justify-center gap-3">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+              <p className="text-xs font-semibold text-slate-500">Đang tải danh sách bộ flashcard...</p>
+            </div>
+          ) : sortedSets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
+              <Layers className="h-12 w-12 text-slate-300 mb-3" />
+              <h3 className="text-base font-bold text-slate-800">Không tìm thấy bộ flashcard nào</h3>
+              <p className="mt-1 text-xs text-slate-500 max-w-sm">
+                Không có bộ flashcard nào phù hợp với bộ lọc tìm kiếm. Hãy thử đổi từ khóa hoặc tạo bộ mới.
+              </p>
+              <Button
+                variant="primary"
+                onClick={handleOpenCreateSetModal}
+                className="mt-4 text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Tạo bộ thẻ mới ngay</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {sortedSets.map((set) => (
+                <FlashcardSetCard
+                  key={set.id}
+                  set={set}
+                  onNavigateDetail={(id) => navigate(`/flashcards/sets/${id}`)}
+                  onDelete={setDeletingSet}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Sets Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+              <span className="text-xs text-slate-500">
+                Hiển thị trang <strong>{currentPage + 1}</strong> / {totalPages} (Tổng cộng{' '}
+                {totalElements} bộ thẻ)
+              </span>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === 0}
+                  onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                  className="cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage >= totalPages - 1}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                  className="cursor-pointer"
+                >
+                  Sau <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <Card className="p-4 bg-slate-900/40 border-slate-800">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          <div className="md:col-span-8">
-            <Input
-              placeholder="Tìm kiếm nội dung câu hỏi, đáp án, công nghệ..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              leftIcon={<Search className="w-4 h-4 text-slate-400" />}
-            />
-          </div>
+      {/* ========================================== */}
+      {/* TAB 2: KHO THẺ LẺ (INDIVIDUAL CARD POOL)   */}
+      {/* ========================================== */}
+      <div className={activeTab === 'CARDS' ? 'space-y-6 block' : 'hidden'}>
+        <div className="space-y-6">
+          <FlashcardCardsFilterBar
+            searchQuery={cardSearchQuery}
+            onSearchChange={(val) => {
+              setCardSearchQuery(val);
+              setCardsCurrentPage(0);
+            }}
+            selectedTech={cardSelectedTech}
+            onTechChange={(val) => {
+              setCardSelectedTech(val);
+              setCardsCurrentPage(0);
+            }}
+            selectedPosition={cardSelectedPosition}
+            onPositionChange={(val) => {
+              setCardSelectedPosition(val);
+              setCardsCurrentPage(0);
+            }}
+            sortBy={cardSortBy}
+            onSortChange={setCardSortBy}
+            onRefresh={loadIndividualCards}
+            onAddNewCard={() => {
+              setEditingSingleCard({
+                term: '',
+                frontQuestion: '',
+                definition: '',
+                backAnswer: '',
+                tech: 'Java',
+                technology: 'Java',
+              });
+              setIsSingleCardModalOpen(true);
+            }}
+          />
 
-          <div className="md:col-span-4">
-            <div className="relative">
-              <select
-                value={selectedTech}
-                onChange={(e) => {
-                  setSelectedTech(e.target.value);
-                  setCurrentPage(0);
-                }}
-                aria-label="Lọc theo công nghệ"
-                className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer"
-              >
-                <option value="ALL">Tất cả công nghệ</option>
-                <option value="Java">Java</option>
-                <option value="Spring Boot">Spring Boot</option>
-                <option value="React">React</option>
-                <option value="JavaScript">JavaScript</option>
-                <option value="PostgreSQL">PostgreSQL</option>
-                <option value="Docker">Docker</option>
-              </select>
+          {/* Cards Grid */}
+          {isLoadingCards && allCards.length === 0 ? (
+            <div className="flex h-64 flex-col items-center justify-center gap-3">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+              <p className="text-xs font-semibold text-slate-500">Đang tải danh sách thẻ...</p>
             </div>
-          </div>
-        </div>
-      </Card>
+          ) : sortedAndFilteredCards.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
+              <Library className="h-12 w-12 text-slate-300 mb-3" />
+              <h3 className="text-base font-bold text-slate-800">Chưa có thẻ flashcard nào</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Thêm thẻ mới hoặc nhập từ file để làm phong phú kho thẻ.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sortedAndFilteredCards.map((card) => (
+                <FlashcardSingleCardItem
+                  key={card.id}
+                  card={card}
+                  onEdit={(c) => {
+                    setEditingSingleCard(c);
+                    setIsSingleCardModalOpen(true);
+                  }}
+                  onDelete={setDeletingCardId}
+                />
+              ))}
+            </div>
+          )}
 
-      {/* Flashcards Grid */}
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-24 space-y-3">
-          <span className="w-10 h-10 border-3 border-brand-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-400">Đang tải danh sách thẻ flashcard...</p>
-        </div>
-      ) : filteredCards.length === 0 ? (
-        <Card className="py-16 text-center space-y-3 bg-slate-900/60 border-slate-800">
-          <Layers className="w-10 h-10 mx-auto text-slate-600" />
-          <p className="text-base font-semibold text-slate-300">Không tìm thấy thẻ flashcard nào.</p>
-          <p className="text-xs text-slate-500">Thử thay đổi bộ lọc hoặc tạo thẻ mới vào kho.</p>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCards.map((card) => (
-            <Card
-              key={card.id}
-              hoverEffect
-              className="flex flex-col justify-between space-y-4 bg-slate-900/60 border-slate-800 hover:border-brand-500/30 transition-all duration-300 group"
-            >
-              <div className="space-y-3">
-                {/* Tech & Set Title */}
-                <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-500/15 text-brand-400 border border-brand-500/30">
-                    {card.technology || 'Chung'}
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    {card.setTitle || 'Bộ đề chuẩn'}
-                  </span>
-                </div>
+          {/* Cards Pagination */}
+          {cardsTotalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+              <span className="text-xs text-slate-500">
+                Trang {cardsCurrentPage + 1} / {cardsTotalPages}
+              </span>
 
-                {/* Front Question */}
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-400" /> Mặt trước (Câu hỏi)
-                  </p>
-                  <h3 className="text-sm font-bold text-white line-clamp-3 leading-snug">
-                    {card.frontQuestion}
-                  </h3>
-                </div>
-
-                {/* Back Answer */}
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Mặt sau (Giải thích)
-                  </p>
-                  <p className="text-xs text-slate-300 line-clamp-4 leading-relaxed bg-slate-800/40 p-3 rounded-xl border border-slate-800">
-                    {card.backAnswer}
-                  </p>
-                </div>
-
-                {/* Code Example preview if available */}
-                {card.codeExample && (
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Code className="w-3 h-3 text-sky-400" /> Ví dụ code
-                    </p>
-                    <pre className="text-[11px] font-mono text-emerald-300 bg-slate-950 p-2.5 rounded-xl border border-slate-800 overflow-x-auto max-h-24">
-                      <code>{card.codeExample}</code>
-                    </pre>
-                  </div>
-                )}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={cardsCurrentPage === 0}
+                  onClick={() => setCardsCurrentPage((p) => Math.max(0, p - 1))}
+                  className="cursor-pointer"
+                >
+                  Trước
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={cardsCurrentPage >= cardsTotalPages - 1}
+                  onClick={() => setCardsCurrentPage((p) => Math.min(cardsTotalPages - 1, p + 1))}
+                  className="cursor-pointer"
+                >
+                  Sau
+                </Button>
               </div>
-
-              {/* Bottom Actions */}
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                <span className="text-[11px] text-slate-500 truncate max-w-[150px]">
-                  {card.targetPosition || 'All Levels'}
-                </span>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingCard(card);
-                      setIsModalOpen(true);
-                    }}
-                    className="p-2 rounded-xl text-slate-400 hover:text-brand-400 hover:bg-slate-800 transition"
-                    title="Chỉnh sửa thẻ này"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDeletingId(card.id)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 transition"
-                    title="Xóa thẻ khỏi DB"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </Card>
-          ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <Card className="p-4 bg-slate-900/60 border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span>
-            Trang <strong>{currentPage + 1}</strong> trên <strong>{totalPages}</strong> trang ({totalElements} thẻ)
-          </span>
+      {/* MODALS */}
+      <FlashcardCreateSetModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSubmit={handleCreateSetSubmit}
+        title={setTitle}
+        onTitleChange={setSetTitle}
+        topic={setTopic}
+        onTopicChange={setSetTopic}
+        targetPosition={setTargetPosition}
+        onTargetPositionChange={setSetTargetPosition}
+        cards={cardsInNewSet}
+        onCardsChange={setCardsInNewSet}
+        onOpenImport={() => setIsImportModalOpen(true)}
+        formError={formError}
+        isSubmitting={isSubmittingSet}
+      />
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage === 0 || isLoading}
-              onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-              leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage >= totalPages - 1 || isLoading}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-            >
-              Tiếp theo
-            </Button>
-          </div>
-        </Card>
-      )}
+      <FlashcardSingleCardModal
+        isOpen={isSingleCardModalOpen}
+        onClose={() => setIsSingleCardModalOpen(false)}
+        onSubmit={handleSaveSingleCard}
+        card={editingSingleCard}
+        onCardChange={setEditingSingleCard}
+      />
 
-      {/* Create / Edit Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={editingCard?.id ? 'Chỉnh sửa Flashcard' : 'Tạo mới Flashcard'}
-        maxWidth="lg"
-      >
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
-              Mặt trước (Nội dung câu hỏi) *
-            </label>
-            <textarea
-              rows={3}
-              value={editingCard?.frontQuestion || ''}
-              onChange={(e) => setEditingCard({ ...editingCard, frontQuestion: e.target.value })}
-              placeholder="Nhập câu hỏi hoặc khái niệm kỹ thuật..."
-              className="w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-            />
-          </div>
+      <FlashcardDeleteModal
+        isOpen={!!deletingSet}
+        title="Xác nhận xóa bộ flashcard"
+        message={`Bạn có chắc chắn muốn xóa bộ thẻ "${deletingSet?.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`}
+        onClose={() => setDeletingSet(null)}
+        onConfirm={handleConfirmDeleteSet}
+      />
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
-              Mặt sau (Giải thích / Câu trả lời chi tiết) *
-            </label>
-            <textarea
-              rows={4}
-              value={editingCard?.backAnswer || ''}
-              onChange={(e) => setEditingCard({ ...editingCard, backAnswer: e.target.value })}
-              placeholder="Nhập phần giải thích kiến thức..."
-              className="w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-            />
-          </div>
+      <FlashcardDeleteModal
+        isOpen={!!deletingCardId}
+        title="Xác nhận xóa thẻ flashcard"
+        message="Bạn có chắc chắn muốn xóa thẻ flashcard này? Thao tác này không thể hoàn tác."
+        onClose={() => setDeletingCardId(null)}
+        onConfirm={handleConfirmDeleteCard}
+      />
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
-              Ví dụ Code minh họa (Tùy chọn)
-            </label>
-            <textarea
-              rows={3}
-              value={editingCard?.codeExample || ''}
-              onChange={(e) => setEditingCard({ ...editingCard, codeExample: e.target.value })}
-              placeholder="Nhập đoạn mã minh họa (nếu có)..."
-              className="w-full p-3 rounded-xl bg-slate-950 font-mono text-emerald-300 border border-slate-700 text-xs outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="secondary" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>
-              Hủy
-            </Button>
-            <Button
-              variant="primary"
-              onClick={handleSaveCard}
-              isLoading={isSubmitting}
-              disabled={!editingCard?.frontQuestion?.trim() || !editingCard?.backAnswer?.trim()}
-            >
-              {editingCard?.id ? 'Lưu thay đổi' : 'Tạo thẻ ngay'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={Boolean(deletingId)}
-        onClose={() => setDeletingId(null)}
-        title="Xóa Thẻ Flashcard"
-        maxWidth="sm"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-slate-300">
-            Bạn có chắc chắn muốn xóa vĩnh viễn thẻ Flashcard này khỏi cơ sở dữ liệu?
-          </p>
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="secondary" onClick={() => setDeletingId(null)} disabled={isSubmitting}>
-              Hủy
-            </Button>
-            <Button variant="danger" onClick={handleConfirmDelete} isLoading={isSubmitting}>
-              Xác nhận xóa
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <FlashcardImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImport={handleImportCards}
+      />
     </div>
   );
 };

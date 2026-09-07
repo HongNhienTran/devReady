@@ -1,8 +1,10 @@
 package com.devready.admin.controller;
 
 import com.devready.admin.dto.request.AdminFlashcardRequest;
+import com.devready.admin.dto.request.AdminFlashcardSetRequest;
 import com.devready.admin.dto.request.AdminQuizQuestionRequest;
 import com.devready.admin.dto.response.AdminFlashcardResponse;
+import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
@@ -30,7 +32,55 @@ public class AdminLearningController {
     private final AdminLearningService adminLearningService;
 
     // ==========================================
-    // 1. Flashcards Management
+    // 1. Flashcard Sets Management (Bộ thẻ - Tối thiểu 5 thẻ)
+    // ==========================================
+
+    @GetMapping("/flashcard-sets")
+    @Operation(summary = "Lấy danh sách các bộ flashcard có phân trang, tìm kiếm và bộ lọc")
+    public ResponseEntity<ApiResponse<Page<AdminFlashcardSetResponse>>> getFlashcardSets(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) String position,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "9") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
+        Page<AdminFlashcardSetResponse> response = adminLearningService.getFlashcardSets(search, topic, position, pageable);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/flashcard-sets/{id}")
+    @Operation(summary = "Lấy chi tiết một bộ flashcard và danh sách các thẻ bên trong")
+    public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> getFlashcardSetDetail(@PathVariable UUID id) {
+        AdminFlashcardSetResponse response = adminLearningService.getFlashcardSetDetail(id);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PostMapping("/flashcard-sets")
+    @Operation(summary = "Tạo bộ flashcard mới (yêu cầu tối thiểu 5 thẻ)")
+    public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> createFlashcardSet(
+            @Valid @RequestBody AdminFlashcardSetRequest request) {
+        AdminFlashcardSetResponse response = adminLearningService.createFlashcardSet(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo bộ flashcard thành công"));
+    }
+
+    @PutMapping("/flashcard-sets/{id}")
+    @Operation(summary = "Cập nhật bộ flashcard và các thẻ (yêu cầu tối thiểu 5 thẻ)")
+    public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> updateFlashcardSet(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminFlashcardSetRequest request) {
+        AdminFlashcardSetResponse response = adminLearningService.updateFlashcardSet(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật bộ flashcard thành công"));
+    }
+
+    @DeleteMapping("/flashcard-sets/{id}")
+    @Operation(summary = "Xóa toàn bộ bộ flashcard và các thẻ bên trong")
+    public ResponseEntity<ApiResponse<Void>> deleteFlashcardSet(@PathVariable UUID id) {
+        adminLearningService.deleteFlashcardSet(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa bộ flashcard thành công"));
+    }
+
+    // ==========================================
+    // 2. Individual Flashcards Management
     // ==========================================
 
     @GetMapping("/flashcards")
@@ -69,11 +119,11 @@ public class AdminLearningController {
     }
 
     // ==========================================
-    // 2. Quizzes & Question Bank Management
+    // 3. Quizzes & Question Bank Management
     // ==========================================
 
     @GetMapping("/quizzes")
-    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn chuẩn hóa từ ngân hàng đề thi")
+    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn chuẩn hóa")
     public ResponseEntity<ApiResponse<Page<AdminQuizQuestionResponse>>> getQuizQuestions(
             @RequestParam(required = false) String tech,
             @RequestParam(required = false) String level,
@@ -85,14 +135,14 @@ public class AdminLearningController {
     }
 
     @PostMapping("/quizzes")
-    @Operation(summary = "Thêm câu hỏi mới vào ngân hàng")
+    @Operation(summary = "Thêm câu hỏi mới vào ngân hàng câu hỏi")
     public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> createQuizQuestion(@Valid @RequestBody AdminQuizQuestionRequest request) {
         AdminQuizQuestionResponse response = adminLearningService.createQuizQuestion(request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Thêm câu hỏi mới thành công"));
+        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo câu hỏi phỏng vấn thành công"));
     }
 
     @PutMapping("/quizzes/{id}")
-    @Operation(summary = "Cập nhật câu hỏi trong ngân hàng")
+    @Operation(summary = "Cập nhật câu hỏi phỏng vấn")
     public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> updateQuizQuestion(
             @PathVariable UUID id,
             @Valid @RequestBody AdminQuizQuestionRequest request) {
@@ -101,7 +151,7 @@ public class AdminLearningController {
     }
 
     @DeleteMapping("/quizzes/{id}")
-    @Operation(summary = "Xóa câu hỏi khỏi ngân hàng")
+    @Operation(summary = "Xóa câu hỏi khỏi ngân hàng câu hỏi")
     public ResponseEntity<ApiResponse<Void>> deleteQuizQuestion(@PathVariable UUID id) {
         adminLearningService.deleteQuizQuestion(id);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xóa câu hỏi thành công"));

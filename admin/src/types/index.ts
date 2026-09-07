@@ -111,19 +111,41 @@ export interface AdminInterviewDetail extends AdminInterviewSession {
   };
 }
 
+export interface FlashcardCardItem {
+  id?: string;
+  term: string;
+  definition: string;
+  sortOrder?: number;
+}
+
+export interface FlashcardSetItem {
+  id: string;
+  title: string;
+  topic: string;
+  targetPosition: string;
+  total: number;
+  cardsCount?: number;
+  flashcards?: FlashcardCardItem[];
+  cards?: FlashcardCardItem[];
+}
+
 export interface FlashcardItem {
   id: string;
   setId?: string;
   setTitle?: string;
-  technology: string;
+  technology?: string;
+  tech?: string;
   level?: string;
   targetPosition?: string;
-  frontQuestion: string;
-  backAnswer: string;
+  frontQuestion?: string;
+  backAnswer?: string;
+  term?: string;
+  definition?: string;
   codeExample?: string;
   sortOrder?: number;
   createdAt?: string;
 }
+
 
 export interface QuizQuestionItem {
   id: string;

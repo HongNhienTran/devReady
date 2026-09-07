@@ -20,6 +20,8 @@ public interface FlashcardRepository extends JpaRepository<Flashcard, UUID>, Jpa
 
     long countBySetId(UUID setId);
 
+    void deleteBySetId(UUID setId);
+
     @Query("SELECT f FROM Flashcard f WHERE f.setId = :setId AND f.id NOT IN " +
             "(SELECT i.flashcardId FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
             "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId)")
