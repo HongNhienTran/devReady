@@ -7,6 +7,8 @@ import {
   FileText,
   Layers,
   HelpCircle,
+  GraduationCap,
+  BrainCircuit,
   Settings,
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -24,13 +26,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onCloseMobil
       items: [
         {
           to: '/dashboard',
-          label: 'Tổng quan (Dashboard)',
+          label: 'Tổng quan',
           icon: LayoutDashboard,
         },
       ],
     },
     {
-      title: 'TUYỂN DỤNG & ĐÁNH GIÁ',
+      title: 'HOẠT ĐỘNG NGƯỜI DÙNG',
       items: [
         {
           to: '/candidates',
@@ -43,9 +45,24 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onCloseMobil
           icon: Video,
         },
         {
-          to: '/candidates?view=cv',
-          label: 'Phân tích CV',
+          to: '/cv-evaluations',
+          label: 'Lượt phân tích CV',
           icon: FileText,
+        },
+        {
+          to: '/learning-monitor',
+          label: 'Theo dõi Học tập',
+          icon: GraduationCap,
+        },
+      ],
+    },
+    {
+      title: 'KHO TRI THỨC AI (RAG)',
+      items: [
+        {
+          to: '/knowledge',
+          label: 'Kho Tri thức RAG',
+          icon: BrainCircuit,
         },
       ],
     },

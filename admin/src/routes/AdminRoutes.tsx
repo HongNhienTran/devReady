@@ -12,6 +12,8 @@ import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
 import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
 import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
+import { LearningActivitiesPage } from '@/pages/LearningActivitiesPage';
+import { RagKnowledgeHubPage } from '@/pages/RagKnowledgeHubPage';
 
 export const AdminRoutes: React.FC = () => {
   return (
@@ -25,8 +27,11 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/dashboard" element={<AdminDashboardPage />} />
           <Route path="/candidates" element={<CandidatesPage />} />
           <Route path="/candidates/:id" element={<CandidateDetailPage />} />
+          <Route path="/cv-evaluations" element={<Navigate to="/candidates?view=cv" replace />} />
           <Route path="/interviews" element={<InterviewsPage />} />
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
+          <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
+          <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
