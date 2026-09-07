@@ -2,7 +2,7 @@ export type Role = 'CANDIDATE' | 'ADMIN';
 export type AccountStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
 export type AuthProvider = 'EMAIL' | 'GOOGLE';
 export type InterviewType = 'TEXT' | 'VIDEO_CALL' | 'TEXT_CHAT';
-export type InterviewStatus = 'CREATED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type InterviewStatus = 'INITIALIZED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 export type Career =
   | 'SOFTWARE_ENGINEERING'
@@ -23,7 +23,7 @@ export type Position =
   | 'AI_ENGINEER'
   | 'QA_AUTOMATION';
 
-export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR';
+export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'ALL';
 
 export interface AdminUser {
   id: string;
@@ -32,7 +32,7 @@ export interface AdminUser {
   status: AccountStatus;
   role: Role;
   avatar?: string;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface CandidateItem {
@@ -42,13 +42,30 @@ export interface CandidateItem {
   phone?: string;
   avatar?: string;
   status: AccountStatus;
-  careerGoal?: Career;
-  positionGoal?: Position;
+  careerGoal?: string;
+  positionGoal?: string;
   education?: string;
   experience?: string;
   totalInterviews: number;
   totalCvEvaluations: number;
   createdAt: string;
+}
+
+export interface CandidateDetailItem extends CandidateItem {
+  interviews?: {
+    id: string;
+    position: string;
+    level: string;
+    status: string;
+    overallScore?: number;
+    createdAt: string;
+  }[];
+  cvs?: {
+    id: string;
+    originalFileName: string;
+    matchScore?: number;
+    uploadedAt: string;
+  }[];
 }
 
 export interface AdminInterviewSession {
@@ -58,8 +75,8 @@ export interface AdminInterviewSession {
   candidateEmail: string;
   position: string;
   targetLevel: string;
-  interviewType: InterviewType;
-  status: InterviewStatus;
+  interviewType: string;
+  status: string;
   totalQuestions: number;
   answeredQuestions: number;
   overallScore?: number;
@@ -69,26 +86,60 @@ export interface AdminInterviewSession {
   updatedAt: string;
 }
 
+export interface AdminInterviewDetail extends AdminInterviewSession {
+  startedAt?: string;
+  endedAt?: string;
+  questions?: {
+    id: string;
+    orderIndex: number;
+    stage: string;
+    content: string;
+    answer?: string;
+    score?: number;
+    feedback?: string;
+  }[];
+  evaluation?: {
+    overallScore?: number;
+    technicalScore?: number;
+    problemSolvingScore?: number;
+    communicationScore?: number;
+    confidenceScore?: number;
+    focusScore?: number;
+    attireScore?: number;
+    recommendation?: string;
+    summary?: string;
+  };
+}
+
 export interface FlashcardItem {
   id: string;
+  setId?: string;
+  setTitle?: string;
   technology: string;
-  category: string;
-  level: CandidateLevel;
+  level?: string;
+  targetPosition?: string;
   frontQuestion: string;
   backAnswer: string;
-  tags: string[];
-  createdAt: string;
+  codeExample?: string;
+  sortOrder?: number;
+  createdAt?: string;
 }
 
 export interface QuizQuestionItem {
   id: string;
+  externalId?: string;
   technology: string;
-  level: CandidateLevel;
+  level?: string;
   questionText: string;
-  options: string[];
-  correctOptionIndex: number;
-  explanation: string;
-  createdAt: string;
+  answerSummary?: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  targetPositions?: string;
+  tags?: string[];
+  options?: string[];
+  correctOptionIndex?: number;
+  explanation?: string;
+  createdAt?: string;
 }
 
 export interface DashboardStats {
@@ -119,11 +170,15 @@ export interface ApiResponse<T> {
 }
 
 export interface PageResponse<T> {
-  items: T[];
-  page: number;
-  size: number;
+  content?: T[];
+  items?: T[];
+  number?: number;
+  page?: number;
+  size?: number;
   totalElements: number;
   totalPages: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
+  first?: boolean;
+  last?: boolean;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
 }

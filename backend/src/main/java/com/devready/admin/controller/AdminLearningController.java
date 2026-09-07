@@ -1,0 +1,109 @@
+package com.devready.admin.controller;
+
+import com.devready.admin.dto.request.AdminFlashcardRequest;
+import com.devready.admin.dto.request.AdminQuizQuestionRequest;
+import com.devready.admin.dto.response.AdminFlashcardResponse;
+import com.devready.admin.dto.response.AdminQuizQuestionResponse;
+import com.devready.admin.service.AdminLearningService;
+import com.devready.common.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/admin/learning")
+@PreAuthorize("hasRole('ADMIN')")
+@RequiredArgsConstructor
+@Tag(name = "Admin Learning", description = "API quản lý Flashcards và Ngân hàng Câu hỏi Phỏng vấn")
+public class AdminLearningController {
+
+    private final AdminLearningService adminLearningService;
+
+    // ==========================================
+    // 1. Flashcards Management
+    // ==========================================
+
+    @GetMapping("/flashcards")
+    @Operation(summary = "Lấy danh sách các thẻ flashcard có phân trang")
+    public ResponseEntity<ApiResponse<Page<AdminFlashcardResponse>>> getFlashcards(
+            @RequestParam(required = false) String tech,
+            @RequestParam(required = false) String level,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("sortOrder").ascending());
+        Page<AdminFlashcardResponse> response = adminLearningService.getFlashcards(tech, level, pageable);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PostMapping("/flashcards")
+    @Operation(summary = "Tạo thẻ flashcard mới")
+    public ResponseEntity<ApiResponse<AdminFlashcardResponse>> createFlashcard(@Valid @RequestBody AdminFlashcardRequest request) {
+        AdminFlashcardResponse response = adminLearningService.createFlashcard(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo thẻ flashcard thành công"));
+    }
+
+    @PutMapping("/flashcards/{id}")
+    @Operation(summary = "Cập nhật thẻ flashcard")
+    public ResponseEntity<ApiResponse<AdminFlashcardResponse>> updateFlashcard(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminFlashcardRequest request) {
+        AdminFlashcardResponse response = adminLearningService.updateFlashcard(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật thẻ flashcard thành công"));
+    }
+
+    @DeleteMapping("/flashcards/{id}")
+    @Operation(summary = "Xóa thẻ flashcard")
+    public ResponseEntity<ApiResponse<Void>> deleteFlashcard(@PathVariable UUID id) {
+        adminLearningService.deleteFlashcard(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa thẻ flashcard thành công"));
+    }
+
+    // ==========================================
+    // 2. Quizzes & Question Bank Management
+    // ==========================================
+
+    @GetMapping("/quizzes")
+    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn chuẩn hóa từ ngân hàng đề thi")
+    public ResponseEntity<ApiResponse<Page<AdminQuizQuestionResponse>>> getQuizQuestions(
+            @RequestParam(required = false) String tech,
+            @RequestParam(required = false) String level,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(tech, level, pageable);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PostMapping("/quizzes")
+    @Operation(summary = "Thêm câu hỏi mới vào ngân hàng")
+    public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> createQuizQuestion(@Valid @RequestBody AdminQuizQuestionRequest request) {
+        AdminQuizQuestionResponse response = adminLearningService.createQuizQuestion(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Thêm câu hỏi mới thành công"));
+    }
+
+    @PutMapping("/quizzes/{id}")
+    @Operation(summary = "Cập nhật câu hỏi trong ngân hàng")
+    public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> updateQuizQuestion(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminQuizQuestionRequest request) {
+        AdminQuizQuestionResponse response = adminLearningService.updateQuizQuestion(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật câu hỏi thành công"));
+    }
+
+    @DeleteMapping("/quizzes/{id}")
+    @Operation(summary = "Xóa câu hỏi khỏi ngân hàng")
+    public ResponseEntity<ApiResponse<Void>> deleteQuizQuestion(@PathVariable UUID id) {
+        adminLearningService.deleteQuizQuestion(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa câu hỏi thành công"));
+    }
+}
