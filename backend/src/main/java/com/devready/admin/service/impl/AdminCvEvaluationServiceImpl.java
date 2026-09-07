@@ -5,6 +5,8 @@ import com.devready.admin.dto.response.AdminCvEvaluationResponse;
 import com.devready.admin.service.AdminCvEvaluationService;
 import com.devready.auth.entity.User;
 import com.devready.auth.repository.UserRepository;
+import com.devready.candidate.entity.Candidate;
+import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.resume.entity.Cv;
@@ -32,6 +34,7 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvRepository cvRepository;
     private final UserRepository userRepository;
+    private final CandidateRepository candidateRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -121,7 +124,8 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
 
         Cv cv = a.getCv();
         UUID candidateId = cv != null ? cv.getCandidateId() : null;
-        User candidate = candidateId != null ? userRepository.findById(candidateId).orElse(null) : null;
+        User user = candidateId != null ? userRepository.findById(candidateId).orElse(null) : null;
+        Candidate candidate = candidateId != null ? candidateRepository.findById(candidateId).orElse(null) : null;
 
         List<String> matchedSkills = parseSkillsList(a.getMatchedSkills());
         List<String> missingSkills = parseSkillsList(a.getMissingSkills());
@@ -130,10 +134,10 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
                 .id(a.getId())
                 .cvId(cv != null ? cv.getId() : null)
                 .candidateId(candidateId)
-                .candidateName(candidate != null ? candidate.getFullName() : "Ứng viên")
-                .candidateEmail(candidate != null ? candidate.getEmail() : "")
-                .candidatePhone(candidate != null ? candidate.getPhone() : "")
-                .candidateAvatar(candidate != null ? candidate.getAvatarUrl() : "")
+                .candidateName(user != null ? user.getFullName() : "Ứng viên")
+                .candidateEmail(user != null ? user.getEmail() : "")
+                .candidatePhone(candidate != null && candidate.getPhone() != null ? candidate.getPhone() : "")
+                .candidateAvatar(candidate != null && candidate.getAvatar() != null ? candidate.getAvatar() : "")
                 .fileName(cv != null ? cv.getFileName() : "CV.pdf")
                 .fileUrl(cv != null ? cv.getFileUrl() : "")
                 .fileType(cv != null ? cv.getFileType() : "application/pdf")
