@@ -19,4 +19,8 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID> {
 
     @Query("SELECT a FROM CvAnalysis a JOIN FETCH a.cv WHERE a.cv.candidateId = :candidateId ORDER BY a.analyzedAt DESC")
     List<CvAnalysis> findByCandidateIdOrderByAnalyzedAtDesc(@Param("candidateId") UUID candidateId);
+
+    long countByCvCandidateId(UUID candidateId);
+
+    List<CvAnalysis> findTop5ByOrderByAnalyzedAtDesc();
 }

@@ -3,6 +3,7 @@ package com.devready.learning.repository;
 import com.devready.learning.entity.Flashcard;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -11,13 +12,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface FlashcardRepository extends JpaRepository<Flashcard, UUID> {
+public interface FlashcardRepository extends JpaRepository<Flashcard, UUID>, JpaSpecificationExecutor<Flashcard> {
 
     List<Flashcard> findBySetIdOrderBySortOrderAsc(UUID setId);
 
     Optional<Flashcard> findByIdAndSetId(UUID id, UUID setId);
 
     long countBySetId(UUID setId);
+
+    void deleteBySetId(UUID setId);
 
     @Query("SELECT f FROM Flashcard f WHERE f.setId = :setId AND f.id NOT IN " +
             "(SELECT i.flashcardId FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +

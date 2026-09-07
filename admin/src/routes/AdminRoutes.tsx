@@ -9,6 +9,7 @@ import { CandidateDetailPage } from '@/pages/CandidateDetailPage';
 import { InterviewsPage } from '@/pages/InterviewsPage';
 import { InterviewDetailPage } from '@/pages/InterviewDetailPage';
 import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
+import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
 import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
 
@@ -27,6 +28,7 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/interviews" element={<InterviewsPage />} />
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
+          <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
           <Route path="/settings" element={<SystemSettingsPage />} />
           

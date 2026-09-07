@@ -1,5 +1,5 @@
 import { apiClient } from '@/config/axiosClient';
-import { ApiResponse, PageResponse, AdminInterviewSession } from '@/types';
+import { ApiResponse, PageResponse, AdminInterviewSession, AdminInterviewDetail } from '@/types';
 
 export const adminInterviewService = {
   async getInterviewSessions(params?: {
@@ -12,7 +12,7 @@ export const adminInterviewService = {
     return apiClient.get('/admin/interviews', { params });
   },
 
-  async getSessionDetail(id: string): Promise<ApiResponse<AdminInterviewSession & { questions: any[]; evaluation: any }>> {
+  async getSessionDetail(id: string): Promise<ApiResponse<AdminInterviewDetail>> {
     return apiClient.get(`/admin/interviews/${id}`);
   },
 
@@ -20,3 +20,4 @@ export const adminInterviewService = {
     return apiClient.delete(`/admin/interviews/${id}`);
   }
 };
+

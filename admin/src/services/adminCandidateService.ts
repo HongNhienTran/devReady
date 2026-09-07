@@ -1,5 +1,5 @@
 import { apiClient } from '@/config/axiosClient';
-import { ApiResponse, PageResponse, CandidateItem } from '@/types';
+import { ApiResponse, PageResponse, CandidateItem, CandidateDetailItem } from '@/types';
 
 export const adminCandidateService = {
   async getCandidates(params?: {
@@ -12,7 +12,7 @@ export const adminCandidateService = {
     return apiClient.get('/admin/candidates', { params });
   },
 
-  async getCandidateDetail(id: string): Promise<ApiResponse<CandidateItem>> {
+  async getCandidateDetail(id: string): Promise<ApiResponse<CandidateDetailItem>> {
     return apiClient.get(`/admin/candidates/${id}`);
   },
 
@@ -24,3 +24,4 @@ export const adminCandidateService = {
     return apiClient.delete(`/admin/candidates/${id}`);
   }
 };
+
