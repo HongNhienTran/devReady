@@ -8,7 +8,9 @@ import java.util.UUID;
 @Getter
 @Setter
 @Entity
-@Table(name = "flashcard_attempt_items")
+@Table(name = "flashcard_attempt_items", uniqueConstraints = {
+    @UniqueConstraint(name = "uq_flashcard_attempt_items_attempt_flashcard", columnNames = {"attempt_id", "flashcard_id"})
+})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
