@@ -17,6 +17,7 @@ import {
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
 import { FlashcardCreateSetModal } from '@/components/flashcards/FlashcardCreateSetModal';
+import { FlashcardQuickCreateModal } from '@/components/flashcards/detail/FlashcardQuickCreateModal';
 import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
 import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
 
@@ -42,6 +43,7 @@ export const FlashcardsManagePage: React.FC = () => {
 
   // Create Set Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
   const [setTitle, setSetTitle] = useState('');
   const [setTopic, setSetTopic] = useState('Java');
   const [setTargetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
@@ -200,6 +202,40 @@ export const FlashcardsManagePage: React.FC = () => {
   }, [allCards, cardSearchQuery, cardSelectedPosition, cardSortBy]);
 
   // Handlers
+  const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
+    const defaultCards = [
+      { term: 'Thuật ngữ 1', definition: 'Định nghĩa chi tiết 1', sortOrder: 1 },
+      { term: 'Thuật ngữ 2', definition: 'Định nghĩa chi tiết 2', sortOrder: 2 },
+      { term: 'Thuật ngữ 3', definition: 'Định nghĩa chi tiết 3', sortOrder: 3 },
+      { term: 'Thuật ngữ 4', definition: 'Định nghĩa chi tiết 4', sortOrder: 4 },
+      { term: 'Thuật ngữ 5', definition: 'Định nghĩa chi tiết 5', sortOrder: 5 },
+    ];
+
+    try {
+      const res = await adminLearningService.createFlashcardSet({
+        title: payload.title.trim(),
+        topic: payload.topic,
+        targetPosition: payload.targetPosition,
+        cards: defaultCards,
+      });
+
+      setIsQuickCreateModalOpen(false);
+
+      if (res.data?.id) {
+        navigate(`/flashcards/sets/${res.data.id}`);
+      } else {
+        await loadFlashcardSets();
+      }
+    } catch (err) {
+      console.error('Failed to quick create set:', err);
+      alert('Không thể tạo bộ thẻ mới. Vui lòng thử lại.');
+    }
+  };
+
+  const handleOpenQuickCreateModal = () => {
+    setIsQuickCreateModalOpen(true);
+  };
+
   const handleOpenCreateSetModal = () => {
     setSetTitle('');
     setSetTopic('Java');
@@ -358,7 +394,7 @@ export const FlashcardsManagePage: React.FC = () => {
         totalSets={totalElements}
         totalCards={cardsTotalElements}
         onOpenImportModal={() => setIsImportModalOpen(true)}
-        onOpenCreateSetModal={handleOpenCreateSetModal}
+        onOpenCreateSetModal={handleOpenQuickCreateModal}
       />
 
       {/* ========================================== */}
@@ -554,6 +590,12 @@ export const FlashcardsManagePage: React.FC = () => {
       </div>
 
       {/* MODALS */}
+      <FlashcardQuickCreateModal
+        isOpen={isQuickCreateModalOpen}
+        onClose={() => setIsQuickCreateModalOpen(false)}
+        onCreate={handleQuickCreateSet}
+      />
+
       <FlashcardCreateSetModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}

@@ -3,21 +3,12 @@ import {
   PanelLeftOpen,
   ChevronRight,
   ChevronDown,
-  Download,
   Upload,
   Library,
   Plus,
   Save,
-  FileSpreadsheet,
-  FileText,
-  Code,
 } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
-import {
-  downloadFlashcardsCsv,
-  downloadFlashcardsXlsx,
-  downloadFlashcardsJson,
-} from '@/utils/flashcardTemplateUtils';
 
 interface FlashcardSetDetailHeaderProps {
   isSidebarOpen: boolean;

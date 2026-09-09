@@ -1,13 +1,9 @@
 import React, { useState, useRef } from 'react';
 import {
   Upload,
-  FileText,
-  Download,
   AlertCircle,
   CheckCircle2,
   X,
-  FileSpreadsheet,
-  Code,
   ArrowRight,
   Info,
 } from 'lucide-react';
@@ -42,7 +38,6 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({
   const [fileType, setFileType] = useState<'csv' | 'xlsx' | 'json' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showTemplateMenu, setShowTemplateMenu] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -75,63 +70,6 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({
       definition: 'Chuẩn mở nhỏ gọn và độc lập dùng để truyền thông tin an toàn giữa các bên dưới dạng JSON object có chữ ký số.',
     },
   ];
-
-  // ==========================================
-  // TEMPLATE DOWNLOAD GENERATORS
-  // ==========================================
-
-  const downloadCsvTemplate = () => {
-    // Include UTF-8 BOM (\uFEFF) so Excel opens Vietnamese characters correctly
-    const headers = 'term,definition\n';
-    const rows = sampleData
-      .map(
-        (item) =>
-          `"${item.term.replace(/"/g, '""')}","${item.definition.replace(/"/g, '""')}"`
-      )
-      .join('\n');
-    const csvContent = '\uFEFF' + headers + rows;
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'flashcards_template.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setShowTemplateMenu(false);
-  };
-
-  const downloadXlsxTemplate = () => {
-    const worksheetData = [
-      ['term', 'definition'],
-      ...sampleData.map((d) => [d.term, d.definition]),
-    ];
-
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
-
-    // Set column widths
-    worksheet['!cols'] = [{ wch: 25 }, { wch: 70 }];
-
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Flashcards');
-
-    XLSX.writeFile(workbook, 'flashcards_template.xlsx');
-    setShowTemplateMenu(false);
-  };
-
-  const downloadJsonTemplate = () => {
-    const jsonContent = JSON.stringify(sampleData, null, 2);
-    const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'flashcards_template.json');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setShowTemplateMenu(false);
-  };
 
   // ==========================================
   // FILE PARSING LOGIC
@@ -345,42 +283,6 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({
               </div>
             </div>
 
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowTemplateMenu(!showTemplateMenu)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-50 transition"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Tải file mẫu template
-              </button>
-
-              {showTemplateMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-20">
-                  <button
-                    onClick={downloadXlsxTemplate}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                    File Excel (.xlsx)
-                  </button>
-                  <button
-                    onClick={downloadCsvTemplate}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition"
-                  >
-                    <FileText className="h-4 w-4 text-blue-600" />
-                    File CSV (.csv)
-                  </button>
-                  <button
-                    onClick={downloadJsonTemplate}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition"
-                  >
-                    <Code className="h-4 w-4 text-amber-600" />
-                    File JSON (.json)
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Upload Dropzone */}

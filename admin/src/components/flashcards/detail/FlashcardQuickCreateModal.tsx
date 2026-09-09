@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { adminLearningService } from '@/services/adminLearningService';
 
 interface FlashcardQuickCreateModalProps {
   isOpen: boolean;
@@ -17,11 +18,44 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
   const [quickTitle, setQuickTitle] = useState('');
   const [quickTopic, setQuickTopic] = useState('Java');
   const [quickPosition, setQuickPosition] = useState('BACKEND_DEVELOPER');
+  const [topics, setTopics] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+  const [isLoadingOptions, setIsLoadingOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const loadFilterOptions = async () => {
+      setIsLoadingOptions(true);
+      try {
+        const response = await adminLearningService.getFlashcardFilterOptions();
+        const nextTopics = response.data?.technologies || [];
+        const nextPositions = response.data?.positions || [];
+
+        setTopics(nextTopics);
+        setPositions(nextPositions);
+        setQuickTopic((current) =>
+          nextTopics.includes(current) ? current : nextTopics[0] || ''
+        );
+        setQuickPosition((current) =>
+          nextPositions.includes(current) ? current : nextPositions[0] || ''
+        );
+      } catch (error) {
+        console.error('Failed to load flashcard filter options:', error);
+        setTopics([]);
+        setPositions([]);
+      } finally {
+        setIsLoadingOptions(false);
+      }
+    };
+
+    loadFilterOptions();
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickTitle.trim()) return;
+    if (!quickTitle.trim() || !quickTopic || !quickPosition) return;
     try {
       setIsSubmitting(true);
       await onCreate({
@@ -64,14 +98,20 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             <select
               value={quickTopic}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setQuickTopic(e.target.value)}
+              disabled={isLoadingOptions || topics.length === 0}
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800"
             >
-              <option value="Java">Java</option>
-              <option value="Spring Boot">Spring Boot</option>
-              <option value="React">React</option>
-              <option value="DevOps">DevOps</option>
-              <option value="Database">Database</option>
-              <option value="System Design">System Design</option>
+              {isLoadingOptions ? (
+                <option value="">Đang tải chủ đề...</option>
+              ) : topics.length === 0 ? (
+                <option value="">Không có chủ đề</option>
+              ) : (
+                topics.map((topic) => (
+                  <option key={topic} value={topic}>
+                    {topic}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -82,12 +122,20 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             <select
               value={quickPosition}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setQuickPosition(e.target.value)}
+              disabled={isLoadingOptions || positions.length === 0}
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800"
             >
-              <option value="BACKEND_DEVELOPER">Backend</option>
-              <option value="FRONTEND_DEVELOPER">Frontend</option>
-              <option value="FULLSTACK_DEVELOPER">Fullstack</option>
-              <option value="DEVOPS_ENGINEER">DevOps</option>
+              {isLoadingOptions ? (
+                <option value="">Đang tải vị trí...</option>
+              ) : positions.length === 0 ? (
+                <option value="">Không có vị trí</option>
+              ) : (
+                positions.map((position) => (
+                  <option key={position} value={position}>
+                    {position.replace(/_/g, ' ')}
+                  </option>
+                ))
+              )}
             </select>
           </div>
         </div>
@@ -109,7 +157,7 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             type="submit"
             variant="primary"
             size="sm"
-            disabled={isSubmitting || !quickTitle.trim()}
+            disabled={isSubmitting || isLoadingOptions || !quickTitle.trim() || !quickTopic || !quickPosition}
           >
             {isSubmitting ? 'Đang tạo...' : 'Tạo & Chuyển Đến'}
           </Button>

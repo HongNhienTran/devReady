@@ -236,7 +236,14 @@ export const FlashcardSetDetailPage: React.FC = () => {
   };
 
   // Quick Create New Set
-  const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
+  const handleQuickCreateSet = async (
+    payload?: { title?: string; topic?: string; targetPosition?: string }
+  ) => {
+    const defaultTitle = payload?.title?.trim() || `Bộ thẻ mới ${new Date().toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })}`;
     const defaultCards = [
       { term: 'Thuật ngữ 1', definition: 'Định nghĩa chi tiết 1', sortOrder: 1 },
       { term: 'Thuật ngữ 2', definition: 'Định nghĩa chi tiết 2', sortOrder: 2 },
@@ -245,9 +252,9 @@ export const FlashcardSetDetailPage: React.FC = () => {
       { term: 'Thuật ngữ 5', definition: 'Định nghĩa chi tiết 5', sortOrder: 5 },
     ];
     const res = await adminLearningService.createFlashcardSet({
-      title: payload.title,
-      topic: payload.topic,
-      targetPosition: payload.targetPosition,
+      title: defaultTitle,
+      topic: payload?.topic || 'Java',
+      targetPosition: payload?.targetPosition || 'BACKEND_DEVELOPER',
       cards: defaultCards,
     });
 
@@ -269,7 +276,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
         onSearchChange={setSidebarSearch}
         currentSetId={id}
         onSelectSet={(setId) => navigate(`/flashcards/sets/${setId}`)}
-        onOpenQuickCreate={() => setIsQuickCreateModalOpen(true)}
+        onOpenQuickCreate={handleQuickCreateSet}
       />
 
       {/* Main Content Area */}
