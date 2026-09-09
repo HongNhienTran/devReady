@@ -3,8 +3,6 @@ package com.devready.learning.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Entity
@@ -29,7 +27,7 @@ public class FlashcardAttemptItem {
     private FlashcardAttempt attempt;
 
     @Column(name = "flashcard_id", nullable = false)
-    private UUID flashcardId;
+    private Long flashcardId;
 
     @Column(name = "is_difficult", nullable = false)
     @Builder.Default

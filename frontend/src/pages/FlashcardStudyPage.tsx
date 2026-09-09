@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
-import { flashcardService, FlashcardItemApiResponse } from '@/services/flashcardService';
+import { flashcardService, FlashcardId, FlashcardItemApiResponse } from '@/services/flashcardService';
 
 type ReviewState = 'remembered' | 'forgotten';
 
@@ -17,14 +17,14 @@ export const FlashcardStudyPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<number | null>(null);
-  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [challengeId, setChallengeId] = useState<FlashcardId | null>(null);
   const [isCompletedChallenge, setIsCompletedChallenge] = useState(false);
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
-  const [viewedCardIds, setViewedCardIds] = useState<string[]>([]);
+  const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
 
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
@@ -103,7 +103,7 @@ export const FlashcardStudyPage: React.FC = () => {
     loadStudySession();
   }, [id, isChallenge]);
 
-  const getReviewState = (cardId: string | undefined): ReviewState | undefined => {
+  const getReviewState = (cardId: FlashcardId | undefined): ReviewState | undefined => {
     if (!cardId) return undefined;
     return reviewMap[cardId];
   };
@@ -176,7 +176,7 @@ export const FlashcardStudyPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cards, currentIndex, isFlipped, attemptId, isCompletedChallenge]);
 
-  const persistCardRating = async (cardId: string, isDifficult: boolean, shouldUpdateLocalState: boolean) => {
+  const persistCardRating = async (cardId: FlashcardId, isDifficult: boolean, shouldUpdateLocalState: boolean) => {
     if (!attemptId) return;
 
     if (isChallenge) {

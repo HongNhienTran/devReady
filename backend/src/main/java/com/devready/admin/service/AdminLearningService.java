@@ -16,22 +16,22 @@ public interface AdminLearningService {
     // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
     Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, Pageable pageable);
 
-    AdminFlashcardSetResponse getFlashcardSetDetail(UUID id);
+    AdminFlashcardSetResponse getFlashcardSetDetail(Long id);
 
     AdminFlashcardSetResponse createFlashcardSet(AdminFlashcardSetRequest request);
 
-    AdminFlashcardSetResponse updateFlashcardSet(UUID id, AdminFlashcardSetRequest request);
+    AdminFlashcardSetResponse updateFlashcardSet(Long id, AdminFlashcardSetRequest request);
 
-    void deleteFlashcardSet(UUID id);
+    void deleteFlashcardSet(Long id);
 
     // Individual Flashcards (Tương thích)
     Page<AdminFlashcardResponse> getFlashcards(String tech, String level, Pageable pageable);
 
     AdminFlashcardResponse createFlashcard(AdminFlashcardRequest request);
 
-    AdminFlashcardResponse updateFlashcard(UUID id, AdminFlashcardRequest request);
+    AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request);
 
-    void deleteFlashcard(UUID id);
+    void deleteFlashcard(Long id);
 
     // Quizzes & Question Bank
     Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable);

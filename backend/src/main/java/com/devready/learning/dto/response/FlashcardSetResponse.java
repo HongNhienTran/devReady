@@ -2,6 +2,8 @@ package com.devready.learning.dto.response;
 
 import com.devready.learning.entity.FlashcardSet;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -10,7 +12,6 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -20,7 +21,8 @@ import java.util.UUID;
 @Schema(description = "Thông tin tóm tắt bộ flashcard")
 public class FlashcardSetResponse {
 
-    private UUID id;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
     private String title;
     private String topic;
     private String targetPosition;
@@ -29,10 +31,13 @@ public class FlashcardSetResponse {
     private int difficultCards;
     private String status;
     private Instant lastStudiedAt;
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long attemptId;
     private String attemptStatus;
-    private UUID lastFlashcard;
-    private List<UUID> viewedFlashcardIds;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long lastFlashcard;
+    @JsonSerialize(contentUsing = ToStringSerializer.class)
+    private List<Long> viewedFlashcardIds;
     private List<FlashcardItemResponse> cards;
 
     public static FlashcardSetResponse fromEntity(FlashcardSet set, int totalCards, int masteredCards, int difficultCards,

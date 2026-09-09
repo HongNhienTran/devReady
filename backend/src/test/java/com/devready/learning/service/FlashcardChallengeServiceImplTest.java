@@ -50,14 +50,14 @@ class FlashcardChallengeServiceImplTest {
     private FlashcardChallengeServiceImpl service;
 
     private UUID candidateId;
-    private UUID challengeId;
+    private Long challengeId;
     private FlashcardChallenge challenge;
     private FlashcardAttempt attempt;
 
     @BeforeEach
     void setUp() {
         candidateId = UUID.randomUUID();
-        challengeId = UUID.randomUUID();
+        challengeId = 11L;
         challenge = FlashcardChallenge.builder()
                 .id(challengeId)
                 .candidateId(candidateId)
@@ -78,12 +78,12 @@ class FlashcardChallengeServiceImplTest {
         when(candidateRepository.existsById(candidateId)).thenReturn(true);
         when(challengeRepository.findByCandidateIdAndChallengeDate(eq(candidateId), any(LocalDate.class)))
                 .thenReturn(Optional.empty(), Optional.of(challenge));
-        when(challengeRepository.insertIfAbsent(any(), eq(candidateId), any(), any(), any(), any(), any())).thenReturn(1);
+        when(challengeRepository.insertIfAbsent(eq(candidateId), any(), any(), any(), any(), any())).thenReturn(1);
         when(attemptRepository.findByChallengeIdAndCandidateId(challengeId, candidateId))
                 .thenReturn(Optional.empty(), Optional.of(attempt));
         when(attemptRepository.insertForChallengeIfAbsent(eq(candidateId), eq(challengeId), any(), eq("IN_PROGRESS")))
             .thenReturn(1);
-        UUID cardId = UUID.randomUUID();
+        Long cardId = 21L;
         Flashcard card = Flashcard.builder().id(cardId).term("term").definition("definition").build();
         when(flashcardRepository.findEligibleForDailyChallenge(candidateId)).thenReturn(List.of(card, card));
         when(itemRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -95,7 +95,7 @@ class FlashcardChallengeServiceImplTest {
         var response = service.getOrCreateTodayChallenge(candidateId);
 
         assertEquals(1, response.getItemCount());
-        verify(challengeRepository).insertIfAbsent(any(), eq(candidateId), any(), any(), eq("PENDING"), any(), any());
+        verify(challengeRepository).insertIfAbsent(eq(candidateId), any(), any(), eq("PENDING"), any(), any());
         ArgumentCaptor<List<FlashcardAttemptItem>> captor = ArgumentCaptor.forClass(List.class);
         verify(itemRepository).saveAll(captor.capture());
         assertEquals(1, captor.getValue().size());
@@ -112,7 +112,7 @@ class FlashcardChallengeServiceImplTest {
 
         service.getOrCreateTodayChallenge(candidateId);
 
-        verify(challengeRepository, never()).insertIfAbsent(any(), any(), any(), any(), any(), any(), any());
+        verify(challengeRepository, never()).insertIfAbsent(any(), any(), any(), any(), any(), any());
         verify(attemptRepository, never()).insertForChallengeIfAbsent(any(), any(), any(), any());
     }
 
@@ -145,7 +145,7 @@ class FlashcardChallengeServiceImplTest {
     @Test
     void reviewItem_updatesOnlyCandidateHistoryWhenMastered() {
         FlashcardAttemptItem item = FlashcardAttemptItem.builder().id(8L).attemptId(7L)
-                .flashcardId(UUID.randomUUID()).isDifficult(true).build();
+                .flashcardId(22L).isDifficult(true).build();
         challenge.setStatus(ChallengeStatus.IN_PROGRESS);
         when(itemRepository.findById(8L)).thenReturn(Optional.of(item));
         when(attemptRepository.findByIdAndCandidateId(7L, candidateId)).thenReturn(Optional.of(attempt));

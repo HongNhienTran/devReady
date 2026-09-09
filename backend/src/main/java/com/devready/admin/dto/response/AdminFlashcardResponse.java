@@ -1,5 +1,7 @@
 package com.devready.admin.dto.response;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -7,7 +9,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -16,8 +17,10 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AdminFlashcardResponse {
 
-    private UUID id;
-    private UUID setId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long setId;
     private String setTitle;
     private String technology; // topic
     private String level;

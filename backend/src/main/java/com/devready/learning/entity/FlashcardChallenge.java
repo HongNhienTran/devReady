@@ -33,9 +33,9 @@ import java.util.UUID;
 public class FlashcardChallenge {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "candidate_id", nullable = false, updatable = false)
     private UUID candidateId;

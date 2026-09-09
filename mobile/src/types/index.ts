@@ -38,12 +38,14 @@ export interface FlashcardSet {
   lastStudiedAt?: string | null;
   attemptId?: number | null;
   attemptStatus?: string | null;
-  lastFlashcard?: string | null;
-  viewedFlashcardIds?: string[];
+  lastFlashcard?: FlashcardId | null;
+  viewedFlashcardIds?: FlashcardId[];
 }
 
+export type FlashcardId = string;
+
 export interface FlashcardItem {
-  id: string;
+  id: FlashcardId;
   term: string;
   definition: string;
   difficult: boolean;
@@ -64,7 +66,7 @@ export type ChallengeStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 
 export interface FlashcardChallengeItem {
   id: number;
-  flashcardId: string;
+  flashcardId: FlashcardId;
   term: string;
   definition: string;
   isDifficult: boolean;
@@ -72,7 +74,7 @@ export interface FlashcardChallengeItem {
 }
 
 export interface FlashcardChallenge {
-  id: string;
+  id: FlashcardId;
   title: string;
   description?: string | null;
   status: ChallengeStatus;
