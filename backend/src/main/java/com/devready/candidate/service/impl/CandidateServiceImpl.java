@@ -95,18 +95,22 @@ public class CandidateServiceImpl implements CandidateService {
     }
 
     private CandidateProfileResponse mapToResponse(User user, Candidate candidate, CandidateProfile profile) {
+        String avatar = (candidate != null && candidate.getAvatar() != null && !candidate.getAvatar().isBlank())
+                ? candidate.getAvatar()
+                : "/devie.svg";
+
         return CandidateProfileResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
-                .phone(candidate.getPhone())
-                .avatar(candidate.getAvatar())
-                .careerGoal(candidate.getCareerGoal())
-                .positionGoal(candidate.getPositionGoal())
-                .address(profile.getAddress())
-                .bio(profile.getBio())
-                .education(profile.getEducation())
-                .experience(profile.getExperience())
+                .phone(candidate != null ? candidate.getPhone() : null)
+                .avatar(avatar)
+                .careerGoal(candidate != null ? candidate.getCareerGoal() : null)
+                .positionGoal(candidate != null ? candidate.getPositionGoal() : null)
+                .address(profile != null ? profile.getAddress() : null)
+                .bio(profile != null ? profile.getBio() : null)
+                .education(profile != null ? profile.getEducation() : null)
+                .experience(profile != null ? profile.getExperience() : null)
                 .build();
     }
 }

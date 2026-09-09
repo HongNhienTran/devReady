@@ -79,12 +79,6 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
         
         {/* Cột trái (6 / 12): Text & Thông tin mục tiêu */}
         <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-          {/* Subtitle Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-slate-700 text-xs font-semibold shadow-sm backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            {isGoalSet ? 'Mục tiêu nghề nghiệp hiện tại' : 'Trạng thái hồ sơ ứng viên'}
-          </div>
-
           {/* Main Title */}
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
             {displayTitle}

@@ -20,7 +20,9 @@ import {
   MessageSquare,
   Award,
   ArrowUpRight,
-  Play
+  Play,
+  Camera,
+  Compass
 } from 'lucide-react';
 import { candidateService } from '@/services/candidateService';
 import { resumeService, CvItem } from '@/services/resumeService';
@@ -63,8 +65,11 @@ export const ProfilePage: React.FC = () => {
   const [bio, setBio] = useState('');
   const [education, setEducation] = useState('');
   const [experience, setExperience] = useState('');
-  const [careerGoal, setCareerGoal] = useState<Career>('SOFTWARE_ENGINEERING');
-  const [positionGoal, setPositionGoal] = useState<Position>('FULLSTACK_DEVELOPER');
+  const [avatar, setAvatar] = useState<string>('/devie.svg');
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+  const avatarFileInputRef = useRef<HTMLInputElement>(null);
+  const [careerGoal, setCareerGoal] = useState<Career | ''>('');
+  const [positionGoal, setPositionGoal] = useState<Position | ''>('');
 
   // CV Management States
   const [savedCvs, setSavedCvs] = useState<CvItem[]>([]);
@@ -126,16 +131,78 @@ export const ProfilePage: React.FC = () => {
         setBio(data.bio || '');
         setEducation(data.education || '');
         setExperience(data.experience || '');
+        const currentAvatar = data.avatar || user?.avatar || '/devie.svg';
+        setAvatar(currentAvatar);
         if (data.careerGoal) setCareerGoal(data.careerGoal);
         if (data.positionGoal) setPositionGoal(data.positionGoal);
+
+        if (user && data.avatar && data.avatar !== user.avatar) {
+          useAuthStore.getState().setUser({ ...user, avatar: data.avatar });
+        }
       }
     } catch {
       // Fallback to auth store user
       if (user) {
         setFullName(user.fullName || '');
+        if (user.avatar) setAvatar(user.avatar);
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Kích thước ảnh đại diện không được vượt quá 5MB.');
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      alert('Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, SVG).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64Data = reader.result as string;
+      try {
+        setIsUpdatingAvatar(true);
+        setSuccessMessage(null);
+        setErrorMessage(null);
+        await candidateService.updateProfile({ avatar: base64Data });
+        setAvatar(base64Data);
+        if (user) {
+          useAuthStore.getState().setUser({ ...user, avatar: base64Data });
+        }
+        setSuccessMessage('Đã cập nhật ảnh đại diện thành công!');
+      } catch (err: any) {
+        setErrorMessage(err?.message || 'Không thể cập nhật ảnh đại diện.');
+      } finally {
+        setIsUpdatingAvatar(false);
+        if (avatarFileInputRef.current) avatarFileInputRef.current.value = '';
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleResetAvatar = async () => {
+    try {
+      setIsUpdatingAvatar(true);
+      setSuccessMessage(null);
+      setErrorMessage(null);
+      await candidateService.updateProfile({ avatar: '/devie.svg' });
+      setAvatar('/devie.svg');
+      if (user) {
+        useAuthStore.getState().setUser({ ...user, avatar: '/devie.svg' });
+      }
+      setSuccessMessage('Đã đặt lại ảnh đại diện mặc định (Devie)!');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Không thể đặt lại ảnh đại diện.');
+    } finally {
+      setIsUpdatingAvatar(false);
     }
   };
 
@@ -149,18 +216,25 @@ export const ProfilePage: React.FC = () => {
       await candidateService.updateProfile({
         fullName,
         phone,
+        avatar,
         address,
         bio,
         education,
         experience,
       });
 
-      await candidateService.setCareerGoals({
-        careerGoal,
-        positionGoal,
-      });
+      if (careerGoal && positionGoal) {
+        await candidateService.setCareerGoals({
+          careerGoal: careerGoal as Career,
+          positionGoal: positionGoal as Position,
+        });
+      }
 
-      setSuccessMessage('Hồ sơ cá nhân và mục tiêu nghề nghiệp đã được cập nhật thành công!');
+      if (user) {
+        useAuthStore.getState().setUser({ ...user, fullName, avatar });
+      }
+
+      setSuccessMessage('Hồ sơ cá nhân và mục tiêu nghề nghiệp đã được lưu thành công!');
     } catch (err: any) {
       setErrorMessage(err?.message || 'Cập nhật hồ sơ thất bại.');
     } finally {
@@ -278,15 +352,10 @@ export const ProfilePage: React.FC = () => {
     <div className="max-w-7xl mx-auto py-6 space-y-8 animate-fadeIn">
 
       {/* Top Welcome Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-            Trung Tâm Quản Lý Cá Nhân
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Quản lý hồ sơ, danh sách CV, lịch sử rèn luyện và bảo mật tài khoản
-          </p>
-        </div>
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          Trung Tâm Quản Lý Cá Nhân
+        </h1>
       </div>
 
       {/* Main 2-Column Dashboard Layout */}
@@ -295,54 +364,99 @@ export const ProfilePage: React.FC = () => {
         {/* ================= LEFT DASHBOARD SIDEBAR (4 COLS) ================= */}
         <div className="lg:col-span-4 space-y-6 sticky top-24">
 
-          {/* User Mini Card */}
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center p-2 shadow-md">
-                <img src="/devie_head.svg" alt="Avatar" className="w-12 h-12 object-contain" />
+          {/* User Profile Card */}
+          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-4">
+            <div className="flex flex-col items-center text-center space-y-3">
+              {/* Avatar with change button */}
+              <div className="relative group">
+                <div className="w-20 h-20 rounded-2xl border-2 border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center shadow-xs">
+                  <img
+                    src={avatar || '/devie.svg'}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/devie.svg'; }}
+                  />
+                </div>
+                <input
+                  type="file"
+                  ref={avatarFileInputRef}
+                  onChange={handleAvatarUpload}
+                  accept="image/*"
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarFileInputRef.current?.click()}
+                  disabled={isUpdatingAvatar}
+                  title="Thay đổi ảnh đại diện"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-slate-900 text-white hover:bg-brand-600 flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-lg font-bold truncate">
+
+              <div className="space-y-1 w-full min-w-0">
+                <h3 className="text-base font-bold text-slate-900 truncate">
                   {fullName || user?.fullName || 'Ứng viên'}
                 </h3>
-                <p className="text-xs text-blue-100 truncate">
+                <p className="text-xs text-slate-500 truncate">
                   {user?.email || 'ungvien@devready.vn'}
                 </p>
-                <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/20 text-white mt-1.5">
-                  🟢 Đang tìm kiếm việc làm
-                </span>
+              </div>
+
+              {/* Avatar action buttons */}
+              <div className="flex items-center gap-2 pt-1 w-full justify-center">
+                <button
+                  type="button"
+                  onClick={() => avatarFileInputRef.current?.click()}
+                  disabled={isUpdatingAvatar}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-800 transition cursor-pointer"
+                >
+                  {isUpdatingAvatar ? 'Đang cập nhật...' : 'Đổi ảnh đại diện'}
+                </button>
+                {avatar !== '/devie.svg' && (
+                  <button
+                    type="button"
+                    onClick={handleResetAvatar}
+                    disabled={isUpdatingAvatar}
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                    title="Đặt lại ảnh Devie mặc định"
+                  >
+                    Mặc định
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
           {/* Sidebar Navigation Menu */}
-          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
+          <div className="p-2.5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
 
             <button
               type="button"
               onClick={() => handleTabChange('info')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'info'
-                  ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'info'
+                  ? 'bg-brand-50 text-brand-700 border border-brand-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
             >
-              <User className={`w-4 h-4 ${activeTab === 'info' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+              <User className={`w-4 h-4 ${activeTab === 'info' ? 'text-brand-600' : 'text-slate-400'}`} />
               <span>Thông tin cá nhân</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleTabChange('cv')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'cv'
-                  ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'cv'
+                  ? 'bg-brand-50 text-brand-700 border border-brand-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
             >
               <div className="flex items-center gap-3">
-                <FileText className={`w-4 h-4 ${activeTab === 'cv' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+                <FileText className={`w-4 h-4 ${activeTab === 'cv' ? 'text-brand-600' : 'text-slate-400'}`} />
                 <span>Quản lý CV & Hồ sơ</span>
               </div>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
                 {savedCvs.length}
               </span>
             </button>
@@ -350,33 +464,33 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleTabChange('history')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'history'
-                  ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'history'
+                  ? 'bg-brand-50 text-brand-700 border border-brand-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
             >
-              <BarChart3 className={`w-4 h-4 ${activeTab === 'history' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+              <BarChart3 className={`w-4 h-4 ${activeTab === 'history' ? 'text-brand-600' : 'text-slate-400'}`} />
               <span>Lịch sử & Thống kê</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleTabChange('security')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'security'
-                  ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/80 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${activeTab === 'security'
+                  ? 'bg-brand-50 text-brand-700 border border-brand-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
             >
-              <Shield className={`w-4 h-4 ${activeTab === 'security' ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} />
+              <Shield className={`w-4 h-4 ${activeTab === 'security' ? 'text-brand-600' : 'text-slate-400'}`} />
               <span>Bảo mật & Đổi mật khẩu</span>
             </button>
 
-            <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
+            <div className="border-t border-slate-100 my-1" />
 
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>Đăng xuất</span>
@@ -391,34 +505,34 @@ export const ProfilePage: React.FC = () => {
 
           {/* ================= TAB 1: THÔNG TIN CÁ NHÂN ================= */}
           {activeTab === 'info' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-              <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <User className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-6">
+              <div className="border-b border-slate-200 pb-3">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <User className="w-5 h-5 text-brand-600" />
                   <span>Thông Tin Cá Nhân & Mục Tiêu Nghề Nghiệp</span>
                 </h3>
               </div>
 
               {successMessage && (
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-sm flex items-center gap-2 animate-fadeIn">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2 animate-fadeIn">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{successMessage}</span>
                 </div>
               )}
 
               {errorMessage && (
-                <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/80 text-red-700 dark:text-red-300 text-sm flex items-center gap-2 animate-fadeIn">
-                  <AlertCircle className="w-5 h-5 shrink-0" />
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2 animate-fadeIn">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
-              <form onSubmit={handleSaveProfile} className="space-y-6">
+              <form onSubmit={handleSaveProfile} className="space-y-5">
 
                 {/* Row 1: Name & Phone */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-semibold text-slate-700">
                       Họ và tên <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -426,12 +540,13 @@ export const ProfilePage: React.FC = () => {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                      placeholder="Nhập họ và tên của bạn..."
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 text-brand-500" />
                       Số điện thoại
                     </label>
@@ -439,16 +554,16 @@ export const ProfilePage: React.FC = () => {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="0987654321"
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                      placeholder="Số điện thoại liên hệ (VD: 0912 345 678)..."
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                     />
                   </div>
                 </div>
 
-                {/* Row 2: Address & Target Position */}
+                {/* Row 2: Address & Career Goal */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-brand-500" />
                       Địa chỉ cư trú
                     </label>
@@ -456,21 +571,49 @@ export const ProfilePage: React.FC = () => {
                       type="text"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="TP. Hồ Chí Minh"
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                      placeholder="Địa chỉ cư trú (VD: TP. Hồ Chí Minh, Hà Nội...)"
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                      <Compass className="w-3.5 h-3.5 text-brand-500" />
+                      Chuyên ngành mục tiêu
+                    </label>
+                    <select
+                      value={careerGoal}
+                      onChange={(e) => setCareerGoal(e.target.value as Career)}
+                      className={`w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer ${
+                        careerGoal ? 'text-slate-900 font-medium' : 'text-slate-400'
+                      }`}
+                    >
+                      <option value="">-- Chọn chuyên ngành mục tiêu --</option>
+                      <option value="SOFTWARE_ENGINEERING">Kỹ thuật phần mềm (Software Engineering)</option>
+                      <option value="DATA_AI">Dữ liệu & AI (Data & AI)</option>
+                      <option value="CLOUD_DEVOPS">Điện toán đám mây & DevOps</option>
+                      <option value="CYBER_SECURITY">An toàn thông tin (Cyber Security)</option>
+                      <option value="QA_QC">Kiểm thử phần mềm (QA / QC)</option>
+                      <option value="PRODUCT_MANAGEMENT">Quản lý sản phẩm (Product)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Row 3: Target Position & Education */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
                       <Target className="w-3.5 h-3.5 text-brand-500" />
                       Vị trí mong muốn
                     </label>
                     <select
                       value={positionGoal}
                       onChange={(e) => setPositionGoal(e.target.value as Position)}
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer"
+                      className={`w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer ${
+                        positionGoal ? 'text-slate-900 font-medium' : 'text-slate-400'
+                      }`}
                     >
+                      <option value="">-- Chọn vị trí mong muốn --</option>
                       <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
                       <option value="BACKEND_DEVELOPER">Backend Developer</option>
                       <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
@@ -481,19 +624,46 @@ export const ProfilePage: React.FC = () => {
                       <option value="QA_AUTOMATION">QA / Automation Tester</option>
                     </select>
                   </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Học vấn / Bằng cấp
+                    </label>
+                    <input
+                      type="text"
+                      value={education}
+                      onChange={(e) => setEducation(e.target.value)}
+                      placeholder="VD: Cử nhân Công nghệ Thông tin - Đại học Bách Khoa..."
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                    />
+                  </div>
                 </div>
 
-                {/* Row 3: Bio */}
+                {/* Row 4: Experience */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Kinh nghiệm làm việc
+                  </label>
+                  <input
+                    type="text"
+                    value={experience}
+                    onChange={(e) => setExperience(e.target.value)}
+                    placeholder="VD: 1 năm làm việc với React & TypeScript, hoàn thành 3 dự án web..."
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                  />
+                </div>
+
+                {/* Row 5: Bio */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700">
                     Giới thiệu bản thân (Bio ngắn)
                   </label>
                   <textarea
                     rows={3}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="Lập trình viên nhiệt huyết, yêu thích xây dựng sản phẩm chất lượng cao..."
-                    className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition resize-none"
+                    placeholder="Mô tả ngắn gọn về kinh nghiệm, thế mạnh và định hướng công nghệ của bạn..."
+                    className="w-full p-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition resize-none"
                   />
                 </div>
 
@@ -502,7 +672,7 @@ export const ProfilePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 active:scale-95 transition-all shadow-md shadow-brand-500/20 cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 shadow-xs"
                   >
                     {isSaving ? (
                       <>
@@ -523,14 +693,14 @@ export const ProfilePage: React.FC = () => {
 
           {/* ================= TAB 2: QUẢN LÝ CV ================= */}
           {activeTab === 'cv' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-brand-600" />
                     <span>Kho Lưu Trữ & Quản Lý CV</span>
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500">
                     Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc đối soát ATS.
                   </p>
                 </div>
@@ -547,7 +717,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingCv}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 transition shadow-sm cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   {isUploadingCv ? (
                     <>
@@ -573,22 +743,22 @@ export const ProfilePage: React.FC = () => {
 
               {/* Empty State */}
               {!isLoadingCvs && savedCvs.length === 0 && (
-                <div className="py-12 px-4 text-center space-y-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-                  <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto">
+                <div className="py-12 px-4 text-center space-y-4 border-2 border-dashed border-slate-200 rounded-2xl">
+                  <div className="w-14 h-14 rounded-2xl bg-blue-50 text-brand-600 flex items-center justify-center mx-auto">
                     <FileText className="w-7 h-7" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                    <h4 className="text-base font-bold text-slate-800">
                       Chưa có tệp CV nào được lưu trữ
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
                       Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành chấm điểm ATS đối soát tiêu chuẩn ngành.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand-50 dark:bg-brand-950/70 border border-brand-300 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-100 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand-50 border border-brand-300 text-brand-700 hover:bg-brand-100 transition cursor-pointer"
                   >
                     <UploadCloud className="w-4 h-4" />
                     <span>Tải lên CV đầu tiên</span>
@@ -598,23 +768,23 @@ export const ProfilePage: React.FC = () => {
 
               {/* CV Items List */}
               {!isLoadingCvs && savedCvs.length > 0 && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {savedCvs.map((cv) => (
                     <div
                       key={cv.id}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${cv.isDefault
-                          ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-300 dark:border-brand-800 shadow-sm'
-                          : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
+                      className={`p-4 sm:p-5 rounded-xl border transition-all duration-200 ${cv.isDefault
+                          ? 'bg-brand-50/40 border-brand-300 shadow-2xs'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
                         }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start gap-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800/80">
+                          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200">
                             <FileText className="w-5 h-5" />
                           </div>
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                              <h4 className="text-sm font-bold text-slate-900">
                                 {cv.fileName}
                               </h4>
                               {cv.isDefault && (
@@ -623,10 +793,10 @@ export const ProfilePage: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-slate-500">
                               Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm ATS:{' '}
                               {cv.latestScore != null ? (
-                                <strong className="text-emerald-600 dark:text-emerald-400">
+                                <strong className="text-emerald-600 font-semibold">
                                   {cv.latestScore}/100
                                 </strong>
                               ) : (
@@ -641,7 +811,7 @@ export const ProfilePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => navigate('/resume')}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 dark:bg-brand-950/70 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-100 transition cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 border border-brand-200 text-brand-700 hover:bg-brand-100 transition cursor-pointer"
                           >
                             Đánh giá ATS
                           </button>
@@ -650,7 +820,7 @@ export const ProfilePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleSetDefaultCv(cv.id)}
-                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-500 transition cursor-pointer"
+                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-800 transition cursor-pointer"
                             >
                               Đặt mặc định
                             </button>
@@ -661,7 +831,7 @@ export const ProfilePage: React.FC = () => {
                               href={cv.fileUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="p-2 text-slate-500 hover:text-brand-600 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition inline-flex items-center"
+                              className="p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition inline-flex items-center"
                               title="Xem/Tải xuống tệp"
                             >
                               <Download className="w-4 h-4" />
@@ -671,7 +841,7 @@ export const ProfilePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDeleteCv(cv.id)}
-                            className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                            className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
                             title="Xóa CV"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -687,14 +857,14 @@ export const ProfilePage: React.FC = () => {
 
           {/* ================= TAB 3: LỊCH SỬ & THỐNG KÊ ================= */}
           {activeTab === 'history' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
-              <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-8">
+              <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-brand-600" />
                     <span>Lịch Sử Phỏng Vấn & Đánh Giá Năng Lực</span>
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500">
                     Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả đối soát ATS
                   </p>
                 </div>
@@ -702,17 +872,17 @@ export const ProfilePage: React.FC = () => {
 
               {/* 4 Stat Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Phiên Phỏng Vấn</span>
-                  <p className="text-2xl font-black text-blue-600 dark:text-blue-400">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-xs text-slate-500 font-medium">Phiên Phỏng Vấn</span>
+                  <p className="text-2xl font-bold text-slate-900">
                     {interviewHistory.length}
                   </p>
-                  <span className="text-[10px] text-slate-400">Buổi phỏng vấn AI</span>
+                  <span className="text-[10px] text-slate-500">Buổi phỏng vấn AI</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-slate-800/80 border border-emerald-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Điểm Phỏng Vấn TB</span>
-                  <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-xs text-slate-500 font-medium">Điểm Phỏng Vấn TB</span>
+                  <p className="text-2xl font-bold text-emerald-600">
                     {interviewHistory.filter((s) => s.status === 'COMPLETED').length > 0
                       ? Math.round(
                         interviewHistory
@@ -723,37 +893,37 @@ export const ProfilePage: React.FC = () => {
                       : 0}
                     %
                   </p>
-                  <span className="text-[10px] text-emerald-600">Đánh giá theo chuẩn STAR</span>
+                  <span className="text-[10px] text-emerald-600 font-medium">Đánh giá theo chuẩn STAR</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Lần Đánh Giá ATS</span>
-                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-xs text-slate-500 font-medium">Lần Đánh Giá ATS</span>
+                  <p className="text-2xl font-bold text-slate-900">
                     {cvAnalysisHistory.length}
                   </p>
-                  <span className="text-[10px] text-slate-400">Lượt đối soát CV</span>
+                  <span className="text-[10px] text-slate-500">Lượt đối soát CV</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-slate-800/80 border border-amber-100 dark:border-slate-700 space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">CV Đang Lưu</span>
-                  <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-xs text-slate-500 font-medium">CV Đang Lưu</span>
+                  <p className="text-2xl font-bold text-slate-900">
                     {savedCvs.length}
                   </p>
-                  <span className="text-[10px] text-slate-400">Hồ sơ ứng tuyển</span>
+                  <span className="text-[10px] text-slate-500">Hồ sơ ứng tuyển</span>
                 </div>
               </div>
 
               {/* Section 1: Lịch Sử Phỏng Vấn AI Devie */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Video className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+                  <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Video className="w-4 h-4 text-brand-600" />
                     <span>Lịch Sử Phỏng Vấn Giả Lập AI ({interviewHistory.length})</span>
                   </h4>
                   <button
                     type="button"
                     onClick={() => navigate('/interview')}
-                    className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-brand-600 hover:underline cursor-pointer"
                   >
                     + Tạo phiên mới
                   </button>
@@ -767,15 +937,15 @@ export const ProfilePage: React.FC = () => {
                 )}
 
                 {!isLoadingHistory && interviewHistory.length === 0 && (
-                  <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
-                    <Video className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-2">
+                    <Video className="w-8 h-8 mx-auto text-slate-300" />
+                    <p className="text-xs font-semibold text-slate-700">
                       Bạn chưa thực hiện phiên phỏng vấn nào
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate('/interview')}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-500 transition cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
                     >
                       Bắt đầu phỏng vấn ngay
                     </button>
@@ -791,13 +961,13 @@ export const ProfilePage: React.FC = () => {
                       return (
                         <div
                           key={s.id}
-                          className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 hover:border-brand-400 dark:hover:border-brand-500/50 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200 hover:border-slate-400 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         >
                           <div className="flex items-start gap-3.5">
                             <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${isVideo
-                                  ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
-                                  : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isVideo
+                                  ? 'bg-blue-50 text-blue-600 border border-blue-200'
+                                  : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
                                 }`}
                             >
                               {isVideo ? <Video className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
@@ -805,22 +975,22 @@ export const ProfilePage: React.FC = () => {
 
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <h5 className="text-sm font-bold text-slate-900 dark:text-white">
+                                <h5 className="text-sm font-bold text-slate-900">
                                   {s.position} ({s.level})
                                 </h5>
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
                                   {isVideo ? 'Video Call' : 'Text Chat'}
                                 </span>
                               </div>
 
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                              <p className="text-xs text-slate-500">
                                 Ngày: {s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : ''} •{' '}
                                 {isCompleted ? (
-                                  <strong className="text-emerald-600 dark:text-emerald-400">
+                                  <strong className="text-emerald-600">
                                     Điểm đánh giá: {s.overallScore ? Math.round(s.overallScore) : 85}/100
                                   </strong>
                                 ) : (
-                                  <span className="text-amber-500 font-semibold">Đang dở dang ({s.progressPercentage}%)</span>
+                                  <span className="text-amber-600 font-medium">Đang dở dang ({s.progressPercentage}%)</span>
                                 )}
                               </p>
                             </div>
@@ -831,7 +1001,7 @@ export const ProfilePage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => navigate(`/interview/report/${s.id}`)}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white transition shadow-sm cursor-pointer active:scale-95"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition cursor-pointer"
                               >
                                 <Award className="w-3.5 h-3.5" />
                                 <span>Xem Báo Cáo STAR</span>
@@ -840,7 +1010,7 @@ export const ProfilePage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => navigate(`/interview/room/${s.id}`)}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm cursor-pointer active:scale-95"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
                                 <span>Tiếp Tục Phòng</span>
@@ -855,16 +1025,16 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               {/* Section 2: Lịch Sử Đánh Giá CV ATS */}
-              <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="space-y-4 pt-4 border-t border-slate-100">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-indigo-600" />
                     <span>Lịch Sử Đối Soát & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
                   </h4>
                   <button
                     type="button"
                     onClick={() => navigate('/resume')}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer"
                   >
                     Xem chi tiết ATS
                   </button>
@@ -877,12 +1047,12 @@ export const ProfilePage: React.FC = () => {
                     {cvAnalysisHistory.slice(0, 3).map((analysis, idx) => (
                       <div
                         key={idx}
-                        className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs"
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center gap-3">
                           <FileText className="w-4 h-4 text-indigo-500" />
                           <div>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                            <span className="font-bold text-slate-800">
                               {analysis.targetPosition} ({analysis.targetLevel})
                             </span>
                             <span className="text-slate-400 ml-2 text-[11px]">
@@ -892,13 +1062,13 @@ export const ProfilePage: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                          <span className="font-bold text-emerald-600">
                             {Math.round(analysis.overallScore)}/100
                           </span>
                           <button
                             type="button"
                             onClick={() => navigate('/resume')}
-                            className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5"
+                            className="text-[11px] font-semibold text-brand-600 hover:underline flex items-center gap-0.5"
                           >
                             <span>Xem</span>
                             <ArrowUpRight className="w-3 h-3" />
@@ -914,16 +1084,16 @@ export const ProfilePage: React.FC = () => {
 
           {/* ================= TAB 4: BẢO MẬT & ĐỔI MẬT KHẨU ================= */}
           {activeTab === 'security' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-              <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-6">
+              <div className="border-b border-slate-200 pb-3">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-brand-600" />
                   <span>Bảo Mật & Thay Đổi Mật Khẩu</span>
                 </h3>
               </div>
 
               {securitySuccess && (
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-sm flex items-center gap-2 animate-fadeIn">
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2 animate-fadeIn">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <span>{securitySuccess}</span>
                 </div>
@@ -931,7 +1101,7 @@ export const ProfilePage: React.FC = () => {
 
               <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-700">
                     Mật khẩu hiện tại
                   </label>
                   <input
@@ -940,12 +1110,12 @@ export const ProfilePage: React.FC = () => {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-700">
                     Mật khẩu mới
                   </label>
                   <input
@@ -954,12 +1124,12 @@ export const ProfilePage: React.FC = () => {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Tối thiểu 8 ký tự"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-700">
                     Xác nhận mật khẩu mới
                   </label>
                   <input
@@ -968,14 +1138,14 @@ export const ProfilePage: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Nhập lại mật khẩu mới"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
                   />
                 </div>
 
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 transition shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-xs cursor-pointer"
                   >
                     <Key className="w-4 h-4" />
                     <span>Cập nhật mật khẩu</span>

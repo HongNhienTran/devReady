@@ -143,7 +143,7 @@ export const HomePage: React.FC = () => {
             Bộ Giải Pháp Tuyển Dụng & Đào Tạo Toàn Diện
           </h2>
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
-            Kết hợp trí tuệ nhân tạo thế hệ mới và phương pháp học hiện đại để nâng tầm năng lực ứng viên IT
+            Kết hợp trí tuệ nhân tạo và phương pháp học hiện đại hỗ trợ ứng viên IT
           </p>
         </div>
 
