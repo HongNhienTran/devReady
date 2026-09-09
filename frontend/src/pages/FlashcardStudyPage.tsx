@@ -21,6 +21,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
   const [showFinishModal, setShowFinishModal] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
   const [viewedCardIds, setViewedCardIds] = useState<string[]>([]);
 
@@ -274,12 +275,17 @@ export const FlashcardStudyPage: React.FC = () => {
   };
 
   const handleFinishStudy = async () => {
+    if (isFinishing) {
+      return;
+    }
+
     if (!attemptId) {
       navigate('/flashcards');
       return;
     }
 
     setShowFinishModal(false);
+    setIsFinishing(true);
 
     try {
       const idsToFinish = currentCard && !viewedCardIds.includes(currentCard.id)
@@ -292,6 +298,7 @@ export const FlashcardStudyPage: React.FC = () => {
       }
       navigate('/flashcards');
     } catch (err: any) {
+      setIsFinishing(false);
       console.error('Failed to finish study session:', err);
       setError(err?.message || 'Không thể kết thúc phiên học.');
     }
@@ -371,6 +378,7 @@ export const FlashcardStudyPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleFinishStudy}
+                  disabled={isFinishing}
                   className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500"
                 >
                   Kết thúc học
@@ -417,6 +425,7 @@ export const FlashcardStudyPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleFinishStudy}
+                          disabled={isFinishing}
                           className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
                         >
                           Kết thúc
