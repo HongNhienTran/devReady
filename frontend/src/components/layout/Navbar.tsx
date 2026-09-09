@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Sun,
-  Moon,
   LogIn,
   ChevronDown,
   BookOpen,
@@ -14,12 +12,9 @@ import {
   LogOut
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import { useThemeStore } from '@/store/themeStore';
-import { Button } from '@/components/ui/Button';
 
 export const Navbar: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
@@ -173,15 +168,6 @@ export const Navbar: React.FC = () => {
 
         {/* Right Actions */}
         <div className="flex items-center gap-3">
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-xl transition-colors cursor-pointer"
-            title="Chuyển chế độ sáng/tối"
-          >
-            {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-700" />}
-          </button>
-
           {isAuthenticated ? (
             /* User Avatar & Interactive Dropdown Menu */
             <div ref={userMenuRef} className="relative">
@@ -189,14 +175,14 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                 className={`flex items-center gap-2 p-1.5 pr-3 rounded-xl border transition-all text-sm font-medium cursor-pointer ${isUserMenuOpen
-                  ? 'bg-brand-50 dark:bg-brand-950/80 border-brand-500 ring-2 ring-brand-500/20'
-                  : 'bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-brand-500/50'
+                  ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20'
+                  : 'bg-slate-100 border-slate-200 hover:border-brand-500/50'
                   }`}
               >
                 <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center bg-brand-600 shadow-2xs">
                   <img src="/devie_head.svg" alt="Devie Avatar" className="w-6 h-6 object-contain" />
                 </div>
-                <span className="hidden sm:inline text-slate-800 dark:text-slate-200 font-semibold max-w-[120px] truncate">
+                <span className="hidden sm:inline text-slate-800 font-semibold max-w-[120px] truncate">
                   {user?.fullName || 'Ứng viên'}
                 </span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isUserMenuOpen ? 'rotate-180 text-brand-600' : 'text-slate-400'}`} />
@@ -204,21 +190,21 @@ export const Navbar: React.FC = () => {
 
               {/* Profile Dropdown Popover */}
               {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 z-50 animate-scaleUp space-y-1">
+                <div className="absolute right-0 top-full mt-2 w-72 p-2 rounded-2xl bg-white border border-slate-200 shadow-2xl shadow-slate-900/15 z-50 animate-scaleUp space-y-1">
 
                   {/* User Profile Header Card */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-xs shrink-0">
                       <img src="/devie_head.svg" alt="Avatar" className="w-8 h-8 object-contain" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      <h4 className="text-sm font-bold text-slate-900 truncate">
                         {user?.fullName || 'Ứng viên devReady'}
                       </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         {user?.email || 'ungvien@devready.vn'}
                       </p>
-                      <span className="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 mt-1">
+                      <span className="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-brand-100 text-brand-700 mt-1">
                         Candidate Profile
                       </span>
                     </div>
@@ -229,7 +215,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/profile?tab=info"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 transition group"
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition group"
                     >
                       <User className="w-4 h-4 text-slate-400 group-hover:text-brand-600" />
                       <span>Hồ sơ cá nhân</span>
@@ -238,7 +224,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/profile?tab=cv"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 transition group"
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition group"
                     >
                       <FileText className="w-4 h-4 text-slate-400 group-hover:text-brand-600" />
                       <span>Quản lý CV & Hồ sơ</span>
@@ -247,7 +233,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/profile?tab=history"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 transition group"
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition group"
                     >
                       <BarChart3 className="w-4 h-4 text-slate-400 group-hover:text-brand-600" />
                       <span>Lịch sử & Kết quả</span>
@@ -256,7 +242,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/profile?tab=security"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 transition group"
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition group"
                     >
                       <Shield className="w-4 h-4 text-slate-400 group-hover:text-brand-600" />
                       <span>Bảo mật & Đổi mật khẩu</span>
@@ -264,13 +250,13 @@ export const Navbar: React.FC = () => {
                   </div>
 
                   {/* Divider */}
-                  <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
+                  <div className="border-t border-slate-100 my-1" />
 
                   {/* Logout Button */}
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Đăng xuất</span>
@@ -281,12 +267,14 @@ export const Navbar: React.FC = () => {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/login')} leftIcon={<LogIn className="w-4 h-4" />}>
-                Đăng nhập
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => navigate('/register')}>
-                Bắt đầu ngay
-              </Button>
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-slate-900 hover:text-brand-600 hover:bg-slate-100 rounded-xl transition-all duration-200 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4 text-slate-900" />
+                <span>Đăng nhập</span>
+              </button>
             </div>
           )}
         </div>

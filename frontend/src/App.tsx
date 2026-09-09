@@ -20,20 +20,14 @@ import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { useThemeStore } from '@/store/themeStore';
 import { useAuthStore } from '@/store/authStore';
 
 export const App: React.FC = () => {
-  const { theme } = useThemeStore();
   const { fetchCurrentUser, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
