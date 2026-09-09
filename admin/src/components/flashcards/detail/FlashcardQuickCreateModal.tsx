@@ -22,9 +22,11 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
   const [positions, setPositions] = useState<string[]>([]);
   const [isLoadingOptions, setIsLoadingOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    setSubmitError(null);
 
     const loadFilterOptions = async () => {
       setIsLoadingOptions(true);
@@ -58,6 +60,7 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
     if (!quickTitle.trim() || !quickTopic || !quickPosition) return;
     try {
       setIsSubmitting(true);
+      setSubmitError(null);
       await onCreate({
         title: quickTitle.trim(),
         topic: quickTopic,
@@ -65,6 +68,10 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
       });
       setQuickTitle('');
       onClose();
+    } catch (error: any) {
+      setSubmitError(
+        error?.data?.message || error?.message || 'Không thể tạo bộ flashcard. Vui lòng thử lại.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -141,8 +148,14 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
         </div>
 
         <p className="text-[11px] text-slate-400">
-          * Bộ thẻ mới sẽ được khởi tạo với 5 thẻ mẫu chuẩn và bạn có thể chỉnh sửa ngay.
+          * Bộ thẻ mới sẽ được khởi tạo với 5 thẻ trống. Vui lòng nhập đủ thuật ngữ và định nghĩa trước khi lưu.
         </p>
+
+        {submitError && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
+            {submitError}
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
           <Button
@@ -159,7 +172,7 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             size="sm"
             disabled={isSubmitting || isLoadingOptions || !quickTitle.trim() || !quickTopic || !quickPosition}
           >
-            {isSubmitting ? 'Đang tạo...' : 'Tạo & Chuyển Đến'}
+            {isSubmitting ? 'Đang tạo...' : 'Tạo và nhập card'}
           </Button>
         </div>
       </form>

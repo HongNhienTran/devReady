@@ -43,34 +43,6 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Sample data for templates
-  const sampleData = [
-    {
-      term: 'Dependency Injection',
-      definition: 'Một design pattern trong đó các dependencies được inject từ bên ngoài vào object thay vì object tự khởi tạo chúng.',
-    },
-    {
-      term: 'RESTful API',
-      definition: 'Kiến trúc API tuân thủ các nguyên tắc REST: stateless, client-server, cacheable, uniform interface.',
-    },
-    {
-      term: 'Index trong RDBMS',
-      definition: 'Cấu trúc dữ liệu (thường là B-Tree) giúp tăng tốc độ tìm kiếm và truy vấn dữ liệu trong bảng.',
-    },
-    {
-      term: 'Event Loop trong Node.js',
-      definition: 'Cơ chế xử lý bất đồng bộ non-blocking I/O trong JavaScript bằng single-thread call stack và event queue.',
-    },
-    {
-      term: 'ACID trong Database',
-      definition: '4 thuộc tính đảm bảo giao dịch tin cậy: Atomicity (Nguyên tử), Consistency (Nhất quán), Isolation (Cô lập), Durability (Bền vững).',
-    },
-    {
-      term: 'JWT (JSON Web Token)',
-      definition: 'Chuẩn mở nhỏ gọn và độc lập dùng để truyền thông tin an toàn giữa các bên dưới dạng JSON object có chữ ký số.',
-    },
-  ];
-
   // ==========================================
   // FILE PARSING LOGIC
   // ==========================================

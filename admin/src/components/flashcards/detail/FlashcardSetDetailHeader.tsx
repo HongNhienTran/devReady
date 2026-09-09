@@ -2,8 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   PanelLeftOpen,
   ChevronRight,
-  ChevronDown,
-  Upload,
   Library,
   Plus,
   Save,
@@ -31,13 +29,11 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
   isSidebarOpen,
   onOpenSidebar,
   onNavigateBack,
-  title,
   topic,
   cardCount,
   allSets,
   currentSetId,
   onSelectSet,
-  onOpenImport,
   onOpenPicker,
   onAddCard,
   onSave,
@@ -86,13 +82,7 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
 
           {/* Quick Switcher Dropdown - Đã gắn ref={dropdownRef} */}
           <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => setIsSwitcherDropdownOpen(!isSwitcherDropdownOpen)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100 transition max-w-[260px] truncate cursor-pointer"
-            >
-              <span className="truncate">{title || 'Chọn bộ thẻ...'}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            </button>
+            
 
             {isSwitcherDropdownOpen && (
               <div className="absolute left-0 top-full mt-1 w-64 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl z-30">
@@ -141,15 +131,7 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2 flex-wrap">
-        {/* Import */}
-        <button
-          type="button"
-          onClick={onOpenImport}
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs whitespace-nowrap transition cursor-pointer"
-        >
-          <Upload className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-          <span>Import</span>
-        </button>
+        
 
         {/* Pick from Pool */}
         <button

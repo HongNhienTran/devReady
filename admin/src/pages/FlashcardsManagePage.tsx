@@ -203,33 +203,13 @@ export const FlashcardsManagePage: React.FC = () => {
 
   // Handlers
   const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
-    const defaultCards = [
-      { term: 'Thuật ngữ 1', definition: 'Định nghĩa chi tiết 1', sortOrder: 1 },
-      { term: 'Thuật ngữ 2', definition: 'Định nghĩa chi tiết 2', sortOrder: 2 },
-      { term: 'Thuật ngữ 3', definition: 'Định nghĩa chi tiết 3', sortOrder: 3 },
-      { term: 'Thuật ngữ 4', definition: 'Định nghĩa chi tiết 4', sortOrder: 4 },
-      { term: 'Thuật ngữ 5', definition: 'Định nghĩa chi tiết 5', sortOrder: 5 },
-    ];
-
-    try {
-      const res = await adminLearningService.createFlashcardSet({
+    navigate('/flashcards/sets/new', {
+      state: {
         title: payload.title.trim(),
         topic: payload.topic,
         targetPosition: payload.targetPosition,
-        cards: defaultCards,
-      });
-
-      setIsQuickCreateModalOpen(false);
-
-      if (res.data?.id) {
-        navigate(`/flashcards/sets/${res.data.id}`);
-      } else {
-        await loadFlashcardSets();
-      }
-    } catch (err) {
-      console.error('Failed to quick create set:', err);
-      alert('Không thể tạo bộ thẻ mới. Vui lòng thử lại.');
-    }
+      },
+    });
   };
 
   const handleOpenQuickCreateModal = () => {
