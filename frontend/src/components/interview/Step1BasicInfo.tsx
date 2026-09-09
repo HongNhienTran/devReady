@@ -1,6 +1,6 @@
 import React, { useState, KeyboardEvent } from 'react';
 import { Position, CandidateLevel } from '@/types';
-import { Briefcase, Layers, Code, FileText, X, Plus } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
 
 interface Step1BasicInfoProps {
   position: Position | '';
@@ -78,8 +78,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         {/* Vị trí */}
         <div className="md:col-span-6 space-y-2">
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <Briefcase className="w-4 h-4 text-brand-500" />
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Vị trí ứng tuyển <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -100,8 +99,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
 
         {/* Cấp bậc */}
         <div className="md:col-span-6 space-y-2">
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <Layers className="w-4 h-4 text-brand-500" />
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Cấp bậc mong muốn <span className="text-red-500">*</span>
           </label>
           <div className="flex items-center flex-wrap gap-2 pt-0.5">
@@ -141,8 +139,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
 
       {/* Row 2: Yêu cầu công nghệ */}
       <div className="space-y-2.5">
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <Code className="w-4 h-4 text-brand-500" />
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
           Yêu cầu công nghệ (nếu có)
         </label>
 
@@ -207,15 +204,14 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
 
       {/* Row 3: Nhập mô tả công việc - JD */}
       <div className="space-y-2">
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <FileText className="w-4 h-4 text-brand-500" />
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
           Nhập mô tả công việc - JD (Nếu có)
         </label>
         <textarea
           rows={4}
           value={jobDescription}
           onChange={(e) => onJobDescriptionChange(e.target.value)}
-          placeholder="Dán nội dung Job Description (JD), yêu cầu dự án hoặc tiêu chí tuyển dụng cụ thể tại đây. AI Devie sẽ phân tích sâu các từ khóa và đặt câu hỏi phỏng vấn bám sát tuyệt đối với JD này..."
+          placeholder="Dán nội dung Job Description (JD), yêu cầu dự án hoặc tiêu chí tuyển dụng cụ thể tại đây..."
           className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition resize-y shadow-sm leading-relaxed"
         />
         <p className="text-xs text-slate-500 dark:text-slate-400 italic">
