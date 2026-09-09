@@ -1,0 +1,267 @@
+[
+  {
+    "id": "next_q_001",
+    "questionNumber": 1,
+    "question": "File-based routing trong Next.js App Router hoạt động như thế nào?",
+    "answer": {
+      "summary": "Trong thư mục app/, mỗi thư mục đại diện cho một route segment. page.tsx là component hiển thị cho route đó. [param] là dynamic segment. (group) là route group không ảnh hưởng URL. [...slug] là catch-all.",
+      "detail": "File conventions: page.tsx, layout.tsx, loading.tsx, error.tsx, not-found.tsx."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_002",
+    "questionNumber": 2,
+    "question": "Metadata trong Next.js App Router được định nghĩa như thế nào?",
+    "answer": {
+      "summary": "Export metadata object hoặc generateMetadata function từ page.tsx hoặc layout.tsx.",
+      "detail": "Tự động merge metadata từ parent layouts. export const metadata = { title: 'Page Title', description: '...' }. generateMetadata là async function nhận params để tạo dynamic metadata cho dynamic routes.\nThay thế cho next/head."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_003",
+    "questionNumber": 3,
+    "question": "'use client' directive trong Next.js dùng khi nào?",
+    "answer": {
+      "summary": "'use client' đặt ở đầu file để đánh dấu component là Client Component.",
+      "detail": "Cần thiết khi component dùng: useState, useEffect, event handlers, browser APIs.\nĐặt boundary tại component cần interactivity, không cần wrap toàn app.\nTSX"
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// components/like-button.tsx\n'use client'  // ← bắt buộc vì dùng useState và onClick\n\nimport { useState } from 'react'\n\nexport function LikeButton({ initialCount }: { initialCount: number }) {\n  const [count, setCount] = useState(initialCount)\n  return (\n    <button onClick={() => setCount(c => c + 1)}>\n      ❤{count}\n    </button>\n  )\n}\n\n// app/post/page.tsx — Server Component, không cần 'use client'\nimport { LikeButton } from '@/components/like-button'\n\nexport default async function PostPage() {\n  const post = await fetchPost()\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      {/* Server Component chứa Client Component — OK */}\n      <LikeButton initialCount={post.likes} />\n    </article>\n  )\n}"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_004",
+    "questionNumber": 4,
+    "question": "Server-only và client-only packages trong Next.js là gì?",
+    "answer": {
+      "summary": "server-only package throw error tại build time nếu vô tình import server code vào client bundle. client-only throw nếu import client code trên server.",
+      "detail": "Dùng: import 'server-only' đầu file chứa database connections, API keys.\nGiúp catch mistakes sớm thay vì runtime errors hay security issues."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_005",
+    "questionNumber": 5,
+    "question": "SSR (Server-Side Rendering) trong Next.js là gì?",
+    "answer": {
+      "summary": "SSR render  trên server cho mỗi request, trả về fully-rendered  cho browser. Tốt cho: SEO, trang có data thay đổi thường xuyên theo user, first paint nhanh. Trong App Router: mặc định Server Components là SSR. Pages Router: dùng getServerSideProps.",
+      "detail": "Nhược điểm: server phải xử lý nhiều, TTFB cao hơn SSG."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_006",
+    "questionNumber": 6,
+    "question": "SSG (Static Site Generation) trong Next.js là gì?",
+    "answer": {
+      "summary": "SSG tạo  tại build time, serve static files từ CDN. Cực kỳ nhanh, không cần server processing mỗi request. Phù hợp cho: blog, documentation, marketing pages, data ít thay đổi. Pages Router: không có getServerSideProps. App Router: dùng export const dynamic = 'force-static'.",
+      "detail": "Nhược điểm: phải rebuild để cập nhật content."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_007",
+    "questionNumber": 7,
+    "question": "getStaticProps và getServerSideProps khác nhau như thế nào?",
+    "answer": {
+      "summary": "getStaticProps chạy tại build time, data embed vào static , tốc độ cực nhanh, tốt cho data ít thay đổi. getServerSideProps chạy mỗi request, data luôn fresh, nhưng chậm hơn vì phải đợi server.",
+      "detail": "Cả hai chỉ có trong Pages Router.\nApp Router thay thế bằng Server Components với fetch cache options."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_008",
+    "questionNumber": 8,
+    "question": "Route Handlers (API Routes) trong Next.js App Router là gì?",
+    "answer": {
+      "summary": "Route Handlers là cách tạo API endpoints trong App Router bằng cách đặt file route.ts trong thư mục app/.",
+      "detail": "Mỗi HTTP method được export dưới dạng named function riêng biệt.\nSử dụng Web APIs chuẩn (Request/Response) thay vì req/res của Node.js.\nTYPESCRIPT"
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// app/api/users/route.ts → endpoint: /api/users\n\nimport { NextRequest, NextResponse } from 'next/server'\n\nexport async function GET(request: NextRequest) {\n  const { searchParams } = new URL(request.url)\n  const page = Number(searchParams.get('page') ?? 1)\n  const users = await db.users.findMany({ skip: (page - 1) * 10, take: 10 })\n  return NextResponse.json(users)\n}\n\nexport async function POST(request: NextRequest) {\n  const body = await request.json()\n  const user = await db.users.create({ data: body })\n  return NextResponse.json(user, { status: 201 })\n}"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_009",
+    "questionNumber": 9,
+    "question": "Deploy Next.js lên Vercel hoạt động ra sao, và những tính năng nào Vercel xử lý tự động mà nếu self-host bạn phải tự lo?",
+    "answer": {
+      "summary": "Vercel là hãng tạo ra Next.js nên là nền tảng chạy Next.js ít phải cấu hình nhất: push code lên Git → Vercel build và deploy tự động.",
+      "detail": "Vercel làm sẵn cho bạn:\n- Server Components / SSR / Route Handlers chạy trên Serverless/Edge Functions — tự scale theo request.\n- Static assets + ISR phục vụ qua CDN toàn cầu, tự đặt cache header.\n- next/image optimize ảnh on-the-fly.\n- Preview deployment cho mỗi PR, rollback 1 click.\nNếu self-host bạn phải tự dựng: một Node server (next start), CDN/reverse proxy đứng trước, cơ chế lưu cache cho ISR (revalidate), tối ưu ảnh (cần sharp), và auto-scale.\nLưu ý: Vercel functions có giới hạn thời gian chạy và payload — tác vụ dài (vd export PDF nặng) nên tách ra background job, đừng chạy trong request handler."
+    },
+    "codeExamples": [],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_010",
+    "questionNumber": 10,
+    "question": "Trong App Router, tại sao CSS-in-JS runtime (styled-components, Emotion) gặp khó với Server Components, còn CSS Modules và Tailwind thì không?",
+    "answer": {
+      "summary": "Modules và Tailwind xử lý style lúc build (compile ra file  tĩnh) → hoạt động tự nhiên với Server Components, không cần  runtime ở client.",
+      "detail": "Đây là lựa chọn khuyến nghị cho App Router.\nTSX\n//  Module — chạy thẳng trong Server Component\nimport styles from './card.module.css'\nexport default function Card() {\nreturn <div className={styles.card}>...</div>\n}\n-in- runtime (styled-components, Emotion) sinh  lúc render bằng , dựa vào React context và useState/hooks ở client. Mà Server Components không chạy hooks và không gửi  xuống client → thư viện không thể inject style đúng, dễ lỗi style nhấp nháy (FOUC) khi SSR.\nGiải pháp nếu vẫn muốn dùng: chỉ dùng trong Client Component ('use client') và cấu hình một style registry với useServerInsertedHTML để inject  lúc SSR. Phức tạp hơn hẳn — nên với App Router, ưu tiên Tailwind /  Modules."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// CSS Module — chạy thẳng trong Server Component\nimport styles from './card.module.css'\nexport default function Card() {\n  return <div className={styles.card}>...</div>\n}"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_011",
+    "questionNumber": 11,
+    "question": "Đặt 'use client' ở đâu cho đúng? Nếu để ở layout gốc thì chuyện gì xảy ra?",
+    "answer": {
+      "summary": "'use client' không phải nhãn cho một file, nó đánh dấu ranh giới giữa hai đồ thị module. Mọi thứ được import từ file đó trở xuống đều bị coi là client và đi vào bundle gửi cho trình duyệt.",
+      "detail": "Đặt ở layout gốc thì cả ứng dụng thành client: mất khả năng truy cập DB/secret trực tiếp trong component, bundle  tăng, và lợi thế của Server Component biến mất.\nNguyên tắc: đẩy ranh giới xuống lá. Giữ page/layout là server, tách phần cần tương tác ra component riêng.\nTSX\nMột client component vẫn có thể nhận server component qua children/props — phần đó vẫn render trên server, không lọt vào client bundle."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// app/products/page.tsx  — server, không có 'use client'\nimport { AddToCart } from './add-to-cart'\n\nexport default async function Page() {\n  const products = await db.product.findMany()\n  return products.map(p => <AddToCart key={p.id} id={p.id} />)\n}\n\n// app/products/add-to-cart.tsx\n'use client'\nexport function AddToCart({ id }: { id: string }) {\n  const [busy, setBusy] = useState(false)\n  // ...\n}"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_012",
+    "questionNumber": 12,
+    "question": "Truyền hàm hoặc instance của class từ Server Component xuống Client Component thì lỗi gì? Cách xử lý?",
+    "answer": {
+      "summary": "Sẽ gặp lỗi kiểu Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with \"use server\".",
+      "detail": "Lý do: props qua ranh giới server → client phải serialize được để nhúng vào payload RSC. React hỗ trợ primitive, plain object/array, Date, Map, Set, Promise, JSX, và Server Function ('use server'). Không hỗ trợ: hàm thường, class instance (bao gồm object ORM có prototype/method), Symbol không đăng ký.\nCách xử lý:\n- Cần callback chạy trên server → khai báo Server Function bằng 'use server' rồi truyền xuống.\n- Cần handler chạy trên client → định nghĩa ngay trong client component, đừng truyền từ server.\n- Với dữ liệu ORM → map sang plain object trước khi truyền.\nTSX\nLỗi hay gặp trong thực tế: Decimal của Prisma và ObjectId của Mongoose đều là class instance, phải chuyển sang chuỗi/số."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "const rows = await prisma.order.findMany()\nconst plain = rows.map(r => ({ id: r.id, total: r.total.toString() }))\nreturn <OrderTable rows={plain} />"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_013",
+    "questionNumber": 13,
+    "question": "layout.tsx và template.tsx khác nhau ra sao? Khi nào bắt buộc dùng template.tsx?",
+    "answer": {
+      "summary": "Cả hai đều bọc route con, khác nhau ở vòng đời khi điều hướng:",
+      "detail": "layout.tsx: giữ nguyên instance khi chuyển giữa các route con. State bên trong không mất, effect không chạy lại, DOM không remount.\ntemplate.tsx: tạo instance mới mỗi lần điều hướng. State reset, useEffect chạy lại, animation mount phát lại.\nDùng template.tsx khi:\n- Cần animation vào/ra mỗi lần đổi trang.\n- Có useEffect phải chạy lại mỗi lần xem trang (ghi log pageview, focus input).\n- Muốn state trong wrapper bị reset (ví dụ form bộ lọc không mang sang trang khác).\nMặc định nên dùng layout.tsx vì giữ được state là điểm mạnh của App Router. Nếu có cả hai trong cùng thư mục, thứ tự bọc là layout bên ngoài, template bên trong."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "app/\n  layout.tsx      // sidebar, header — không muốn reset\n  (dash)/\n    template.tsx  // wrapper animation fade-in mỗi trang\n    page.tsx"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_014",
+    "questionNumber": 14,
+    "question": "Tiền tố NEXT_PUBLIC_ trong biến môi trường có nghĩa gì? Vì sao đặt sai tiền tố lại làm lộ secret?",
+    "answer": {
+      "summary": "Next.js chia biến môi trường làm hai nhóm rất rõ:",
+      "detail": "Không có tiền tố (DATABASE_URL, STRIPE_SECRET_KEY): chỉ tồn tại ở phía server — Server Component, Route Handler, Server Action. Đọc ở client sẽ ra undefined.\nCó NEXT_PUBLIC_ (NEXT_PUBLIC_GA_ID): được thay thế thẳng vào mã nguồn lúc build và đi vào bundle JavaScript gửi cho trình duyệt.\nTS\n// Server Component - fine\nconst db = process.env.DATABASE_URL\n// Client Component - inlined into the  bundle at build time\nconst gaId = process.env.NEXT_PUBLIC_GA_ID\nRủi ro: ai đó thấy client đọc undefined rồi \"sửa\" bằng cách đổi tên thành NEXT_PUBLIC_STRIPE_SECRET_KEY. Lúc đó khoá bí mật nằm nguyên trong file  công khai, mở DevTools là đọc được.\nHai điểm hay bị hỏi thêm: giá trị NEXT_PUBLIC_ bị đóng băng lúc build, đổi biến trên dashboard mà không build lại thì không có tác dụng; và vì nó nằm trong bundle nên đây là nơi chỉ để những giá trị vốn đã công khai (ID analytics, publishable key, base URL)."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// Server Component - fine\nconst db = process.env.DATABASE_URL\n\n// Client Component - inlined into the JS bundle at build time\nconst gaId = process.env.NEXT_PUBLIC_GA_ID"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  },
+  {
+    "id": "next_q_015",
+    "questionNumber": 15,
+    "question": "redirects và rewrites trong next.config khác nhau ra sao? Khi nào dùng cái nào?",
+    "answer": {
+      "summary": "Khác biệt nằm ở chỗ URL trên thanh địa chỉ có đổi hay không.",
+      "detail": "redirects: server trả về mã 3xx, trình duyệt đi tới URL mới, thanh địa chỉ đổi. Người dùng và Google đều biết trang đã chuyển.\nrewrites: server âm thầm phục vụ nội dung của đường dẫn khác, thanh địa chỉ giữ nguyên. Giống một proxy nội bộ.\nChọn thế nào:\n- Đổi cấu trúc URL, gộp trang trùng, bỏ trang cũ → redirects với permanent: true (308) để Google chuyển giá trị xếp hạng sang URL mới.\n- Khuyến mãi tạm thời, A/B test, đổi tạm đích → permanent: false (307).\n- Che một backend/CMS phía sau cùng domain, hoặc migrate dần từng route sang app mới → rewrites.\nLưu ý rewrites không đổi URL nên không truyền tín hiệu SEO — đừng dùng nó để \"gộp\" hai URL trùng nội dung; việc đó cần redirect hoặc canonical."
+    },
+    "codeExamples": [
+      {
+        "language": "typescript",
+        "code": "// next.config.js\nmodule.exports = {\n  async redirects() {\n    return [{ source: '/blog/:slug', destination: '/posts/:slug', permanent: true }]\n  },\n  async rewrites() {\n    return [{ source: '/api/legacy/:path*', destination: 'https://old.example.com/:path*' }]\n  },\n}"
+      }
+    ],
+    "category": "Next.js",
+    "tags": [
+      "nextjs"
+    ],
+    "source": "https://luyenphongvan.online/c/nextjs?level=beginner"
+  }
+]

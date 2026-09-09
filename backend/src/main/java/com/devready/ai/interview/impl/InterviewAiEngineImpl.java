@@ -217,24 +217,50 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
     private AnswerEvaluationResult evaluateAnswerFallback(String position, String questionText, String answerText, boolean isFollowUp) {
         String ans = answerText != null ? answerText.trim() : "";
-        if (ans.length() < 15 || ans.equalsIgnoreCase("chưa làm") || ans.toLowerCase().contains("chưa làm")) {
+        String lowerAns = ans.toLowerCase();
+
+        // Kiểm tra câu trả lời không biết / bỏ qua / quá ngắn
+        if (ans.isBlank() || ans.length() < 10
+                || lowerAns.contains("không biết")
+                || lowerAns.contains("chưa biết")
+                || lowerAns.contains("không rõ")
+                || lowerAns.contains("chưa học")
+                || lowerAns.contains("chưa tìm hiểu")
+                || lowerAns.contains("không nhớ")
+                || lowerAns.contains("bỏ qua")
+                || lowerAns.contains("don't know")
+                || lowerAns.contains("dont know")
+                || lowerAns.contains("chưa làm")
+                || lowerAns.equals("no")
+                || lowerAns.equals("k")
+                || lowerAns.equals("ko")) {
             return AnswerEvaluationResult.builder()
-                    .score(40.0f)
-                    .feedback("Câu trả lời quá ngắn hoặc chưa đi vào trọng tâm kiến thức kỹ thuật.")
-                    .suggestedAnswer("Nên chuẩn bị kỹ các khái niệm cốt lõi của " + position)
+                    .score(15.0f)
+                    .feedback("Ứng viên chưa nắm được khái niệm này. Cần chủ động ôn tập kỹ lý thuyết và thực hành thêm.")
+                    .suggestedAnswer("Nên chuẩn bị kỹ các khái niệm cốt lõi cho vị trí " + position + ".")
                     .followUpQuestion(null)
                     .hasFollowUp(false)
                     .build();
         }
 
-        float score = 75.0f;
+        if (ans.length() < 25) {
+            return AnswerEvaluationResult.builder()
+                    .score(45.0f)
+                    .feedback("Câu trả lời còn khá sơ sài, chưa giải thích được bản chất và nguyên lý hoạt động.")
+                    .suggestedAnswer("Nên giải thích rõ cơ chế và ví dụ thực tế.")
+                    .followUpQuestion(null)
+                    .hasFollowUp(false)
+                    .build();
+        }
+
+        float score = 78.0f;
         String feedback = "Ứng viên đã trả lời bám sát nội dung câu hỏi. Cần bổ sung ví dụ thực tế và giải thích chi tiết hơn các cơ chế cốt lõi.";
         String suggestedAnswer = "Câu trả lời tối ưu nên giải thích rõ nguyên lý hoạt động, cách ứng dụng trong dự án và các trường hợp lỗi thường gặp.";
         String followUp = null;
 
         if (!isFollowUp && ans.toLowerCase().contains("redis")) {
             followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis như thế nào?";
-        } else if (!isFollowUp && ans.length() > 30) {
+        } else if (!isFollowUp && ans.length() > 50) {
             followUp = "Bạn có thể cho một ví dụ cụ thể trong dự án thực tế về cách bạn áp dụng khái niệm này không?";
         }
 
@@ -248,32 +274,37 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     private InterviewReportResult generateFinalReportFallback(String position, String level, List<InterviewLogEntry> logs, float focusScore, float attireScore) {
-        float avgScore = 78.0f;
+        float avgScore = 0.0f;
         if (!logs.isEmpty()) {
             float total = 0;
             for (InterviewLogEntry l : logs) {
                 total += l.getScore();
             }
-            avgScore = total / logs.size();
+            avgScore = Math.round((total / logs.size()) * 10.0f) / 10.0f;
         }
+
+        String rec = avgScore >= 80.0f ? "STRONG_HIRE" : (avgScore >= 65.0f ? "HIRE" : (avgScore >= 45.0f ? "TRAIN_MORE" : "NO_HIRE"));
+        String summary = avgScore >= 65.0f
+                ? String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level)
+                : String.format("Ứng viên còn thiếu sót nhiều kiến thức nền tảng quan trọng cho vị trí %s (%s). Cần dành thời gian ôn tập và bổ sung kiến thức kỹ thuật.", position, level);
 
         return InterviewReportResult.builder()
                 .overallScore(avgScore)
-                .technicalScore(Math.min(100.0f, avgScore + 2.0f))
-                .problemSolvingScore(Math.max(60.0f, avgScore - 3.0f))
-                .communicationScore(82.0f)
-                .confidenceScore(80.0f)
-                .recommendation(avgScore >= 80.0f ? "STRONG_HIRE" : (avgScore >= 65.0f ? "HIRE" : "TRAIN_MORE"))
-                .overallSummary(String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level))
-                .strengths(List.of("Nắm vững các khái niệm cơ bản", "Giao tiếp rõ ràng, trả lời đúng trọng tâm"))
-                .weaknesses(List.of("Cần trau dồi thêm kinh nghiệm xử lý các tình huống biên", "Tăng tốc độ giải quyết bài toán"))
+                .technicalScore(avgScore)
+                .problemSolvingScore(Math.max(0.0f, avgScore - 5.0f))
+                .communicationScore(Math.max(40.0f, avgScore))
+                .confidenceScore(Math.max(40.0f, avgScore))
+                .recommendation(rec)
+                .overallSummary(summary)
+                .strengths(avgScore >= 60.0f ? List.of("Nắm được một số khái niệm cơ bản", "Giao tiếp rõ ràng") : List.of("Thái độ cầu tiến, trung thực"))
+                .weaknesses(avgScore < 60.0f ? List.of("Thiếu hụt kiến thức kỹ thuật trọng tâm", "Chưa trả lời được các câu hỏi chuyên môn") : List.of("Cần đào sâu hơn các trường hợp nâng cao"))
                 .starBreakdown(List.of(
-                        "Situation: Ứng viên nắm bắt nhanh bối cảnh câu hỏi phỏng vấn.",
-                        "Task: Hiểu rõ nhiệm vụ và bài toán kỹ thuật được đặt ra.",
-                        "Action: Trình bày giải pháp logic, có liên hệ thực tế.",
-                        "Result: Đạt yêu cầu phỏng vấn chuyên môn cấp độ " + level + "."
+                        "Situation: Đã ghi nhận các câu hỏi phỏng vấn theo lộ trình.",
+                        "Task: Bài toán kỹ thuật thực tế cho cấp độ " + level + ".",
+                        "Action: Trả lời đối chiếu với ngân hàng câu hỏi chuẩn.",
+                        "Result: Điểm trung bình đạt " + avgScore + "/100."
                 ))
-                .actionPlan(List.of("Thực hành thêm các bài toán tối ưu CSS & Web Performance", "Đọc thêm tài liệu MDN và chuẩn web W3C"))
+                .actionPlan(List.of("Ôn luyện lại toàn bộ bộ câu hỏi phỏng vấn của vị trí " + position, "Làm bài tập Quiz và Flashcards trên hệ thống", "Thực hành giải thích nguyên lý theo cấu trúc STAR"))
                 .build();
     }
 

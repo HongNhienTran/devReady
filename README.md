@@ -23,7 +23,7 @@
 
 ## 📖 1. Giới Thiệu Dự Án
 
-**devReady** là nền tảng toàn diện giúp sinh viên và lập trình viên IT (*Fresher / Junior*) tự tin vượt qua các vòng tuyển dụng kỹ thuật khắt khe. Dự án kết hợp công nghệ **Trí Tuệ Nhân Tạo (AI)** tiên tiến cùng linh vật **Robot Devie** để tạo ra môi trường rèn luyện thực chiến, bảo mật và tối ưu chi phí.
+**devReady** là nền tảng toàn diện giúp sinh viên và lập trình viên IT (*Fresher / Intern*) tự tin vượt qua các vòng tuyển dụng kỹ thuật khắt khe. Dự án kết hợp công nghệ **Trí Tuệ Nhân Tạo (AI)** tiên tiến cùng linh vật **Robot Devie** để tạo ra môi trường rèn luyện thực chiến, bảo mật và tối ưu chi phí.
 
 ### 🌟 3 Trụ Cột Nghiệp Vụ Cốt Lõi:
 1. 🎙️ **Phỏng vấn Giả lập 1:1 với AI Devie (`/interview`)**:

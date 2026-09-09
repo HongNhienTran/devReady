@@ -4,7 +4,7 @@ import { QuizHeader } from '@/components/quiz/QuizHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { QuizSidebar } from '@/components/quiz/QuizSidebar';
-import { Clock, HelpCircle, Sparkles, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
+import { Clock, HelpCircle, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 
 interface QuizMockItem {
   id: string;
@@ -136,7 +136,6 @@ export const QuizzesPage: React.FC = () => {
                         className="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-center border border-slate-200 dark:border-slate-700 cursor-pointer active:scale-95 flex items-center justify-center gap-1"
                         title="Luyện tập xem giải thích ngay sau mỗi câu"
                       >
-                        <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
                         <span>Từng câu</span>
                       </button>
                     </div>

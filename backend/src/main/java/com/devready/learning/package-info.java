@@ -1,8 +1,8 @@
 /**
- * Module Learning: Quản lý ngân hàng câu hỏi kỹ thuật, lộ trình học tập thích ứng, bài tập thực hành.
+ * Module Learning: Quản lý ngân hàng câu hỏi Quiz, kho Flashcard và chuỗi học tập (Streak).
  */
 @org.springframework.modulith.ApplicationModule(
         type = org.springframework.modulith.ApplicationModule.Type.OPEN,
-        allowedDependencies = {"candidate", "ai", "common"}
+        allowedDependencies = {"candidate", "common"}
 )
 package com.devready.learning;

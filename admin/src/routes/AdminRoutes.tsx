@@ -6,11 +6,16 @@ import { AdminLoginPage } from '@/pages/AdminLoginPage';
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
 import { CandidatesPage } from '@/pages/CandidatesPage';
 import { CandidateDetailPage } from '@/pages/CandidateDetailPage';
+import { CvEvaluationsPage } from '@/pages/CvEvaluationsPage';
 import { InterviewsPage } from '@/pages/InterviewsPage';
 import { InterviewDetailPage } from '@/pages/InterviewDetailPage';
 import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
+import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
+import { QuizSetDetailPage } from '@/pages/QuizSetDetailPage';
 import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
+import { LearningActivitiesPage } from '@/pages/LearningActivitiesPage';
+import { RagKnowledgeHubPage } from '@/pages/RagKnowledgeHubPage';
 
 export const AdminRoutes: React.FC = () => {
   return (
@@ -24,10 +29,15 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/dashboard" element={<AdminDashboardPage />} />
           <Route path="/candidates" element={<CandidatesPage />} />
           <Route path="/candidates/:id" element={<CandidateDetailPage />} />
+          <Route path="/cv-evaluations" element={<CvEvaluationsPage />} />
           <Route path="/interviews" element={<InterviewsPage />} />
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
+          <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
+          <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
+          <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
+          <Route path="/quizzes/sets/:id" element={<QuizSetDetailPage />} />
           <Route path="/settings" element={<SystemSettingsPage />} />
           
           {/* Default redirect to /dashboard */}

@@ -16,23 +16,18 @@ import { InterviewRoomPage } from '@/pages/InterviewRoomPage';
 import { InterviewReportPage } from '@/pages/InterviewReportPage';
 import { ResumePage } from '@/pages/ResumePage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
+import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { useThemeStore } from '@/store/themeStore';
 import { useAuthStore } from '@/store/authStore';
 
 export const App: React.FC = () => {
-  const { theme } = useThemeStore();
   const { fetchCurrentUser, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -70,6 +65,8 @@ export const App: React.FC = () => {
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
+            <Route path="flashcards/challenge/:id" element={<FlashcardStudyPage />} />
+            <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
             <Route path="challenges" element={<FlashcardsPage />} />
             <Route path="admin" element={<DashboardPage />} />

@@ -8,7 +8,7 @@ import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
 import { candidateService } from '@/services/candidateService';
 import { ResumeEditorModal } from '@/components/resume/editor/ResumeEditorModal';
-import { Sparkles, FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp, FileText } from 'lucide-react';
+import { FileSearch, Award, CheckCircle2, AlertTriangle, Lightbulb, X, TrendingUp, FileText } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
   // Form State - Không chọn sẵn, tự chọn hoặc tải từ Profile
@@ -224,7 +224,6 @@ export const ResumePage: React.FC = () => {
                 <>
                   <FileSearch className="w-5 h-5 transition-transform group-hover:scale-110" />
                   <span>Bắt đầu đánh giá CV</span>
-                  <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
                 </>
               )}
             </button>
@@ -443,7 +442,6 @@ export const ResumePage: React.FC = () => {
                 onClick={() => setIsEditorOpen(true)}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-black bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 hover:opacity-95 text-white shadow-lg shadow-brand-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-amber-300" />
                 <span>Tối Ưu & Chỉnh Sửa CV Trực Tiếp (AI Studio) 🚀</span>
               </button>
 

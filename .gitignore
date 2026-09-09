@@ -64,3 +64,16 @@ docker/postgres_data/
 docker/redis_data/
 docker/minio_data/
 docker/ollama_data/
+
+# Mobile (Expo & React Native)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/*.local
+mobile/.env.local
+mobile/.env.*.local
+mobile/npm-debug.log*
+mobile/yarn-debug.log*
+mobile/yarn-error.log*
+mobile/pnpm-debug.log*

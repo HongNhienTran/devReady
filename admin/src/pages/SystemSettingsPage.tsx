@@ -18,16 +18,7 @@ export const SystemSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn max-w-4xl">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Cấu hình Hệ thống & AI Engine
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Quản lý tham số mô hình AI, cấu hình bảo mật JWT và giới hạn phiên làm việc
-        </p>
-      </div>
+    <div className="space-y-6 animate-fadeIn max-w-4xl">
 
       {isSaved && (
         <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm flex items-center gap-2.5 animate-fadeIn">
