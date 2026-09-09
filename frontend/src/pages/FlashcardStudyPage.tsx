@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
 import { flashcardService, FlashcardItemApiResponse } from '@/services/flashcardService';
 
 type ReviewState = 'remembered' | 'forgotten';
@@ -455,7 +456,7 @@ export const FlashcardStudyPage: React.FC = () => {
                       </div>
 
                       <h3 className="my-auto px-2 text-center text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
-                        {currentCard.term}
+                        <InlineCodeText text={currentCard.term} />
                       </h3>
 
                       <p className="text-center text-xs text-slate-400">
@@ -469,7 +470,7 @@ export const FlashcardStudyPage: React.FC = () => {
                       </span>
 
                       <p className="my-4 text-base leading-relaxed text-slate-200 sm:text-lg">
-                        {currentCard.definition}
+                        <InlineCodeText text={currentCard.definition} />
                       </p>
 
                       <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-800 pt-4" onClick={(event) => event.stopPropagation()}>

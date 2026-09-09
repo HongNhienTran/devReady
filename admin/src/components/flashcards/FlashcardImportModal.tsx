@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/Button';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 export interface ImportedCard {
   term: string;
@@ -486,10 +487,10 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({
                           {idx + 1}
                         </td>
                         <td className="px-3 py-2 font-bold text-slate-900">
-                          {card.term || <span className="italic text-rose-500">(Thiếu)</span>}
+                          {card.term ? <InlineCodeText text={card.term} /> : <span className="italic text-rose-500">(Thiếu)</span>}
                         </td>
                         <td className="px-3 py-2 text-slate-600 max-w-md truncate">
-                          {card.definition || <span className="italic text-rose-500">(Thiếu)</span>}
+                          {card.definition ? <InlineCodeText text={card.definition} /> : <span className="italic text-rose-500">(Thiếu)</span>}
                         </td>
                         <td className="px-3 py-2 text-center">
                           {card.isValid ? (

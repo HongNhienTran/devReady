@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 interface PreviewCard {
   id?: string;
@@ -15,7 +16,6 @@ interface FlashcardSetPreviewTabProps {
 
 export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
   cards,
-  topic,
 }) => {
   const [previewIndex, setPreviewIndex] = useState(0);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
@@ -58,7 +58,7 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
                   <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                    {topic} • Thuật ngữ
+                    Thuật ngữ
                   </span>
                   <span className="text-[11px] text-slate-400">
                     #{previewIndex + 1}
@@ -66,8 +66,8 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                 </div>
 
                 <div className="my-auto text-center px-4">
-                  <h3 className="text-xl font-black text-slate-900 leading-snug">
-                    {currentPreviewCard.term || '(Chưa có thuật ngữ)'}
+                  <h3 className="text-xl font-normal text-slate-900 leading-snug">
+                    <InlineCodeText text={currentPreviewCard.term || '(Chưa có thuật ngữ)'} />
                   </h3>
                 </div>
 
@@ -83,7 +83,7 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-200 bg-white p-6 shadow-sm [transform:rotateY(180deg)] [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
                   <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    Định nghĩa / Giải thích
+                    Định nghĩa
                   </span>
                   <span className="text-[11px] text-slate-400">
                     #{previewIndex + 1}
@@ -91,8 +91,8 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                 </div>
 
                 <div className="my-auto max-h-[160px] overflow-y-auto px-2 text-center">
-                  <p className="text-sm font-medium text-slate-800 leading-relaxed">
-                    {currentPreviewCard.definition || '(Chưa có định nghĩa)'}
+                  <p className="text-sm font-medium text-slate-800 leading-7">
+                    <InlineCodeText text={currentPreviewCard.definition || '(Chưa có định nghĩa)'} />
                   </p>
                 </div>
 
