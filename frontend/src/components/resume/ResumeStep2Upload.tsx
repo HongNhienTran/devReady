@@ -7,7 +7,6 @@ import {
   Calendar, 
   HardDrive, 
   Trash2,
-  Sparkles,
   Plus,
   AlertCircle
 } from 'lucide-react';
@@ -220,13 +219,12 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
                     {/* Bottom Badges */}
                     <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700/60">
                       {cv.isDefault && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
-                          <Sparkles className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-semibold">
                           CV Mặc Định
                         </span>
                       )}
                       {cv.latestScore !== undefined && cv.latestScore !== null && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
                           Điểm gần nhất: {Math.round(cv.latestScore)}/100
                         </span>
                       )}
