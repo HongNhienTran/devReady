@@ -441,7 +441,7 @@ export const FlashcardsManagePage: React.FC = () => {
                 onClick={handleOpenCreateSetModal}
                 className="mt-4 text-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Tạo bộ thẻ mới ngay</span>
+                <span>Tạo bộ thẻ mới ngay </span>
               </Button>
             </div>
           ) : (

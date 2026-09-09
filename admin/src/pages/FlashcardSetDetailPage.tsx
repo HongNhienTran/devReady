@@ -276,7 +276,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
         onSearchChange={setSidebarSearch}
         currentSetId={id}
         onSelectSet={(setId) => navigate(`/flashcards/sets/${setId}`)}
-        onOpenQuickCreate={handleQuickCreateSet}
+        onOpenQuickCreate={() => setIsQuickCreateModalOpen(true)}
       />
 
       {/* Main Content Area */}
