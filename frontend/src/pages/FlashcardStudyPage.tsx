@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
 import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
 import { flashcardService, FlashcardId, FlashcardItemApiResponse } from '@/services/flashcardService';
 
@@ -352,7 +353,7 @@ export const FlashcardStudyPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen overflow-hidden bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen overflow-hidden bg-gradient-to-b from-blue-50 via-slate-50 to-white text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 dark:text-white">
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-950/90">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1 sm:px-6">
@@ -370,16 +371,12 @@ export const FlashcardStudyPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               
-              <div className="text-right">
-                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-400">Đã học</div>
-                <div className="font-bold">{progressText}</div>
-              </div>
 
               {!isCompletedChallenge && (
                 <button
                   type="button"
-                  onClick={handleFinishStudy}
-                  disabled={isFinishing}
+                  onClick={() => setShowFinishModal(true)}
+                  disabled={isFinishing || !currentCard}
                   className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500"
                 >
                   Kết thúc học
@@ -389,15 +386,16 @@ export const FlashcardStudyPage: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex h-[80vh] w-full items-center justify-center overflow-hidden  py-2 sm:py-1">
-          <div className="w-full max-w-2xl">
-            <div className="mb-3 text-center">
-              <p className="text-sm text-slate-500 dark:text-slate-400">Click vào thẻ để lật</p>
-            </div>
+        <main className="flex min-h-[calc(100vh-72px)] w-full items-center justify-center overflow-hidden px-3 py-6 sm:px-8">
+          <div className="w-full max-w-3xl">
+            <div className="text-right">
+                
+                <div className="font-bold">{progressText}</div>
+              </div>
 
-            <div className="mb-3 overflow-hidden rounded-full bg-[#f3d0d0]">
+            <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-slate-800">
               <div
-                className="h-2.5 rounded-full bg-[#f7a4a4] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -408,9 +406,9 @@ export const FlashcardStudyPage: React.FC = () => {
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
                       <div className="mb-4 text-center">
-                        <p className="text-lg font-black text-slate-900 dark:text-white">Bạn đã học xong</p>
+                        <p className="text-lg font-black text-slate-900 dark:text-white">Kết thúc phiên học?</p>
                         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                          Bạn đã hoàn thành {progressText} thẻ. Bạn có muốn kết thúc bộ flashcard này không?
+                          Bạn đã học {progressText} thẻ. Bạn có muốn kết thúc bộ flashcard này không?
                         </p>
                       </div>
 
@@ -437,7 +435,7 @@ export const FlashcardStudyPage: React.FC = () => {
                 )}
 
                 <div
-                  className="perspective-[1000px] h-[40vh] min-h-[320px] max-h-[500px] w-full cursor-pointer select-none"
+                  className="perspective-[1000px] relative h-[320px] w-full cursor-pointer select-none sm:h-[360px]"
                   onClick={() => setIsFlipped((prev) => !prev)}
                 >
                   <div
@@ -445,35 +443,32 @@ export const FlashcardStudyPage: React.FC = () => {
                       isFlipped ? '[transform:rotateY(180deg)]' : ''
                     }`}
                   >
-                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-slate-200 bg-white p-6 shadow-2xl [backface-visibility:hidden] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-8">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">
-                          Thuật ngữ IT
+                        <span className="rounded-lg bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                          Thuật ngữ
                         </span>
-                        <span className="text-xs font-medium text-slate-400">
-                          Thẻ {Math.min(currentIndex + 1, totalCards)} / {totalCards}
-                        </span>
+                        <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
                       </div>
 
-                      <h3 className="my-auto px-2 text-center text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
+                      <h3 className="my-auto px-4 text-center text-xl font-bold leading-relaxed text-slate-900 dark:text-white sm:text-3xl">
                         <InlineCodeText text={currentCard.term} />
                       </h3>
-
-                      <p className="text-center text-xs text-slate-400">
-                        Nhấn Phím Cách (Space) hoặc Click để lật thẻ
-                      </p>
                     </div>
 
-                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-brand-500 bg-slate-900 p-6 text-white shadow-2xl [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
-                        Giải nghĩa
-                      </span>
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-200 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] [transform:rotateY(180deg)] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-8">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="rounded-lg bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          Định nghĩa
+                        </span>
+                        <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
+                      </div>
 
-                      <p className="my-4 text-base leading-relaxed text-slate-200 sm:text-lg">
+                      <p className="my-4 max-h-[160px] overflow-y-auto px-2 text-center text-base font-medium leading-8 text-slate-800 dark:text-slate-200 sm:text-lg">
                         <InlineCodeText text={currentCard.definition} />
                       </p>
 
-                      <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-800 pt-4" onClick={(event) => event.stopPropagation()}>
+                      <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800" onClick={(event) => event.stopPropagation()}>
                         {!isCompletedChallenge && (
                           <>
                             <button
@@ -500,25 +495,38 @@ export const FlashcardStudyPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="mt-5 flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={goPrev}
                     disabled={currentIndex === 0}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    ← Thẻ trước
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Trước</span>
                   </button>
 
-                  <span className={statusClassName}>{statusMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsFlipped((prev) => !prev)}
+                    className="inline-flex h-10 min-w-[150px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 px-4 text-xs font-bold text-white shadow-lg shadow-blue-500/25 transition hover:from-blue-600 hover:to-indigo-600"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span>{isFlipped ? 'Xem thuật ngữ' : 'Xem đáp án'}</span>
+                  </button>
 
                   <button
                     type="button"
                     onClick={goNext}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    Thẻ tiếp →
+                    <span>Tiếp theo</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
+                </div>
+
+                <div className="mt-3 min-h-5 text-center">
+                  <span className={statusClassName}>{statusMessage}</span>
                 </div>
 
                

@@ -15,11 +15,22 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text }) => {
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
-    parts.push(
-      <strong key={`${match.index}-${match[0]}`}>
-        {match[1] ?? match[2]}
-      </strong>,
-    );
+    if (match[1] !== undefined) {
+      parts.push(
+        <span
+          key={`${match.index}-${match[0]}`}
+          className="rounded-md border border-blue-100 bg-blue-50 px-1.5 py-0.5 font-mono text-[0.92em] text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
+        >
+          {match[1]}
+        </span>,
+      );
+    } else {
+      parts.push(
+        <strong key={`${match.index}-${match[0]}`} className="font-bold">
+          {match[2]}
+        </strong>,
+      );
+    }
     lastIndex = match.index + match[0].length;
   }
 
