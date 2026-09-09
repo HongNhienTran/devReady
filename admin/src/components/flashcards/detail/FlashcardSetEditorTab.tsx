@@ -67,7 +67,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
                 onClick={() => onMoveUp(idx)}
                 disabled={idx === 0}
                 title="Di chuyển lên"
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                className="rounded p-1 text-blue-700 hover:bg-blue-100  disabled:opacity-20 cursor-pointer"
               >
                 <MoveUp className="h-3.5 w-3.5" />
               </button>
@@ -76,7 +76,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
                 onClick={() => onMoveDown(idx)}
                 disabled={idx === cards.length - 1}
                 title="Di chuyển xuống"
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-20 cursor-pointer"
               >
                 <MoveDown className="h-3.5 w-3.5" />
               </button>
@@ -84,9 +84,9 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
                 type="button"
                 onClick={() => onDeleteCard(idx)}
                 title="Xóa thẻ"
-                className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                className="rounded p-1 text-rose-500 hover:bg-rose-200 transition cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-3.5 w-3.5 " />
               </button>
             </div>
           </div>
@@ -99,8 +99,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
                 value={card.term}
                 onChange={(e) => onUpdateCard(idx, 'term', e.target.value)}
                 placeholder="Thuật ngữ / Câu hỏi..."
-                // Lược bỏ resize-y ở className vì đã được xử lý bên trong AutoResizeTextarea
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#2B6377] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#2B6377] focus:outline-none"
               />
             </div>
 
@@ -111,7 +110,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
                 value={card.definition}
                 onChange={(e) => onUpdateCard(idx, 'definition', e.target.value)}
                 placeholder="Định nghĩa / Giải thích chi tiết..."
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#2B6377] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-base text-slate-800 placeholder:text-slate-400 focus:border-[#2B6377] focus:outline-none"
               />
             </div>
           </div>
