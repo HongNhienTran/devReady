@@ -1,6 +1,6 @@
 import React, { useState, KeyboardEvent } from 'react';
 import { Position, CandidateLevel } from '@/types';
-import { Briefcase, Layers, Code, X, Plus } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
 
 interface ResumeStep1TargetInfoProps {
   position: Position | '';
@@ -74,8 +74,7 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         {/* Vị trí */}
         <div className="md:col-span-6 space-y-2">
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <Briefcase className="w-4 h-4 text-brand-500" />
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Vị trí ứng tuyển <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -96,8 +95,7 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
 
         {/* Cấp bậc */}
         <div className="md:col-span-6 space-y-2">
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <Layers className="w-4 h-4 text-brand-500" />
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Cấp bậc mong muốn <span className="text-red-500">*</span>
           </label>
           <div className="flex items-center flex-wrap gap-2 pt-0.5">
@@ -137,8 +135,7 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
 
       {/* Row 2: Yêu cầu công nghệ */}
       <div className="space-y-2.5">
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <Code className="w-4 h-4 text-brand-500" />
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
           Yêu cầu công nghệ trọng tâm (nếu có)
         </label>
 
