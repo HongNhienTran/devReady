@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   PanelLeftOpen,
   ChevronRight,
@@ -53,7 +53,21 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
   isSaving,
 }) => {
   const [isSwitcherDropdownOpen, setIsSwitcherDropdownOpen] = useState(false);
-  const [showTemplateDropdown, setShowTemplateDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Lắng nghe sự kiện click ra ngoài để đóng dropdown
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsSwitcherDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   return (
     <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
@@ -79,8 +93,8 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
           </button>
           <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
 
-          {/* Quick Switcher Dropdown */}
-          <div className="relative">
+          {/* Quick Switcher Dropdown - Đã gắn ref={dropdownRef} */}
+          <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setIsSwitcherDropdownOpen(!isSwitcherDropdownOpen)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100 transition max-w-[260px] truncate cursor-pointer"
@@ -136,53 +150,6 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2 flex-wrap">
-        {/* Template Download */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowTemplateDropdown(!showTemplateDropdown)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs whitespace-nowrap transition cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-            <span>Mẫu</span>
-          </button>
-
-          {showTemplateDropdown && (
-            <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-20">
-              <button
-                onClick={() => {
-                  downloadFlashcardsXlsx();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition cursor-pointer"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                Excel (.xlsx)
-              </button>
-              <button
-                onClick={() => {
-                  downloadFlashcardsCsv();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition cursor-pointer"
-              >
-                <FileText className="h-3.5 w-3.5 text-blue-600" />
-                CSV (.csv)
-              </button>
-              <button
-                onClick={() => {
-                  downloadFlashcardsJson();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition cursor-pointer"
-              >
-                <Code className="h-3.5 w-3.5 text-amber-600" />
-                JSON (.json)
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Import */}
         <button
           type="button"

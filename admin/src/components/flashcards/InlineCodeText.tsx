@@ -19,7 +19,7 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text }) => {
       parts.push(
         <span
           key={`${match.index}-${match[0]}`}
-          className="px-2 py-1 rounded-md bg-slate-100 border border-slate-200 text-blue-600 font-mono text-sm"
+          className="px-2 py-1 rounded-md bg-slate-100 border border-slate-200 text-blue-600 font-mono text-[1em]"
         >
           {match[1]}
         </span>,

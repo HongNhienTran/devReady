@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Layers, Eye, BookOpen, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Pencil, Eye, Info, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
 import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
@@ -308,42 +308,45 @@ export const FlashcardSetDetailPage: React.FC = () => {
         )}
 
         {/* Tab Navigation */}
-        <div className="border-b border-slate-200 bg-white px-4 flex items-center justify-between">
-          <div className="flex gap-2">
+        <div className=" bg-white px-4 flex items-center justify-between">
+          <div className="inline-flex  bg-white">
+            {/* Tab Chỉnh sửa thẻ */}
             <button
               onClick={() => setActiveTab('EDITOR')}
-              className={`flex items-center gap-1.5 border-b-2 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all  ${
                 activeTab === 'EDITOR'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Chỉnh sửa thẻ ({cards.length})</span>
+              <Pencil className="h-4 w-4" />
+              <span>Chỉnh sửa thẻ</span>
             </button>
 
+            {/* Tab Xem trước */}
             <button
               onClick={() => setActiveTab('PREVIEW')}
-              className={`flex items-center gap-1.5 border-b-2 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all ${
                 activeTab === 'PREVIEW'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Xem trước (Flip View)</span>
+              <Eye className="h-4 w-4" />
+              <span>Xem trước</span>
             </button>
 
+            {/* Tab Thông tin thẻ */}
             <button
               onClick={() => setActiveTab('SETTINGS')}
-              className={`flex items-center gap-1.5 border-b-2 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all  ${
                 activeTab === 'SETTINGS'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Cài đặt bộ</span>
+              <Info className="h-4 w-4" />
+              <span>Thông tin thẻ</span>
             </button>
           </div>
 
