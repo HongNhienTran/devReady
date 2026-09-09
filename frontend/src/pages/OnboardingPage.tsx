@@ -7,7 +7,6 @@ import {
   ShieldAlert, 
   CheckCircle2, 
   ArrowRight, 
-  Sparkles,
   Bot
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -82,7 +81,6 @@ export const OnboardingPage: React.FC = () => {
       {/* Header */}
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
           Bước {step}/2: Thiết lập mục tiêu luyện tập
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">

@@ -34,6 +34,7 @@ export interface User {
   role: Role;
   createdAt: string;
   updatedAt: string;
+  avatar?: string;
 }
 
 export interface Candidate {

@@ -11,7 +11,7 @@ import { PreFlightModal } from '@/components/interview/PreFlightModal';
 import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
 import { candidateService } from '@/services/candidateService';
-import { Sparkles, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 
 export const InterviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -233,7 +233,6 @@ export const InterviewPage: React.FC = () => {
 
               <Play className="w-5 h-5 fill-current transition-transform group-hover:scale-110" />
               <span>Bắt đầu phỏng vấn cùng Devie</span>
-              <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
             </button>
           </div>
         </div>

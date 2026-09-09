@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Github } from 'lucide-react';
+import { Mail, MapPin } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
@@ -14,14 +14,11 @@ export const Footer: React.FC = () => {
           <div className="lg:col-span-4 space-y-4">
             {/* Logo */}
             <Link to="/" className="inline-flex items-center gap-2 group">
-              <div className="flex items-center text-slate-900 dark:text-white font-extrabold text-2xl tracking-tighter">
+              <div className="flex items-center text-slate-900 font-extrabold text-2xl tracking-tighter">
                 <span>dev</span>
-                <span className="text-[#1D4ED8] dark:text-[#3B82F6]">Ready</span>
+                <span className="text-[#1D4ED8]">Ready</span>
                 <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#FFC107] to-[#F59E0B] ml-0.5 mb-2.5 shadow-sm shadow-amber-500/50 inline-block" />
               </div>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-                AI Platform
-              </span>
             </Link>
 
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm">
@@ -32,25 +29,6 @@ export const Footer: React.FC = () => {
               <p><strong>Tác giả:</strong> <span className="font-semibold text-brand-600 dark:text-brand-400">devReady Team</span></p>
             </div>
 
-            {/* Social & Contact Icons */}
-            <div className="flex items-center gap-2.5 pt-2">
-              <a
-                href="https://github.com/HongNhienTran/devReady"
-                target="_blank"
-                rel="noreferrer"
-                className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-brand-600 hover:border-brand-500 transition-colors shadow-2xs"
-                title="GitHub Repository"
-              >
-                <Github className="w-4 h-4" />
-              </a>
-              <a
-                href="mailto:devready.contact@gmail.com"
-                className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-brand-600 hover:border-brand-500 transition-colors shadow-2xs"
-                title="Email Liên Hệ"
-              >
-                <Mail className="w-4 h-4" />
-              </a>
-            </div>
           </div>
 
           {/* Column 2: Core Features (3 cols) */}
