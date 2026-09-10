@@ -6,6 +6,7 @@ import com.devready.admin.dto.request.AdminQuizQuestionRequest;
 import com.devready.admin.dto.response.AdminFlashcardResponse;
 import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
+import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -30,6 +32,13 @@ import java.util.UUID;
 public class AdminLearningController {
 
     private final AdminLearningService adminLearningService;
+
+    @PostMapping(value = "/flashcard-sets/import", consumes = "multipart/form-data")
+    @Operation(summary = "Import nhiều bộ flashcard từ file Excel")
+    public ResponseEntity<ApiResponse<FlashcardImportResponse>> importFlashcards(
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.ok(adminLearningService.importFlashcards(file), "Import flashcard thành công"));
+    }
 
     // ==========================================
     // 1. Flashcard Sets Management (Bộ thẻ - Tối thiểu 5 thẻ)

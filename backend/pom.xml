@@ -25,6 +25,7 @@
         <bucket4j.version>8.10.1</bucket4j.version>
         <tika.version>2.9.2</tika.version>
         <minio.version>8.5.10</minio.version>
+        <commons-io.version>2.16.1</commons-io.version>
         <springdoc.version>2.6.0</springdoc.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <lombok.version>1.18.34</lombok.version>
@@ -51,6 +52,12 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>${commons-io.version}</version>
+        </dependency>
+
         <!-- 1. Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -162,6 +169,12 @@
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parsers-standard-package</artifactId>
             <version>${tika.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
         </dependency>
 
         <!-- 8. MinIO Object Storage Client -->

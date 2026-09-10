@@ -2,23 +2,26 @@ import * as XLSX from 'xlsx';
 
 export const FLASHCARD_SAMPLE_DATA = [
   {
+    title: 'Java Core',
+    topic: 'Java',
+    targetPosition: 'BACKEND_DEVELOPER',
     term: 'Dependency Injection',
     definition: 'Design pattern cho phép inject dependencies từ bên ngoài vào object thay vì object tự khởi tạo.',
   },
   {
-    term: 'RESTful API',
+    title: 'Java Core', topic: 'Java', targetPosition: 'BACKEND_DEVELOPER', term: 'RESTful API',
     definition: 'Kiến trúc API tuân theo các nguyên tắc REST: stateless, client-server, cacheable, uniform interface.',
   },
   {
-    term: 'B-Tree Index',
+    title: 'Database Basics', topic: 'Database', targetPosition: 'BACKEND_DEVELOPER', term: 'B-Tree Index',
     definition: 'Cấu trúc dữ liệu chỉ mục phổ biến trong RDBMS giúp tối ưu hóa tốc độ truy vấn tìm kiếm dữ liệu.',
   },
   {
-    term: 'ACID Properties',
+    title: 'Database Basics', topic: 'Database', targetPosition: 'BACKEND_DEVELOPER', term: 'ACID Properties',
     definition: '4 đặc tính đảm bảo tính toàn vẹn giao dịch: Atomicity, Consistency, Isolation, Durability.',
   },
   {
-    term: 'Event Loop',
+    title: 'JavaScript Core', topic: 'JavaScript', targetPosition: 'FRONTEND_DEVELOPER', term: 'Event Loop',
     definition: 'Cơ chế xử lý non-blocking I/O trong JavaScript single-threaded bằng call stack và callback queue.',
   },
 ];
@@ -40,11 +43,11 @@ export const downloadFlashcardsCsv = (filename = 'flashcards_template.csv') => {
 
 export const downloadFlashcardsXlsx = (filename = 'flashcards_template.xlsx') => {
   const worksheetData = [
-    ['term', 'definition'],
-    ...FLASHCARD_SAMPLE_DATA.map((d) => [d.term, d.definition]),
+    ['Tên bộ flashcard', 'Chủ đề', 'Vị trí mục tiêu', 'Thuật ngữ', 'Định nghĩa'],
+    ...FLASHCARD_SAMPLE_DATA.map((d) => [d.title, d.topic, d.targetPosition, d.term, d.definition]),
   ];
   const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
-  worksheet['!cols'] = [{ wch: 25 }, { wch: 70 }];
+  worksheet['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 24 }, { wch: 25 }, { wch: 70 }];
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Flashcards');
   XLSX.writeFile(workbook, filename);

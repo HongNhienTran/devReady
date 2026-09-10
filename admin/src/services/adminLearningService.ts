@@ -343,6 +343,12 @@ export const adminLearningService = {
     return apiClient.delete(`/admin/learning/flashcard-sets/${id}`);
   },
 
+  async importFlashcards(file: File): Promise<ApiResponse<{ setsCreated: number; flashcardsCreated: number }>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post('/admin/learning/flashcard-sets/import', formData);
+  },
+
   // Individual Flashcards
   async getFlashcards(params?: {
     page?: number;

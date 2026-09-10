@@ -8,10 +8,14 @@ import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
+import com.devready.admin.dto.response.FlashcardImportResponse;
 
 import java.util.UUID;
 
 public interface AdminLearningService {
+
+    FlashcardImportResponse importFlashcards(MultipartFile file);
 
     // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
     Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, Pageable pageable);

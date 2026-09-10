@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
+import com.devready.admin.dto.response.FlashcardImportResponse;
 
 @Slf4j
 @RestControllerAdvice
@@ -23,6 +25,17 @@ public class GlobalExceptionHandler {
         log.warn("Business Exception [{}]: {}", ex.getErrorCode(), ex.getMessage());
         return ResponseEntity.status(ex.getStatus())
                 .body(ApiResponse.error(ex.getErrorCode().getCode(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(FlashcardImportValidationException.class)
+    public ResponseEntity<ApiResponse<List<FlashcardImportResponse.ValidationError>>> handleFlashcardImportValidation(
+            FlashcardImportValidationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.<List<FlashcardImportResponse.ValidationError>>builder()
+                .success(false)
+                .status(ErrorCode.INVALID_INPUT.getCode())
+                .message("File Excel có lỗi validation, chưa có dữ liệu nào được tạo")
+                .data(ex.getErrors())
+                .build());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

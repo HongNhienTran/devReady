@@ -336,33 +336,10 @@ export const FlashcardsManagePage: React.FC = () => {
     }
   };
 
-  const handleImportCards = (importedCards: { term: string; definition: string }[]) => {
-    if (isCreateModalOpen) {
-      setCardsInNewSet(
-        importedCards.map((c, i) => ({
-          term: c.term,
-          definition: c.definition,
-          sortOrder: i + 1,
-        }))
-      );
-    } else {
-      importedCards.forEach(async (c) => {
-        try {
-          await adminLearningService.createFlashcard({
-            frontQuestion: c.term,
-            backAnswer: c.definition,
-            term: c.term,
-            definition: c.definition,
-            tech: 'Java',
-            technology: 'Java',
-          });
-        } catch (e) {
-          console.error(e);
-        }
-      });
-      loadIndividualCards();
-    }
-    setIsImportModalOpen(false);
+  const handleImportCards = async (file: File) => {
+    const result = await adminLearningService.importFlashcards(file);
+    alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
+    await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
   };
 
   return (

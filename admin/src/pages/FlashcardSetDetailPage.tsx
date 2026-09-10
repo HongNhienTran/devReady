@@ -176,14 +176,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
     setCards(next);
   };
 
-  const handleImportCards = (imported: { term: string; definition: string }[]) => {
-    const newCards: FlashcardCardItem[] = imported.map((item, idx) => ({
-      term: item.term,
-      definition: item.definition,
-      sortOrder: cards.length + idx + 1,
-    }));
-    setCards([...cards, ...newCards]);
-    setActiveTab('EDITOR');
+  const handleImportCards = async (file: File) => {
+    const result = await adminLearningService.importFlashcards(file);
+    alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
+    await Promise.all([loadAllSets(), loadSetDetail()]);
   };
 
   // ==========================================
