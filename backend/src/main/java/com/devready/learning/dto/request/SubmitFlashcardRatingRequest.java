@@ -8,8 +8,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Builder
@@ -23,8 +21,8 @@ public class SubmitFlashcardRatingRequest {
     private Long attemptId;
 
     @NotNull(message = "flashcardId không được để trống")
-    @Schema(description = "ID thẻ cần đánh giá", example = "123e4567-e89b-12d3-a456-426614174001")
-    private UUID flashcardId;
+    @Schema(description = "ID thẻ cần đánh giá", example = "123")
+    private Long flashcardId;
 
     @NotNull(message = "isDifficult không được để trống")
     @Schema(description = "true = cần ôn lại, false = đã thuộc", example = "false")

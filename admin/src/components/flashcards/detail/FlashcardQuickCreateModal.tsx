@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { adminLearningService } from '@/services/adminLearningService';
 
 interface FlashcardQuickCreateModalProps {
   isOpen: boolean;
@@ -17,13 +18,49 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
   const [quickTitle, setQuickTitle] = useState('');
   const [quickTopic, setQuickTopic] = useState('Java');
   const [quickPosition, setQuickPosition] = useState('BACKEND_DEVELOPER');
+  const [topics, setTopics] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+  const [isLoadingOptions, setIsLoadingOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSubmitError(null);
+
+    const loadFilterOptions = async () => {
+      setIsLoadingOptions(true);
+      try {
+        const response = await adminLearningService.getFlashcardFilterOptions();
+        const nextTopics = response.data?.technologies || [];
+        const nextPositions = response.data?.positions || [];
+
+        setTopics(nextTopics);
+        setPositions(nextPositions);
+        setQuickTopic((current) =>
+          nextTopics.includes(current) ? current : nextTopics[0] || ''
+        );
+        setQuickPosition((current) =>
+          nextPositions.includes(current) ? current : nextPositions[0] || ''
+        );
+      } catch (error) {
+        console.error('Failed to load flashcard filter options:', error);
+        setTopics([]);
+        setPositions([]);
+      } finally {
+        setIsLoadingOptions(false);
+      }
+    };
+
+    loadFilterOptions();
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickTitle.trim()) return;
+    if (!quickTitle.trim() || !quickTopic || !quickPosition) return;
     try {
       setIsSubmitting(true);
+      setSubmitError(null);
       await onCreate({
         title: quickTitle.trim(),
         topic: quickTopic,
@@ -31,6 +68,10 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
       });
       setQuickTitle('');
       onClose();
+    } catch (error: any) {
+      setSubmitError(
+        error?.data?.message || error?.message || 'Không thể tạo bộ flashcard. Vui lòng thử lại.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -64,14 +105,20 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             <select
               value={quickTopic}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setQuickTopic(e.target.value)}
+              disabled={isLoadingOptions || topics.length === 0}
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800"
             >
-              <option value="Java">Java</option>
-              <option value="Spring Boot">Spring Boot</option>
-              <option value="React">React</option>
-              <option value="DevOps">DevOps</option>
-              <option value="Database">Database</option>
-              <option value="System Design">System Design</option>
+              {isLoadingOptions ? (
+                <option value="">Đang tải chủ đề...</option>
+              ) : topics.length === 0 ? (
+                <option value="">Không có chủ đề</option>
+              ) : (
+                topics.map((topic) => (
+                  <option key={topic} value={topic}>
+                    {topic}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -82,19 +129,33 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             <select
               value={quickPosition}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setQuickPosition(e.target.value)}
+              disabled={isLoadingOptions || positions.length === 0}
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800"
             >
-              <option value="BACKEND_DEVELOPER">Backend</option>
-              <option value="FRONTEND_DEVELOPER">Frontend</option>
-              <option value="FULLSTACK_DEVELOPER">Fullstack</option>
-              <option value="DEVOPS_ENGINEER">DevOps</option>
+              {isLoadingOptions ? (
+                <option value="">Đang tải vị trí...</option>
+              ) : positions.length === 0 ? (
+                <option value="">Không có vị trí</option>
+              ) : (
+                positions.map((position) => (
+                  <option key={position} value={position}>
+                    {position.replace(/_/g, ' ')}
+                  </option>
+                ))
+              )}
             </select>
           </div>
         </div>
 
         <p className="text-[11px] text-slate-400">
-          * Bộ thẻ mới sẽ được khởi tạo với 5 thẻ mẫu chuẩn và bạn có thể chỉnh sửa ngay.
+          * Bộ thẻ mới sẽ được khởi tạo với 5 thẻ trống. Vui lòng nhập đủ thuật ngữ và định nghĩa trước khi lưu.
         </p>
+
+        {submitError && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
+            {submitError}
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
           <Button
@@ -109,9 +170,9 @@ export const FlashcardQuickCreateModal: React.FC<FlashcardQuickCreateModalProps>
             type="submit"
             variant="primary"
             size="sm"
-            disabled={isSubmitting || !quickTitle.trim()}
+            disabled={isSubmitting || isLoadingOptions || !quickTitle.trim() || !quickTopic || !quickPosition}
           >
-            {isSubmitting ? 'Đang tạo...' : 'Tạo & Chuyển Đến'}
+            {isSubmitting ? 'Đang tạo...' : 'Tạo và nhập card'}
           </Button>
         </div>
       </form>

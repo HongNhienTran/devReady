@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, CheckCircle2, AlertTriangle, Trash2, ExternalLink } from 'lucide-react';
+import { Layers, CheckCircle2, AlertTriangle, Trash2, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FlashcardSetItem } from '@/types';
 
@@ -63,7 +63,7 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
         <button
           onClick={() => onDelete(set)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50  transition cursor-pointer"
           title="Xóa bộ thẻ này"
         >
           <Trash2 className="h-4 w-4" />
@@ -76,8 +76,7 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
           onClick={() => onNavigateDetail(set.id)}
           className="flex items-center gap-1.5 text-xs border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100 font-bold cursor-pointer"
         >
-          <span>Chi tiết & Chỉnh sửa</span>
-          <ExternalLink className="h-3.5 w-3.5" />
+          <Eye className="h-3.5 w-3.5" />
         </Button>
       </div>
     </div>

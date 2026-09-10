@@ -298,6 +298,12 @@ export const adminLearningService = {
   // ==========================================
   // Flashcard Sets (Quản lý theo Bộ thẻ)
   // ==========================================
+  async getFlashcardFilterOptions(): Promise<
+    ApiResponse<{ technologies: string[]; positions: string[] }>
+  > {
+    return apiClient.get('/flashcards/filter-options');
+  },
+
   async getFlashcardSets(params?: {
     page?: number;
     size?: number;

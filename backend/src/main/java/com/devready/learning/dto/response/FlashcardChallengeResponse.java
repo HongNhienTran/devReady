@@ -1,19 +1,20 @@
 package com.devready.learning.dto.response;
 
 import com.devready.learning.entity.FlashcardChallenge;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.UUID;
-
 @Getter
 @Builder
 public class FlashcardChallengeResponse {
 
-    private UUID id;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
     private String title;
     private String description;
     private String status;
@@ -21,6 +22,7 @@ public class FlashcardChallengeResponse {
     private Instant generatedAt;
     private Instant startedAt;
     private Instant completedAt;
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long attemptId;
     private List<FlashcardChallengeItemResponse> items;
     private int itemCount;

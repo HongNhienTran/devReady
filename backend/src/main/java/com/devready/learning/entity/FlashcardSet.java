@@ -5,8 +5,6 @@ import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-
 @Getter
 @Setter
 @Entity
@@ -17,9 +15,9 @@ import java.util.UUID;
 public class FlashcardSet {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "title", nullable = false)
     private String title;

@@ -57,7 +57,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
       const isSetDetail = pathname.includes('/flashcards/sets/');
       return [
         { label: 'Kho Flashcards', to: '/flashcards', isCurrent: !isSetDetail },
-        ...(isSetDetail ? [{ label: 'Chi tiết & Chỉnh sửa Bộ thẻ', to: pathname, isCurrent: true }] : []),
+        ...(isSetDetail ? [{ label: 'Chi tiết các bộ thẻ', to: pathname, isCurrent: true }] : []),
       ];
     }
 

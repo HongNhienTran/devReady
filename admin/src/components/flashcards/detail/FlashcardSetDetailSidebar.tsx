@@ -57,7 +57,7 @@ export const FlashcardSetDetailSidebar: React.FC<FlashcardSetDetailSidebarProps>
 
         <button
           onClick={onOpenQuickCreate}
-          title="Tạo bộ thẻ mới"
+          title="Tạo bộ thẻ mới 123"
           className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />

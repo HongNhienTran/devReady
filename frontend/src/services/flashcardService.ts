@@ -1,7 +1,9 @@
 import { apiClient } from '@/config/axiosClient';
 
+export type FlashcardId = string;
+
 export interface FlashcardSetApiResponse {
-  id: string;
+  id: FlashcardId;
   title: string;
   topic?: string;
   targetPosition?: string;
@@ -12,8 +14,8 @@ export interface FlashcardSetApiResponse {
   lastStudiedAt?: string | null;
   attemptId?: number | null;
   attemptStatus?: string | null;
-  lastFlashcard?: string | null;
-  viewedFlashcardIds?: string[];
+  lastFlashcard?: FlashcardId | null;
+  viewedFlashcardIds?: FlashcardId[];
 }
 
 export interface FlashcardFilterOptionsResponse {
@@ -32,7 +34,7 @@ export interface FlashcardSetsPageResponse {
 }
 
 export interface FlashcardItemApiResponse {
-  id: string;
+  id: FlashcardId;
   term: string;
   definition: string;
   difficult: boolean;
@@ -54,7 +56,7 @@ export interface FlashcardStudySummaryResponse {
 
 export interface FlashcardChallengeItemResponse {
   id: number;
-  flashcardId: string;
+  flashcardId: FlashcardId;
   term: string;
   definition: string;
   isDifficult: boolean;
@@ -62,7 +64,7 @@ export interface FlashcardChallengeItemResponse {
 }
 
 export interface FlashcardChallengeResponse {
-  id: string;
+  id: FlashcardId;
   title: string;
   description?: string | null;
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
@@ -81,7 +83,7 @@ export const flashcardService = {
     return res?.data ?? res;
   },
 
-  startChallenge: async (challengeId: string): Promise<FlashcardChallengeResponse> => {
+  startChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallengeResponse> => {
     const res: any = await apiClient.post(`/flashcards/challenges/${challengeId}/start`);
     return res?.data ?? res;
   },
@@ -91,7 +93,7 @@ export const flashcardService = {
     return res?.data ?? res;
   },
 
-  completeChallenge: async (challengeId: string): Promise<FlashcardChallengeResponse> => {
+  completeChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallengeResponse> => {
     const res: any = await apiClient.post(`/flashcards/challenges/${challengeId}/complete`);
     return res?.data ?? res;
   },
@@ -148,7 +150,7 @@ export const flashcardService = {
     };
   },
 
-  startStudySession: async (setId: string): Promise<FlashcardStudySessionResponse> => {
+  startStudySession: async (setId: FlashcardId): Promise<FlashcardStudySessionResponse> => {
     const res: any = await apiClient.post('/flashcards/study/start', {
       flashcardSetId: setId,
     });
@@ -157,7 +159,7 @@ export const flashcardService = {
     return payload ?? { id: setId, title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
   },
 
-  rateCard: async (attemptId: number, flashcardId: string, isDifficult: boolean): Promise<FlashcardStudySessionResponse> => {
+  rateCard: async (attemptId: number, flashcardId: FlashcardId, isDifficult: boolean): Promise<FlashcardStudySessionResponse> => {
     const res: any = await apiClient.post('/flashcards/study/rate-card', {
       attemptId,
       flashcardId,
@@ -168,14 +170,14 @@ export const flashcardService = {
     return payload ?? { id: '', title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
   },
 
-  saveStudyProgress: async (attemptId: number, flashcardId: string): Promise<void> => {
+  saveStudyProgress: async (attemptId: number, flashcardId: FlashcardId): Promise<void> => {
     await apiClient.post('/flashcards/study/progress', {
       attemptId,
       flashcardId,
     });
   },
 
-  finishStudySession: async (attemptId: number, viewedFlashcardIds: string[] = []): Promise<FlashcardStudySummaryResponse> => {
+  finishStudySession: async (attemptId: number, viewedFlashcardIds: FlashcardId[] = []): Promise<FlashcardStudySummaryResponse> => {
     const res: any = await apiClient.post('/flashcards/study/finish', {
       attemptId,
       viewedFlashcardIds,

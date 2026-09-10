@@ -17,6 +17,7 @@ import {
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
 import { FlashcardCreateSetModal } from '@/components/flashcards/FlashcardCreateSetModal';
+import { FlashcardQuickCreateModal } from '@/components/flashcards/detail/FlashcardQuickCreateModal';
 import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
 import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
 
@@ -42,6 +43,7 @@ export const FlashcardsManagePage: React.FC = () => {
 
   // Create Set Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
   const [setTitle, setSetTitle] = useState('');
   const [setTopic, setSetTopic] = useState('Java');
   const [setTargetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
@@ -200,6 +202,20 @@ export const FlashcardsManagePage: React.FC = () => {
   }, [allCards, cardSearchQuery, cardSelectedPosition, cardSortBy]);
 
   // Handlers
+  const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
+    navigate('/flashcards/sets/new', {
+      state: {
+        title: payload.title.trim(),
+        topic: payload.topic,
+        targetPosition: payload.targetPosition,
+      },
+    });
+  };
+
+  const handleOpenQuickCreateModal = () => {
+    setIsQuickCreateModalOpen(true);
+  };
+
   const handleOpenCreateSetModal = () => {
     setSetTitle('');
     setSetTopic('Java');
@@ -358,7 +374,7 @@ export const FlashcardsManagePage: React.FC = () => {
         totalSets={totalElements}
         totalCards={cardsTotalElements}
         onOpenImportModal={() => setIsImportModalOpen(true)}
-        onOpenCreateSetModal={handleOpenCreateSetModal}
+        onOpenCreateSetModal={handleOpenQuickCreateModal}
       />
 
       {/* ========================================== */}
@@ -405,7 +421,7 @@ export const FlashcardsManagePage: React.FC = () => {
                 onClick={handleOpenCreateSetModal}
                 className="mt-4 text-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Tạo bộ thẻ mới ngay</span>
+                <span>Tạo bộ thẻ mới ngay </span>
               </Button>
             </div>
           ) : (
@@ -554,6 +570,12 @@ export const FlashcardsManagePage: React.FC = () => {
       </div>
 
       {/* MODALS */}
+      <FlashcardQuickCreateModal
+        isOpen={isQuickCreateModalOpen}
+        onClose={() => setIsQuickCreateModalOpen(false)}
+        onCreate={handleQuickCreateSet}
+      />
+
       <FlashcardCreateSetModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}

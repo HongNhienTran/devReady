@@ -155,15 +155,17 @@ export interface AdminCvEvaluationDetail extends AdminCvEvaluationItem {
   suggestedQuestions?: string;
 }
 
+export type FlashcardId = string;
+
 export interface FlashcardCardItem {
-  id?: string;
+  id?: FlashcardId;
   term: string;
   definition: string;
   sortOrder?: number;
 }
 
 export interface FlashcardSetItem {
-  id: string;
+  id: FlashcardId;
   title: string;
   topic: string;
   targetPosition: string;
@@ -174,8 +176,8 @@ export interface FlashcardSetItem {
 }
 
 export interface FlashcardItem {
-  id: string;
-  setId?: string;
+  id: FlashcardId;
+  setId?: FlashcardId;
   setTitle?: string;
   technology?: string;
   tech?: string;

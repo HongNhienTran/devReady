@@ -3,8 +3,6 @@ package com.devready.learning.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Entity
@@ -15,12 +13,12 @@ import java.util.UUID;
 public class Flashcard {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "set_id", nullable = false)
-    private UUID setId;
+    private Long setId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "set_id", nullable = false, insertable = false, updatable = false)

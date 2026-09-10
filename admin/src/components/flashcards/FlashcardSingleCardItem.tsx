@@ -1,6 +1,7 @@
 import React from 'react';
 import { Edit3, Trash2 } from 'lucide-react';
 import { FlashcardItem } from '@/types';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 interface FlashcardSingleCardItemProps {
   card: FlashcardItem;
@@ -42,9 +43,9 @@ export const FlashcardSingleCardItem: React.FC<FlashcardSingleCardItemProps> = (
           </div>
         </div>
 
-        <h4 className="text-sm font-black text-slate-900">{displayTerm}</h4>
+        <h4 className="text-sm font-black text-slate-900"><InlineCodeText text={displayTerm} /></h4>
         <p className="mt-1.5 text-xs text-slate-600 line-clamp-3 leading-relaxed">
-          {displayDef}
+          <InlineCodeText text={displayDef} />
         </p>
       </div>
     </div>

@@ -6,10 +6,10 @@ import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
 import { RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
-import { flashcardService } from '@/services/flashcardService';
+import { flashcardService, FlashcardId } from '@/services/flashcardService';
 
 interface FlashcardSetViewModel {
-  id: string;
+  id: FlashcardId;
   logo: string;
   bgLogo: string;
   title: string;
@@ -143,7 +143,7 @@ export const FlashcardsPage: React.FC = () => {
     loadSidebarFlashcardSets();
   }, []);
 
-  const handleStudy = (setId: string) => {
+  const handleStudy = (setId: FlashcardId) => {
     navigate(`/flashcards/${setId}/study`);
   };
 
