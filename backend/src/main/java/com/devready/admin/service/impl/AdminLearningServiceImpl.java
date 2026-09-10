@@ -17,6 +17,7 @@ import com.devready.learning.entity.FlashcardSet;
 import com.devready.learning.enums.FlashcardSetSort;
 import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.repository.FlashcardRepository;
+import com.devready.learning.repository.FlashcardAttemptRepository;
 import com.devready.learning.repository.FlashcardSetRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -46,6 +47,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     private static final List<String> IMPORT_HEADERS = List.of("Tên bộ flashcard", "Chủ đề", "Vị trí mục tiêu", "Thuật ngữ", "Định nghĩa");
 
     private final FlashcardRepository flashcardRepository;
+    private final FlashcardAttemptRepository flashcardAttemptRepository;
     private final FlashcardSetRepository flashcardSetRepository;
     private final InterviewQuestionBankRepository interviewQuestionBankRepository;
 
@@ -491,6 +493,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .topic(set.getTopic())
                 .targetPosition(set.getTargetPosition())
                 .total(totalCount)
+                .attemptCount(flashcardAttemptRepository.countByFlashcardSetId(set.getId()))
                 .flashcards(cardDtos)
                 .build();
     }

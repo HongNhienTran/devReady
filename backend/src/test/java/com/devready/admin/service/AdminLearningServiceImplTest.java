@@ -6,6 +6,7 @@ import com.devready.common.exception.FlashcardImportValidationException;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.learning.entity.Flashcard;
 import com.devready.learning.entity.FlashcardSet;
+import com.devready.learning.repository.FlashcardAttemptRepository;
 import com.devready.learning.repository.FlashcardRepository;
 import com.devready.learning.repository.FlashcardSetRepository;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -30,6 +31,8 @@ class AdminLearningServiceImplTest {
 
     @Mock
     private FlashcardRepository flashcardRepository;
+    @Mock
+    private FlashcardAttemptRepository flashcardAttemptRepository;
     @Mock
     private FlashcardSetRepository flashcardSetRepository;
     @Mock

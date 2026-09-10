@@ -1,6 +1,5 @@
 import React from 'react';
-import { Layers, CheckCircle2, AlertTriangle, Trash2, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Layers, CheckCircle2, AlertTriangle, Trash2, Users } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
 
 interface FlashcardSetCardProps {
@@ -48,6 +47,8 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
             {totalCards} thẻ
           </span>
 
+          
+
           {totalCards >= 5 ? (
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
               <CheckCircle2 className="h-3 w-3" /> Đạt chuẩn (≥ 5 thẻ)
@@ -58,10 +59,15 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
             </span>
           )}
         </div>
+        
       </div>
 
       {/* Bottom Action Footer */}
       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
+        <span className="inline-flex items-center gap-1 text-xs font-bold   px-2.5 py-1 rounded-lg">
+            <Users className="h-3.5 w-3.5 text-indigo-600" />
+            {set.attemptCount ?? 0} lượt tham gia
+          </span>
         <button
           onClick={() => onDelete(set)}
           className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50  transition cursor-pointer"

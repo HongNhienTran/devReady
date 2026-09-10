@@ -170,6 +170,7 @@ export interface FlashcardSetItem {
   topic: string;
   targetPosition: string;
   total: number;
+  attemptCount?: number;
   cardsCount?: number;
   flashcards?: FlashcardCardItem[];
   cards?: FlashcardCardItem[];
