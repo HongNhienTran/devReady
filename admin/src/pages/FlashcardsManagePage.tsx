@@ -293,6 +293,11 @@ export const FlashcardsManagePage: React.FC = () => {
 
   const handleConfirmDeleteSet = async () => {
     if (!deletingSet) return;
+    if ((deletingSet.attemptCount ?? 0) > 0) {
+      setDeletingSet(null);
+      alert('Không thể xóa bộ flashcard đã có lượt tham gia.');
+      return;
+    }
     try {
       await adminLearningService.deleteFlashcardSet(deletingSet.id);
       setDeletingSet(null);

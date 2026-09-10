@@ -283,8 +283,14 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     @Override
     @Transactional
     public void deleteFlashcardSet(Long id) {
-        if (!flashcardSetRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id);
+        FlashcardSet set = flashcardSetRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND,
+                        "Không tìm thấy bộ flashcard với ID: " + id));
+
+        long attemptCount = flashcardAttemptRepository.countByFlashcardSetId(set.getId());
+        if (attemptCount > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Không thể xóa bộ flashcard đã có lượt tham gia.");
         }
 
         flashcardRepository.deleteBySetId(id);

@@ -14,6 +14,8 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
   onDelete,
 }) => {
   const totalCards = set.total || set.cardsCount || 0;
+  const attemptCount = set.attemptCount ?? 0;
+  const canDelete = attemptCount === 0;
 
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md cursor-pointer" 
@@ -69,9 +71,13 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
             {set.attemptCount ?? 0} lượt tham gia
           </span>
         <button
-          onClick={() => onDelete(set)}
-          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50  transition cursor-pointer"
-          title="Xóa bộ thẻ này"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (canDelete) onDelete(set);
+          }}
+          disabled={!canDelete}
+          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+          title={canDelete ? 'Xóa bộ thẻ này' : 'Không thể xóa vì bộ thẻ đã có lượt tham gia'}
         >
           <Trash2 className="h-4 w-4" />
         </button>
