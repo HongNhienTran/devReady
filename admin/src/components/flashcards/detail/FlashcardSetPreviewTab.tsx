@@ -24,12 +24,12 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
   const currentPreviewCard = cards[previewIndex];
 
   return (
-    <div className="flex min-h-[520px] flex-col items-center justify-center bg-gradient-to-b from-blue-50 via-slate-50 to-white px-3 py-6 sm:px-8">
+    <div className="flex min-h-[400px] flex-col items-center justify-center bg-gradient-to-b from-blue-50 via-slate-50 to-white px-3 py-3 sm:px-8">
       <div className="w-full max-w-3xl">
         <div className="mb-3 flex items-center justify-between text-xs">
           <span className="flex items-center gap-2 font-bold text-blue-600">
             <BookOpen className="h-4 w-4" />
-            Giao diện học viên <span className="hidden sm:inline">(Click để lật)</span>
+            Giao diện học viên 
           </span>
           <span className="shrink-0 font-mono font-semibold text-slate-500">
             {cards.length > 0 ? `${previewIndex + 1} / ${cards.length}` : '0 / 0'}

@@ -17,10 +17,11 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
   const totalCards = set.total || set.cardsCount || 0;
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md">
+    <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md cursor-pointer" 
+           onClick={() => onNavigateDetail(set.id)}>
       {/* Top Row: Tags */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3 ">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-100">
               {set.topic || 'General'}
@@ -69,15 +70,7 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
           <Trash2 className="h-4 w-4" />
         </button>
 
-        {/* Primary Navigation to Dedicated Set Detail Page */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onNavigateDetail(set.id)}
-          className="flex items-center gap-1.5 text-xs border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100 font-bold cursor-pointer"
-        >
-          <Eye className="h-3.5 w-3.5" />
-        </Button>
+       
       </div>
     </div>
   );
