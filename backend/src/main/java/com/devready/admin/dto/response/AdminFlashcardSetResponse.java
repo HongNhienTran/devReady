@@ -23,6 +23,7 @@ public class AdminFlashcardSetResponse {
     private String topic;
     private String targetPosition;
     private Integer total;
+    private Long attemptCount;
     private List<FlashcardCardDto> flashcards;
 
     @Getter

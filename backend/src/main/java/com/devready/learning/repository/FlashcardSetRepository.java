@@ -24,6 +24,8 @@ public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, Long
 
     Page<FlashcardSet> findByTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(String topic, String targetPosition, Pageable pageable);
 
+    boolean existsByTitleIgnoreCaseAndTopicIgnoreCaseAndTargetPositionIgnoreCase(String title, String topic, String targetPosition);
+
     Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(
             String title, String topic, String targetPosition, Pageable pageable);
 

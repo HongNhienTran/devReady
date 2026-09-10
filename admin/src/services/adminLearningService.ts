@@ -301,7 +301,7 @@ export const adminLearningService = {
   async getFlashcardFilterOptions(): Promise<
     ApiResponse<{ technologies: string[]; positions: string[] }>
   > {
-    return apiClient.get('/flashcards/filter-options');
+    return apiClient.get('/admin/learning/flashcard-sets/filter-options');
   },
 
   async getFlashcardSets(params?: {
@@ -310,6 +310,7 @@ export const adminLearningService = {
     search?: string;
     topic?: string;
     position?: string;
+    sort?: string;
   }): Promise<ApiResponse<PageResponse<FlashcardSetItem>>> {
     return apiClient.get('/admin/learning/flashcard-sets', { params });
   },
@@ -341,6 +342,12 @@ export const adminLearningService = {
 
   async deleteFlashcardSet(id: string): Promise<ApiResponse<void>> {
     return apiClient.delete(`/admin/learning/flashcard-sets/${id}`);
+  },
+
+  async importFlashcards(file: File): Promise<ApiResponse<{ setsCreated: number; flashcardsCreated: number }>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post('/admin/learning/flashcard-sets/import', formData);
   },
 
   // Individual Flashcards

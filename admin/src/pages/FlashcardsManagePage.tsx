@@ -33,9 +33,13 @@ export const FlashcardsManagePage: React.FC = () => {
   const [sets, setSets] = useState<FlashcardSetItem[]>([]);
   const [isLoadingSets, setIsLoadingSets] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittedSearchQuery, setSubmittedSearchQuery] = useState('');
+  const [topicOptions, setTopicOptions] = useState<string[]>([]);
+  const [positionOptions, setPositionOptions] = useState<string[]>([]);
   const [selectedTopic, setSelectedTopic] = useState('ALL');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NEWEST');
+  const [setsRefreshKey, setSetsRefreshKey] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(6);
   const [totalPages, setTotalPages] = useState(1);
@@ -72,6 +76,7 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardSelectedTech, setCardSelectedTech] = useState('ALL');
   const [cardSelectedPosition, setCardSelectedPosition] = useState('ALL');
   const [cardSortBy, setCardSortBy] = useState<CardSortOption>('NEWEST');
+  const [cardsRefreshKey, setCardsRefreshKey] = useState(0);
   const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
   const [cardsPageSize] = useState(8);
   const [cardsTotalPages, setCardsTotalPages] = useState(1);
@@ -80,7 +85,6 @@ export const FlashcardsManagePage: React.FC = () => {
   // Single Card Create/Edit Modal
   const [isSingleCardModalOpen, setIsSingleCardModalOpen] = useState(false);
   const [editingSingleCard, setEditingSingleCard] = useState<Partial<FlashcardItem> | null>(null);
-  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
 
   // ==========================================
   // LOAD DATA
@@ -91,9 +95,10 @@ export const FlashcardsManagePage: React.FC = () => {
       const res = await adminLearningService.getFlashcardSets({
         page: currentPage,
         size: pageSize,
-        search: searchQuery.trim() || undefined,
+        search: submittedSearchQuery.trim() || undefined,
         topic: selectedTopic === 'ALL' ? undefined : selectedTopic,
         position: selectedPosition === 'ALL' ? undefined : selectedPosition,
+        sort: sortBy,
       });
 
       if (res.data) {
@@ -108,11 +113,35 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingSets(false);
     }
-  }, [currentPage, pageSize, searchQuery, selectedTopic, selectedPosition]);
+  }, [currentPage, pageSize, submittedSearchQuery, selectedTopic, selectedPosition, sortBy, setsRefreshKey]);
 
   useEffect(() => {
     loadFlashcardSets();
   }, [loadFlashcardSets]);
+
+  const loadFilterOptions = useCallback(async () => {
+    try {
+      const response = await adminLearningService.getFlashcardFilterOptions();
+      setTopicOptions(response.data?.technologies ?? []);
+      setPositionOptions(response.data?.positions ?? []);
+    } catch (error) {
+      console.error('Failed to load flashcard filter options from database:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFilterOptions();
+  }, [loadFilterOptions]);
+
+  // Reset to page 0 when sort changes
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [sortBy]);
+
+  // Reset to page 0 when filters change
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [selectedTopic, selectedPosition]);
 
   const loadIndividualCards = useCallback(async () => {
     setIsLoadingCards(true);
@@ -135,31 +164,32 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingCards(false);
     }
-  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech]);
+  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardsRefreshKey]);
 
   useEffect(() => {
     loadIndividualCards();
   }, [loadIndividualCards]);
 
-  // Sorting for Sets
-  const sortedSets = useMemo(() => {
-    const list = [...sets];
-    switch (sortBy) {
-      case 'TITLE_AZ':
-        return list.sort((a, b) => a.title.localeCompare(b.title));
-      case 'TITLE_ZA':
-        return list.sort((a, b) => b.title.localeCompare(a.title));
-      case 'CARDS_DESC':
-        return list.sort((a, b) => (b.total || 0) - (a.total || 0));
-      case 'CARDS_ASC':
-        return list.sort((a, b) => (a.total || 0) - (b.total || 0));
-      case 'OLDEST':
-        return list.reverse();
-      case 'NEWEST':
-      default:
-        return list;
-    }
-  }, [sets, sortBy]);
+  const handleRefreshSets = () => {
+    setSearchQuery('');
+    setSubmittedSearchQuery('');
+    setSelectedTopic('ALL');
+    setSelectedPosition('ALL');
+    setSortBy('NEWEST');
+    setCurrentPage(0);
+    setSetsRefreshKey((key) => key + 1);
+    loadFilterOptions();
+  };
+
+  const handleRefreshCards = () => {
+    setCardSearchQuery('');
+    setCardSelectedTech('ALL');
+    setCardSelectedPosition('ALL');
+    setCardSortBy('NEWEST');
+    setCardsCurrentPage(0);
+    setCardsRefreshKey((key) => key + 1);
+    loadFilterOptions();
+  };
 
   // Filtered & Sorted Cards for Tab 2
   const sortedAndFilteredCards = useMemo(() => {
@@ -278,6 +308,11 @@ export const FlashcardsManagePage: React.FC = () => {
 
   const handleConfirmDeleteSet = async () => {
     if (!deletingSet) return;
+    if ((deletingSet.attemptCount ?? 0) > 0) {
+      setDeletingSet(null);
+      alert('Không thể xóa bộ flashcard đã có lượt tham gia.');
+      return;
+    }
     try {
       await adminLearningService.deleteFlashcardSet(deletingSet.id);
       setDeletingSet(null);
@@ -324,45 +359,10 @@ export const FlashcardsManagePage: React.FC = () => {
     }
   };
 
-  const handleConfirmDeleteCard = async () => {
-    if (!deletingCardId) return;
-    try {
-      await adminLearningService.deleteFlashcard(deletingCardId);
-      setDeletingCardId(null);
-      loadIndividualCards();
-    } catch (err) {
-      console.error('Failed to delete flashcard:', err);
-      alert('Không thể xóa thẻ flashcard. Vui lòng thử lại.');
-    }
-  };
-
-  const handleImportCards = (importedCards: { term: string; definition: string }[]) => {
-    if (isCreateModalOpen) {
-      setCardsInNewSet(
-        importedCards.map((c, i) => ({
-          term: c.term,
-          definition: c.definition,
-          sortOrder: i + 1,
-        }))
-      );
-    } else {
-      importedCards.forEach(async (c) => {
-        try {
-          await adminLearningService.createFlashcard({
-            frontQuestion: c.term,
-            backAnswer: c.definition,
-            term: c.term,
-            definition: c.definition,
-            tech: 'Java',
-            technology: 'Java',
-          });
-        } catch (e) {
-          console.error(e);
-        }
-      });
-      loadIndividualCards();
-    }
-    setIsImportModalOpen(false);
+  const handleImportCards = async (file: File) => {
+    const result = await adminLearningService.importFlashcards(file);
+    alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
+    await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
   };
 
   return (
@@ -384,10 +384,13 @@ export const FlashcardsManagePage: React.FC = () => {
         <div className="space-y-6">
           <FlashcardSetsFilterBar
             searchQuery={searchQuery}
-            onSearchChange={(val) => {
-              setSearchQuery(val);
+            onSearchChange={setSearchQuery}
+            onSearch={() => {
+              setSubmittedSearchQuery(searchQuery.trim());
               setCurrentPage(0);
             }}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTopic={selectedTopic}
             onTopicChange={(val) => {
               setSelectedTopic(val);
@@ -400,7 +403,7 @@ export const FlashcardsManagePage: React.FC = () => {
             }}
             sortBy={sortBy}
             onSortChange={setSortBy}
-            onRefresh={loadFlashcardSets}
+            onRefresh={handleRefreshSets}
           />
 
           {/* Sets Grid */}
@@ -409,7 +412,7 @@ export const FlashcardsManagePage: React.FC = () => {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
               <p className="text-xs font-semibold text-slate-500">Đang tải danh sách bộ flashcard...</p>
             </div>
-          ) : sortedSets.length === 0 ? (
+          ) : sets.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
               <Layers className="h-12 w-12 text-slate-300 mb-3" />
               <h3 className="text-base font-bold text-slate-800">Không tìm thấy bộ flashcard nào</h3>
@@ -426,7 +429,7 @@ export const FlashcardsManagePage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {sortedSets.map((set) => (
+              {sets.map((set) => (
                 <FlashcardSetCard
                   key={set.id}
                   set={set}
@@ -453,7 +456,9 @@ export const FlashcardsManagePage: React.FC = () => {
                   onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
                   className="cursor-pointer"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  </span>
                 </Button>
                 <Button
                   variant="outline"
@@ -462,7 +467,9 @@ export const FlashcardsManagePage: React.FC = () => {
                   onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
                   className="cursor-pointer"
                 >
-                  Sau <ChevronRight className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    Sau <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
                 </Button>
               </div>
             </div>
@@ -481,6 +488,8 @@ export const FlashcardsManagePage: React.FC = () => {
               setCardSearchQuery(val);
               setCardsCurrentPage(0);
             }}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTech={cardSelectedTech}
             onTechChange={(val) => {
               setCardSelectedTech(val);
@@ -493,7 +502,7 @@ export const FlashcardsManagePage: React.FC = () => {
             }}
             sortBy={cardSortBy}
             onSortChange={setCardSortBy}
-            onRefresh={loadIndividualCards}
+            onRefresh={handleRefreshCards}
             onAddNewCard={() => {
               setEditingSingleCard({
                 term: '',
@@ -531,7 +540,6 @@ export const FlashcardsManagePage: React.FC = () => {
                     setEditingSingleCard(c);
                     setIsSingleCardModalOpen(true);
                   }}
-                  onDelete={setDeletingCardId}
                 />
               ))}
             </div>
@@ -607,14 +615,6 @@ export const FlashcardsManagePage: React.FC = () => {
         message={`Bạn có chắc chắn muốn xóa bộ thẻ "${deletingSet?.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`}
         onClose={() => setDeletingSet(null)}
         onConfirm={handleConfirmDeleteSet}
-      />
-
-      <FlashcardDeleteModal
-        isOpen={!!deletingCardId}
-        title="Xác nhận xóa thẻ flashcard"
-        message="Bạn có chắc chắn muốn xóa thẻ flashcard này? Thao tác này không thể hoàn tác."
-        onClose={() => setDeletingCardId(null)}
-        onConfirm={handleConfirmDeleteCard}
       />
 
       <FlashcardImportModal

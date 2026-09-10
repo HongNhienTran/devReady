@@ -86,11 +86,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       ],
     },
     {
-      title: 'HỌC TẬP & KHO ĐỀ',
+      title: 'HỌC TẬP ',
       items: [
         {
           to: '/flashcards',
-          label: 'Kho Flashcards',
+          label: 'Kho Flashcard',
           icon: Layers,
         },
         {

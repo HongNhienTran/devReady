@@ -17,6 +17,8 @@ public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttem
 
     List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, Long flashcardSetId);
 
+    long countByFlashcardSetId(Long flashcardSetId);
+
         Optional<FlashcardAttempt> findByIdAndCandidateId(Long id, UUID candidateId);
 
         Optional<FlashcardAttempt> findByChallengeIdAndCandidateId(Long challengeId, UUID candidateId);

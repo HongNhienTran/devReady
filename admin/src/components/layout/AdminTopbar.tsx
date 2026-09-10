@@ -55,7 +55,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
       const isNew = pathname.includes('/flashcards/sets/new');
       const isSetDetail = pathname.includes('/flashcards/sets/') && !isNew;
       return [
-        { label: 'Kho Flashcards', to: '/flashcards', isCurrent: !isSetDetail && !isNew },
+        { label: 'Kho Flashcard', to: '/flashcards', isCurrent: !isSetDetail && !isNew },
         ...(isNew ? [{ label: 'Tạo bộ Flashcard mới', to: pathname, isCurrent: true }] : []),
         ...(isSetDetail ? [{ label: 'Chi tiết bộ thẻ Flashcard', to: pathname, isCurrent: true }] : []),
       ];
