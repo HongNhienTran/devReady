@@ -85,7 +85,6 @@ export const FlashcardsManagePage: React.FC = () => {
   // Single Card Create/Edit Modal
   const [isSingleCardModalOpen, setIsSingleCardModalOpen] = useState(false);
   const [editingSingleCard, setEditingSingleCard] = useState<Partial<FlashcardItem> | null>(null);
-  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
 
   // ==========================================
   // LOAD DATA
@@ -360,18 +359,6 @@ export const FlashcardsManagePage: React.FC = () => {
     }
   };
 
-  const handleConfirmDeleteCard = async () => {
-    if (!deletingCardId) return;
-    try {
-      await adminLearningService.deleteFlashcard(deletingCardId);
-      setDeletingCardId(null);
-      loadIndividualCards();
-    } catch (err) {
-      console.error('Failed to delete flashcard:', err);
-      alert('Không thể xóa thẻ flashcard. Vui lòng thử lại.');
-    }
-  };
-
   const handleImportCards = async (file: File) => {
     const result = await adminLearningService.importFlashcards(file);
     alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
@@ -553,7 +540,6 @@ export const FlashcardsManagePage: React.FC = () => {
                     setEditingSingleCard(c);
                     setIsSingleCardModalOpen(true);
                   }}
-                  onDelete={setDeletingCardId}
                 />
               ))}
             </div>
@@ -629,14 +615,6 @@ export const FlashcardsManagePage: React.FC = () => {
         message={`Bạn có chắc chắn muốn xóa bộ thẻ "${deletingSet?.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`}
         onClose={() => setDeletingSet(null)}
         onConfirm={handleConfirmDeleteSet}
-      />
-
-      <FlashcardDeleteModal
-        isOpen={!!deletingCardId}
-        title="Xác nhận xóa thẻ flashcard"
-        message="Bạn có chắc chắn muốn xóa thẻ flashcard này? Thao tác này không thể hoàn tác."
-        onClose={() => setDeletingCardId(null)}
-        onConfirm={handleConfirmDeleteCard}
       />
 
       <FlashcardImportModal
