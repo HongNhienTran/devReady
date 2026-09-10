@@ -4,6 +4,11 @@ import { InterviewQuestion, InterviewSession, InterviewStreamEvent } from '@/typ
 import { interviewService } from '@/services/interviewService';
 import { VideoInterviewRoom } from '@/components/interview/VideoInterviewRoom';
 import { TextInterviewRoom } from '@/components/interview/TextInterviewRoom';
+import { FullscreenLockOverlay } from '@/components/interview/FullscreenLockOverlay';
+import { useFullscreenProctoring } from '@/hooks/useFullscreenProctoring';
+import { InterviewNavigationBlockedModal } from '@/components/interview/InterviewNavigationBlockedModal';
+import { InterviewFinishConfirmModal } from '@/components/interview/InterviewFinishConfirmModal';
+import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react';
 
 export const InterviewRoomPage: React.FC = () => {
@@ -15,10 +20,27 @@ export const InterviewRoomPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isNavBlockedModalOpen, setIsNavBlockedModalOpen] = useState<boolean>(false);
+  const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
+  const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
 
   // SSE Realtime State
   const [streamingText, setStreamingText] = useState<string>('');
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
+
+  // Fullscreen Anti-Cheat / Proctoring Hook
+  const {
+    isFullscreen,
+    isLocked,
+    violationCount,
+    lastViolationReason,
+    focusScore,
+    exitFullscreen,
+    resumeInterview,
+  } = useFullscreenProctoring({
+    enabled: !isLoading && !error && session !== null,
+    maxViolations: 3,
+  });
 
   // 1. Fetch Initial Session Data (Only show full-page loading on initial mount)
   const fetchSession = async (isInitial = false) => {
@@ -32,6 +54,7 @@ export const InterviewRoomPage: React.FC = () => {
       setSession(data);
 
       if (data.status === 'COMPLETED') {
+        await exitFullscreen();
         navigate(`/interview/report/${data.id}`, { replace: true });
         return;
       }
@@ -56,6 +79,39 @@ export const InterviewRoomPage: React.FC = () => {
     window.scrollTo(0, 0);
     fetchSession(true);
   }, [id]);
+
+  // Luôn đảm bảo thoát toàn màn hình (F11) khi rời khỏi InterviewRoomPage
+  useEffect(() => {
+    return () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Chặn hành vi click vào Header hoặc Footer khi đang trong phòng phỏng vấn
+  useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      // Kiểm tra nếu click nằm trong thẻ header hoặc footer của trang
+      const isHeaderOrFooter = target.closest('header, footer');
+      if (isHeaderOrFooter) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setIsNavBlockedModalOpen(true);
+      }
+    };
+
+    // Lắng nghe ở capture phase để chặn ngay trước khi Link/Button trong header/footer kịp xử lý
+    document.addEventListener('click', handleGlobalClick, true);
+
+    return () => {
+      document.removeEventListener('click', handleGlobalClick, true);
+    };
+  }, []);
 
   // 2. Connect to SSE Stream
   useEffect(() => {
@@ -118,6 +174,7 @@ export const InterviewRoomPage: React.FC = () => {
 
           case 'SESSION_FINISHED':
           case 'INTERVIEW_COMPLETED':
+            exitFullscreen().catch(() => {});
             navigate(`/interview/report/${id}`, { replace: true });
             break;
 
@@ -149,28 +206,39 @@ export const InterviewRoomPage: React.FC = () => {
       // Refetch updated session with new answer & next question silently
       await fetchSession(false);
     } catch (err: any) {
-      alert(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
+      setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // 4. Finish Interview
+  // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
   const handleFinishInterview = async () => {
+    setIsFinishConfirmOpen(true);
+  };
+
+  // 5. Xác nhận kết thúc và nhận báo cáo đánh giá
+  const handleConfirmFinish = async () => {
     if (!id) return;
-    const confirm = window.confirm('Bạn có chắc chắn muốn hoàn thành buổi phỏng vấn này và nhận báo cáo đánh giá?');
-    if (!confirm) return;
 
     setIsSubmitting(true);
     try {
+      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo
+      await exitFullscreen();
+
       const isText = session?.mode === 'TEXT_CHAT';
-      await interviewService.finishInterview(id, isText ? { focusScore: 0, attireScore: 0 } : {
-        focusScore: 94.0,
-        attireScore: 96.0,
+      const calculatedFocusScore = isText ? 0 : Math.round(focusScore);
+      const calculatedAttireScore = isText ? 0 : 96.0;
+
+      await interviewService.finishInterview(id, {
+        focusScore: calculatedFocusScore,
+        attireScore: calculatedAttireScore,
       });
+      setIsFinishConfirmOpen(false);
       navigate(`/interview/report/${id}`, { replace: true });
     } catch (err: any) {
-      alert(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn.');
+      setIsFinishConfirmOpen(false);
+      setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
     } finally {
       setIsSubmitting(false);
     }
@@ -215,28 +283,69 @@ export const InterviewRoomPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
-      {session.mode === 'TEXT_CHAT' ? (
-        <TextInterviewRoom
-          session={session}
-          currentQuestion={currentQuestion}
-          streamingText={streamingText}
-          isStreaming={isStreaming}
-          onSubmitAnswer={handleSubmitAnswer}
-          onFinishInterview={handleFinishInterview}
-          isSubmitting={isSubmitting}
-        />
-      ) : (
-        <VideoInterviewRoom
-          session={session}
-          currentQuestion={currentQuestion}
-          streamingText={streamingText}
-          isStreaming={isStreaming}
-          onSubmitAnswer={handleSubmitAnswer}
-          onFinishInterview={handleFinishInterview}
-          isSubmitting={isSubmitting}
-        />
-      )}
-    </div>
+    <>
+      {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận */}
+      <FullscreenLockOverlay
+        isLocked={isLocked}
+        violationCount={violationCount}
+        maxViolations={3}
+        lastViolationReason={lastViolationReason}
+        focusScore={focusScore}
+        onResume={resumeInterview}
+        isInitialPrompt={!isFullscreen && violationCount === 0}
+      />
+
+      {/* Pop-up tối giản cảnh báo khi bấm vào Header hoặc Footer */}
+      <InterviewNavigationBlockedModal
+        isOpen={isNavBlockedModalOpen}
+        onClose={() => setIsNavBlockedModalOpen(false)}
+      />
+
+      {/* Pop-up tối giản xác nhận kết thúc phỏng vấn sớm */}
+      <InterviewFinishConfirmModal
+        isOpen={isFinishConfirmOpen}
+        onClose={() => setIsFinishConfirmOpen(false)}
+        onConfirm={handleConfirmFinish}
+        isLoading={isSubmitting}
+      />
+
+      {/* Pop-up tối giản thông báo lỗi khi thực hiện thao tác trong phòng */}
+      <InterviewErrorModal
+        isOpen={Boolean(actionErrorMessage)}
+        onClose={() => setActionErrorMessage(null)}
+        title="Thông báo phòng phỏng vấn"
+        message={actionErrorMessage || ''}
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
+        {session.mode === 'TEXT_CHAT' ? (
+          <TextInterviewRoom
+            session={session}
+            currentQuestion={currentQuestion}
+            streamingText={streamingText}
+            isStreaming={isStreaming}
+            onSubmitAnswer={handleSubmitAnswer}
+            onFinishInterview={handleFinishInterview}
+            isSubmitting={isSubmitting}
+            violationCount={violationCount}
+            focusScore={focusScore}
+            isFullscreen={isFullscreen}
+          />
+        ) : (
+          <VideoInterviewRoom
+            session={session}
+            currentQuestion={currentQuestion}
+            streamingText={streamingText}
+            isStreaming={isStreaming}
+            onSubmitAnswer={handleSubmitAnswer}
+            onFinishInterview={handleFinishInterview}
+            isSubmitting={isSubmitting}
+            violationCount={violationCount}
+            focusScore={focusScore}
+            isFullscreen={isFullscreen}
+          />
+        )}
+      </div>
+    </>
   );
 };

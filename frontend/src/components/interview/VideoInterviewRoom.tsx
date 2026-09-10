@@ -10,6 +10,8 @@ import {
   HelpCircle,
   BrainCircuit,
   Flame,
+  Maximize,
+  AlertTriangle,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { ProctoringOverlay } from './ProctoringOverlay';
@@ -22,6 +24,9 @@ interface VideoInterviewRoomProps {
   onSubmitAnswer: (answerText: string, durationSeconds: number) => Promise<void>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
+  violationCount?: number;
+  focusScore?: number;
+  isFullscreen?: boolean;
 }
 
 export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
@@ -32,6 +37,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   onSubmitAnswer,
   onFinishInterview,
   isSubmitting,
+  violationCount = 0,
+  focusScore = 100,
+  isFullscreen = true,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -243,7 +251,19 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         </div>
 
         {/* Right: Progress Meter, Timer & Finish Button */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* F11 Anti-Cheat Indicator */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <Maximize className="w-3.5 h-3.5 text-brand-500" />
+            <span>F11 Toàn màn hình</span>
+            {violationCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3 text-rose-500" />
+                Vi phạm: {violationCount}/3
+              </span>
+            )}
+          </div>
+
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Clock className="w-4 h-4 text-brand-500" />
             <span>Thời lượng câu: {formatTimer(questionDuration)}</span>
@@ -353,11 +373,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
               {/* Proctoring HUD Layer */}
               <ProctoringOverlay
-                focusScore={96}
+                focusScore={focusScore}
                 attireScore={94}
                 isSpeaking={isRecognizing && micVolume > 15}
                 micVolume={micVolume}
                 isProctoringActive={true}
+                isFullscreen={isFullscreen}
+                violationCount={violationCount}
               />
 
               {/* Candidate Name Badge */}
