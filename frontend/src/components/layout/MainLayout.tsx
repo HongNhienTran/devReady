@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { FloatingDevieMascot } from '@/components/shared/FloatingDevieMascot';
 
 export const MainLayout: React.FC = () => {
 
@@ -15,12 +16,15 @@ export const MainLayout: React.FC = () => {
       <Navbar />
 
       {/* Main Body (Full Width Container) */}
-      <main className="flex-1 w-full max-w-7xl mx-auto  sm:p-2 lg:p-1">
+      <main className="flex-1 w-full max-w-7xl mx-auto sm:p-2 lg:p-1">
         <Outlet />
       </main>
 
       {/* Footer (Hiển thị đồng bộ trên toàn bộ các trang) */}
       <Footer />
+
+      {/* 3D Floating Devie Mascot */}
+      <FloatingDevieMascot />
     </div>
   );
 };

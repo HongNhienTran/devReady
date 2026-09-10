@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, FileText, Award, ArrowRight, Sparkles } from 'lucide-react';
+import { History, FileText, Award, ArrowRight } from 'lucide-react';
 import { CvAnalysisResult } from '@/services/resumeService';
 
 interface ResumeHistorySidebarProps {
@@ -102,7 +102,7 @@ export const ResumeHistorySidebar: React.FC<ResumeHistorySidebarProps> = ({
                   <div className="flex items-center justify-between">
                     <span>Điểm tương thích ATS:</span>
                     <span
-                      className={`font-bold flex items-center gap-1 text-xs px-2 py-0.5 rounded-md ${
+                      className={`font-bold text-xs px-2 py-0.5 rounded-md ${
                         isHighScore
                           ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
                           : isMidScore
@@ -110,7 +110,6 @@ export const ResumeHistorySidebar: React.FC<ResumeHistorySidebarProps> = ({
                           : 'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300'
                       }`}
                     >
-                      <Sparkles className="w-3 h-3" />
                       {score}/100
                     </span>
                   </div>

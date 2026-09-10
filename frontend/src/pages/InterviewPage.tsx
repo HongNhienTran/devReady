@@ -8,6 +8,8 @@ import { Step2CvUpload } from '@/components/interview/Step2CvUpload';
 import { Step3ModeConfig } from '@/components/interview/Step3ModeConfig';
 import { InterviewHistorySidebar } from '@/components/interview/InterviewHistorySidebar';
 import { PreFlightModal } from '@/components/interview/PreFlightModal';
+import { InterviewValidationModal, MissingFieldItem } from '@/components/interview/InterviewValidationModal';
+import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
 import { candidateService } from '@/services/candidateService';
@@ -30,6 +32,13 @@ export const InterviewPage: React.FC = () => {
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
+
+  // Modal thông báo lỗi khởi tạo phỏng vấn
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Modal cảnh báo thiếu thông tin trước phỏng vấn
+  const [isValidationModalOpen, setIsValidationModalOpen] = useState<boolean>(false);
+  const [missingFields, setMissingFields] = useState<MissingFieldItem[]>([]);
 
   // History State
   const [historySessions, setHistorySessions] = useState<InterviewSession[]>([]);
@@ -82,37 +91,71 @@ export const InterviewPage: React.FC = () => {
     loadData();
   }, []);
 
+  const handleGoToStep = (step: 1 | 2 | 3) => {
+    const el = document.getElementById(`interview-step-${step}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   const handleStartClick = () => {
+    const missing: MissingFieldItem[] = [];
     if (!position) {
-      alert('Vui lòng chọn vị trí ứng tuyển trước khi bắt đầu phỏng vấn.');
-      return;
+      missing.push({
+        id: 'position',
+        step: 1,
+        title: 'Vị trí ứng tuyển mục tiêu',
+        hint: 'Vui lòng chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước 1',
+      });
     }
     if (!level) {
-      alert('Vui lòng chọn cấp bậc mong muốn trước khi bắt đầu phỏng vấn.');
-      return;
+      missing.push({
+        id: 'level',
+        step: 1,
+        title: 'Cấp bậc mong muốn',
+        hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước 1',
+      });
     }
     if (!interviewType) {
-      alert('Vui lòng chọn hình thức phỏng vấn (Video call hoặc Dạng chat) tại Bước 3 trước khi bắt đầu.');
+      missing.push({
+        id: 'interviewType',
+        step: 3,
+        title: 'Hình thức phỏng vấn',
+        hint: 'Vui lòng chọn hình thức phỏng vấn (Phỏng vấn Video hoặc Trò chuyện Văn bản) tại Bước 3',
+      });
+    }
+
+    if (missing.length > 0) {
+      setMissingFields(missing);
+      setIsValidationModalOpen(true);
       return;
     }
+
     setIsPreFlightOpen(true);
   };
 
   const handleConfirmStart = async () => {
     setIsStarting(true);
     try {
-      // If user uploaded a new CV file, upload it first
-      let cvIdToUse = useExistingCv ? selectedCvId : undefined;
-      if (!useExistingCv && selectedFile) {
+      // Chuẩn hóa và kiểm tra UUID CV hợp lệ (36 ký tự)
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let finalCvId: string | undefined = undefined;
+
+      if (useExistingCv && selectedCvId && uuidRegex.test(selectedCvId)) {
+        finalCvId = selectedCvId;
+      } else if (!useExistingCv && selectedFile) {
         try {
           const uploadRes = await resumeService.uploadResume(selectedFile);
-          cvIdToUse = uploadRes.data.id;
-        } catch (err) {
-          console.warn('Upload CV failed, continuing with direct input');
+          const uploadedId = (uploadRes as any)?.data?.id || (uploadRes as any)?.id;
+          if (uploadedId && uuidRegex.test(uploadedId)) {
+            finalCvId = uploadedId;
+          }
+        } catch (uploadErr) {
+          console.warn('>>> Upload CV thất bại, tiếp tục phỏng vấn không dùng CV:', uploadErr);
         }
       }
 
-      // Convert position string
+      // Chuyển đổi mã vị trí sang tên hiển thị chuẩn
       const positionLabel =
         position === 'BACKEND_DEVELOPER'
           ? 'Backend Developer'
@@ -130,21 +173,50 @@ export const InterviewPage: React.FC = () => {
           ? 'AI Engineer'
           : 'Software Engineer';
 
-      const topicStr = techStack.length > 0 ? techStack.join(', ') : jobDescription;
+      const rawTopic = techStack.length > 0 ? techStack.join(', ') : jobDescription;
+      // Giới hạn độ dài topic an toàn tối đa 240 ký tự (tránh vượt quá column topic varchar(255))
+      const safeTopic = (rawTopic || 'Kiến thức cốt lõi & Tình huống thực tế').slice(0, 240);
 
-      const session = await interviewService.startInterview({
-        cvId: cvIdToUse,
+      const payload: any = {
         position: positionLabel,
         level: level,
-        topic: topicStr || 'Kiến thức cốt lõi & Tình huống thực tế',
+        topic: safeTopic,
         mode: interviewType === 'TEXT_CHAT' ? 'TEXT_CHAT' : 'VIDEO_CALL',
         type: 'FULL',
-      });
+      };
+
+      // Chỉ gửi cvId khi có UUID hợp lệ
+      if (finalCvId) {
+        payload.cvId = finalCvId;
+      }
+
+      console.info('>>> [InterviewPage] Gửi yêu cầu startInterview:', JSON.stringify(payload, null, 2));
+      const session = await interviewService.startInterview(payload);
 
       setIsPreFlightOpen(false);
       navigate(`/interview/room/${session.id}`);
     } catch (err: any) {
-      alert(err?.response?.data?.message || 'Không thể khởi tạo phòng phỏng vấn. Vui lòng thử lại.');
+      console.error('>>> [InterviewPage] startInterview error details:', JSON.stringify(err, null, 2));
+      let errorMsg = '';
+      if (err?.message) {
+        errorMsg = err.message;
+      } else if (err?.response?.data?.message) {
+        errorMsg = err.response.data.message;
+      } else if (typeof err === 'object') {
+        errorMsg = JSON.stringify(err);
+      } else {
+        errorMsg = String(err);
+      }
+
+      if (err?.data && typeof err.data === 'object') {
+        const details = Object.entries(err.data)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(', ');
+        if (details) errorMsg += ` (${details})`;
+      }
+
+      setIsPreFlightOpen(false);
+      setErrorMessage(errorMsg || 'Lỗi hệ thống máy chủ, vui lòng thử lại sau.');
     } finally {
       setIsStarting(false);
     }
@@ -167,7 +239,7 @@ export const InterviewPage: React.FC = () => {
             <div className="absolute left-[17px] sm:left-[21px] top-6 bottom-6 w-0.5 bg-slate-300 dark:bg-slate-700/80 -z-10" />
 
             {/* ================= STEP 1 ================= */}
-            <div className="relative group">
+            <div id="interview-step-1" className="relative group scroll-mt-24">
               <div className="absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 font-bold text-xs flex items-center justify-center shadow-md ring-4 ring-slate-50 dark:ring-slate-950">
                 1
               </div>
@@ -187,7 +259,7 @@ export const InterviewPage: React.FC = () => {
             </div>
 
             {/* ================= STEP 2 ================= */}
-            <div className="relative group">
+            <div id="interview-step-2" className="relative group scroll-mt-24">
               <div className="absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 font-bold text-xs flex items-center justify-center shadow-md ring-4 ring-slate-50 dark:ring-slate-950">
                 2
               </div>
@@ -207,7 +279,7 @@ export const InterviewPage: React.FC = () => {
             </div>
 
             {/* ================= STEP 3 ================= */}
-            <div className="relative group">
+            <div id="interview-step-3" className="relative group scroll-mt-24">
               <div className="absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 font-bold text-xs flex items-center justify-center shadow-md ring-4 ring-slate-50 dark:ring-slate-950">
                 3
               </div>
@@ -227,11 +299,9 @@ export const InterviewPage: React.FC = () => {
               type="button"
               onClick={handleStartClick}
               disabled={isStarting}
-              className="relative inline-flex items-center justify-center gap-3 px-10 sm:px-14 py-3.5 sm:py-4 rounded-2xl text-base sm:text-lg font-bold text-white bg-gradient-to-r from-brand-600 via-indigo-600 to-blue-600 hover:from-brand-500 hover:to-indigo-500 active:scale-98 transition-all duration-300 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed group overflow-hidden"
+              className="inline-flex items-center justify-center gap-2.5 px-10 sm:px-12 py-3.5 sm:py-4 rounded-2xl text-base sm:text-lg font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-98 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 ease-in-out pointer-events-none" />
-
-              <Play className="w-5 h-5 fill-current transition-transform group-hover:scale-110" />
+              <Play className="w-5 h-5 fill-current" />
               <span>Bắt đầu phỏng vấn cùng Devie</span>
             </button>
           </div>
@@ -262,6 +332,21 @@ export const InterviewPage: React.FC = () => {
         onConfirm={handleConfirmStart}
         isLoading={isStarting}
         mode={interviewType || 'VIDEO_CALL'}
+      />
+
+      {/* Missing Information Validation Pop-up Modal */}
+      <InterviewValidationModal
+        isOpen={isValidationModalOpen}
+        onClose={() => setIsValidationModalOpen(false)}
+        missingFields={missingFields}
+        onGoToStep={handleGoToStep}
+      />
+
+      {/* Error Pop-up Modal khi lỗi không tạo được phiên phỏng vấn */}
+      <InterviewErrorModal
+        isOpen={Boolean(errorMessage)}
+        onClose={() => setErrorMessage(null)}
+        message={errorMessage || ''}
       />
     </div>
   );
