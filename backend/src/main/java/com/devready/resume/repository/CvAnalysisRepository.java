@@ -2,6 +2,7 @@ package com.devready.resume.repository;
 
 import com.devready.resume.entity.CvAnalysis;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID> {
+public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID>, JpaSpecificationExecutor<CvAnalysis> {
 
     List<CvAnalysis> findByCvIdOrderByAnalyzedAtDesc(UUID cvId);
 
@@ -19,4 +20,8 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID> {
 
     @Query("SELECT a FROM CvAnalysis a JOIN FETCH a.cv WHERE a.cv.candidateId = :candidateId ORDER BY a.analyzedAt DESC")
     List<CvAnalysis> findByCandidateIdOrderByAnalyzedAtDesc(@Param("candidateId") UUID candidateId);
+
+    long countByCvCandidateId(UUID candidateId);
+
+    List<CvAnalysis> findTop5ByOrderByAnalyzedAtDesc();
 }

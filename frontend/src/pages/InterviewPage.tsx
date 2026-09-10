@@ -22,12 +22,12 @@ export const InterviewPage: React.FC = () => {
   const [techStack, setTechStack] = useState<string[]>([]);
   const [jobDescription, setJobDescription] = useState<string>('');
 
+  const [resumes, setResumes] = useState<CvItem[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
-  const [defaultCvItem, setDefaultCvItem] = useState<CvItem | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(undefined);
 
-  const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT'>('VIDEO_CALL');
+  const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
 
@@ -53,12 +53,17 @@ export const InterviewPage: React.FC = () => {
 
         if (cvsRes.status === 'fulfilled') {
           const cvPayload = (cvsRes.value as any)?.data ?? cvsRes.value;
-          if (Array.isArray(cvPayload) && cvPayload.length > 0) {
-            const foundDefault = cvPayload.find((c: CvItem) => c.isDefault);
-            if (foundDefault) {
-              setDefaultCvItem(foundDefault);
-              setSelectedCvId(foundDefault.id);
-              setUseExistingCv(true);
+          if (Array.isArray(cvPayload)) {
+            setResumes(cvPayload);
+            if (cvPayload.length > 0) {
+              const foundDefault = cvPayload.find((c: CvItem) => c.isDefault);
+              if (foundDefault) {
+                setSelectedCvId(foundDefault.id);
+                setUseExistingCv(true);
+              } else {
+                setSelectedCvId(cvPayload[0].id);
+                setUseExistingCv(true);
+              }
             }
           }
         }
@@ -84,6 +89,10 @@ export const InterviewPage: React.FC = () => {
     }
     if (!level) {
       alert('Vui lòng chọn cấp bậc mong muốn trước khi bắt đầu phỏng vấn.');
+      return;
+    }
+    if (!interviewType) {
+      alert('Vui lòng chọn hình thức phỏng vấn (Video call hoặc Dạng chat) tại Bước 3 trước khi bắt đầu.');
       return;
     }
     setIsPreFlightOpen(true);
@@ -128,7 +137,7 @@ export const InterviewPage: React.FC = () => {
         position: positionLabel,
         level: level,
         topic: topicStr || 'Kiến thức cốt lõi & Tình huống thực tế',
-        mode: interviewType,
+        mode: interviewType === 'TEXT_CHAT' ? 'TEXT_CHAT' : 'VIDEO_CALL',
         type: 'FULL',
       });
 
@@ -187,13 +196,11 @@ export const InterviewPage: React.FC = () => {
                 <Step2CvUpload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
-                  existingCvName={defaultCvItem ? defaultCvItem.fileName : undefined}
-                  useExistingCv={useExistingCv}
-                  onToggleUseExistingCv={(val) => {
-                    setUseExistingCv(val);
-                    if (val && defaultCvItem) {
-                      setSelectedCvId(defaultCvItem.id);
-                    }
+                  resumes={resumes}
+                  selectedCvId={selectedCvId}
+                  onSelectCvId={(id) => {
+                    setSelectedCvId(id || undefined);
+                    setUseExistingCv(Boolean(id));
                   }}
                 />
               </div>
@@ -207,8 +214,8 @@ export const InterviewPage: React.FC = () => {
 
               <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 shadow-sm transition hover:shadow-md">
                 <Step3ModeConfig
-                  interviewType={interviewType as any}
-                  onInterviewTypeChange={(type) => setInterviewType(type === 'TEXT' ? 'TEXT_CHAT' : 'VIDEO_CALL')}
+                  interviewType={interviewType}
+                  onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}
                 />
               </div>
             </div>
@@ -255,7 +262,7 @@ export const InterviewPage: React.FC = () => {
         onClose={() => setIsPreFlightOpen(false)}
         onConfirm={handleConfirmStart}
         isLoading={isStarting}
-        mode={interviewType}
+        mode={interviewType || 'VIDEO_CALL'}
       />
     </div>
   );

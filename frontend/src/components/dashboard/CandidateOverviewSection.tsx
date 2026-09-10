@@ -36,7 +36,7 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
             setProfile(res.data);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, []);
 
@@ -116,7 +116,7 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Xin chào, {candidateName}! 👋
+            Xin chào, {candidateName}!
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Theo dõi thống kê hoạt động và điểm số kỹ năng của bạn

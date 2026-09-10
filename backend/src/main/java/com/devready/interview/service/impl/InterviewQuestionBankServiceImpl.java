@@ -1,0 +1,403 @@
+package com.devready.interview.service.impl;
+
+import com.devready.interview.dto.InterviewBlueprintDto;
+import com.devready.interview.entity.InterviewQuestionBank;
+import com.devready.interview.repository.InterviewQuestionBankRepository;
+import com.devready.interview.service.InterviewQuestionBankService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankService {
+
+    private final InterviewQuestionBankRepository questionBankRepository;
+    private final ObjectMapper objectMapper;
+
+    @Override
+    @Transactional
+    public int seedQuestionsFromResources() {
+        log.info(">>> [QuestionBankSeeder] Bắt đầu quét các file câu hỏi phỏng vấn JSON...");
+        int totalImported = 0;
+
+        try {
+            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+            Resource[] resources = resolver.getResources("classpath*:data/interview_questions/**/*.json");
+
+            if (resources.length == 0) {
+                log.warn(">>> [QuestionBankSeeder] Không tìm thấy file JSON nào trong classpath:data/interview_questions/");
+                return 0;
+            }
+
+            for (Resource res : resources) {
+                String filename = res.getFilename();
+                log.info(">>> [QuestionBankSeeder] Đang nạp file câu hỏi: {}", filename);
+                try (InputStream is = res.getInputStream()) {
+                    String jsonContent = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+                    int count = importQuestionsFromJson(jsonContent);
+                    totalImported += count;
+                    log.info(">>> [QuestionBankSeeder] Nạp thành công {} câu hỏi từ file {}", count, filename);
+                } catch (Exception e) {
+                    log.error(">>> [QuestionBankSeeder] Lỗi khi đọc file {}: {}", filename, e.getMessage());
+                }
+            }
+
+            log.info(">>> [QuestionBankSeeder] Tổng cộng đã nạp/cập nhật {} câu hỏi vào Ngân hàng câu hỏi.", totalImported);
+        } catch (Exception e) {
+            log.error(">>> [QuestionBankSeeder] Quá trình quét tài nguyên gặp sự cố: {}", e.getMessage());
+        }
+
+        return totalImported;
+    }
+
+    @Override
+    @Transactional
+    public int importQuestionsFromJson(String jsonContent) {
+        if (jsonContent == null || jsonContent.isBlank()) {
+            return 0;
+        }
+
+        int count = 0;
+        try {
+            JsonNode root = objectMapper.readTree(jsonContent);
+            if (root.isArray()) {
+                for (JsonNode node : root) {
+                    if (saveOrUpdateQuestionNode(node)) {
+                        count++;
+                    }
+                }
+            } else if (root.isObject()) {
+                if (root.has("questions") && root.get("questions").isArray()) {
+                    for (JsonNode node : root.get("questions")) {
+                        if (saveOrUpdateQuestionNode(node)) {
+                            count++;
+                        }
+                    }
+                } else {
+                    if (saveOrUpdateQuestionNode(root)) {
+                        count++;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error(">>> [QuestionBankSeeder] Lỗi parse JSON câu hỏi: {}", e.getMessage());
+        }
+
+        return count;
+    }
+
+    private boolean saveOrUpdateQuestionNode(JsonNode node) {
+        try {
+            String rawId = node.path("id").asText("");
+            String questionText = node.path("question").asText("");
+
+            if (questionText == null || questionText.isBlank()) {
+                return false;
+            }
+
+            Integer qNum = node.has("questionNumber") ? node.path("questionNumber").asInt() : null;
+
+            // Xử lý Answer
+            String answerSummary = "";
+            String answerDetail = "";
+            if (node.has("answer")) {
+                JsonNode ansNode = node.get("answer");
+                if (ansNode.isObject()) {
+                    answerSummary = ansNode.path("summary").asText("");
+                    answerDetail = ansNode.path("detail").asText("");
+                } else {
+                    answerSummary = ansNode.asText("");
+                }
+            }
+
+            // Xử lý Code Examples
+            String codeExamples = "[]";
+            if (node.has("codeExamples") && node.get("codeExamples").isArray()) {
+                codeExamples = objectMapper.writeValueAsString(node.get("codeExamples"));
+            }
+
+            String source = node.path("source").asText("");
+            String originalCategory = node.path("category").asText("");
+
+            // Nhận diện công nghệ chính xác từ source URL, category hoặc nội dung
+            String detectedCategory = detectCategoryFromSourceAndContent(source, originalCategory, questionText);
+
+            // Sinh External ID duy nhất không trùng lặp giữa các bộ câu hỏi
+            String extId = buildUniqueExternalId(rawId, detectedCategory, qNum);
+
+            // Xử lý Tags
+            List<String> tagList = new ArrayList<>();
+            tagList.add(detectedCategory.toLowerCase());
+            if (node.has("tags") && node.get("tags").isArray()) {
+                for (JsonNode t : node.get("tags")) {
+                    String val = t.asText().toLowerCase();
+                    if (!tagList.contains(val)) tagList.add(val);
+                }
+            }
+            String tags = objectMapper.writeValueAsString(tagList);
+
+            // Chuẩn hóa Target Level: Giới hạn ở mức INTERN hoặc FRESHER
+            String targetLevel = "FRESHER";
+            if (source.toLowerCase().contains("beginner") || extId.contains("intern") || questionText.toLowerCase().contains("cơ bản") || questionText.toLowerCase().contains("là gì")) {
+                targetLevel = "INTERN";
+            }
+
+            // Chuẩn hóa Target Positions
+            String targetPositions = determineTargetPositions(detectedCategory, tags);
+
+            // Tìm hoặc tạo mới bản ghi
+            final String finalExtId = extId;
+            InterviewQuestionBank bankEntity = questionBankRepository.findByExternalId(finalExtId)
+                    .orElseGet(() -> InterviewQuestionBank.builder().externalId(finalExtId).build());
+
+            bankEntity.setQuestionNumber(qNum);
+            bankEntity.setQuestion(questionText);
+            bankEntity.setAnswerSummary(answerSummary);
+            bankEntity.setAnswerDetail(answerDetail);
+            bankEntity.setCodeExamples(codeExamples);
+            bankEntity.setCategory(detectedCategory);
+            bankEntity.setTags(tags);
+            bankEntity.setTargetPositions(targetPositions);
+            bankEntity.setTargetLevel(targetLevel);
+            bankEntity.setSource(source);
+
+            questionBankRepository.save(bankEntity);
+            return true;
+        } catch (Exception e) {
+            log.error(">>> [QuestionBankSeeder] Lỗi lưu câu hỏi: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private String detectCategoryFromSourceAndContent(String source, String originalCategory, String question) {
+        String s = (source + " " + question).toLowerCase();
+        if (s.contains("/nextjs") || s.contains("next.js") || s.contains("app router") || s.contains("server component")) {
+            return "Next.js";
+        }
+        if (s.contains("/python") || s.contains("python") || s.contains("fastapi") || s.contains("django") || s.contains("f-string")) {
+            return "Python";
+        }
+        if (s.contains("/typescript") || s.contains("typescript") || s.contains("type alias") || s.contains("generics")) {
+            return "TypeScript";
+        }
+        if (s.contains("/javascript") || s.contains("javascript") || s.contains("closure") || s.contains("event loop") || s.contains("promise")) {
+            return "JavaScript";
+        }
+        if (s.contains("/css") || s.contains("css") || s.contains("cascade") || s.contains("specificity") || s.contains("flexbox")) {
+            return "CSS";
+        }
+        if (s.contains("/html") || s.contains("html") || s.contains("semantic") || s.contains("doctype")) {
+            return "HTML";
+        }
+        if (s.contains("react")) {
+            return "React";
+        }
+        if (s.contains("java") || s.contains("spring")) {
+            return "Java";
+        }
+        if (originalCategory != null && !originalCategory.isBlank() && !originalCategory.equalsIgnoreCase("HTML")) {
+            return originalCategory;
+        }
+        return "Frontend";
+    }
+
+    private String buildUniqueExternalId(String rawId, String category, Integer qNum) {
+        String prefix = category.toLowerCase().replaceAll("[^a-z0-9]", "");
+        if (prefix.isBlank()) prefix = "gen";
+
+        if (rawId != null && !rawId.isBlank()) {
+            if (rawId.contains("q_")) {
+                String suffix = rawId.substring(rawId.indexOf("q_"));
+                return prefix + "_" + suffix;
+            }
+            return prefix + "_" + rawId;
+        }
+
+        if (qNum != null) {
+            return String.format("%s_q_%03d", prefix, qNum);
+        }
+
+        return String.format("%s_q_%s", prefix, UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    private String determineTargetPositions(String category, String tags) {
+        String combined = (category + " " + tags).toLowerCase();
+        if (combined.contains("python") || combined.contains("fastapi") || combined.contains("django") || combined.contains("sql") || combined.contains("database")) {
+            return "BACKEND_DEVELOPER,AI_ENGINEER,FULLSTACK_DEVELOPER";
+        }
+        if (combined.contains("java") || combined.contains("spring") || combined.contains("node") || combined.contains("backend")) {
+            return "BACKEND_DEVELOPER,FULLSTACK_DEVELOPER";
+        }
+        if (combined.contains("html") || combined.contains("css") || combined.contains("javascript") ||
+            combined.contains("typescript") || combined.contains("react") || combined.contains("next") || combined.contains("frontend")) {
+            return "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
+        }
+        if (combined.contains("docker") || combined.contains("k8s") || combined.contains("devops") || combined.contains("ci/cd")) {
+            return "DEVOPS_ENGINEER";
+        }
+        if (combined.contains("ai") || combined.contains("rag") || combined.contains("machine learning")) {
+            return "AI_ENGINEER";
+        }
+        return "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
+    }
+
+    @Override
+    public List<InterviewQuestionBank> findQuestionsForSession(String position, String level, String topic, String cvSkills, int limit) {
+        List<String> skills = parseSkills(cvSkills, topic, position);
+        return findQuestionsForCvBlueprintInternal(skills, position, level, limit);
+    }
+
+    @Override
+    public InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, String cvExperience, String cvMissingSkills) {
+        String pos = (position != null && !position.isBlank()) ? position : "Frontend Developer";
+        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
+
+        List<String> matchedSkills = parseSkills(cvSkills, topic, pos);
+        List<String> missingSkills = parseMissingSkills(cvMissingSkills);
+        List<String> detectedProjects = extractProjectsFromExperience(cvExperience);
+
+        // Chuẩn bị câu hỏi Warm-up bám sát đúng dự án trong CV
+        String warmUpContext;
+        if (!detectedProjects.isEmpty()) {
+            warmUpContext = String.format(
+                    "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Tôi thấy trong CV bạn từng tham gia phát triển dự án '%s' sử dụng các kỹ năng nổi bật. Bạn hãy giới thiệu ngắn gọn về bản thân và chia sẻ rõ hơn về vai trò của bạn trong dự án này nhé?",
+                    pos, lvl, detectedProjects.get(0)
+            );
+        } else {
+            warmUpContext = String.format(
+                    "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân, các công nghệ %s bạn tâm đắc nhất và mục tiêu nghề nghiệp của bạn nhé?",
+                    pos, lvl, String.join(", ", matchedSkills.subList(0, Math.min(3, matchedSkills.size())))
+            );
+        }
+
+        // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank
+        List<InterviewQuestionBank> prioritizedQuestions = findQuestionsForCvBlueprintInternal(matchedSkills, pos, lvl, 10);
+
+        return InterviewBlueprintDto.builder()
+                .candidatePosition(pos)
+                .candidateLevel(lvl)
+                .detectedProjects(detectedProjects)
+                .matchedTechStacks(matchedSkills)
+                .missingSkills(missingSkills)
+                .warmUpContext(warmUpContext)
+                .prioritizedQuestions(prioritizedQuestions)
+                .build();
+    }
+
+    private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(List<String> skills, String position, String level, int limit) {
+        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
+        Set<UUID> addedIds = new HashSet<>();
+        List<InterviewQuestionBank> result = new ArrayList<>();
+
+        // 1. Quét theo từng kỹ năng cốt lõi trong CV
+        for (String skill : skills) {
+            if (skill.length() < 2) continue;
+            List<InterviewQuestionBank> matched = questionBankRepository.findBySkillKeyword(lvl, skill);
+            Collections.shuffle(matched);
+            for (InterviewQuestionBank q : matched) {
+                if (!addedIds.contains(q.getId())) {
+                    addedIds.add(q.getId());
+                    result.add(q);
+                    if (result.size() >= limit) break;
+                }
+            }
+            if (result.size() >= limit) break;
+        }
+
+        // 2. Nếu chưa đủ limit, lấy thêm câu hỏi ngẫu nhiên phù hợp level
+        if (result.size() < limit) {
+            List<InterviewQuestionBank> randoms = questionBankRepository.findRandomQuestions(limit * 2);
+            for (InterviewQuestionBank q : randoms) {
+                if (!addedIds.contains(q.getId())) {
+                    addedIds.add(q.getId());
+                    result.add(q);
+                    if (result.size() >= limit) break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private List<String> parseSkills(String cvSkills, String topic, String position) {
+        Set<String> skillsSet = new LinkedHashSet<>();
+
+        if (cvSkills != null && !cvSkills.isBlank()) {
+            String[] parts = cvSkills.split("[,;\n/]+");
+            for (String p : parts) {
+                String clean = p.trim();
+                if (!clean.isEmpty() && clean.length() > 1) {
+                    skillsSet.add(clean);
+                }
+            }
+        }
+
+        if (topic != null && !topic.isBlank()) {
+            String[] parts = topic.split("[,;\n/]+");
+            for (String p : parts) {
+                String clean = p.trim();
+                if (!clean.isEmpty() && clean.length() > 1) {
+                    skillsSet.add(clean);
+                }
+            }
+        }
+
+        if (skillsSet.isEmpty()) {
+            if (position != null && position.toLowerCase().contains("backend")) {
+                skillsSet.addAll(List.of("Python", "FastAPI", "SQL", "Database"));
+            } else {
+                skillsSet.addAll(List.of("CSS", "HTML", "JavaScript", "TypeScript", "Next.js"));
+            }
+        }
+
+        return new ArrayList<>(skillsSet);
+    }
+
+    private List<String> parseMissingSkills(String cvMissingSkills) {
+        if (cvMissingSkills == null || cvMissingSkills.isBlank()) {
+            return Collections.emptyList();
+        }
+        List<String> list = new ArrayList<>();
+        String[] parts = cvMissingSkills.split("[,;\n/]+");
+        for (String p : parts) {
+            String clean = p.trim();
+            if (!clean.isEmpty()) {
+                list.add(clean);
+            }
+        }
+        return list;
+    }
+
+    private List<String> extractProjectsFromExperience(String cvExperience) {
+        if (cvExperience == null || cvExperience.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        List<String> projects = new ArrayList<>();
+        // Tìm các dòng chứa tên dự án (Dự án: ..., Project: ..., Website ..., Hệ thống ...)
+        Pattern pattern = Pattern.compile("(?i)(dự án|project|hệ thống|ứng dụng|website|xây dựng)\\s*[:\\-]?\\s*([^\n,\\.]{3,40})");
+        Matcher matcher = pattern.matcher(cvExperience);
+
+        while (matcher.find() && projects.size() < 3) {
+            String pName = matcher.group(2).trim();
+            if (!pName.isEmpty() && !projects.contains(pName)) {
+                projects.add(pName);
+            }
+        }
+
+        return projects;
+    }
+}

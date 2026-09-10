@@ -8,7 +8,8 @@ import {
   Clock,
   Flame,
   BrainCircuit,
-  Award,
+  Sparkles,
+  Check,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 
@@ -28,9 +29,7 @@ interface ChatMessage {
   content: string;
   timestamp: string;
   isFollowUp?: boolean;
-  score?: number;
-  feedback?: string;
-  suggestedAnswer?: string;
+  isPending?: boolean;
 }
 
 export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
@@ -46,50 +45,72 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   const [inputText, setInputText] = useState<string>('');
   const [isMicOn, setIsMicOn] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
-  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const chatContainerRef = useRef<HTMLDivElement | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<any>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Initialize messages from session questions and answers
+  // Synchronize server questions into chat list smoothly
   useEffect(() => {
     const list: ChatMessage[] = [];
 
-    // Greeting Message
+    // 1. Greeting Message from Devie
     list.push({
       id: 'greeting',
       sender: 'DEVIE',
-      content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn ngay bây giờ nhé!`,
+      content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn từng câu một nhé!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
 
-    session.questions.forEach((q) => {
-      list.push({
-        id: `q-${q.id}`,
-        sender: 'DEVIE',
-        content: q.content,
-        timestamp: new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isFollowUp: q.isFollowUp,
-      });
+    // 2. Loop through session questions sequentially
+    if (session.questions && session.questions.length > 0) {
+      for (const q of session.questions) {
+        if (q.answer) {
+          // Question has already been answered
+          list.push({
+            id: `q-${q.id}`,
+            sender: 'DEVIE',
+            content: q.content,
+            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            isFollowUp: q.isFollowUp,
+          });
 
-      if (q.answer) {
-        list.push({
-          id: `a-${q.answer.id}`,
-          sender: 'CANDIDATE',
-          content: q.answer.transcriptText,
-          timestamp: new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          score: q.answer.score,
-          feedback: q.answer.feedback,
-          suggestedAnswer: q.answer.suggestedAnswer,
-        });
+          list.push({
+            id: `a-${q.answer.id || q.id}`,
+            sender: 'CANDIDATE',
+            content: q.answer.transcriptText,
+            timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+          });
+        } else if (currentQuestion && q.id === currentQuestion.id) {
+          // Current active unanswered question -> display it and stop (do not reveal future questions!)
+          list.push({
+            id: `q-${q.id}`,
+            sender: 'DEVIE',
+            content: q.content,
+            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            isFollowUp: q.isFollowUp,
+          });
+          break;
+        }
       }
-    });
+    }
 
     setMessages(list);
-  }, [session.questions]);
+  }, [session.questions, currentQuestion?.id]);
 
-  // Scroll to bottom on new message
+  // Smooth scroll to bottom whenever messages or typing state changes
+  const scrollToBottom = () => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  };
+
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingText]);
+    scrollToBottom();
+  }, [messages.length, streamingText, isSubmitting]);
 
   // Question Duration timer
   useEffect(() => {
@@ -145,6 +166,19 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     if (!inputText.trim() || isSubmitting) return;
     const textToSend = inputText.trim();
     setInputText('');
+
+    // 1. Optimistic candidate message (Realtime Instant Appearance like Zalo / Messenger)
+    const optimisticMsg: ChatMessage = {
+      id: `temp-${Date.now()}`,
+      sender: 'CANDIDATE',
+      content: textToSend,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isPending: true,
+    };
+
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    // 2. Submit to backend
     await onSubmitAnswer(textToSend, questionDuration);
   };
 
@@ -162,7 +196,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   };
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-4 max-w-4xl mx-auto animate-fadeIn">
       {/* Top Header Card */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -174,6 +208,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 Phòng Chat Phỏng Vấn AI
               </span>
+              {currentQuestion?.category && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                  {currentQuestion.category}
+                </span>
+              )}
               {currentQuestion?.isFollowUp && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
                   <Flame className="w-3 h-3 fill-current" /> Hỏi Xoáy Follow-up
@@ -192,43 +231,59 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             <span>{formatTimer(questionDuration)}</span>
           </div>
 
+          <div className="hidden sm:flex items-center gap-2">
+            <div className="w-24 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
+                style={{ width: `${session.progressPercentage}%` }}
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
+              {session.progressPercentage}%
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onFinishInterview}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-xs hover:shadow-md transition cursor-pointer"
           >
-            Kết thúc
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Hoàn thành & Xem kết quả</span>
           </button>
         </div>
       </div>
 
-      {/* Chat Messages Feed Container */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[480px] max-h-[580px] overflow-y-auto space-y-5">
+      {/* Chat Messages Feed Container - isolated internal scroll like Messenger/Zalo */}
+      <div
+        ref={chatContainerRef}
+        className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[480px] max-h-[580px] overflow-y-auto space-y-4 scroll-smooth"
+      >
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex items-start gap-3 ${msg.sender === 'CANDIDATE' ? 'flex-row-reverse' : ''}`}
+            className={`flex items-end gap-2.5 ${msg.sender === 'CANDIDATE' ? 'flex-row-reverse' : 'flex-row'} transition-all duration-200`}
           >
             {/* Avatar */}
             <div
-              className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs ${
                 msg.sender === 'DEVIE'
                   ? 'bg-gradient-to-tr from-brand-600 to-indigo-600 text-white'
                   : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
               }`}
             >
-              {msg.sender === 'DEVIE' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
+              {msg.sender === 'DEVIE' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
             </div>
 
-            {/* Bubble */}
-            <div className={`space-y-2 max-w-[82%] sm:max-w-[75%]`}>
+            {/* Message Bubble */}
+            <div className={`space-y-1 max-w-[85%] sm:max-w-[75%]`}>
               <div
-                className={`p-4 rounded-3xl text-sm leading-relaxed shadow-xs ${
+                className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-all ${
                   msg.sender === 'DEVIE'
                     ? msg.isFollowUp
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-slate-900 dark:text-amber-100 rounded-tl-none'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-tl-none'
-                    : 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-tr-none'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-slate-900 dark:text-amber-100 rounded-bl-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs'
+                    : 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-br-xs font-medium'
                 }`}
               >
                 {msg.isFollowUp && (
@@ -240,24 +295,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 <p className="whitespace-pre-wrap">{msg.content}</p>
               </div>
 
-              {/* Evaluation score pill for candidate answers */}
-              {msg.sender === 'CANDIDATE' && msg.score !== undefined && (
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-brand-600 dark:text-brand-400 flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5" /> Điểm đánh giá câu này: {msg.score}/100
-                    </span>
-                    <span className="text-[10px] text-slate-400">{msg.timestamp}</span>
-                  </div>
-                  {msg.feedback && (
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
-                      <strong>Nhận xét:</strong> {msg.feedback}
-                    </p>
-                  )}
-                  {msg.suggestedAnswer && (
-                    <p className="text-emerald-700 dark:text-emerald-300 text-[11px] leading-relaxed">
-                      <strong>Đáp án mẫu tối ưu:</strong> {msg.suggestedAnswer}
-                    </p>
+              {msg.timestamp && (
+                <div className={`text-[10px] text-slate-400 px-1 flex items-center gap-1 ${msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'}`}>
+                  <span>{msg.timestamp}</span>
+                  {msg.sender === 'CANDIDATE' && (
+                    <Check className="w-3 h-3 text-emerald-500" />
                   )}
                 </div>
               )}
@@ -267,11 +309,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
 
         {/* Realtime Streaming Typewriter Bubble */}
         {isStreaming && streamingText && (
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm animate-pulse">
-              <Bot className="w-5 h-5" />
+          <div className="flex items-end gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
+              <Bot className="w-4 h-4" />
             </div>
-            <div className="p-4 rounded-3xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-tl-none text-sm leading-relaxed max-w-[82%]">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs text-sm leading-relaxed max-w-[85%]">
               <p className="whitespace-pre-wrap">
                 {streamingText}
                 <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
@@ -280,7 +322,26 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           </div>
         )}
 
-        <div ref={chatBottomRef} />
+        {/* Realistic Devie Typing Indicator (Zalo / Messenger Style) */}
+        {isSubmitting && (
+          <div className="flex items-end gap-2.5 animate-fadeIn">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
+              <Bot className="w-4 h-4" />
+            </div>
+            <div className="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 rounded-bl-xs flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Devie đang phân tích câu trả lời & chuẩn bị câu hỏi...
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
       </div>
 
       {/* Input Text Box Bar */}
@@ -302,11 +363,12 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
 
           {/* Text Area */}
           <textarea
+            ref={textareaRef}
             rows={2}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Nhập câu trả lời của bạn... (Nhấn Enter để gửi, Shift+Enter để xuống dòng)"
+            placeholder="Nhập câu trả lời của bạn... (Nhấn Enter để gửi ngay, Shift+Enter để xuống dòng)"
             className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition"
           />
 
@@ -326,7 +388,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-2">
-          <span>{isMicOn ? '🎙️ Đang nghe giọng nói của bạn...' : '💡 Gõ câu trả lời theo chuẩn STAR để đạt điểm cao'}</span>
+          <span>{isMicOn ? '🎙️ Đang nghe giọng nói của bạn...' : '💡 Nhấn Enter để gửi tin nhắn nhanh chóng'}</span>
           <span>{inputText.length} ký tự</span>
         </div>
       </div>

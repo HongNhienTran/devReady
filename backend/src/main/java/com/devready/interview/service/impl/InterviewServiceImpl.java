@@ -7,6 +7,7 @@ import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.dto.request.FinishInterviewRequest;
 import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
@@ -16,13 +17,16 @@ import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.entity.InterviewAnswer;
 import com.devready.interview.entity.InterviewQuestion;
+import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.entity.InterviewReport;
 import com.devready.interview.entity.InterviewSession;
 import com.devready.interview.enums.*;
 import com.devready.interview.repository.InterviewAnswerRepository;
+import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewQuestionRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
@@ -49,6 +53,8 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewQuestionRepository questionRepository;
     private final InterviewAnswerRepository answerRepository;
     private final InterviewReportRepository reportRepository;
+    private final InterviewQuestionBankRepository questionBankRepository;
+    private final InterviewQuestionBankService questionBankService;
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
 
@@ -65,6 +71,8 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String cvSkills = extractCvSkills(request.getCvId());
+        String cvExperience = extractCvExperience(request.getCvId());
+        String cvMissingSkills = extractCvMissingSkills(request.getCvId());
 
         log.info(">>> [Interview] Khởi tạo phiên phỏng vấn cho candidate: {} - Vị trí: {} - Level: {}",
                 candidateId, request.getPosition(), request.getLevel());
@@ -85,13 +93,69 @@ public class InterviewServiceImpl implements InterviewService {
 
         session = sessionRepository.save(session);
 
-        // Sinh danh sách câu hỏi phỏng vấn chuẩn 5 câu từ AI Engine
-        List<GeneratedQuestionDto> generated = aiEngine.generateInitialQuestions(
-                request.getPosition(),
-                request.getLevel(),
-                request.getTopic(),
-                cvSkills
-        );
+        // Xây dựng Bản đồ phỏng vấn thích ứng động bám sát CV (CV-Driven Interview Blueprint)
+        List<GeneratedQuestionDto> generated = null;
+        if (questionBankService != null) {
+            try {
+                InterviewBlueprintDto blueprint = questionBankService.buildInterviewBlueprint(
+                        request.getPosition(),
+                        request.getLevel(),
+                        request.getTopic(),
+                        cvSkills,
+                        cvExperience,
+                        cvMissingSkills
+                );
+
+                if (blueprint != null && blueprint.getPrioritizedQuestions() != null && !blueprint.getPrioritizedQuestions().isEmpty()) {
+                    generated = new ArrayList<>();
+
+                    // Câu 1: Warm-up chào hỏi & bám sát dự án thực tế trong CV
+                    generated.add(GeneratedQuestionDto.builder()
+                            .orderIndex(1)
+                            .content(blueprint.getWarmUpContext() != null ? blueprint.getWarmUpContext() :
+                                    String.format("Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm lập trình nổi bật nhất nhé?", request.getPosition(), request.getLevel()))
+                            .questionType("WARM_UP")
+                            .category("Giới thiệu bản thân")
+                            .expectedKeywords("kinh nghiệm, dự án, mục tiêu, vai trò")
+                            .build());
+
+                    // Câu 2 & 3: Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV
+                    int idx = 2;
+                    for (InterviewQuestionBank b : blueprint.getPrioritizedQuestions()) {
+                        if (idx > 4) break;
+                        generated.add(GeneratedQuestionDto.builder()
+                                .orderIndex(idx)
+                                .content(b.getQuestion())
+                                .questionType("TECHNICAL")
+                                .category(b.getCategory())
+                                .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
+                                .build());
+                        idx++;
+                    }
+
+                    // Câu cuối: Behavioral STAR & Tình huống thực chiến
+                    String situationalTopic = blueprint.getMatchedTechStacks().isEmpty() ? "dự án" : String.join(" / ", blueprint.getMatchedTechStacks().subList(0, Math.min(2, blueprint.getMatchedTechStacks().size())));
+                    generated.add(GeneratedQuestionDto.builder()
+                            .orderIndex(Math.max(idx, 5))
+                            .content(String.format("Trong quá trình làm việc với %s, khi gặp sự cố bug phức tạp hoặc xung đột kỹ thuật trong nhóm, bạn đã xử lý và phối hợp giải quyết triệt để như thế nào theo mô hình STAR?", situationalTopic))
+                            .questionType("BEHAVIORAL")
+                            .category("Xử lý vấn đề & Teamwork STAR")
+                            .expectedKeywords("STAR, debugging, trao đổi, tối ưu, kết quả")
+                            .build());
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Lỗi tạo Interview Blueprint từ Question Bank: {}", e.getMessage());
+            }
+        }
+
+        if (generated == null || generated.isEmpty()) {
+            generated = aiEngine.generateInitialQuestions(
+                    request.getPosition(),
+                    request.getLevel(),
+                    request.getTopic(),
+                    cvSkills
+            );
+        }
 
         List<InterviewQuestion> questions = new ArrayList<>();
         for (GeneratedQuestionDto dto : generated) {
@@ -158,17 +222,58 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setAudioUrl(request.getAudioUrl());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
-        // 2. Chấm điểm tức thì & phát hiện Dynamic Follow-up
+        // 2. Tra cứu Đáp án chuẩn (Ground Truth) từ Ngân hàng câu hỏi nếu có
+        String groundTruthSummary = null;
+        String groundTruthDetail = null;
+        String groundTruthCode = null;
+
+        if (questionBankRepository != null) {
+            try {
+                List<InterviewQuestionBank> matchedBank = questionBankRepository.findByCategoryIgnoreCase(question.getCategory() != null ? question.getCategory() : "");
+                if (matchedBank.isEmpty()) {
+                    matchedBank = questionBankRepository.findAll();
+                }
+
+                String qContent = question.getContent() != null ? question.getContent().toLowerCase() : "";
+                for (InterviewQuestionBank b : matchedBank) {
+                    String bQ = b.getQuestion() != null ? b.getQuestion().toLowerCase() : "";
+                    if (qContent.contains(bQ.substring(0, Math.min(25, bQ.length()))) || bQ.contains(qContent.substring(0, Math.min(25, qContent.length())))) {
+                        groundTruthSummary = b.getAnswerSummary();
+                        groundTruthDetail = b.getAnswerDetail();
+                        groundTruthCode = b.getCodeExamples();
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Lỗi tra cứu Ground Truth từ Question Bank: {}", e.getMessage());
+            }
+        }
+
+        // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
         AnswerEvaluationResult evaluation = aiEngine.evaluateAnswer(
                 session.getPosition(),
+                session.getLevel(),
                 question.getContent(),
                 request.getAnswerText(),
-                Boolean.TRUE.equals(question.getIsFollowUp())
+                Boolean.TRUE.equals(question.getIsFollowUp()),
+                groundTruthSummary,
+                groundTruthDetail,
+                groundTruthCode
         );
+
+        String optimalAnswer = evaluation.getSuggestedAnswer();
+        if (groundTruthSummary != null && !groundTruthSummary.isBlank()) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(groundTruthSummary);
+            if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+                sb.append("\n\n*Chi tiết & Điểm bẫy kỹ thuật:*\n").append(groundTruthDetail);
+            }
+            optimalAnswer = sb.toString();
+        }
 
         answer.setScore(evaluation.getScore());
         answer.setFeedback(evaluation.getFeedback());
-        answer.setSuggestedAnswer(evaluation.getSuggestedAnswer());
+        answer.setSuggestedAnswer(optimalAnswer);
         answer = answerRepository.save(answer);
 
         // 3. Xử lý tạo câu hỏi phụ đào sâu (Follow-up Question) nếu có
@@ -234,6 +339,23 @@ public class InterviewServiceImpl implements InterviewService {
                 "suggestedAnswer", answer.getSuggestedAnswer()
         ));
 
+        // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
+        if (updatedIndex < currentQuestions.size() && !stateMachine.isSessionCompleted(nextStage)) {
+            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+            streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
+                    "questionId", nextQ.getId().toString(),
+                    "orderIndex", nextQ.getOrderIndex(),
+                    "content", nextQ.getContent(),
+                    "type", nextQ.getQuestionType().name(),
+                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+            ));
+        } else if (stateMachine.isSessionCompleted(nextStage)) {
+            streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
+                    "sessionId", sessionId.toString(),
+                    "message", "Phiên phỏng vấn đã hoàn tất thành công!"
+            ));
+        }
+
         return mapToAnswerResponse(answer);
     }
 
@@ -248,8 +370,9 @@ public class InterviewServiceImpl implements InterviewService {
         session.setEndedAt(Instant.now());
         sessionRepository.save(session);
 
-        float focusScore = request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f;
-        float attireScore = request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f;
+        boolean isTextChat = session.getMode() == InterviewMode.TEXT_CHAT;
+        float focusScore = isTextChat ? 0.0f : (request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f);
+        float attireScore = isTextChat ? 0.0f : (request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f);
 
         // Tập hợp toàn bộ lịch sử câu hỏi & câu trả lời
         List<InterviewQuestion> questions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
@@ -267,6 +390,24 @@ public class InterviewServiceImpl implements InterviewService {
                     .feedback(ansOpt.map(InterviewAnswer::getFeedback).orElse(""))
                     .durationSeconds(ansOpt.map(InterviewAnswer::getDurationSeconds).orElse(0))
                     .build());
+        }
+
+        // Tích hợp điểm chấm CV ATS vào phiên phỏng vấn
+        Float cvScore = null;
+        String cvMatchDetails = null;
+        if (session.getCvId() != null) {
+            Optional<CvAnalysis> cvAnalysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(session.getCvId());
+            if (cvAnalysisOpt.isPresent()) {
+                CvAnalysis cvAnalysis = cvAnalysisOpt.get();
+                cvScore = cvAnalysis.getScore();
+                cvMatchDetails = String.format("Điểm ATS: %.0f | Format: %.0f | Kỹ năng: %.0f | Kinh nghiệm: %.0f",
+                        cvAnalysis.getScore() != null ? cvAnalysis.getScore() : 0.0f,
+                        cvAnalysis.getFormatScore() != null ? cvAnalysis.getFormatScore() : 0.0f,
+                        cvAnalysis.getSkillsScore() != null ? cvAnalysis.getSkillsScore() : 0.0f,
+                        cvAnalysis.getExperienceScore() != null ? cvAnalysis.getExperienceScore() : 0.0f);
+            } else {
+                cvScore = 80.0f; // Mặc định điểm CV hợp lệ khi nộp
+            }
         }
 
         // Gọi AI Engine tổng hợp báo cáo STAR Report
@@ -288,6 +429,8 @@ public class InterviewServiceImpl implements InterviewService {
         report.setConfidenceScore(reportResult.getConfidenceScore());
         report.setFocusScore(focusScore);
         report.setAttireScore(attireScore);
+        report.setCvScore(cvScore);
+        report.setCvMatchDetails(cvMatchDetails);
         report.setRecommendation(parseRecommendation(reportResult.getRecommendation()));
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
@@ -347,6 +490,41 @@ public class InterviewServiceImpl implements InterviewService {
             log.warn(">>> [Interview] Không thể trích xuất kỹ năng từ CV {}: {}", cvId, e.getMessage());
         }
         return "Java, Spring Boot, Microservices, PostgreSQL";
+    }
+
+    private String extractCvExperience(UUID cvId) {
+        if (cvId == null) return "";
+        try {
+            Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
+            if (dataOpt.isPresent()) {
+                CvData d = dataOpt.get();
+                if (d.getExperience() != null && !d.getExperience().isBlank()) {
+                    return d.getExperience();
+                }
+                if (d.getExtractedText() != null) {
+                    return d.getExtractedText();
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi trích xuất kinh nghiệm từ CV {}: {}", cvId, e.getMessage());
+        }
+        return "";
+    }
+
+    private String extractCvMissingSkills(UUID cvId) {
+        if (cvId == null) return "";
+        try {
+            Optional<CvAnalysis> analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
+            if (analysisOpt.isPresent()) {
+                CvAnalysis a = analysisOpt.get();
+                if (a.getMissingSkills() != null && !a.getMissingSkills().isBlank()) {
+                    return a.getMissingSkills();
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi trích xuất missing skills từ CV {}: {}", cvId, e.getMessage());
+        }
+        return "";
     }
 
     private InterviewSessionResponse mapToSessionResponse(InterviewSession session) {
@@ -444,6 +622,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .confidenceScore(r.getConfidenceScore())
                 .focusScore(r.getFocusScore())
                 .attireScore(r.getAttireScore())
+                .cvScore(r.getCvScore())
+                .cvMatchDetails(r.getCvMatchDetails())
                 .recommendation(r.getRecommendation())
                 .strengths(readJsonList(r.getStrengths()))
                 .weaknesses(readJsonList(r.getWeaknesses()))

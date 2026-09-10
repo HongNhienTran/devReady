@@ -11,7 +11,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.springframework.test.context.TestPropertySource;
+
 @DataJpaTest
+@TestPropertySource(properties = "spring.flyway.enabled=false")
 class LearningProgressRepositoryTest {
 
     @Autowired

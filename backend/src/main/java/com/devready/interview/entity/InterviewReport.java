@@ -49,6 +49,12 @@ public class InterviewReport {
     @Builder.Default
     private Float attireScore = 100.0f;
 
+    @Column(name = "cv_score")
+    private Float cvScore;
+
+    @Column(name = "cv_match_details", columnDefinition = "TEXT")
+    private String cvMatchDetails;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "recommendation", length = 50, nullable = false)
     @Builder.Default

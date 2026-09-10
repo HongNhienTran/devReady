@@ -20,11 +20,13 @@ export const InterviewRoomPage: React.FC = () => {
   const [streamingText, setStreamingText] = useState<string>('');
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
 
-  // 1. Fetch Initial Session Data
-  const fetchSession = async () => {
+  // 1. Fetch Initial Session Data (Only show full-page loading on initial mount)
+  const fetchSession = async (isInitial = false) => {
     if (!id) return;
-    setIsLoading(true);
-    setError(null);
+    if (isInitial) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await interviewService.getInterviewSession(id);
       setSession(data);
@@ -40,14 +42,19 @@ export const InterviewRoomPage: React.FC = () => {
         setCurrentQuestion(unanswered || data.questions[data.questions.length - 1]);
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể nạp dữ liệu phòng phỏng vấn.');
+      if (isInitial) {
+        setError(err?.response?.data?.message || 'Không thể nạp dữ liệu phòng phỏng vấn.');
+      }
     } finally {
-      setIsLoading(false);
+      if (isInitial) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchSession();
+    window.scrollTo(0, 0);
+    fetchSession(true);
   }, [id]);
 
   // 2. Connect to SSE Stream
@@ -70,7 +77,7 @@ export const InterviewRoomPage: React.FC = () => {
             if (data?.content) {
               setStreamingText(data.content);
             }
-            fetchSession();
+            fetchSession(false);
             break;
 
           case 'QUESTION_READY_CHUNK':
@@ -91,7 +98,7 @@ export const InterviewRoomPage: React.FC = () => {
 
           case 'FOLLOW_UP_QUESTION':
             setStreamingText(data?.content || '');
-            fetchSession();
+            fetchSession(false);
             break;
 
           case 'STAGE_CHANGED':
@@ -110,6 +117,7 @@ export const InterviewRoomPage: React.FC = () => {
             break;
 
           case 'SESSION_FINISHED':
+          case 'INTERVIEW_COMPLETED':
             navigate(`/interview/report/${id}`, { replace: true });
             break;
 
@@ -138,8 +146,8 @@ export const InterviewRoomPage: React.FC = () => {
         durationSeconds,
       });
 
-      // Refetch updated session with new answer & next question
-      await fetchSession();
+      // Refetch updated session with new answer & next question silently
+      await fetchSession(false);
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
@@ -155,7 +163,8 @@ export const InterviewRoomPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await interviewService.finishInterview(id, {
+      const isText = session?.mode === 'TEXT_CHAT';
+      await interviewService.finishInterview(id, isText ? { focusScore: 0, attireScore: 0 } : {
         focusScore: 94.0,
         attireScore: 96.0,
       });

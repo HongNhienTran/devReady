@@ -1,8 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Menu, Sun, Moon, LogOut, Shield, ChevronDown } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Menu, LogOut, Shield, ChevronDown, ChevronRight } from 'lucide-react';
 import { useAdminAuthStore } from '@/store/adminAuthStore';
-import { useAdminThemeStore } from '@/store/adminThemeStore';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 interface AdminTopbarProps {
   onToggleSidebar: () => void;
@@ -10,8 +9,8 @@ interface AdminTopbarProps {
 
 export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { admin, logout } = useAdminAuthStore();
-  const { isDark, toggleTheme } = useAdminThemeStore();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -30,65 +29,121 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
     navigate('/login');
   };
 
+  // Dynamic Route Breadcrumb based on current path
+  const breadcrumbData = useMemo(() => {
+    const pathname = location.pathname;
+
+    if (pathname.startsWith('/dashboard') || pathname === '/') {
+      return [{ label: 'Tổng quan (Dashboard)', to: '/dashboard', isCurrent: true }];
+    }
+
+    if (pathname.startsWith('/candidates')) {
+      const isDetail = pathname.includes('/candidates/') && pathname !== '/candidates';
+      return [
+        { label: 'Quản lý Ứng viên', to: '/candidates', isCurrent: !isDetail },
+        ...(isDetail ? [{ label: 'Chi tiết Hồ sơ Ứng viên', to: pathname, isCurrent: true }] : []),
+      ];
+    }
+
+    if (pathname.startsWith('/interviews')) {
+      const isDetail = pathname.includes('/interviews/') && pathname !== '/interviews';
+      return [
+        { label: 'Phiên phỏng vấn AI', to: '/interviews', isCurrent: !isDetail },
+        ...(isDetail ? [{ label: 'Chi tiết Phiên phỏng vấn', to: pathname, isCurrent: true }] : []),
+      ];
+    }
+
+    if (pathname.startsWith('/flashcards')) {
+      const isSetDetail = pathname.includes('/flashcards/sets/');
+      return [
+        { label: 'Kho Flashcards', to: '/flashcards', isCurrent: !isSetDetail },
+        ...(isSetDetail ? [{ label: 'Chi tiết & Chỉnh sửa Bộ thẻ', to: pathname, isCurrent: true }] : []),
+      ];
+    }
+
+    if (pathname.startsWith('/quizzes')) {
+      return [{ label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: true }];
+    }
+
+    if (pathname.startsWith('/settings')) {
+      return [{ label: 'Cài đặt Hệ thống', to: '/settings', isCurrent: true }];
+    }
+
+    return [{ label: 'Quản trị Hệ thống', to: pathname, isCurrent: true }];
+  }, [location.pathname]);
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between transition-colors">
-      {/* Left: Mobile Toggle & Page Info */}
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-5 sm:px-7 lg:px-8 flex items-center justify-between transition-colors shadow-2xs">
+      {/* Left: Mobile Toggle & Dynamic Route Breadcrumb Link */}
+      <div className="flex items-center gap-3.5">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden transition"
+          className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden transition"
           aria-label="Toggle Sidebar"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-          <span>devReady</span>
-          <span>/</span>
-          <span className="text-slate-800 dark:text-slate-200 font-bold">Admin Portal</span>
-        </div>
+
+        {/* Dynamic Route Bar (Always displays current tab link) */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-xs font-semibold">
+          <Link
+            to="/dashboard"
+            className="flex items-center gap-1 text-slate-500 hover:text-blue-600 transition"
+          >
+            <span className="font-bold text-slate-800 hover:text-blue-600">devReady</span>
+          </Link>
+
+          {breadcrumbData.map((item, index) => (
+            <React.Fragment key={item.to + index}>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              {item.isCurrent ? (
+                <span className="font-bold text-slate-900">
+                  {item.label}
+                </span>
+              ) : (
+                <Link
+                  to={item.to}
+                  className="text-slate-500 hover:text-blue-600 transition font-medium"
+                >
+                  {item.label}
+                </Link>
+              )}
+            </React.Fragment>
+          ))}
+        </nav>
       </div>
 
-      {/* Right Actions: Theme Toggle & Admin Profile */}
+      {/* Right Actions: Admin Profile */}
       <div className="flex items-center gap-3">
-        {/* Theme Toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-        >
-          {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
-        </button>
-
-        {/* Profile Dropdown */}
+        {/* Profile Dropdown with Generous Padding for Name */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-3 p-1.5 sm:px-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="flex items-center gap-3 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-slate-100 transition cursor-pointer border border-transparent hover:border-slate-200"
           >
-            <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
               {admin?.fullName ? admin.fullName.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate max-w-[120px]">
+              <span className="text-xs font-bold text-slate-900 truncate max-w-[150px]">
                 {admin?.fullName || 'Quản trị viên'}
               </span>
-              <span className="text-[10px] font-medium text-brand-600 dark:text-brand-400">
+              <span className="text-[10.5px] font-medium text-blue-600">
                 Super Admin
               </span>
             </div>
-            <ChevronDown className="w-4 h-4 text-slate-400 hidden sm:block" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 shadow-xl z-50 animate-fadeIn">
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 mb-1">
-                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 p-1.5 shadow-xl z-50 animate-fadeIn">
+              <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                <p className="text-xs font-bold text-slate-900 truncate">
                   {admin?.fullName || 'Administrator'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[11px] text-slate-500 truncate">
                   {admin?.email || 'admin@devready.vn'}
                 </p>
               </div>
@@ -99,16 +154,16 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
                   setDropdownOpen(false);
                   navigate('/settings');
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
               >
-                <Shield className="w-4 h-4 text-brand-500" />
+                <Shield className="w-4 h-4 text-blue-600" />
                 <span>Cài đặt hệ thống</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Đăng xuất</span>

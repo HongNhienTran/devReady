@@ -37,7 +37,7 @@ public class FlashcardSetResponse {
 
     public static FlashcardSetResponse fromEntity(FlashcardSet set, int totalCards, int masteredCards, int difficultCards,
                                                 String status, Instant lastStudiedAt) {
-        int resolvedTotal = totalCards > 0 ? totalCards : set.getTotal();
+        int resolvedTotal = totalCards > 0 ? totalCards : (set.getTotal() != null ? set.getTotal() : 0);
         return FlashcardSetResponse.builder()
                 .id(set.getId())
                 .title(set.getTitle())

@@ -69,17 +69,48 @@ public final class InterviewPromptTemplates {
             Câu trả lời của ứng viên: "%s"
             Loại câu hỏi: %s
 
-            Quy tắc chấm điểm:
-            - Chấm điểm số từ 0 đến 100 dựa trên độ chính xác kỹ thuật, hiểu bản chất, cách lập luận và cấu trúc trả lời.
-            - Nhận xét chi tiết chỉ ra điểm làm tốt và thiếu sót cần bổ sung.
-            - Đưa ra câu trả lời mẫu tối ưu ngắn gọn, súc tích.
-            - CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính, ứng viên có nhắc đến công nghệ/khái niệm kỹ thuật quan trọng và bạn muốn thử thách độ sâu (ví dụ: nhắc Redis -> hỏi cơ chế Invalidate/Cache Avalanche; nhắc Kafka -> hỏi partition/offset commit), hãy sinh một câu hỏi phụ đào sâu. Nếu câu trả lời quá tệ/im lặng hoặc đây đã là câu hỏi phụ rồi, hãy đặt followUpQuestion là null.
+            Quy tắc chấm điểm CHẶT CHẼ & CÔNG TÂM:
+            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời không có nội dung kỹ thuật: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao khi ứng viên không trả lời được.
+            2. NẾU TRẢ LỜI ĐẠT MỨC CƠ BẢN: Trả lời đúng một phần nhưng còn sơ sài, thiếu giải thích nguyên lý: Chấm từ 40.0 đến 65.0 điểm.
+            3. NẾU TRẢ LỜI TỐT / XUẤT SẮC: Nắm vững bản chất, trả lời mạch lạc, đúng trọng tâm và có ví dụ: Chấm từ 80.0 đến 100.0 điểm.
+            4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên không biết hoặc câu trả lời quá ngắn, đặt followUpQuestion là null.
 
             BẮT BUỘC trả về kết quả dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
               "score": 85.0,
               "feedback": "Nhận xét chi tiết bằng tiếng Việt...",
               "suggestedAnswer": "Mẫu câu trả lời gợi ý tối ưu nhất bằng tiếng Việt...",
+              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+            }
+            """;
+
+    public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
+            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
+
+            Vị trí ứng tuyển: "%s"
+            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
+            Câu hỏi phỏng vấn: "%s"
+            Câu trả lời của ứng viên: "%s"
+            Loại câu hỏi: %s
+
+            ĐÁP ÁN CHUẨN & LƯU Ý KỸ THUẬT TỪ CHUYÊN GIA:
+            - Tóm tắt cốt lõi: %s
+            - Phân tích chi tiết & Các điểm bẫy hay sai: %s
+            - Code mẫu minh họa: %s
+
+            Quy tắc chấm điểm đối chiếu CHẶT CHẼ & CHÍNH XÁC:
+            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời sai lệch: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao.
+            2. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN ở trên:
+               - Trả lời đúng một phần, thiếu ý quan trọng hoặc vướng vào "Điểm hay sai": Chấm từ 40.0 đến 65.0 điểm.
+               - Trả lời đầy đủ, bám sát tóm tắt cốt lõi và phân tích chi tiết: Chấm từ 80.0 đến 100.0 điểm.
+            3. Đưa ra câu trả lời mẫu tối ưu đầy đủ, rõ ràng bằng tiếng Việt.
+            4. Nếu câu trả lời xuất sắc (Score >= 85) và là câu hỏi chính, hãy đặt 1 câu hỏi phụ (followUpQuestion) đào sâu thêm. Nếu ứng viên không biết, đặt followUpQuestion là null.
+
+            BẮT BUỘC trả về kết quả dưới định dạng JSON sau:
+            {
+              "score": 85.0,
+              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn...",
+              "suggestedAnswer": "Câu trả lời gợi ý chuẩn xác...",
               "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
             }
             """;
