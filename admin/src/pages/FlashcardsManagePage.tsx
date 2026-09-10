@@ -39,6 +39,7 @@ export const FlashcardsManagePage: React.FC = () => {
   const [selectedTopic, setSelectedTopic] = useState('ALL');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NEWEST');
+  const [setsRefreshKey, setSetsRefreshKey] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(6);
   const [totalPages, setTotalPages] = useState(1);
@@ -75,6 +76,7 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardSelectedTech, setCardSelectedTech] = useState('ALL');
   const [cardSelectedPosition, setCardSelectedPosition] = useState('ALL');
   const [cardSortBy, setCardSortBy] = useState<CardSortOption>('NEWEST');
+  const [cardsRefreshKey, setCardsRefreshKey] = useState(0);
   const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
   const [cardsPageSize] = useState(8);
   const [cardsTotalPages, setCardsTotalPages] = useState(1);
@@ -112,32 +114,25 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingSets(false);
     }
-  }, [currentPage, pageSize, submittedSearchQuery, selectedTopic, selectedPosition, sortBy]);
+  }, [currentPage, pageSize, submittedSearchQuery, selectedTopic, selectedPosition, sortBy, setsRefreshKey]);
 
   useEffect(() => {
     loadFlashcardSets();
   }, [loadFlashcardSets]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadFilterOptions = async () => {
-      try {
-        const response = await adminLearningService.getFlashcardFilterOptions();
-        if (!isMounted) return;
-
-        setTopicOptions(response.data?.technologies ?? []);
-        setPositionOptions(response.data?.positions ?? []);
-      } catch (error) {
-        console.error('Failed to load flashcard filter options from database:', error);
-      }
-    };
-
-    loadFilterOptions();
-    return () => {
-      isMounted = false;
-    };
+  const loadFilterOptions = useCallback(async () => {
+    try {
+      const response = await adminLearningService.getFlashcardFilterOptions();
+      setTopicOptions(response.data?.technologies ?? []);
+      setPositionOptions(response.data?.positions ?? []);
+    } catch (error) {
+      console.error('Failed to load flashcard filter options from database:', error);
+    }
   }, []);
+
+  useEffect(() => {
+    loadFilterOptions();
+  }, [loadFilterOptions]);
 
   // Reset to page 0 when sort changes
   useEffect(() => {
@@ -170,11 +165,32 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingCards(false);
     }
-  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech]);
+  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardsRefreshKey]);
 
   useEffect(() => {
     loadIndividualCards();
   }, [loadIndividualCards]);
+
+  const handleRefreshSets = () => {
+    setSearchQuery('');
+    setSubmittedSearchQuery('');
+    setSelectedTopic('ALL');
+    setSelectedPosition('ALL');
+    setSortBy('NEWEST');
+    setCurrentPage(0);
+    setSetsRefreshKey((key) => key + 1);
+    loadFilterOptions();
+  };
+
+  const handleRefreshCards = () => {
+    setCardSearchQuery('');
+    setCardSelectedTech('ALL');
+    setCardSelectedPosition('ALL');
+    setCardSortBy('NEWEST');
+    setCardsCurrentPage(0);
+    setCardsRefreshKey((key) => key + 1);
+    loadFilterOptions();
+  };
 
   // Filtered & Sorted Cards for Tab 2
   const sortedAndFilteredCards = useMemo(() => {
@@ -400,7 +416,7 @@ export const FlashcardsManagePage: React.FC = () => {
             }}
             sortBy={sortBy}
             onSortChange={setSortBy}
-            onRefresh={loadFlashcardSets}
+            onRefresh={handleRefreshSets}
           />
 
           {/* Sets Grid */}
@@ -485,6 +501,8 @@ export const FlashcardsManagePage: React.FC = () => {
               setCardSearchQuery(val);
               setCardsCurrentPage(0);
             }}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTech={cardSelectedTech}
             onTechChange={(val) => {
               setCardSelectedTech(val);
@@ -497,7 +515,7 @@ export const FlashcardsManagePage: React.FC = () => {
             }}
             sortBy={cardSortBy}
             onSortChange={setCardSortBy}
-            onRefresh={loadIndividualCards}
+            onRefresh={handleRefreshCards}
             onAddNewCard={() => {
               setEditingSingleCard({
                 term: '',
