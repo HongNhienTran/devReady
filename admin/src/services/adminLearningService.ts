@@ -310,6 +310,7 @@ export const adminLearningService = {
     search?: string;
     topic?: string;
     position?: string;
+    sort?: string;
   }): Promise<ApiResponse<PageResponse<FlashcardSetItem>>> {
     return apiClient.get('/admin/learning/flashcard-sets', { params });
   },

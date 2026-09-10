@@ -45,15 +45,16 @@ public class AdminLearningController {
     // ==========================================
 
     @GetMapping("/flashcard-sets")
-    @Operation(summary = "Lấy danh sách các bộ flashcard có phân trang, tìm kiếm và bộ lọc")
+    @Operation(summary = "Lấy danh sách các bộ flashcard có phân trang, tìm kiếm, bộ lọc và sắp xếp")
     public ResponseEntity<ApiResponse<Page<AdminFlashcardSetResponse>>> getFlashcardSets(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String topic,
             @RequestParam(required = false) String position,
+            @RequestParam(defaultValue = "NEWEST") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "9") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
-        Page<AdminFlashcardSetResponse> response = adminLearningService.getFlashcardSets(search, topic, position, pageable);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<AdminFlashcardSetResponse> response = adminLearningService.getFlashcardSets(search, topic, position, sort, pageable);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

@@ -94,6 +94,7 @@ export const FlashcardsManagePage: React.FC = () => {
         search: searchQuery.trim() || undefined,
         topic: selectedTopic === 'ALL' ? undefined : selectedTopic,
         position: selectedPosition === 'ALL' ? undefined : selectedPosition,
+        sort: sortBy,
       });
 
       if (res.data) {
@@ -108,11 +109,21 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingSets(false);
     }
-  }, [currentPage, pageSize, searchQuery, selectedTopic, selectedPosition]);
+  }, [currentPage, pageSize, searchQuery, selectedTopic, selectedPosition, sortBy]);
 
   useEffect(() => {
     loadFlashcardSets();
   }, [loadFlashcardSets]);
+
+  // Reset to page 0 when sort changes
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [sortBy]);
+
+  // Reset to page 0 when filters change
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [selectedTopic, selectedPosition, searchQuery]);
 
   const loadIndividualCards = useCallback(async () => {
     setIsLoadingCards(true);
@@ -140,26 +151,6 @@ export const FlashcardsManagePage: React.FC = () => {
   useEffect(() => {
     loadIndividualCards();
   }, [loadIndividualCards]);
-
-  // Sorting for Sets
-  const sortedSets = useMemo(() => {
-    const list = [...sets];
-    switch (sortBy) {
-      case 'TITLE_AZ':
-        return list.sort((a, b) => a.title.localeCompare(b.title));
-      case 'TITLE_ZA':
-        return list.sort((a, b) => b.title.localeCompare(a.title));
-      case 'CARDS_DESC':
-        return list.sort((a, b) => (b.total || 0) - (a.total || 0));
-      case 'CARDS_ASC':
-        return list.sort((a, b) => (a.total || 0) - (b.total || 0));
-      case 'OLDEST':
-        return list.reverse();
-      case 'NEWEST':
-      default:
-        return list;
-    }
-  }, [sets, sortBy]);
 
   // Filtered & Sorted Cards for Tab 2
   const sortedAndFilteredCards = useMemo(() => {
@@ -386,7 +377,7 @@ export const FlashcardsManagePage: React.FC = () => {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
               <p className="text-xs font-semibold text-slate-500">Đang tải danh sách bộ flashcard...</p>
             </div>
-          ) : sortedSets.length === 0 ? (
+          ) : sets.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
               <Layers className="h-12 w-12 text-slate-300 mb-3" />
               <h3 className="text-base font-bold text-slate-800">Không tìm thấy bộ flashcard nào</h3>
@@ -403,7 +394,7 @@ export const FlashcardsManagePage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {sortedSets.map((set) => (
+              {sets.map((set) => (
                 <FlashcardSetCard
                   key={set.id}
                   set={set}

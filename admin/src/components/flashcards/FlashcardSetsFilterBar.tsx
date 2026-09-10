@@ -1,7 +1,7 @@
 import React from 'react';
 import { Search, RefreshCw } from 'lucide-react';
 
-export type SortOption = 'NEWEST' | 'OLDEST' | 'TITLE_AZ' | 'TITLE_ZA' | 'CARDS_DESC' | 'CARDS_ASC';
+export type SortOption = 'NEWEST' | 'OLDEST' | 'MOST_CARDS' | 'LEAST_CARDS' | 'NAME_ASC' | 'NAME_DESC';
 
 interface FlashcardSetsFilterBarProps {
   searchQuery: string;
@@ -74,10 +74,10 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
         >
           <option value="NEWEST">Mới nhất</option>
           <option value="OLDEST">Cũ nhất</option>
-          <option value="CARDS_DESC">Nhiều thẻ nhất</option>
-          <option value="CARDS_ASC">Ít thẻ nhất</option>
-          <option value="TITLE_AZ">Tên A-Z</option>
-          <option value="TITLE_ZA">Tên Z-A</option>
+          <option value="MOST_CARDS">Nhiều thẻ nhất</option>
+          <option value="LEAST_CARDS">Ít thẻ nhất</option>
+          <option value="NAME_ASC">Tên A-Z</option>
+          <option value="NAME_DESC">Tên Z-A</option>
         </select>
 
         <button

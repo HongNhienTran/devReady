@@ -18,7 +18,7 @@ public interface AdminLearningService {
     FlashcardImportResponse importFlashcards(MultipartFile file);
 
     // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
-    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, Pageable pageable);
+    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable);
 
     AdminFlashcardSetResponse getFlashcardSetDetail(Long id);
 

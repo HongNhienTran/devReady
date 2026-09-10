@@ -14,6 +14,7 @@ import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.learning.entity.Flashcard;
 import com.devready.learning.entity.FlashcardSet;
+import com.devready.learning.enums.FlashcardSetSort;
 import com.devready.learning.repository.FlashcardRepository;
 import com.devready.learning.repository.FlashcardSetRepository;
 import jakarta.persistence.criteria.Join;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -152,7 +154,11 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, Pageable pageable) {
+    public Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable) {
+        // Parse sort parameter and create proper Pageable with Sort
+        FlashcardSetSort sortOption = FlashcardSetSort.fromString(sort != null ? sort : "NEWEST");
+        Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sortOption.toSpringSort());
+
         Specification<FlashcardSet> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -176,13 +182,13 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        Page<FlashcardSet> setPage = flashcardSetRepository.findAll(spec, pageable);
+        Page<FlashcardSet> setPage = flashcardSetRepository.findAll(spec, sortedPageable);
 
         List<AdminFlashcardSetResponse> responses = setPage.getContent().stream()
                 .map(s -> mapToFlashcardSetResponse(s, false))
                 .collect(Collectors.toList());
 
-        return new PageImpl<>(responses, pageable, setPage.getTotalElements());
+        return new PageImpl<>(responses, sortedPageable, setPage.getTotalElements());
     }
 
     @Override
