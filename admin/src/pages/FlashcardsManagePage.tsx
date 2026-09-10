@@ -421,7 +421,9 @@ export const FlashcardsManagePage: React.FC = () => {
                   onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
                   className="cursor-pointer"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  </span>
                 </Button>
                 <Button
                   variant="outline"
@@ -430,7 +432,9 @@ export const FlashcardsManagePage: React.FC = () => {
                   onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
                   className="cursor-pointer"
                 >
-                  Sau <ChevronRight className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    Sau <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
                 </Button>
               </div>
             </div>
