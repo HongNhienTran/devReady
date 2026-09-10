@@ -11,7 +11,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -40,7 +39,7 @@ public class AdminFlashcardSetRequest {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class FlashcardCardItemRequest {
-        private UUID id;
+        private Long id;
 
         @NotBlank(message = "Nội dung mặt trước (Thuật ngữ/Câu hỏi) không được để trống")
         private String term;

@@ -6,6 +6,7 @@ import {
   FlashcardStudySession,
   StudySessionSummary,
   FlashcardChallenge,
+  FlashcardId,
 } from '../types';
 
 export const flashcardApi = {
@@ -26,17 +27,17 @@ export const flashcardApi = {
     return res.data?.data || res.data;
   },
 
-  getFlashcardSetDetail: async (id: string): Promise<FlashcardSet> => {
+  getFlashcardSetDetail: async (id: FlashcardId): Promise<FlashcardSet> => {
     const res = await apiClient.get(API_CONFIG.endpoints.flashcards.setDetail(id));
     return res.data?.data || res.data;
   },
 
-  startStudySession: async (setId: string): Promise<FlashcardStudySession> => {
+  startStudySession: async (setId: FlashcardId): Promise<FlashcardStudySession> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startStudy, { setId });
     return res.data?.data || res.data;
   },
 
-  rateCard: async (attemptId: number, flashcardId: string, rating: 'EASY' | 'DIFFICULT' | 'MASTERED') => {
+  rateCard: async (attemptId: number, flashcardId: FlashcardId, rating: 'EASY' | 'DIFFICULT' | 'MASTERED') => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.rateCard, {
       attemptId,
       flashcardId,
@@ -45,7 +46,7 @@ export const flashcardApi = {
     return res.data?.data || res.data;
   },
 
-  saveStudyProgress: async (attemptId: number, lastFlashcardId: string) => {
+  saveStudyProgress: async (attemptId: number, lastFlashcardId: FlashcardId) => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.saveProgress, {
       attemptId,
       lastFlashcardId,
@@ -63,7 +64,7 @@ export const flashcardApi = {
     return res.data?.data || res.data;
   },
 
-  startChallenge: async (challengeId: string): Promise<FlashcardChallenge> => {
+  startChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startChallenge(challengeId));
     return res.data?.data || res.data;
   },
@@ -75,7 +76,7 @@ export const flashcardApi = {
     return res.data?.data || res.data;
   },
 
-  completeChallenge: async (challengeId: string): Promise<FlashcardChallenge> => {
+  completeChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.completeChallenge(challengeId));
     return res.data?.data || res.data;
   },

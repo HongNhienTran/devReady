@@ -7,8 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Builder
@@ -16,7 +14,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AdminFlashcardRequest {
 
-    private UUID setId;
+    private Long setId;
     private String setTitle;
     private String technology; // topic
     private String level;

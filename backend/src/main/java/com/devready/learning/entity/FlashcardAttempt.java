@@ -28,10 +28,10 @@ public class FlashcardAttempt {
     private UUID candidateId;
 
     @Column(name = "flashcard_set_id")
-    private UUID flashcardSetId;
+    private Long flashcardSetId;
 
     @Column(name = "challenge_id")
-    private UUID challengeId;
+    private Long challengeId;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -45,7 +45,7 @@ public class FlashcardAttempt {
     private AttemptStatus status = AttemptStatus.IN_PROGRESS;
 
     @Column(name = "last_flashcard")
-    private UUID lastFlashcard;
+    private Long lastFlashcard;
 
     @OneToMany(mappedBy = "attempt", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

@@ -15,11 +15,11 @@ import java.util.UUID;
 @Repository
 public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttempt, Long> {
 
-    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, UUID flashcardSetId);
+    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdOrderByStartedAtDesc(UUID candidateId, Long flashcardSetId);
 
         Optional<FlashcardAttempt> findByIdAndCandidateId(Long id, UUID candidateId);
 
-        Optional<FlashcardAttempt> findByChallengeIdAndCandidateId(UUID challengeId, UUID candidateId);
+        Optional<FlashcardAttempt> findByChallengeIdAndCandidateId(Long challengeId, UUID candidateId);
 
             @Modifying
             @Query(value = """
@@ -28,25 +28,25 @@ public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttem
                 ON CONFLICT (challenge_id) DO NOTHING
                 """, nativeQuery = true)
             int insertForChallengeIfAbsent(@Param("candidateId") UUID candidateId,
-                            @Param("challengeId") UUID challengeId,
+                            @Param("challengeId") Long challengeId,
                             @Param("startedAt") java.time.Instant startedAt,
                             @Param("status") String status);
 
         boolean existsByIdAndCandidateId(Long id, UUID candidateId);
 
-    long countByCandidateIdAndFlashcardSetIdAndStatus(UUID candidateId, UUID flashcardSetId, AttemptStatus status);
+    long countByCandidateIdAndFlashcardSetIdAndStatus(UUID candidateId, Long flashcardSetId, AttemptStatus status);
 
     @Query("SELECT COUNT(DISTINCT i.flashcardId) FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
             "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId AND i.isDifficult = true")
-    long countDifficultCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId);
+    long countDifficultCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") Long setId);
 
     @Query("SELECT COUNT(DISTINCT i.flashcardId) FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
             "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId AND i.isDifficult = false")
-    long countMasteredCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId);
+    long countMasteredCardsByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") Long setId);
 
     @Query("SELECT fa FROM FlashcardAttempt fa WHERE fa.candidateId = :candidateId AND fa.status = :status ORDER BY fa.startedAt DESC")
     List<FlashcardAttempt> findByCandidateIdAndStatus(@Param("candidateId") UUID candidateId, @Param("status") AttemptStatus status);
 
     @Query("SELECT fa FROM FlashcardAttempt fa WHERE fa.candidateId = :candidateId AND fa.flashcardSetId = :setId AND fa.status = :status ORDER BY fa.startedAt DESC")
-    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdAndStatus(@Param("candidateId") UUID candidateId, @Param("setId") UUID setId, @Param("status") AttemptStatus status);
+    List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdAndStatus(@Param("candidateId") UUID candidateId, @Param("setId") Long setId, @Param("status") AttemptStatus status);
 }

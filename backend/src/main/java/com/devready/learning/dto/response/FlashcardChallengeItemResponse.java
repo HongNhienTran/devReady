@@ -2,17 +2,19 @@ package com.devready.learning.dto.response;
 
 import com.devready.learning.entity.Flashcard;
 import com.devready.learning.entity.FlashcardAttemptItem;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.UUID;
 
 @Getter
 @Builder
 public class FlashcardChallengeItemResponse {
 
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
-    private UUID flashcardId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long flashcardId;
     private String term;
     private String definition;
     private Boolean isDifficult;

@@ -1,14 +1,14 @@
 package com.devready.learning.dto.response;
 
 import com.devready.learning.entity.Flashcard;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -18,7 +18,8 @@ import java.util.UUID;
 @Schema(description = "Chi tiết một flashcard")
 public class FlashcardItemResponse {
 
-    private UUID id;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
     private String term;
     private String definition;
     private boolean difficult;

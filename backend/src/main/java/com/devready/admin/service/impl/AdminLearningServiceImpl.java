@@ -81,7 +81,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional(readOnly = true)
-    public AdminFlashcardSetResponse getFlashcardSetDetail(UUID id) {
+    public AdminFlashcardSetResponse getFlashcardSetDetail(Long id) {
         FlashcardSet set = flashcardSetRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id));
 
@@ -124,7 +124,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional
-    public AdminFlashcardSetResponse updateFlashcardSet(UUID id, AdminFlashcardSetRequest request) {
+    public AdminFlashcardSetResponse updateFlashcardSet(Long id, AdminFlashcardSetRequest request) {
         FlashcardSet set = flashcardSetRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id));
 
@@ -162,7 +162,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional
-    public void deleteFlashcardSet(UUID id) {
+    public void deleteFlashcardSet(Long id) {
         if (!flashcardSetRepository.existsById(id)) {
             throw new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id);
         }
@@ -233,7 +233,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional
-    public AdminFlashcardResponse updateFlashcard(UUID id, AdminFlashcardRequest request) {
+    public AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request) {
         Flashcard card = flashcardRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy thẻ Flashcard"));
 
@@ -253,11 +253,11 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional
-    public void deleteFlashcard(UUID id) {
+    public void deleteFlashcard(Long id) {
         Flashcard card = flashcardRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy thẻ Flashcard"));
 
-        UUID setId = card.getSetId();
+        Long setId = card.getSetId();
         flashcardRepository.delete(card);
 
         flashcardSetRepository.findById(setId).ifPresent(s -> {

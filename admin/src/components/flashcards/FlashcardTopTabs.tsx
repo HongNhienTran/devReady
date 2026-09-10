@@ -1,10 +1,5 @@
 import React from 'react';
-import { Download, Upload, Plus, FileSpreadsheet, FileText, Code } from 'lucide-react';
-import {
-  downloadFlashcardsCsv,
-  downloadFlashcardsXlsx,
-  downloadFlashcardsJson,
-} from '@/utils/flashcardTemplateUtils';
+import { Upload, Plus } from 'lucide-react';
 
 interface FlashcardTopTabsProps {
   activeTab: 'SETS' | 'CARDS';
@@ -23,8 +18,6 @@ export const FlashcardTopTabs: React.FC<FlashcardTopTabsProps> = ({
   onOpenImportModal,
   onOpenCreateSetModal,
 }) => {
-  const [showTemplateDropdown, setShowTemplateDropdown] = React.useState(false);
-
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200">
       {/* Left: 2 Clean Management Tabs with Bottom Border Indicator */}
@@ -70,53 +63,6 @@ export const FlashcardTopTabs: React.FC<FlashcardTopTabsProps> = ({
 
       {/* Right: Actions - Horizontal Single Row */}
       <div className="flex flex-wrap items-center gap-2.5 pb-2">
-        {/* Template Download Dropdown */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowTemplateDropdown(!showTemplateDropdown)}
-            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs whitespace-nowrap transition cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-            <span>Tải File Mẫu</span>
-          </button>
-
-          {showTemplateDropdown && (
-            <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-20">
-              <button
-                onClick={() => {
-                  downloadFlashcardsXlsx();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                Excel (.xlsx)
-              </button>
-              <button
-                onClick={() => {
-                  downloadFlashcardsCsv();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
-              >
-                <FileText className="h-3.5 w-3.5 text-blue-600" />
-                CSV (.csv)
-              </button>
-              <button
-                onClick={() => {
-                  downloadFlashcardsJson();
-                  setShowTemplateDropdown(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
-              >
-                <Code className="h-3.5 w-3.5 text-amber-600" />
-                JSON (.json)
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Import File Button */}
         <button
           type="button"

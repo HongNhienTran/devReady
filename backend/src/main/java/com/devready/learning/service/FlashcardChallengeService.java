@@ -9,9 +9,9 @@ public interface FlashcardChallengeService {
 
     FlashcardChallengeResponse getOrCreateTodayChallenge(UUID candidateId);
 
-    FlashcardChallengeResponse startChallenge(UUID candidateId, UUID challengeId);
+    FlashcardChallengeResponse startChallenge(UUID candidateId, Long challengeId);
 
     FlashcardChallengeResponse reviewItem(UUID candidateId, Long itemId, ReviewChallengeItemRequest request);
 
-    FlashcardChallengeResponse completeChallenge(UUID candidateId, UUID challengeId);
+    FlashcardChallengeResponse completeChallenge(UUID candidateId, Long challengeId);
 }

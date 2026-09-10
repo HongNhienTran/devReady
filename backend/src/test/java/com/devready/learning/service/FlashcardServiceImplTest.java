@@ -50,19 +50,19 @@ class FlashcardServiceImplTest {
     private FlashcardServiceImpl flashcardService;
 
     private UUID candidateId;
-    private UUID setId;
+    private Long setId;
 
     @BeforeEach
     void setUp() {
         candidateId = UUID.randomUUID();
-        setId = UUID.randomUUID();
+        setId = 1L;
     }
 
     @Test
     void startStudySession_shouldCreateAttempt_andReturnCardsOrderedByDifficultyFirst() {
         FlashcardSet set = FlashcardSet.builder().id(setId).title("Java").topic("Java").total(2).build();
-        Flashcard difficult = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Difficult").definition("The hard one").sortOrder(1).build();
-        Flashcard newCard = Flashcard.builder().id(UUID.randomUUID()).setId(setId).term("Fresh").definition("New card").sortOrder(2).build();
+        Flashcard difficult = Flashcard.builder().id(2L).setId(setId).term("Difficult").definition("The hard one").sortOrder(1).build();
+        Flashcard newCard = Flashcard.builder().id(3L).setId(setId).term("Fresh").definition("New card").sortOrder(2).build();
 
         when(flashcardSetRepository.findById(setId)).thenReturn(Optional.of(set));
         when(flashcardRepository.findBySetIdOrderBySortOrderAsc(setId)).thenReturn(List.of(difficult, newCard));
@@ -138,8 +138,8 @@ class FlashcardServiceImplTest {
 
     @Test
     void getFlashcardSets_shouldFilterByTechnologyAndPosition() {
-        FlashcardSet jsSet = FlashcardSet.builder().id(UUID.randomUUID()).title("JavaScript UI").topic("JavaScript").targetPosition("FRONTEND_DEVELOPER").build();
-        FlashcardSet javaSet = FlashcardSet.builder().id(UUID.randomUUID()).title("Java Spring").topic("Java").targetPosition("BACKEND_DEVELOPER").build();
+        FlashcardSet jsSet = FlashcardSet.builder().id(2L).title("JavaScript UI").topic("JavaScript").targetPosition("FRONTEND_DEVELOPER").build();
+        FlashcardSet javaSet = FlashcardSet.builder().id(3L).title("Java Spring").topic("Java").targetPosition("BACKEND_DEVELOPER").build();
         var page = new org.springframework.data.domain.PageImpl<>(List.of(jsSet));
 
         when(flashcardSetRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))

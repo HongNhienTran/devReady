@@ -50,7 +50,7 @@ public class AdminLearningController {
 
     @GetMapping("/flashcard-sets/{id}")
     @Operation(summary = "Lấy chi tiết một bộ flashcard và danh sách các thẻ bên trong")
-    public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> getFlashcardSetDetail(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> getFlashcardSetDetail(@PathVariable Long id) {
         AdminFlashcardSetResponse response = adminLearningService.getFlashcardSetDetail(id);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
@@ -66,7 +66,7 @@ public class AdminLearningController {
     @PutMapping("/flashcard-sets/{id}")
     @Operation(summary = "Cập nhật bộ flashcard và các thẻ (yêu cầu tối thiểu 5 thẻ)")
     public ResponseEntity<ApiResponse<AdminFlashcardSetResponse>> updateFlashcardSet(
-            @PathVariable UUID id,
+            @PathVariable Long id,
             @Valid @RequestBody AdminFlashcardSetRequest request) {
         AdminFlashcardSetResponse response = adminLearningService.updateFlashcardSet(id, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật bộ flashcard thành công"));
@@ -74,7 +74,7 @@ public class AdminLearningController {
 
     @DeleteMapping("/flashcard-sets/{id}")
     @Operation(summary = "Xóa toàn bộ bộ flashcard và các thẻ bên trong")
-    public ResponseEntity<ApiResponse<Void>> deleteFlashcardSet(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteFlashcardSet(@PathVariable Long id) {
         adminLearningService.deleteFlashcardSet(id);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xóa bộ flashcard thành công"));
     }
@@ -105,7 +105,7 @@ public class AdminLearningController {
     @PutMapping("/flashcards/{id}")
     @Operation(summary = "Cập nhật thẻ flashcard")
     public ResponseEntity<ApiResponse<AdminFlashcardResponse>> updateFlashcard(
-            @PathVariable UUID id,
+            @PathVariable Long id,
             @Valid @RequestBody AdminFlashcardRequest request) {
         AdminFlashcardResponse response = adminLearningService.updateFlashcard(id, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật thẻ flashcard thành công"));
@@ -113,7 +113,7 @@ public class AdminLearningController {
 
     @DeleteMapping("/flashcards/{id}")
     @Operation(summary = "Xóa thẻ flashcard")
-    public ResponseEntity<ApiResponse<Void>> deleteFlashcard(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteFlashcard(@PathVariable Long id) {
         adminLearningService.deleteFlashcard(id);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xóa thẻ flashcard thành công"));
     }

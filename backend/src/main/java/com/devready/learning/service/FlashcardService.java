@@ -22,7 +22,7 @@ public interface FlashcardService {
 
     FlashcardFilterOptionsResponse getFilterOptions();
 
-    FlashcardSetResponse getFlashcardSetDetail(UUID candidateId, UUID setId);
+    FlashcardSetResponse getFlashcardSetDetail(UUID candidateId, Long setId);
 
     FlashcardSetResponse startStudySession(UUID candidateId, StartStudySessionRequest request);
 
@@ -32,7 +32,7 @@ public interface FlashcardService {
 
     StudySessionSummaryResponse finishStudySession(UUID candidateId, FinishStudySessionRequest request);
 
-    StudySessionProgressResponse getStudyProgress(UUID candidateId, UUID setId);
+    StudySessionProgressResponse getStudyProgress(UUID candidateId, Long setId);
 
     List<FlashcardItemResponse> getCardsForAttempt(UUID candidateId, Long attemptId);
 }

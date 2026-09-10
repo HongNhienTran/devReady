@@ -3,12 +3,12 @@ package com.devready.learning.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Entity
-@Table(name = "flashcard_attempt_items")
+@Table(name = "flashcard_attempt_items", uniqueConstraints = {
+    @UniqueConstraint(name = "uq_flashcard_attempt_items_attempt_flashcard", columnNames = {"attempt_id", "flashcard_id"})
+})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,7 +27,7 @@ public class FlashcardAttemptItem {
     private FlashcardAttempt attempt;
 
     @Column(name = "flashcard_id", nullable = false)
-    private UUID flashcardId;
+    private Long flashcardId;
 
     @Column(name = "is_difficult", nullable = false)
     @Builder.Default

@@ -58,7 +58,7 @@ public class FlashcardChallengeServiceImpl implements FlashcardChallengeService 
 
     @Override
     @Transactional
-    public FlashcardChallengeResponse startChallenge(UUID candidateId, UUID challengeId) {
+    public FlashcardChallengeResponse startChallenge(UUID candidateId, Long challengeId) {
         FlashcardChallenge challenge = getOwnedChallenge(candidateId, challengeId);
         if (challenge.getStatus() == ChallengeStatus.PENDING) {
             Instant now = Instant.now();
@@ -95,7 +95,7 @@ public class FlashcardChallengeServiceImpl implements FlashcardChallengeService 
 
     @Override
     @Transactional
-    public FlashcardChallengeResponse completeChallenge(UUID candidateId, UUID challengeId) {
+    public FlashcardChallengeResponse completeChallenge(UUID candidateId, Long challengeId) {
         FlashcardChallenge challenge = getOwnedChallenge(candidateId, challengeId);
         if (challenge.getStatus() == ChallengeStatus.PENDING) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Challenge chưa được bắt đầu");
@@ -115,8 +115,7 @@ public class FlashcardChallengeServiceImpl implements FlashcardChallengeService 
     }
 
     private FlashcardChallenge createChallenge(UUID candidateId, java.time.LocalDate challengeDate, Instant generatedAt) {
-        UUID challengeId = UUID.randomUUID();
-        challengeRepository.insertIfAbsent(challengeId, candidateId, TITLE, DESCRIPTION,
+        challengeRepository.insertIfAbsent(candidateId, TITLE, DESCRIPTION,
                 ChallengeStatus.PENDING.name(), generatedAt, challengeDate);
         return challengeRepository.findByCandidateIdAndChallengeDate(candidateId, challengeDate)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không thể tạo daily challenge"));
@@ -149,7 +148,7 @@ public class FlashcardChallengeServiceImpl implements FlashcardChallengeService 
         itemRepository.saveAll(items);
     }
 
-    private FlashcardChallenge getOwnedChallenge(UUID candidateId, UUID challengeId) {
+    private FlashcardChallenge getOwnedChallenge(UUID candidateId, Long challengeId) {
         return challengeRepository.findByIdAndCandidateId(challengeId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.FORBIDDEN, "Challenge không thuộc về ứng viên hiện tại"));
     }
@@ -157,7 +156,7 @@ public class FlashcardChallengeServiceImpl implements FlashcardChallengeService 
     private FlashcardChallengeResponse toResponse(FlashcardChallenge challenge, UUID candidateId) {
         FlashcardAttempt attempt = attemptRepository.findByChallengeIdAndCandidateId(challenge.getId(), candidateId).orElse(null);
         List<FlashcardAttemptItem> items = attempt == null ? List.of() : itemRepository.findByAttemptId(attempt.getId());
-        Map<UUID, Flashcard> cardsById = flashcardRepository.findAllById(items.stream()
+        Map<Long, Flashcard> cardsById = flashcardRepository.findAllById(items.stream()
                         .map(FlashcardAttemptItem::getFlashcardId)
                         .toList())
                 .stream()
