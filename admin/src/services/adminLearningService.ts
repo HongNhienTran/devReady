@@ -301,7 +301,7 @@ export const adminLearningService = {
   async getFlashcardFilterOptions(): Promise<
     ApiResponse<{ technologies: string[]; positions: string[] }>
   > {
-    return apiClient.get('/flashcards/filter-options');
+    return apiClient.get('/admin/learning/flashcard-sets/filter-options');
   },
 
   async getFlashcardSets(params?: {

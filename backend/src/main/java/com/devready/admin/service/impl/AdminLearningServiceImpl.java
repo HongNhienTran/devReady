@@ -15,6 +15,7 @@ import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.learning.entity.Flashcard;
 import com.devready.learning.entity.FlashcardSet;
 import com.devready.learning.enums.FlashcardSetSort;
+import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import com.devready.learning.repository.FlashcardRepository;
 import com.devready.learning.repository.FlashcardSetRepository;
 import jakarta.persistence.criteria.Join;
@@ -164,11 +165,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
             if (search != null && !search.isBlank()) {
                 String pattern = "%" + search.trim().toLowerCase() + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("title")), pattern),
-                        cb.like(cb.lower(root.get("topic")), pattern),
-                        cb.like(cb.lower(root.get("targetPosition")), pattern)
-                ));
+                predicates.add(cb.like(cb.lower(root.get("title")), pattern));
             }
 
             if (topic != null && !topic.isBlank() && !"ALL".equalsIgnoreCase(topic)) {
@@ -189,6 +186,15 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .collect(Collectors.toList());
 
         return new PageImpl<>(responses, sortedPageable, setPage.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FlashcardFilterOptionsResponse getFlashcardFilterOptions() {
+        return FlashcardFilterOptionsResponse.builder()
+                .technologies(flashcardSetRepository.findDistinctTopics())
+                .positions(flashcardSetRepository.findDistinctTargetPositions())
+                .build();
     }
 
     @Override

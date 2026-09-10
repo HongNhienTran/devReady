@@ -33,6 +33,9 @@ export const FlashcardsManagePage: React.FC = () => {
   const [sets, setSets] = useState<FlashcardSetItem[]>([]);
   const [isLoadingSets, setIsLoadingSets] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittedSearchQuery, setSubmittedSearchQuery] = useState('');
+  const [topicOptions, setTopicOptions] = useState<string[]>([]);
+  const [positionOptions, setPositionOptions] = useState<string[]>([]);
   const [selectedTopic, setSelectedTopic] = useState('ALL');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NEWEST');
@@ -91,7 +94,7 @@ export const FlashcardsManagePage: React.FC = () => {
       const res = await adminLearningService.getFlashcardSets({
         page: currentPage,
         size: pageSize,
-        search: searchQuery.trim() || undefined,
+        search: submittedSearchQuery.trim() || undefined,
         topic: selectedTopic === 'ALL' ? undefined : selectedTopic,
         position: selectedPosition === 'ALL' ? undefined : selectedPosition,
         sort: sortBy,
@@ -109,11 +112,32 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingSets(false);
     }
-  }, [currentPage, pageSize, searchQuery, selectedTopic, selectedPosition, sortBy]);
+  }, [currentPage, pageSize, submittedSearchQuery, selectedTopic, selectedPosition, sortBy]);
 
   useEffect(() => {
     loadFlashcardSets();
   }, [loadFlashcardSets]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadFilterOptions = async () => {
+      try {
+        const response = await adminLearningService.getFlashcardFilterOptions();
+        if (!isMounted) return;
+
+        setTopicOptions(response.data?.technologies ?? []);
+        setPositionOptions(response.data?.positions ?? []);
+      } catch (error) {
+        console.error('Failed to load flashcard filter options from database:', error);
+      }
+    };
+
+    loadFilterOptions();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Reset to page 0 when sort changes
   useEffect(() => {
@@ -123,7 +147,7 @@ export const FlashcardsManagePage: React.FC = () => {
   // Reset to page 0 when filters change
   useEffect(() => {
     setCurrentPage(0);
-  }, [selectedTopic, selectedPosition, searchQuery]);
+  }, [selectedTopic, selectedPosition]);
 
   const loadIndividualCards = useCallback(async () => {
     setIsLoadingCards(true);
@@ -352,10 +376,13 @@ export const FlashcardsManagePage: React.FC = () => {
         <div className="space-y-6">
           <FlashcardSetsFilterBar
             searchQuery={searchQuery}
-            onSearchChange={(val) => {
-              setSearchQuery(val);
+            onSearchChange={setSearchQuery}
+            onSearch={() => {
+              setSubmittedSearchQuery(searchQuery.trim());
               setCurrentPage(0);
             }}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTopic={selectedTopic}
             onTopicChange={(val) => {
               setSelectedTopic(val);

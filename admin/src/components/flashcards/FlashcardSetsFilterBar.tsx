@@ -6,6 +6,9 @@ export type SortOption = 'NEWEST' | 'OLDEST' | 'MOST_CARDS' | 'LEAST_CARDS' | 'N
 interface FlashcardSetsFilterBarProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
+  onSearch: () => void;
+  topics: string[];
+  positions: string[];
   selectedTopic: string;
   onTopicChange: (val: string) => void;
   selectedPosition: string;
@@ -18,6 +21,9 @@ interface FlashcardSetsFilterBarProps {
 export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
   searchQuery,
   onSearchChange,
+  onSearch,
+  topics,
+  positions,
   selectedTopic,
   onTopicChange,
   selectedPosition,
@@ -29,16 +35,28 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
       {/* Search */}
-      <div className="relative flex-1">
+      <form
+        className="relative flex flex-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearch();
+        }}
+      >
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Tìm theo tên bộ thẻ, chủ đề, vị trí..."
-          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
+          placeholder="Tìm theo title bộ thẻ..."
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-20 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
         />
-      </div>
+        <button
+          type="submit"
+          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700"
+        >
+          <Search  className="h-4 w-4" />
+        </button>
+      </form>
 
       {/* Filter Dropdowns */}
       <div className="flex flex-wrap items-center gap-2">
@@ -48,11 +66,7 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả chủ đề</option>
-          <option value="Java">Java</option>
-          <option value="React">React</option>
-          <option value="DevOps">DevOps</option>
-          <option value="Database">Database</option>
-          <option value="System Design">System Design</option>
+          {topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
         </select>
 
         <select
@@ -61,10 +75,7 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả vị trí</option>
-          <option value="BACKEND_DEVELOPER">Backend</option>
-          <option value="FRONTEND_DEVELOPER">Frontend</option>
-          <option value="FULLSTACK_DEVELOPER">Fullstack</option>
-          <option value="DEVOPS_ENGINEER">DevOps</option>
+          {positions.map((position) => <option key={position} value={position}>{position}</option>)}
         </select>
 
         <select
