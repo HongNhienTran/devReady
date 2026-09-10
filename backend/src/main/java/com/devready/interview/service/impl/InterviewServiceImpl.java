@@ -5,6 +5,8 @@ import com.devready.ai.interview.dto.AnswerEvaluationResult;
 import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
+import com.devready.candidate.entity.Candidate;
+import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.dto.InterviewBlueprintDto;
@@ -49,6 +51,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class InterviewServiceImpl implements InterviewService {
 
+    private final CandidateRepository candidateRepository;
     private final InterviewSessionRepository sessionRepository;
     private final InterviewQuestionRepository questionRepository;
     private final InterviewAnswerRepository answerRepository;
@@ -70,12 +73,21 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Candidate ID không hợp lệ");
         }
 
+        // 0. Đảm bảo bản ghi Candidate tồn tại trong database (tránh lỗi khóa ngoại interview_sessions_candidate_id_fkey)
+        if (!candidateRepository.existsById(candidateId)) {
+            candidateRepository.save(Candidate.builder().id(candidateId).build());
+        }
+
         String cvSkills = extractCvSkills(request.getCvId());
         String cvExperience = extractCvExperience(request.getCvId());
         String cvMissingSkills = extractCvMissingSkills(request.getCvId());
 
         log.info(">>> [Interview] Khởi tạo phiên phỏng vấn cho candidate: {} - Vị trí: {} - Level: {}",
                 candidateId, request.getPosition(), request.getLevel());
+
+        String safeTopic = request.getTopic() != null && request.getTopic().length() > 250
+                ? request.getTopic().substring(0, 250)
+                : request.getTopic();
 
         InterviewSession session = InterviewSession.builder()
                 .candidateId(candidateId)
@@ -85,7 +97,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .status(InterviewStatus.IN_PROGRESS)
                 .position(request.getPosition())
                 .level(request.getLevel())
-                .topic(request.getTopic())
+                .topic(safeTopic)
                 .currentStage(InterviewStage.GREETING)
                 .currentQuestionIndex(0)
                 .startedAt(Instant.now())
@@ -158,31 +170,50 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         List<InterviewQuestion> questions = new ArrayList<>();
+        int defaultIdx = 1;
         for (GeneratedQuestionDto dto : generated) {
+            String safeContent = dto.getContent() != null && !dto.getContent().isBlank()
+                    ? dto.getContent()
+                    : "Hãy chia sẻ về kinh nghiệm lập trình và kỹ năng thế mạnh của bạn.";
+            String safeCategory = dto.getCategory() != null && dto.getCategory().length() > 90
+                    ? dto.getCategory().substring(0, 90)
+                    : dto.getCategory();
+            int safeOrder = dto.getOrderIndex() != null ? dto.getOrderIndex() : defaultIdx;
+
             InterviewQuestion q = InterviewQuestion.builder()
                     .session(session)
-                    .content(dto.getContent())
+                    .content(safeContent)
                     .questionType(parseQuestionType(dto.getQuestionType()))
-                    .category(dto.getCategory())
-                    .orderIndex(dto.getOrderIndex())
+                    .category(safeCategory)
+                    .orderIndex(safeOrder)
                     .isFollowUp(false)
                     .expectedKeywords(dto.getExpectedKeywords())
                     .build();
             questions.add(q);
+            defaultIdx++;
         }
 
         questions = questionRepository.saveAll(questions);
-        session.setQuestions(questions);
+        
+        // Không thay thế instance ArrayList mới vào session.setQuestions() để tránh lỗi Hibernate orphanRemoval
+        if (session.getQuestions() != null) {
+            session.getQuestions().clear();
+            session.getQuestions().addAll(questions);
+        }
 
-        // Phát sự kiện bắt đầu phỏng vấn qua SSE
+        // Phát sự kiện bắt đầu phỏng vấn qua SSE (bọc try-catch an toàn để không làm rollback transaction)
         if (!questions.isEmpty()) {
-            InterviewQuestion firstQ = questions.get(0);
-            streamingService.sendEvent(session.getId(), "QUESTION_READY", Map.of(
-                    "questionId", firstQ.getId().toString(),
-                    "orderIndex", firstQ.getOrderIndex(),
-                    "content", firstQ.getContent(),
-                    "type", firstQ.getQuestionType().name()
-            ));
+            try {
+                InterviewQuestion firstQ = questions.get(0);
+                streamingService.sendEvent(session.getId(), "QUESTION_READY", Map.of(
+                        "questionId", firstQ.getId().toString(),
+                        "orderIndex", firstQ.getOrderIndex(),
+                        "content", firstQ.getContent(),
+                        "type", firstQ.getQuestionType().name()
+                ));
+            } catch (Exception sseEx) {
+                log.warn(">>> [Interview] Gửi sự kiện SSE QUESTION_READY ban đầu không thành công: {}", sseEx.getMessage());
+            }
         }
 
         return mapToSessionResponse(session);

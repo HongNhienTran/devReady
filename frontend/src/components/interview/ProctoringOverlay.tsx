@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, ShieldCheck, Shirt, Sparkles, Mic } from 'lucide-react';
+import { Eye, ShieldCheck, Shirt, Sparkles, Mic, Maximize, AlertTriangle } from 'lucide-react';
 
 interface ProctoringOverlayProps {
   focusScore?: number;
@@ -7,6 +7,8 @@ interface ProctoringOverlayProps {
   isSpeaking?: boolean;
   micVolume?: number;
   isProctoringActive?: boolean;
+  isFullscreen?: boolean;
+  violationCount?: number;
 }
 
 export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
@@ -15,16 +17,36 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
   isSpeaking = false,
   micVolume = 0,
   isProctoringActive = true,
+  isFullscreen = true,
+  violationCount = 0,
 }) => {
   return (
     <div className="absolute inset-0 pointer-events-none p-3.5 flex flex-col justify-between">
       {/* Top Bar Indicators */}
-      <div className="flex items-center justify-between">
-        {/* Left: AI Proctoring Active Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>AI Proctoring {isProctoringActive ? 'Bảo Vệ' : 'Tạm Dừng'}</span>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        {/* Left: AI Proctoring Active Badge & Fullscreen Badge */}
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-lg">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>AI Proctoring {isProctoringActive ? 'Bảo Vệ' : 'Tạm Dừng'}</span>
+          </div>
+
+          <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
+            isFullscreen
+              ? 'bg-slate-950/75 border-slate-800 text-slate-300'
+              : 'bg-rose-950/80 border-rose-800 text-rose-300 animate-pulse'
+          }`}>
+            <Maximize className="w-3 h-3 text-brand-400" />
+            <span>{isFullscreen ? 'F11 Kiosk' : 'Mất F11'}</span>
+          </div>
+
+          {violationCount > 0 && (
+            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-950/80 border border-rose-800 text-[11px] font-bold text-rose-300 backdrop-blur-md">
+              <AlertTriangle className="w-3 h-3 text-rose-400" />
+              <span>Vi phạm: {violationCount}/3</span>
+            </div>
+          )}
         </div>
 
         {/* Right: Dual Sensors Pill */}
@@ -33,7 +55,9 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-800 text-[11px] font-medium text-slate-200 backdrop-blur-md">
             <Eye className="w-3.5 h-3.5 text-brand-400" />
             <span>Tập trung:</span>
-            <span className="font-bold text-emerald-400">{Math.round(focusScore)}%</span>
+            <span className={`font-bold ${focusScore < 70 ? 'text-amber-400' : 'text-emerald-400'}`}>
+              {Math.round(focusScore)}%
+            </span>
           </div>
 
           {/* Attire Score */}

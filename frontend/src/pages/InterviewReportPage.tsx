@@ -20,6 +20,13 @@ export const InterviewReportPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Tự động thoát khỏi chế độ toàn màn hình (F11) khi về trang báo cáo
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
     const fetchReportAndSession = async () => {
       if (!id) return;
       setIsLoading(true);

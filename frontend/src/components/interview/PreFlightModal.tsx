@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Mic, Volume2, Sun, CheckCircle2, AlertTriangle, Play, X, RefreshCw } from 'lucide-react';
+import { Camera, Mic, Volume2, Sun, CheckCircle2, AlertTriangle, Play, X, RefreshCw, Maximize, ShieldCheck } from 'lucide-react';
 
 interface PreFlightModalProps {
   isOpen: boolean;
@@ -33,7 +33,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
       cancelAnimationFrame(animationFrameRef.current);
     }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current.close().catch(() => { });
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -58,7 +58,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
       // 1. Setup Camera Video Preview
       if (mode === 'VIDEO_CALL' && videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
+        videoRef.current.play().catch(() => { });
         setCameraStatus('READY');
       } else {
         setCameraStatus('READY');
@@ -154,7 +154,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Kiểm Tra Thiết Bị & Phòng Phỏng Vấn (Pre-flight Check)
+                Kiểm Tra Thiết Bị & Phòng Phỏng Vấn
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Đảm bảo Camera, Micro và Ánh sáng sẵn sàng trước khi gặp AI Devie
@@ -235,11 +235,10 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
                     <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Độ sáng phòng</span>
                   </div>
                   <span
-                    className={`text-xs font-bold flex items-center gap-1 ${
-                      brightnessLevel === 'GOOD'
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-amber-500'
-                    }`}
+                    className={`text-xs font-bold flex items-center gap-1 ${brightnessLevel === 'GOOD'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-500'
+                      }`}
                   >
                     {brightnessLevel === 'GOOD' ? 'Tối ưu' : brightnessLevel === 'LOW' ? 'Hơi tối' : 'Quá sáng'} ({brightnessScore}%)
                   </span>
@@ -268,6 +267,17 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
                     />
                   </div>
                 </div>
+
+                {/* 4. Fullscreen Kiosk Anti-Cheat Sensor */}
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Maximize className="w-4 h-4 text-brand-500" />
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Toàn màn hình (F11)</span>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Chống gian lận
+                  </span>
+                </div>
               </div>
             </div>
           )}
@@ -275,23 +285,36 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
           {/* Text Chat Pre-flight mode notice */}
           {mode === 'TEXT_CHAT' && (
             <div className="p-5 rounded-2xl bg-brand-50/50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800/50 space-y-3">
-              <div className="flex items-center gap-3">
-                <Volume2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Chế độ Chat Text cùng AI Devie
-                </h3>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Volume2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Chế độ Chat Text cùng AI Devie
+                  </h3>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Toàn màn hình (F11)
+                </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Bạn đã lựa chọn phỏng vấn qua hình thức nhắn tin tương tác trực tiếp. Micro và Camera sẽ không yêu cầu bắt buộc, nhưng bạn có thể bật Micro bất kỳ lúc nào để trả lời bằng giọng nói (Speech-to-Text).
+                Bạn đã lựa chọn phỏng vấn qua hình thức nhắn tin tương tác trực tiếp. Để đảm bảo tính trung thực, hệ thống sẽ tự động bật chế độ toàn màn hình và giám sát việc chuyển tab trong suốt buổi phỏng vấn.
               </p>
             </div>
           )}
+
+          {/* Fullscreen Policy Box */}
+          <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900/50 flex items-start gap-3">
+            <ShieldCheck className="w-4 h-4 text-brand-600 dark:text-brand-400 mt-0.5 shrink-0" />
+            <div className="text-xs text-brand-800 dark:text-brand-300/90 leading-relaxed">
+              <strong>Bảo đảm tính trung thực:</strong> Khi bấm &ldquo;Vào phỏng vấn&rdquo;, trình duyệt sẽ chuyển sang chế độ <strong>Toàn màn hình (F11)</strong>. Việc thoát toàn màn hình, chuyển tab hoặc mở ứng dụng khác sẽ bị ghi nhận và trừ điểm tác phong.
+            </div>
+          </div>
 
           {/* Tips Box */}
           <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
             <div className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed">
-              <strong>Mẹo từ Devie:</strong> Ngồi thẳng lưng, nhìn trực diện vào màn hình và trả lời rõ ràng theo cấu trúc <strong>STAR</strong> (Situation $\rightarrow$ Task $\rightarrow$ Action $\rightarrow$ Result) để đạt điểm đánh giá cao nhất.
+              <strong>Mẹo từ Devie:</strong> Ngồi thẳng lưng, nhìn trực diện vào màn hình và trả lời rõ ràng theo cấu trúc <strong>STAR</strong> (Situation &rarr; Task &rarr; Action &rarr; Result) để đạt điểm đánh giá cao nhất.
             </div>
           </div>
         </div>
@@ -309,8 +332,20 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               stopTracks();
+              try {
+                const elem = document.documentElement;
+                if (elem.requestFullscreen) {
+                  await elem.requestFullscreen();
+                } else if ((elem as any).webkitRequestFullscreen) {
+                  await (elem as any).webkitRequestFullscreen();
+                } else if ((elem as any).msRequestFullscreen) {
+                  await (elem as any).msRequestFullscreen();
+                }
+              } catch (err) {
+                console.warn('Pre-flight fullscreen request:', err);
+              }
               onConfirm();
             }}
             disabled={isLoading}
@@ -324,7 +359,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
             ) : (
               <>
                 <Play className="w-4 h-4 fill-current" />
-                <span>Sẵn sàng & Vào phỏng vấn</span>
+                <span>Vào phỏng vấn</span>
               </>
             )}
           </button>
