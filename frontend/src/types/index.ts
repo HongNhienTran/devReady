@@ -87,3 +87,4 @@ export interface CvAnalysisItem {
   suggestions?: string[];
 }
 export * from './interview';
+export * from './profile';
