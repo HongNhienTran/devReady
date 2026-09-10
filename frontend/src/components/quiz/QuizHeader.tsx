@@ -10,7 +10,7 @@ export const QuizHeader: React.FC = () => {
             Luyện Thi Trắc Nghiệm (Quizzes)
           </h1>
 
-          <p className="text-base sm:text-lg font-semibold text-purple-600">
+          <p className="text-base sm:text-lg font-semibold text-brand-600 dark:text-brand-400">
             Đánh giá chính xác kiến thức chuyên môn cùng devReady
           </p>
 

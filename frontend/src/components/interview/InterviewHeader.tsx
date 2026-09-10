@@ -7,7 +7,7 @@ export const InterviewHeader: React.FC = () => {
         {/* Left Text Content */}
         <div className="md:col-span-7 space-y-4 text-center md:text-left">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Chế độ phỏng vấn chuyên sâu
+            Chế độ phỏng vấn
           </h1>
 
           <p className="text-base sm:text-lg font-semibold text-brand-600">

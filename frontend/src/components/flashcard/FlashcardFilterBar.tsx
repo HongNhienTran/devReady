@@ -1,69 +1,94 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { CandidateLevel } from '@/types';
-import { Layers, Briefcase,  X } from 'lucide-react';
+import { Search, ArrowUpDown, X, RotateCcw, Plus, Check } from 'lucide-react';
 
-const mapPositionToCareerLabel = (position?: string): string => {
-  const normalized = (position ?? '').trim();
+export interface FilterSortOption {
+  value: string;
+  label: string;
+}
 
-  if (!normalized) return 'Frontend Dev';
+export interface FlashcardFilterBarProps {
+  // Tìm kiếm
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  searchPlaceholder?: string;
 
-  const labelMap: Record<string, string> = {
-    FRONTEND_DEVELOPER: 'Frontend Dev',
-    BACKEND_DEVELOPER: 'Backend Dev',
-    FULLSTACK_DEVELOPER: 'Fullstack Dev',
-    MOBILE_DEVELOPER: 'Mobile Dev',
-    DEVOPS: 'DevOps',
-    DATA_AI: 'Data/AI',
-  };
-
-  return labelMap[normalized] ?? normalized.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-};
-
-interface FlashcardFilterBarProps {
+  // Lọc công nghệ & nghề nghiệp
   selectedTechs: string[];
   onTechsChange: (techs: string[]) => void;
   selectedCareers: string[];
   onCareersChange: (careers: string[]) => void;
-  level: CandidateLevel;
-  onLevelChange: (lvl: CandidateLevel) => void;
+
+  // Cấp bậc
+  level?: CandidateLevel | '';
+  onLevelChange?: (lvl: CandidateLevel | '') => void;
+
+  // Sắp xếp
+  sortBy?: string;
+  onSortChange?: (sort: string) => void;
+  sortOptions?: FilterSortOption[];
+
+  // Danh sách gợi ý options
   techOptions?: string[];
   careerOptions?: string[];
+
+  // Reset
+  onReset?: () => void;
 }
 
-// const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
-//   { value: 'INTERN', label: 'Intern' },
-//   { value: 'FRESHER', label: 'Fresher' },
-// ];
+const LEVEL_OPTIONS: { value: CandidateLevel | ''; label: string }[] = [
+  { value: '', label: 'Tất cả cấp bậc' },
+  { value: 'INTERN', label: 'Intern' },
+  { value: 'FRESHER', label: 'Fresher' },
+];
+
+const POSITION_OPTIONS = [
+  { value: 'FRONTEND_DEVELOPER', label: 'Frontend Developer' },
+  { value: 'BACKEND_DEVELOPER', label: 'Backend Developer' },
+  { value: 'FULLSTACK_DEVELOPER', label: 'Fullstack Developer' },
+  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer' },
+  { value: 'DEVOPS_ENGINEER', label: 'DevOps / Cloud Engineer' },
+  { value: 'DATA_ENGINEER', label: 'Data Engineer' },
+  { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },
+  { value: 'QA_AUTOMATION', label: 'QA / Automation Tester' },
+];
 
 export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
+  searchQuery = '',
+  onSearchChange,
+  searchPlaceholder = 'Tìm kiếm theo tên hoặc từ khóa...',
   selectedTechs,
   onTechsChange,
   selectedCareers,
   onCareersChange,
-  // level,
-  // onLevelChange,
+  level = '',
+  onLevelChange,
+  sortBy,
+  onSortChange,
+  sortOptions = [],
   techOptions,
   careerOptions,
+  onReset,
 }) => {
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const [techDropdown, setTechDropdown] = useState(false);
-  const [careerDropdown, setCareerDropdown] = useState(false);
-  const visibleTechOptions = techOptions ?? [];
-  const visibleCareerOptions = careerOptions ?? [];
+  // Chỉ lấy các tag công nghệ thực tế đang có từ Database
+  const dbTechs = (techOptions ?? []).filter(Boolean);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!rootRef.current) return;
+  // Hợp nhất danh sách vị trí từ backend (nếu có) và POSITION_OPTIONS mặc định
+  const availableCareers = React.useMemo(() => {
+    if (!careerOptions || careerOptions.length === 0) return POSITION_OPTIONS;
+    const fromApi = careerOptions.map((c) => ({
+      value: c,
+      label: POSITION_OPTIONS.find((p) => p.value === c)?.label || c.replace(/_/g, ' '),
+    }));
+    return fromApi;
+  }, [careerOptions]);
 
-      if (event.target instanceof Node && !rootRef.current.contains(event.target)) {
-        setTechDropdown(false);
-        setCareerDropdown(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() !== '' ||
+    selectedTechs.length > 0 ||
+    selectedCareers.length > 0 ||
+    Boolean(level)
+  );
 
   const toggleTech = (tech: string) => {
     if (selectedTechs.includes(tech)) {
@@ -73,153 +98,192 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
     }
   };
 
-  const toggleCareer = (career: string) => {
-    if (selectedCareers.includes(career)) {
-      onCareersChange(selectedCareers.filter((c) => c !== career));
-    } else {
-      onCareersChange([...selectedCareers, career]);
-    }
+  const handleResetAll = () => {
+    onSearchChange?.('');
+    onTechsChange([]);
+    onCareersChange([]);
+    onLevelChange?.('');
+    onReset?.();
   };
 
   return (
-    <div ref={rootRef} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-        
-        {/* 1. Kỹ năng công nghệ */}
-        <div className="md:col-span-4 space-y-1.5 relative">
-          <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-brand-500" />
+    <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+      {/* 1. Hàng trên: Thanh tìm kiếm + Dropdown Sắp xếp + Đặt lại */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        {/* Ô Tìm kiếm */}
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            placeholder={searchPlaceholder}
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange?.('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
+              title="Xoá từ khoá"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Dropdown Sắp xếp */}
+        {sortOptions.length > 0 && onSortChange && (
+          <div className="flex items-center gap-2 shrink-0">
+            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1">
+              <ArrowUpDown className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+              <span>Sắp xếp:</span>
+            </label>
+            <select
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value)}
+              className="h-11 px-3.5 pr-8 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
+            >
+              {sortOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Nút đặt lại khi có bộ lọc active */}
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleResetAll}
+            className="h-11 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition cursor-pointer shrink-0 shadow-sm"
+            title="Xoá tất cả bộ lọc và từ khoá"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-brand-600" />
+            <span>Đặt lại</span>
+          </button>
+        )}
+      </div>
+
+      {/* 2. Hàng giữa: Vị trí nghề nghiệp & Cấp bậc mong muốn (đồng bộ Interview & CV) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-slate-200 dark:border-slate-800">
+        {/* Vị trí ứng tuyển / Nghề nghiệp */}
+        <div className="md:col-span-6 space-y-2">
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            Vị trí ứng tuyển / Nghề nghiệp
+          </label>
+          <div className="relative">
+            <select
+              value={selectedCareers[0] || ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                onCareersChange(val ? [val] : []);
+              }}
+              className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
+            >
+              <option value="">-- Tất cả vị trí ứng tuyển --</option>
+              {availableCareers.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Cấp bậc mong muốn */}
+        {onLevelChange && (
+          <div className="md:col-span-6 space-y-2 md:pl-8 lg:pl-14">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Cấp bậc mong muốn
+            </label>
+            <div className="flex items-center flex-wrap gap-2 pt-0.5">
+              {LEVEL_OPTIONS.map((opt) => {
+                const isSelected = (level || '') === opt.value;
+                return (
+                  <label
+                    key={opt.value}
+                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer transition-all duration-200 border ${
+                      isSelected
+                        ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold shadow-sm'
+                        : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="filter_candidate_level"
+                      value={opt.value}
+                      checked={isSelected}
+                      onChange={() => onLevelChange(opt.value as CandidateLevel | '')}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                        isSelected
+                          ? 'border-brand-600 bg-brand-600'
+                          : 'border-slate-400 dark:border-slate-500'
+                      }`}
+                    >
+                      {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    </span>
+                    <span>{opt.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Hàng dưới: Kỹ năng công nghệ (Các tag lấy trực tiếp từ Database) */}
+      <div className="space-y-2 pt-2">
+        <div className="flex items-center justify-between">
+          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Kỹ năng công nghệ
           </label>
-
-          <div className="flex flex-wrap items-center gap-1.5">
+          {selectedTechs.length > 0 && (
             <button
               type="button"
-              onClick={() => setTechDropdown(!techDropdown)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1"
+              onClick={() => onTechsChange([])}
+              className="text-xs text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
             >
-              <span>Chọn công nghệ ▾</span>
+              Bỏ chọn tất cả ({selectedTechs.length})
             </button>
-
-            {selectedTechs.map((tech) => (
-              <span
-                key={tech}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-100 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800"
-              >
-                <span>{tech}</span>
-                <button type="button" onClick={() => toggleTech(tech)} className="hover:text-red-500">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-
-          {/* Dropdown Menu */}
-          {techDropdown && (
-            <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {visibleTechOptions.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    toggleTech(t);
-                    setTechDropdown(false);
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition ${
-                    selectedTechs.includes(t) ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {selectedTechs.includes(t) ? '✓ ' : '+ '} {t}
-                </button>
-              ))}
-            </div>
           )}
         </div>
 
-        {/* 2. Mục tiêu nghề nghiệp */}
-        <div className="md:col-span-4 space-y-1.5 relative">
-          <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Briefcase className="w-3.5 h-3.5 text-brand-500" />
-            Mục tiêu nghề nghiệp
-          </label>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCareerDropdown(!careerDropdown)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1"
-            >
-              <span>Chọn nghề nghiệp ▾</span>
-            </button>
-
-            {selectedCareers.map((career) => (
-              <span
-                key={career}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-              >
-                <span>{mapPositionToCareerLabel(career)}</span>
-                <button type="button" onClick={() => toggleCareer(career)} className="hover:text-red-500">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
+        {dbTechs.length === 0 ? (
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
+            Hiện chưa có thẻ công nghệ nào trong cơ sở dữ liệu.
           </div>
-
-          {careerDropdown && (
-            <div className="absolute top-full left-0 mt-1 w-56 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 space-y-1">
-              {visibleCareerOptions.map((career) => (
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {dbTechs.map((tech) => {
+              const isSelected = selectedTechs.includes(tech);
+              return (
                 <button
-                  key={career}
+                  key={tech}
                   type="button"
-                  onClick={() => {
-                    toggleCareer(career);
-                    setCareerDropdown(false);
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition ${
-                    selectedCareers.includes(career) ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                  onClick={() => toggleTech(tech)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    isSelected
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-700/60'
                   }`}
                 >
-                  {selectedCareers.includes(career) ? '✓ ' : '+ '} {mapPositionToCareerLabel(career)}
+                  {isSelected ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                  <span>{tech}</span>
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 3. Cấp bậc Radio
-        <div className="md:col-span-4 space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-brand-500" />
-            Cấp bậc
-          </label>
-
-          <div className="flex items-center flex-wrap gap-2 pt-0.5">
-            {LEVEL_OPTIONS.slice(0, 3).map((opt) => (
-              <label
-                key={opt.value}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition border ${
-                  level === opt.value
-                    ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold'
-                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="flashcard_filter_level"
-                  value={opt.value}
-                  checked={level === opt.value}
-                  onChange={() => onLevelChange(opt.value)}
-                  className="sr-only"
-                />
-                <span className={`w-3 h-3 rounded-full border flex items-center justify-center ${level === opt.value ? 'border-brand-600 bg-brand-600' : 'border-slate-400'}`}>
-                  {level === opt.value && <span className="w-1 h-1 rounded-full bg-white" />}
-                </span>
-                <span>{opt.label}</span>
-              </label>
-            ))}
+              );
+            })}
           </div>
-        </div> */}
-
+        )}
       </div>
     </div>
   );

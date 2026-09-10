@@ -3,6 +3,7 @@ package com.devready.learning.quiz.controller;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
 import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
+import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;
 import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
 import com.devready.learning.quiz.dto.response.QuizResultResponse;
 import com.devready.learning.quiz.service.QuizAttemptService;
@@ -12,12 +13,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -45,5 +48,14 @@ public class QuizAttemptController {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         QuizResultResponse response = quizAttemptService.submitAttempt(candidateId, attemptId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Nộp bài Quiz thành công"));
+    }
+
+    @GetMapping("/my-history")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy lịch sử làm bài Quiz của ứng viên hiện tại")
+    public ResponseEntity<ApiResponse<List<QuizAttemptHistoryResponse>>> getMyHistory() {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        List<QuizAttemptHistoryResponse> response = quizAttemptService.getMyHistory(candidateId);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy lịch sử làm bài Quiz thành công"));
     }
 }

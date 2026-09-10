@@ -22,7 +22,11 @@ import {
   ArrowUpRight,
   Play,
   Camera,
-  Compass
+  Compass,
+  GraduationCap,
+  Briefcase,
+  Plus,
+  Mail
 } from 'lucide-react';
 import { candidateService } from '@/services/candidateService';
 import { resumeService, CvItem } from '@/services/resumeService';
@@ -31,6 +35,131 @@ import { useAuthStore } from '@/store/authStore';
 import { Career, Position, InterviewSession } from '@/types';
 
 type ProfileTab = 'info' | 'cv' | 'history' | 'security';
+
+export interface EducationItem {
+  id: string;
+  degree: string;
+  school: string;
+  major: string;
+}
+
+export interface ExperienceItem {
+  id: string;
+  position: string;
+  level: string;
+  durationNumber: number;
+  durationUnit: 'MONTH' | 'YEAR';
+  company?: string;
+}
+
+const DEGREE_OPTIONS = [
+  { value: '', label: '-- Chọn bằng cấp / học vị --' },
+  { value: 'Kỹ sư', label: 'Kỹ sư' },
+  { value: 'Đại học / Cử nhân', label: 'Đại học / Cử nhân' },
+  { value: 'Cao đẳng', label: 'Cao đẳng' },
+  { value: 'Sinh viên (Đang theo học)', label: 'Sinh viên (Đang theo học)' },
+  { value: 'Trung cấp / Nghề', label: 'Trung cấp / Chứng chỉ nghề' },
+  { value: 'Tự học / Trái ngành (Bootcamp, Khóa học)', label: 'Tự học / Trái ngành (Bootcamp, Khóa học)' },
+];
+
+const EXPERIENCE_LEVEL_OPTIONS = [
+  { value: 'INTERN', label: 'Intern (Thực tập sinh)' },
+  { value: 'FRESHER', label: 'Fresher (Mới tốt nghiệp / Người mới)' },
+];
+
+const TARGET_LEVEL_OPTIONS = [
+  { value: 'INTERN', label: 'Intern (Thực tập sinh)' },
+  { value: 'FRESHER', label: 'Fresher (Mới tốt nghiệp)' },
+];
+
+const POSITION_OPTIONS = [
+  { value: 'FRONTEND_DEVELOPER', label: 'Frontend Developer' },
+  { value: 'BACKEND_DEVELOPER', label: 'Backend Developer' },
+  { value: 'FULLSTACK_DEVELOPER', label: 'Fullstack Developer' },
+  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer' },
+  { value: 'DEVOPS_ENGINEER', label: 'DevOps / Cloud Engineer' },
+  { value: 'DATA_ENGINEER', label: 'Data Engineer' },
+  { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },
+  { value: 'QA_AUTOMATION', label: 'QA / Automation Tester' },
+];
+
+const POSITION_TO_CAREER_MAP: Record<string, Career> = {
+  FRONTEND_DEVELOPER: 'SOFTWARE_ENGINEERING',
+  BACKEND_DEVELOPER: 'SOFTWARE_ENGINEERING',
+  FULLSTACK_DEVELOPER: 'SOFTWARE_ENGINEERING',
+  MOBILE_DEVELOPER: 'SOFTWARE_ENGINEERING',
+  QA_AUTOMATION: 'SOFTWARE_ENGINEERING',
+  DEVOPS_ENGINEER: 'CLOUD_DEVOPS',
+  DATA_ENGINEER: 'DATA_AI',
+  AI_ENGINEER: 'DATA_AI',
+};
+
+const VIETNAM_PROVINCES = [
+  'TP. Hồ Chí Minh',
+  'Hà Nội',
+  'Đà Nẵng',
+  'Cần Thơ',
+  'Hải Phòng',
+  'Bình Dương',
+  'Đồng Nai',
+  'Bà Rịa - Vũng Tàu',
+  'An Giang',
+  'Bắc Giang',
+  'Bắc Kạn',
+  'Bạc Liêu',
+  'Bắc Ninh',
+  'Bến Tre',
+  'Bình Định',
+  'Bình Phước',
+  'Bình Thuận',
+  'Cà Mau',
+  'Cao Bằng',
+  'Đắk Lắk',
+  'Đắk Nông',
+  'Điện Biên',
+  'Đồng Tháp',
+  'Gia Lai',
+  'Hà Giang',
+  'Hà Nam',
+  'Hà Tĩnh',
+  'Hải Dương',
+  'Hậu Giang',
+  'Hòa Bình',
+  'Hưng Yên',
+  'Khánh Hòa',
+  'Kiên Giang',
+  'Kon Tum',
+  'Lai Châu',
+  'Lâm Đồng',
+  'Lạng Sơn',
+  'Lào Cai',
+  'Long An',
+  'Nam Định',
+  'Nghệ An',
+  'Ninh Bình',
+  'Ninh Thuận',
+  'Phú Thọ',
+  'Phú Yên',
+  'Quảng Bình',
+  'Quảng Nam',
+  'Quảng Ngãi',
+  'Quảng Ninh',
+  'Quảng Trị',
+  'Sóc Trăng',
+  'Sơn La',
+  'Tây Ninh',
+  'Thái Bình',
+  'Thái Nguyên',
+  'Thanh Hóa',
+  'Thừa Thiên Huế',
+  'Tiền Giang',
+  'Trà Vinh',
+  'Tuyên Quang',
+  'Vĩnh Long',
+  'Vĩnh Phúc',
+  'Yên Bái',
+  'Tỉnh / Thành khác',
+];
 
 export const ProfilePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,15 +190,61 @@ export const ProfilePage: React.FC = () => {
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState('TP. Hồ Chí Minh');
   const [bio, setBio] = useState('');
-  const [education, setEducation] = useState('');
-  const [experience, setExperience] = useState('');
+  const [positionGoal, setPositionGoal] = useState<Position | ''>('FRONTEND_DEVELOPER');
+  const [targetLevel, setTargetLevel] = useState<'INTERN' | 'FRESHER'>('INTERN');
+  const [educations, setEducations] = useState<EducationItem[]>([]);
+  const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [avatar, setAvatar] = useState<string>('/devie.svg');
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
-  const [careerGoal, setCareerGoal] = useState<Career | ''>('');
-  const [positionGoal, setPositionGoal] = useState<Position | ''>('');
+
+  const handleAddEducation = () => {
+    setEducations((prev) => [
+      ...prev,
+      {
+        id: `edu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        degree: 'Đại học / Cử nhân',
+        school: '',
+        major: '',
+      },
+    ]);
+  };
+
+  const handleUpdateEducation = (id: string, field: keyof EducationItem, value: string) => {
+    setEducations((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleDeleteEducation = (id: string) => {
+    setEducations((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleAddExperience = () => {
+    setExperiences((prev) => [
+      ...prev,
+      {
+        id: `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        position: positionGoal || 'FRONTEND_DEVELOPER',
+        level: targetLevel || 'INTERN',
+        durationNumber: 2,
+        durationUnit: 'MONTH',
+        company: '',
+      },
+    ]);
+  };
+
+  const handleUpdateExperience = (id: string, field: keyof ExperienceItem, value: any) => {
+    setExperiences((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleDeleteExperience = (id: string) => {
+    setExperiences((prev) => prev.filter((item) => item.id !== id));
+  };
 
   // CV Management States
   const [savedCvs, setSavedCvs] = useState<CvItem[]>([]);
@@ -127,13 +302,115 @@ export const ProfilePage: React.FC = () => {
         setProfile(data);
         setFullName(data.fullName || user?.fullName || '');
         setPhone(data.phone || '');
-        setAddress(data.address || '');
+        if (data.address) {
+          setAddress(data.address);
+        }
         setBio(data.bio || '');
-        setEducation(data.education || '');
-        setExperience(data.experience || '');
+
+        // Parse Education (array or legacy object or string)
+        if (data.education) {
+          try {
+            const parsedEdu = JSON.parse(data.education);
+            if (Array.isArray(parsedEdu) && parsedEdu.length > 0) {
+              setEducations(
+                parsedEdu.map((item: any, idx: number) => ({
+                  id: item.id || `edu_${idx}_${Date.now()}`,
+                  degree: item.degree || 'Đại học / Cử nhân',
+                  school: item.school || '',
+                  major: item.major || '',
+                }))
+              );
+            } else if (parsedEdu && typeof parsedEdu === 'object') {
+              setEducations([
+                {
+                  id: `edu_1_${Date.now()}`,
+                  degree: parsedEdu.degree || 'Đại học / Cử nhân',
+                  school: parsedEdu.school || '',
+                  major: parsedEdu.major || '',
+                },
+              ]);
+            } else {
+              setEducations([
+                {
+                  id: `edu_legacy_${Date.now()}`,
+                  degree: 'Đại học / Cử nhân',
+                  school: String(data.education),
+                  major: '',
+                },
+              ]);
+            }
+          } catch {
+            setEducations([
+              {
+                id: `edu_legacy_${Date.now()}`,
+                degree: 'Đại học / Cử nhân',
+                school: data.education,
+                major: '',
+              },
+            ]);
+          }
+        } else {
+          setEducations([
+            {
+              id: `edu_${Date.now()}`,
+              degree: 'Đại học / Cử nhân',
+              school: '',
+              major: '',
+            },
+          ]);
+        }
+
+        // Parse Experience
+        if (data.experience) {
+          try {
+            const parsedExp = JSON.parse(data.experience);
+            if (Array.isArray(parsedExp)) {
+              setExperiences(
+                parsedExp.map((item: any, idx: number) => {
+                  let lvl = item.level;
+                  if (lvl !== 'INTERN' && lvl !== 'FRESHER') {
+                    lvl = 'FRESHER';
+                  }
+                  return {
+                    id: item.id || `exp_${idx}_${Date.now()}`,
+                    position: item.position || 'FRONTEND_DEVELOPER',
+                    level: lvl,
+                    durationNumber: Number(item.durationNumber) || Number(item.duration) || 1,
+                    durationUnit: item.durationUnit || item.unit || 'MONTH',
+                    company: item.company || '',
+                  };
+                })
+              );
+            } else if (typeof parsedExp === 'string' && parsedExp.trim()) {
+              setExperiences([
+                {
+                  id: `exp_${Date.now()}`,
+                  position: 'FRONTEND_DEVELOPER',
+                  level: 'INTERN',
+                  durationNumber: 1,
+                  durationUnit: 'YEAR',
+                  company: parsedExp,
+                },
+              ]);
+            }
+          } catch {
+            if (data.experience.trim()) {
+              setExperiences([
+                {
+                  id: `exp_${Date.now()}`,
+                  position: 'FRONTEND_DEVELOPER',
+                  level: 'INTERN',
+                  durationNumber: 1,
+                  durationUnit: 'YEAR',
+                  company: data.experience,
+                },
+              ]);
+            }
+          }
+        }
+
         const currentAvatar = data.avatar || user?.avatar || '/devie.svg';
         setAvatar(currentAvatar);
-        if (data.careerGoal) setCareerGoal(data.careerGoal);
         if (data.positionGoal) setPositionGoal(data.positionGoal);
 
         if (user && data.avatar && data.avatar !== user.avatar) {
@@ -213,19 +490,23 @@ export const ProfilePage: React.FC = () => {
     setErrorMessage(null);
 
     try {
+      const educationPayload = JSON.stringify(educations);
+      const experiencePayload = JSON.stringify(experiences);
+
       await candidateService.updateProfile({
         fullName,
         phone,
         avatar,
         address,
         bio,
-        education,
-        experience,
+        education: educationPayload,
+        experience: experiencePayload,
       });
 
-      if (careerGoal && positionGoal) {
+      if (positionGoal) {
+        const autoCareerGoal = POSITION_TO_CAREER_MAP[positionGoal] || 'SOFTWARE_ENGINEERING';
         await candidateService.setCareerGoals({
-          careerGoal: careerGoal as Career,
+          careerGoal: autoCareerGoal,
           positionGoal: positionGoal as Position,
         });
       }
@@ -404,28 +685,19 @@ export const ProfilePage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Avatar action buttons */}
-              <div className="flex items-center gap-2 pt-1 w-full justify-center">
-                <button
-                  type="button"
-                  onClick={() => avatarFileInputRef.current?.click()}
-                  disabled={isUpdatingAvatar}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-800 transition cursor-pointer"
-                >
-                  {isUpdatingAvatar ? 'Đang cập nhật...' : 'Đổi ảnh đại diện'}
-                </button>
-                {avatar !== '/devie.svg' && (
+              {avatar !== '/devie.svg' && (
+                <div className="pt-1">
                   <button
                     type="button"
                     onClick={handleResetAvatar}
                     disabled={isUpdatingAvatar}
-                    className="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                    className="px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
                     title="Đặt lại ảnh Devie mặc định"
                   >
-                    Mặc định
+                    Đặt lại ảnh mặc định
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -529,11 +801,13 @@ export const ProfilePage: React.FC = () => {
 
               <form onSubmit={handleSaveProfile} className="space-y-5">
 
-                {/* Row 1: Name & Phone */}
+                {/* Khối 1: Thông tin cá nhân & Mục tiêu (3 hàng 2 cột cân xứng tuyệt đối 100%) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Hàng 1: Họ và tên & Địa chỉ Email */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700">
-                      Họ và tên <span className="text-red-500">*</span>
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <User className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Họ và tên <span className="text-red-500">*</span></span>
                     </label>
                     <input
                       type="text"
@@ -541,120 +815,365 @@ export const ProfilePage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Nhập họ và tên của bạn..."
-                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition box-border"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-brand-500" />
-                      Số điện thoại
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <Mail className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Địa chỉ Email</span>
+                    </label>
+                    <input
+                      type="email"
+                      disabled
+                      value={user?.email || 'candidate@devready.com'}
+                      className="w-full h-11 px-3.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-500 text-sm cursor-not-allowed outline-none shadow-2xs box-border"
+                      title="Email tài khoản được dùng để đăng nhập hệ thống"
+                    />
+                  </div>
+
+                  {/* Hàng 2: Số điện thoại & Tỉnh / Thành phố cư trú */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <Phone className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Số điện thoại</span>
                     </label>
                     <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Số điện thoại liên hệ (VD: 0912 345 678)..."
-                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 2: Address & Career Goal */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-brand-500" />
-                      Địa chỉ cư trú
-                    </label>
-                    <input
-                      type="text"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Địa chỉ cư trú (VD: TP. Hồ Chí Minh, Hà Nội...)"
-                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition box-border"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                      <Compass className="w-3.5 h-3.5 text-brand-500" />
-                      Chuyên ngành mục tiêu
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <MapPin className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Địa chỉ cư trú (Tỉnh / Thành phố)</span>
                     </label>
                     <select
-                      value={careerGoal}
-                      onChange={(e) => setCareerGoal(e.target.value as Career)}
-                      className={`w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer ${
-                        careerGoal ? 'text-slate-900 font-medium' : 'text-slate-400'
-                      }`}
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer font-medium box-border"
                     >
-                      <option value="">-- Chọn chuyên ngành mục tiêu --</option>
-                      <option value="SOFTWARE_ENGINEERING">Kỹ thuật phần mềm (Software Engineering)</option>
-                      <option value="DATA_AI">Dữ liệu & AI (Data & AI)</option>
-                      <option value="CLOUD_DEVOPS">Điện toán đám mây & DevOps</option>
-                      <option value="CYBER_SECURITY">An toàn thông tin (Cyber Security)</option>
-                      <option value="QA_QC">Kiểm thử phần mềm (QA / QC)</option>
-                      <option value="PRODUCT_MANAGEMENT">Quản lý sản phẩm (Product)</option>
+                      {VIETNAM_PROVINCES.map((prov) => (
+                        <option key={prov} value={prov}>
+                          {prov}
+                        </option>
+                      ))}
                     </select>
                   </div>
-                </div>
 
-                {/* Row 3: Target Position & Education */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Hàng 3: Vị trí mong muốn & Cấp bậc mục tiêu */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                      <Target className="w-3.5 h-3.5 text-brand-500" />
-                      Vị trí mong muốn
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <Target className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Vị trí mong muốn</span>
                     </label>
                     <select
                       value={positionGoal}
                       onChange={(e) => setPositionGoal(e.target.value as Position)}
-                      className={`w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer ${
+                      className={`w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer box-border ${
                         positionGoal ? 'text-slate-900 font-medium' : 'text-slate-400'
                       }`}
                     >
                       <option value="">-- Chọn vị trí mong muốn --</option>
-                      <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
-                      <option value="BACKEND_DEVELOPER">Backend Developer</option>
-                      <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
-                      <option value="MOBILE_DEVELOPER">Mobile Developer</option>
-                      <option value="DEVOPS_ENGINEER">DevOps / Cloud Engineer</option>
-                      <option value="DATA_ENGINEER">Data Engineer</option>
-                      <option value="AI_ENGINEER">AI / Machine Learning Engineer</option>
-                      <option value="QA_AUTOMATION">QA / Automation Tester</option>
+                      {POSITION_OPTIONS.map((pos) => (
+                        <option key={pos.value} value={pos.value}>
+                          {pos.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700">
-                      Học vấn / Bằng cấp
+                    <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 h-5 leading-none">
+                      <Compass className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Cấp bậc mục tiêu</span>
                     </label>
-                    <input
-                      type="text"
-                      value={education}
-                      onChange={(e) => setEducation(e.target.value)}
-                      placeholder="VD: Cử nhân Công nghệ Thông tin - Đại học Bách Khoa..."
-                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
-                    />
+                    <select
+                      value={targetLevel}
+                      onChange={(e) => setTargetLevel(e.target.value as 'INTERN' | 'FRESHER')}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition cursor-pointer font-medium box-border"
+                    >
+                      {TARGET_LEVEL_OPTIONS.map((lvl) => (
+                        <option key={lvl.value} value={lvl.value}>
+                          {lvl.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                {/* Row 4: Experience */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">
-                    Kinh nghiệm làm việc
-                  </label>
-                  <input
-                    type="text"
-                    value={experience}
-                    onChange={(e) => setExperience(e.target.value)}
-                    placeholder="VD: 1 năm làm việc với React & TypeScript, hoàn thành 3 dự án web..."
-                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
-                  />
+                {/* Khối 2: Học vấn & Bằng cấp (Đa trường/học vị linh hoạt với nút + và xóa, tối đa kỹ sư) */}
+                <div className="space-y-3 pt-3 border-t border-slate-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <GraduationCap className="w-4 h-4 text-brand-500" />
+                        <span>Học vấn & Quá trình đào tạo</span>
+                      </label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Khai báo các văn bằng, cấp bậc hoặc trường bạn đã và đang theo học (VD: Trung cấp trường này, Đại học trường khác)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddEducation}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer self-start sm:self-auto shadow-2xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Thêm học vấn</span>
+                    </button>
+                  </div>
+
+                  {educations.length === 0 ? (
+                    <div className="p-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 text-center space-y-2">
+                      <p className="text-xs text-slate-500">
+                        Chưa có mục học vấn nào được thêm. Nhấp nút bên dưới để thêm trường hoặc văn bằng của bạn.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleAddEducation}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>+ Thêm học vấn ngay</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {educations.map((item, index) => (
+                        <div
+                          key={item.id}
+                          className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3 transition shadow-2xs"
+                        >
+                          <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 text-xs font-bold text-slate-700">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-[11px] flex items-center justify-center font-bold">
+                                {index + 1}
+                              </span>
+                              <span>Học vị & Trường #{index + 1}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEducation(item.id)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-red-600 transition cursor-pointer p-1"
+                              title="Xóa mục học vấn này"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                Bằng cấp / Học vị
+                              </label>
+                              <select
+                                value={item.degree}
+                                onChange={(e) => handleUpdateEducation(item.id, 'degree', e.target.value)}
+                                className="w-full h-10 px-3 rounded-lg bg-white border border-slate-300 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                              >
+                                {DEGREE_OPTIONS.map((d) => (
+                                  <option key={d.value} value={d.value}>
+                                    {d.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                Trường đào tạo / Cơ sở giáo dục
+                              </label>
+                              <input
+                                type="text"
+                                value={item.school}
+                                onChange={(e) => handleUpdateEducation(item.id, 'school', e.target.value)}
+                                placeholder="VD: Đại học Bách Khoa, Cao đẳng Kỹ thuật Cao Thắng..."
+                                className="w-full h-10 px-3 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-xs outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-slate-500">
+                              Chuyên ngành học vấn / đào tạo (Tùy chọn)
+                            </label>
+                            <input
+                              type="text"
+                              value={item.major}
+                              onChange={(e) => handleUpdateEducation(item.id, 'major', e.target.value)}
+                              placeholder="VD: Công nghệ thông tin, Kỹ thuật phần mềm, Hệ thống thông tin..."
+                              className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 placeholder-slate-400 text-xs outline-none focus:ring-1 focus:ring-brand-500 transition"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* Row 5: Bio */}
-                <div className="space-y-1.5">
+                {/* Khối 3: Kinh nghiệm làm việc tích lũy (Chỉ Intern & Fresher, nút + và xóa) */}
+                <div className="space-y-3 pt-3 border-t border-slate-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <Briefcase className="w-4 h-4 text-brand-500" />
+                        <span>Kinh nghiệm làm việc tích lũy</span>
+                      </label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Khai báo các vị trí, cấp bậc và thời gian bạn đã từng thực tập hoặc làm việc (VD: Intern Frontend 2 tháng)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddExperience}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer self-start sm:self-auto shadow-2xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Thêm kinh nghiệm</span>
+                    </button>
+                  </div>
+
+                  {experiences.length === 0 ? (
+                    <div className="p-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 text-center space-y-2">
+                      <p className="text-xs text-slate-500">
+                        Chưa có mục kinh nghiệm nào được thêm. Bạn có thể nhấn nút bên dưới để thêm kinh nghiệm thực tập hoặc làm việc.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleAddExperience}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>+ Thêm kinh nghiệm ngay</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {experiences.map((item, index) => (
+                        <div
+                          key={item.id}
+                          className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3 transition shadow-2xs"
+                        >
+                          <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 text-xs font-bold text-slate-700">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-[11px] flex items-center justify-center font-bold">
+                                {index + 1}
+                              </span>
+                              <span>Kinh nghiệm #{index + 1}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExperience(item.id)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-red-600 transition cursor-pointer p-1"
+                              title="Xóa mục kinh nghiệm này"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            {/* Vị trí làm việc (sm:col-span-5) */}
+                            <div className="sm:col-span-5 space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                Vị trí công việc
+                              </label>
+                              <select
+                                value={item.position}
+                                onChange={(e) => handleUpdateExperience(item.id, 'position', e.target.value)}
+                                className="w-full h-10 px-3 rounded-lg bg-white border border-slate-300 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                              >
+                                {POSITION_OPTIONS.map((pos) => (
+                                  <option key={pos.value} value={pos.value}>
+                                    {pos.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Cấp bậc (sm:col-span-3 - Chỉ Intern & Fresher) */}
+                            <div className="sm:col-span-3 space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                Cấp bậc
+                              </label>
+                              <select
+                                value={item.level}
+                                onChange={(e) => handleUpdateExperience(item.id, 'level', e.target.value)}
+                                className="w-full h-10 px-3 rounded-lg bg-white border border-slate-300 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                              >
+                                {EXPERIENCE_LEVEL_OPTIONS.map((lvl) => (
+                                  <option key={lvl.value} value={lvl.value}>
+                                    {lvl.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Số lượng + Đơn vị thời gian (sm:col-span-4) */}
+                            <div className="sm:col-span-4 space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                Thời gian tích lũy
+                              </label>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={60}
+                                  value={item.durationNumber}
+                                  onChange={(e) =>
+                                    handleUpdateExperience(
+                                      item.id,
+                                      'durationNumber',
+                                      Math.max(1, parseInt(e.target.value, 10) || 1)
+                                    )
+                                  }
+                                  className="w-20 h-10 px-2.5 text-center rounded-lg bg-white border border-slate-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                                  placeholder="VD: 2"
+                                />
+                                <select
+                                  value={item.durationUnit}
+                                  onChange={(e) =>
+                                    handleUpdateExperience(item.id, 'durationUnit', e.target.value as 'MONTH' | 'YEAR')
+                                  }
+                                  className="flex-1 h-10 px-2.5 rounded-lg bg-white border border-slate-300 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                                >
+                                  <option value="MONTH">Tháng</option>
+                                  <option value="YEAR">Năm</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Công ty / Dự án thực tế */}
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-slate-500">
+                              Tổ chức / Doanh nghiệp hoặc Dự án thực tế (Tùy chọn)
+                            </label>
+                            <input
+                              type="text"
+                              value={item.company || ''}
+                              onChange={(e) => handleUpdateExperience(item.id, 'company', e.target.value)}
+                              placeholder="VD: FPT Software, Viettel Telecom, Đồ án nghiên cứu..."
+                              className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 placeholder-slate-400 text-xs outline-none focus:ring-1 focus:ring-brand-500 transition"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Khối 3: Bio */}
+                <div className="space-y-1.5 pt-1">
                   <label className="text-xs font-semibold text-slate-700">
                     Giới thiệu bản thân (Bio ngắn)
                   </label>

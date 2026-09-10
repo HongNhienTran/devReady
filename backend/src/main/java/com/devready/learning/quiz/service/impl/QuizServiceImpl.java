@@ -110,4 +110,10 @@ public class QuizServiceImpl implements QuizService {
                 .options(options)
                 .build();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> getDistinctTopics() {
+        return quizRepository.findDistinctTopics();
+    }
 }

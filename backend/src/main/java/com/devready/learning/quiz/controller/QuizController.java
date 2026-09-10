@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,6 +44,13 @@ public class QuizController {
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(pageable)));
+    }
+
+    @GetMapping("/topics")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy danh sách các chủ đề (topics) của Quiz từ Database")
+    public ResponseEntity<ApiResponse<List<String>>> getDistinctTopics() {
+        return ResponseEntity.ok(ApiResponse.ok(quizService.getDistinctTopics()));
     }
 
     @GetMapping("/{quizId}")

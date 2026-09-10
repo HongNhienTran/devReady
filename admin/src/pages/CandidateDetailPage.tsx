@@ -22,6 +22,36 @@ import { Modal } from '@/components/ui/Modal';
 import { adminCandidateService } from '@/services/adminCandidateService';
 import { CandidateDetailItem } from '@/types';
 
+const formatEducation = (edu?: string | null): string => {
+  if (!edu || !edu.trim()) return 'Chưa cập nhật';
+  try {
+    const p = JSON.parse(edu);
+    if (p && typeof p === 'object') {
+      const parts = [p.degree, p.school, p.major ? `(${p.major})` : ''].filter(Boolean);
+      return parts.length > 0 ? parts.join(' - ') : 'Chưa cập nhật';
+    }
+  } catch {}
+  return edu;
+};
+
+const formatExperience = (exp?: string | null): string => {
+  if (!exp || !exp.trim()) return 'Chưa có thông tin kinh nghiệm chi tiết nào được ghi nhận.';
+  try {
+    const p = JSON.parse(exp);
+    if (Array.isArray(p)) {
+      if (p.length === 0) return 'Chưa có thông tin kinh nghiệm chi tiết nào được ghi nhận.';
+      return p.map((i: any) => {
+        const pos = i.position?.replace(/_/g, ' ') || 'Vị trí';
+        const lvl = i.level || 'Kinh nghiệm';
+        const dur = `${i.durationNumber || 1} ${i.durationUnit === 'YEAR' ? 'năm' : 'tháng'}`;
+        const comp = i.company ? ` tại ${i.company}` : '';
+        return `• ${pos} (${lvl}) - ${dur}${comp}`;
+      }).join('\n');
+    }
+  } catch {}
+  return exp;
+};
+
 export const CandidateDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -167,7 +197,7 @@ export const CandidateDetailPage: React.FC = () => {
               Học vấn & Bằng cấp
             </span>
             <p className="text-sm font-bold text-white">
-              {candidate.education || 'Chưa cập nhật'}
+              {formatEducation(candidate.education)}
             </p>
           </div>
 
@@ -188,7 +218,7 @@ export const CandidateDetailPage: React.FC = () => {
             Kinh nghiệm làm việc & Kỹ năng
           </h3>
           <div className="text-sm text-slate-300 bg-slate-800/30 p-4 rounded-2xl border border-slate-800 leading-relaxed whitespace-pre-line">
-            {candidate.experience || 'Chưa có thông tin kinh nghiệm chi tiết nào được ghi nhận.'}
+            {formatExperience(candidate.experience)}
           </div>
         </div>
       </Card>

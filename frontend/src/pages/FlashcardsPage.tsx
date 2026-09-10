@@ -39,16 +39,27 @@ const getLogoFromTitle = (title: string, topic?: string) => {
 
 export const FlashcardsPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortBy, setSortBy] = useState<string>('DEFAULT');
   const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
   const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
-  const [level, setLevel] = useState<CandidateLevel>('INTERN');
+  const [level, setLevel] = useState<CandidateLevel | ''>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [sidebarFlashcardSets, setSidebarFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+
+  const FLASHCARD_SORT_OPTIONS = [
+    { value: 'DEFAULT', label: 'Mặc định' },
+    { value: 'TITLE_ASC', label: 'Tên A → Z' },
+    { value: 'TITLE_DESC', label: 'Tên Z → A' },
+    { value: 'TOTAL_DESC', label: 'Nhiều thẻ nhất' },
+    { value: 'TOTAL_ASC', label: 'Ít thẻ nhất' },
+    { value: 'PROGRESS_DESC', label: 'Tiến độ học cao nhất' },
+  ];
 
   useEffect(() => {
     const loadInitialFilterData = async () => {
@@ -76,7 +87,7 @@ export const FlashcardsPage: React.FC = () => {
         const data = await flashcardService.getFlashcardSets(currentPage - 1, 9, {
           technologies: selectedTechs,
           positions: selectedCareers,
-          level,
+          level: level || undefined,
         });
 
         const mapped = data.content.map((set) => {
@@ -111,6 +122,36 @@ export const FlashcardsPage: React.FC = () => {
 
     loadFlashcardSets();
   }, [currentPage, selectedTechs, selectedCareers, level]);
+
+  // Tìm kiếm và sắp xếp bộ flashcards
+  const filteredFlashcards = React.useMemo(() => {
+    let result = [...flashcardSets];
+
+    // Tìm kiếm
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter((item) => item.title.toLowerCase().includes(q));
+    }
+
+    // Sắp xếp
+    if (sortBy === 'TITLE_ASC') {
+      result.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+    } else if (sortBy === 'TITLE_DESC') {
+      result.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
+    } else if (sortBy === 'TOTAL_DESC') {
+      result.sort((a, b) => b.total - a.total);
+    } else if (sortBy === 'TOTAL_ASC') {
+      result.sort((a, b) => a.total - b.total);
+    } else if (sortBy === 'PROGRESS_DESC') {
+      result.sort((a, b) => {
+        const rateA = a.total > 0 ? a.completed / a.total : 0;
+        const rateB = b.total > 0 ? b.completed / b.total : 0;
+        return rateB - rateA;
+      });
+    }
+
+    return result;
+  }, [flashcardSets, searchQuery, sortBy]);
 
   useEffect(() => {
     const loadSidebarFlashcardSets = async () => {
@@ -157,14 +198,27 @@ export const FlashcardsPage: React.FC = () => {
 
       {/* 3. Filter Bar */}
       <FlashcardFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm kiếm bộ flashcard theo tên hoặc từ khóa..."
         selectedTechs={selectedTechs}
         onTechsChange={setSelectedTechs}
         selectedCareers={selectedCareers}
         onCareersChange={setSelectedCareers}
         level={level}
         onLevelChange={setLevel}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sortOptions={FLASHCARD_SORT_OPTIONS}
         techOptions={filterTechOptions}
         careerOptions={filterCareerOptions}
+        onReset={() => {
+          setSearchQuery('');
+          setSelectedTechs([]);
+          setSelectedCareers([]);
+          setLevel('');
+          setSortBy('DEFAULT');
+        }}
       />
 
       {/* 4. Main 2-Column Grid */}
@@ -176,20 +230,33 @@ export const FlashcardsPage: React.FC = () => {
             <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Danh sách Flashcard phù hợp
             </h3>
-            {/* <span className="text-xs text-slate-500 dark:text-slate-400">
-              {loading ? 'Đang tải...' : `Hiển thị ${flashcardSets.length} bộ thẻ`}
-            </span> */}
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {loading ? 'Đang tải...' : `Hiển thị ${filteredFlashcards.length} bộ thẻ`}
+            </span>
           </div>
 
           {/* Cards 3-Column Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {!loading && flashcardSets.length === 0 && (
-              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
-                Không có bộ flashcard nào để hiển thị.
+            {!loading && filteredFlashcards.length === 0 && (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 space-y-3">
+                <p>Không tìm thấy bộ flashcard nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedTechs([]);
+                    setSelectedCareers([]);
+                    setLevel('');
+                    setSortBy('DEFAULT');
+                  }}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition cursor-pointer"
+                >
+                  Xoá bộ lọc và tìm lại
+                </button>
               </div>
             )}
 
-            {flashcardSets.map((set) => {
+            {filteredFlashcards.map((set) => {
               const isNew = set.status === 'NEW';
               const isInProgress = set.status === 'IN_PROGRESS';
               const isCompleted = set.status === 'COMPLETED';

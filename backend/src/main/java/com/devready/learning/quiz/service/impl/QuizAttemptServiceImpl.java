@@ -5,10 +5,12 @@ import com.devready.common.exception.ErrorCode;
 import com.devready.learning.enums.AttemptStatus;
 import com.devready.learning.quiz.dto.request.QuizAnswerRequest;
 import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
+import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;
 import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
 import com.devready.learning.quiz.dto.response.QuizResponse;
 import com.devready.learning.quiz.dto.response.QuizResultResponse;
 import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
+import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.entity.QuizAttempt;
 import com.devready.learning.quiz.entity.QuizAttemptAnswer;
 import com.devready.learning.quiz.entity.QuizOption;
@@ -17,6 +19,7 @@ import com.devready.learning.quiz.repository.QuizAttemptAnswerRepository;
 import com.devready.learning.quiz.repository.QuizAttemptRepository;
 import com.devready.learning.quiz.repository.QuizOptionRepository;
 import com.devready.learning.quiz.repository.QuizQuestionRepository;
+import com.devready.learning.quiz.repository.QuizRepository;
 import com.devready.learning.quiz.service.QuizAttemptService;
 import com.devready.learning.quiz.service.QuizService;
 import lombok.RequiredArgsConstructor;
@@ -26,14 +29,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class QuizAttemptServiceImpl implements QuizAttemptService {
 
     private final QuizService quizService;
+    private final QuizRepository quizRepository;
     private final QuizAttemptRepository attemptRepository;
     private final QuizAttemptAnswerRepository answerRepository;
     private final QuizQuestionRepository questionRepository;
@@ -121,5 +127,48 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .submittedAt(submittedAt)
                 .status(attempt.getStatus().name())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuizAttemptHistoryResponse> getMyHistory(UUID candidateId) {
+        List<QuizAttempt> attempts = attemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId);
+        if (attempts.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> quizIds = attempts.stream()
+                .map(QuizAttempt::getQuizId)
+                .distinct()
+                .toList();
+        Map<UUID, Quiz> quizMap = quizRepository.findAllById(quizIds).stream()
+                .collect(Collectors.toMap(Quiz::getId, q -> q));
+
+        return attempts.stream().map(attempt -> {
+            Quiz quiz = quizMap.get(attempt.getQuizId());
+            String title = quiz != null ? quiz.getTitle() : "Đề thi trắc nghiệm";
+            String topic = quiz != null ? quiz.getTopic() : null;
+            Integer duration = quiz != null ? quiz.getDuration() : null;
+            long totalQuestions = questionRepository.countByQuizId(attempt.getQuizId());
+
+            List<QuizAttemptAnswer> answers = answerRepository.findByAttemptId(attempt.getId());
+            int correctAnswers = (int) answers.stream()
+                    .filter(a -> Boolean.TRUE.equals(a.getIsCorrect()))
+                    .count();
+
+            return QuizAttemptHistoryResponse.builder()
+                    .id(attempt.getId())
+                    .quizId(attempt.getQuizId())
+                    .quizTitle(title)
+                    .topic(topic)
+                    .score(attempt.getScore())
+                    .totalQuestions((int) totalQuestions)
+                    .correctAnswers(correctAnswers)
+                    .durationMinutes(duration)
+                    .status(attempt.getStatus() != null ? attempt.getStatus().name() : null)
+                    .startedAt(attempt.getStartedAt())
+                    .submittedAt(attempt.getSubmittedAt())
+                    .build();
+        }).toList();
     }
 }

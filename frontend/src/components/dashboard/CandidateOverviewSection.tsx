@@ -14,6 +14,8 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
 import { learningProgressService, LearningProgress } from '@/services/learningProgressService';
+import { interviewService } from '@/services/interviewService';
+import { flashcardService, FlashcardChallengeResponse } from '@/services/flashcardService';
 import { InterviewSessionItem } from '@/types';
 
 interface CandidateOverviewSectionProps {
@@ -24,7 +26,10 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [profile, setProfile] = useState<CandidateProfile | null>(initialProfile || null);
-  const [recentInterviews] = useState<InterviewSessionItem[]>([]);
+  const [recentInterviews, setRecentInterviews] = useState<InterviewSessionItem[]>([]);
+  const [isLoadingInterviews, setIsLoadingInterviews] = useState<boolean>(true);
+  const [todayChallenge, setTodayChallenge] = useState<FlashcardChallengeResponse | null>(null);
+  const [isLoadingChallenge, setIsLoadingChallenge] = useState<boolean>(true);
   const [learningProgress, setLearningProgress] = useState<LearningProgress | null>(null);
 
   useEffect(() => {
@@ -47,6 +52,47 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
         .catch(() => setLearningProgress(null));
     }
   }, [user?.id]);
+
+  // Lấy lịch sử phỏng vấn thực tế từ Database
+  useEffect(() => {
+    setIsLoadingInterviews(true);
+    interviewService.getCandidateInterviewHistory()
+      .then((sessions) => {
+        const items: InterviewSessionItem[] = (sessions || []).map((s) => ({
+          id: s.id,
+          position: s.position,
+          level: s.level as any,
+          type: s.mode as any,
+          score: s.overallScore,
+          date: s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '',
+          status: s.status as any,
+        }));
+        setRecentInterviews(items);
+      })
+      .catch((err) => {
+        console.warn('>>> Không thể tải lịch sử phỏng vấn:', err);
+      })
+      .finally(() => {
+        setIsLoadingInterviews(false);
+      });
+  }, []);
+
+  // Lấy thử thách Flashcard hôm nay thực tế từ Database
+  useEffect(() => {
+    setIsLoadingChallenge(true);
+    flashcardService.getOrCreateTodayChallenge()
+      .then((challenge) => {
+        if (challenge && challenge.id) {
+          setTodayChallenge(challenge);
+        }
+      })
+      .catch((err) => {
+        console.warn('>>> Không thể nạp thử thách flashcard hôm nay:', err);
+      })
+      .finally(() => {
+        setIsLoadingChallenge(false);
+      });
+  }, []);
 
   // Display Name priority: user.fullName -> profile.fullName -> 'Lập trình viên'
   const candidateName = user?.fullName || 'Lập trình viên';
@@ -182,7 +228,11 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
               </div>
 
               <div className="pt-4 space-y-3">
-                {recentInterviews.length > 0 ? (
+                {isLoadingInterviews ? (
+                  <div className="text-center py-8 text-xs text-slate-400">
+                    Đang nạp lịch sử phỏng vấn gần đây...
+                  </div>
+                ) : recentInterviews.length > 0 ? (
                   recentInterviews.slice(0, 3).map((session) => (
                     <div
                       key={session.id}
@@ -200,6 +250,7 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
                             {session.status === 'COMPLETED'
                               ? `Hoàn thành • Điểm đánh giá: ${session.score ? Math.round(session.score) : 85}/100`
                               : 'Đang thực hiện'}
+                            {session.date ? ` • ${session.date}` : ''}
                           </p>
                         </div>
                       </div>
@@ -247,31 +298,55 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
                     Hôm Nay
                   </span>
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0 whitespace-nowrap">
-                  Chưa làm
-                </span>
+                {isLoadingChallenge ? (
+                  <span className="text-xs text-slate-400">Đang tải...</span>
+                ) : todayChallenge?.status === 'COMPLETED' ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0 whitespace-nowrap">
+                    Hoàn thành
+                  </span>
+                ) : todayChallenge?.status === 'IN_PROGRESS' ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shrink-0 whitespace-nowrap">
+                    Đang học
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0 whitespace-nowrap">
+                    Chưa làm
+                  </span>
+                )}
               </div>
 
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Hệ thống đã tổng hợp <strong className="text-slate-900 dark:text-white">5 thuật ngữ Flashcard</strong> theo vị trí mục tiêu của bạn để ôn luyện hôm nay.
+                {todayChallenge?.status === 'COMPLETED'
+                  ? 'Chúc mừng bạn! Bạn đã hoàn thành các thuật ngữ của thử thách hôm nay và duy trì chuỗi học tập.'
+                  : `Hệ thống đã tổng hợp ${todayChallenge?.itemCount || 5} thuật ngữ Flashcard bám sát vị trí mục tiêu để ôn luyện hôm nay.`}
               </p>
 
               <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1">
                 <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                  Chủ đề: {currentTopic}
+                  Chủ đề: {todayChallenge?.title || currentTopic}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Thời gian ước tính: 5 phút
+                  Số lượng: {todayChallenge?.itemCount || 5} thẻ • Thời gian ước tính: 5 phút
                 </div>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => navigate('/flashcards')}
+              onClick={() => {
+                if (todayChallenge?.id) {
+                  navigate(`/flashcards/challenge/${todayChallenge.id}`);
+                } else {
+                  navigate('/flashcards');
+                }
+              }}
               className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-md shadow-brand-600/20 active:scale-95 transition cursor-pointer"
             >
-              Bắt đầu thử thách ngay
+              {todayChallenge?.status === 'COMPLETED'
+                ? 'Xem lại thử thách'
+                : todayChallenge?.status === 'IN_PROGRESS'
+                ? 'Tiếp tục thử thách'
+                : 'Bắt đầu thử thách ngay'}
             </button>
           </div>
         </div>
