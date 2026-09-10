@@ -74,7 +74,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         // 0. Đảm bảo bản ghi Candidate tồn tại trong database (tránh lỗi khóa ngoại interview_sessions_candidate_id_fkey)
-        if (!candidateRepository.existsById(candidateId)) {
+        if (candidateRepository != null && !candidateRepository.existsById(candidateId)) {
             candidateRepository.save(Candidate.builder().id(candidateId).build());
         }
 

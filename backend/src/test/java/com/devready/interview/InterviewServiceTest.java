@@ -24,6 +24,7 @@ import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
 import com.devready.interview.service.impl.InterviewServiceImpl;
+import com.devready.candidate.repository.CandidateRepository;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvDataRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +50,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class InterviewServiceTest {
 
+    @Mock
+    private CandidateRepository candidateRepository;
     @Mock
     private InterviewSessionRepository sessionRepository;
     @Mock
@@ -126,6 +129,8 @@ class InterviewServiceTest {
                 .mode(InterviewMode.VIDEO_CALL)
                 .type(InterviewType.FULL)
                 .build();
+
+        when(candidateRepository.existsById(any())).thenReturn(true);
 
         when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
             InterviewSession s = invocation.getArgument(0);
