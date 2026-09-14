@@ -65,13 +65,16 @@ public final class InterviewPromptTemplates {
             Hãy đánh giá câu trả lời của ứng viên cho câu hỏi phỏng vấn dưới đây:
 
             Vị trí ứng tuyển: "%s"
+            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
             Câu hỏi phỏng vấn: "%s"
             Câu trả lời của ứng viên: "%s"
             Loại câu hỏi: %s
 
-            Quy tắc chấm điểm CHẶT CHẼ & CÔNG TÂM:
+            Quy tắc chấm điểm CHẶT CHẼ & PHÂN HÓA CẤP BẬC (Intern vs Fresher):
             1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời không có nội dung kỹ thuật: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao khi ứng viên không trả lời được.
-            2. NẾU TRẢ LỜI ĐẠT MỨC CƠ BẢN: Trả lời đúng một phần nhưng còn sơ sài, thiếu giải thích nguyên lý: Chấm từ 40.0 đến 65.0 điểm.
+            2. PHÂN HÓA ĐỘ KHÓ THEO CẤP BẬC:
+               - ĐỐI VỚI CẤP BẬC INTERN: Đánh giá cao tiềm năng học hỏi và hiểu biết lý thuyết cơ bản (What/Why). Nếu ứng viên trả lời được khái niệm cơ bản, hiểu đúng logic dù chưa có kinh nghiệm thực tế sâu, cho điểm từ 65.0 đến 75.0 điểm.
+               - ĐỐI VỚI CẤP BẬC FRESHER (ĐÁNH GIÁ KHẮT KHE HƠN RÕ RỆT): Không chấp nhận chỉ học thuộc định nghĩa suông. BẮT BUỘC phải hiểu cơ chế hoạt động bên dưới (How it works under the hood), cách xử lý lỗi thực tế và tư duy áp dụng vào dự án. Nếu ứng viên Fresher chỉ trả lời lý thuyết bề nổi hoặc chung chung, CHỈ CHẤM TỐI ĐA 45.0 đến 60.0 điểm. Để đạt >= 80.0 điểm, Fresher bắt buộc phải có phân tích sâu hoặc ví dụ thực tế.
             3. NẾU TRẢ LỜI TỐT / XUẤT SẮC: Nắm vững bản chất, trả lời mạch lạc, đúng trọng tâm và có ví dụ: Chấm từ 80.0 đến 100.0 điểm.
             4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên không biết hoặc câu trả lời quá ngắn, đặt followUpQuestion là null.
 
@@ -98,11 +101,12 @@ public final class InterviewPromptTemplates {
             - Phân tích chi tiết & Các điểm bẫy hay sai: %s
             - Code mẫu minh họa: %s
 
-            Quy tắc chấm điểm đối chiếu CHẶT CHẼ & CHÍNH XÁC:
+            Quy tắc chấm điểm đối chiếu CHẶT CHẼ & PHÂN HÓA CẤP BẬC:
             1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời sai lệch: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao.
-            2. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN ở trên:
-               - Trả lời đúng một phần, thiếu ý quan trọng hoặc vướng vào "Điểm hay sai": Chấm từ 40.0 đến 65.0 điểm.
-               - Trả lời đầy đủ, bám sát tóm tắt cốt lõi và phân tích chi tiết: Chấm từ 80.0 đến 100.0 điểm.
+            2. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN & PHÂN HÓA THEO CẤP BẬC:
+               - ỨNG VIÊN INTERN: Nắm được tóm tắt cốt lõi, hiểu đúng logic cơ bản, không vướng lỗi ngớ ngẩn: Chấm 70.0 đến 80.0 điểm.
+               - ỨNG VIÊN FRESHER (ĐÒI HỎI KHẮT KHE HƠN): Phải bao quát được phân tích chi tiết, chủ động tránh các "Điểm bẫy hay sai" và nêu được ứng dụng code thực tế. Nếu Fresher vướng vào bẫy kỹ thuật hoặc trả lời hời hợt, CHỈ CHẤM TỐI ĐA 45.0 đến 60.0 điểm.
+               - Trả lời xuất sắc, làm chủ kiến trúc và xử lý ngoại lệ: Chấm 85.0 đến 100.0 điểm.
             3. Đưa ra câu trả lời mẫu tối ưu đầy đủ, rõ ràng bằng tiếng Việt.
             4. Nếu câu trả lời xuất sắc (Score >= 85) và là câu hỏi chính, hãy đặt 1 câu hỏi phụ (followUpQuestion) đào sâu thêm. Nếu ứng viên không biết, đặt followUpQuestion là null.
 
@@ -125,6 +129,10 @@ public final class InterviewPromptTemplates {
 
             Lịch sử buổi phỏng vấn:
             %s
+
+            TIÊU CHÍ ĐÁNH GIÁ THEO CẤP BẬC (Intern vs Fresher):
+            - CẤP BẬC INTERN: Đánh giá cao tiềm năng, nền tảng tư duy, tinh thần học hỏi. Đạt STRONG_HIRE nếu nắm vững cơ bản và giao tiếp tốt (Overall >= 80.0).
+            - CẤP BẬC FRESHER (ĐÁNH GIÁ KHẮT KHE HƠN): Đánh giá năng lực sẵn sàng làm việc (Production-Ready). Đòi hỏi tính độc lập, tư duy giải quyết vấn đề, kinh nghiệm dự án thực tế. TUYỆT ĐỐI KHÔNG trao STRONG_HIRE nếu thiếu năng lực giải thích cơ chế và xử lý lỗi thực tế.
 
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {

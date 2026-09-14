@@ -16,7 +16,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
     const pathname = location.pathname;
 
     if (pathname.startsWith('/dashboard') || pathname === '/') {
-      return [{ label: 'Tổng quan (Dashboard)', to: '/dashboard', isCurrent: true }];
+      return [{ label: 'Tổng quan', to: '/dashboard', isCurrent: true }];
     }
 
     if (pathname.startsWith('/candidates')) {
@@ -48,7 +48,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
     }
 
     if (pathname.startsWith('/knowledge')) {
-      return [{ label: 'Kho Tri thức RAG', to: '/knowledge', isCurrent: true }];
+      return [{ label: 'Kho Dữ liệu & Tiêu chí', to: '/knowledge', isCurrent: true }];
     }
 
     if (pathname.startsWith('/flashcards')) {

@@ -8,4 +8,5 @@ import java.util.UUID;
 
 @Repository
 public interface LearningProgressRepository extends JpaRepository<LearningProgress, UUID> {
+    long countByStreakGreaterThan(Integer streak);
 }

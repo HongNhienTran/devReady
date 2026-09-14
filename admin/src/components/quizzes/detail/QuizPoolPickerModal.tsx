@@ -121,7 +121,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
+            <div className="p-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
               <Library className="w-5 h-5" />
             </div>
             <div>
@@ -152,14 +152,14 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
               placeholder="Tìm kiếm nội dung câu hỏi trong ngân hàng..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-purple-500 outline-none"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
             />
           </div>
 
           <select
             value={selectedTech}
             onChange={(e) => setSelectedTech(e.target.value)}
-            className="w-full sm:w-44 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-purple-500 outline-none cursor-pointer"
+            className="w-full sm:w-44 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
           >
             <option value="ALL">Tất cả công nghệ</option>
             <option value="JavaScript">JavaScript</option>
@@ -192,7 +192,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
                   onClick={() => toggleSelect(q.id)}
                   className={`p-3.5 rounded-2xl border text-xs flex items-start gap-3 cursor-pointer transition-all ${
                     isChecked
-                      ? 'bg-purple-50/70 border-purple-300 ring-2 ring-purple-500/20'
+                      ? 'bg-blue-50/70 border-blue-300 ring-2 ring-blue-500/20'
                       : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
@@ -201,12 +201,12 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
                     checked={isChecked}
                     onChange={() => toggleSelect(q.id)}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-4 h-4 text-purple-600 rounded mt-0.5 cursor-pointer"
+                    className="w-4 h-4 text-blue-600 rounded mt-0.5 cursor-pointer"
                   />
                   <div className="flex-1 space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900">{q.questionText}</span>
-                      <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-bold">
                         {q.technology}
                       </span>
                       {q.level && (
@@ -230,7 +230,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-slate-200 bg-slate-50/80 flex items-center justify-between">
           <span className="text-xs font-bold text-slate-600">
-            Đã chọn: <strong className="text-purple-700">{selectedCount}</strong> câu hỏi
+            Đã chọn: <strong className="text-blue-700">{selectedCount}</strong> câu hỏi
           </span>
 
           <div className="flex items-center gap-2">
@@ -247,7 +247,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
               size="sm"
               onClick={handleConfirm}
               disabled={selectedCount === 0}
-              className="bg-purple-600 hover:bg-purple-700 text-xs font-bold shadow-xs"
+              className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-xs"
             >
               Thêm {selectedCount > 0 ? `(${selectedCount}) ` : ''}vào Bộ Đề
             </Button>

@@ -60,14 +60,14 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       {/* Top Banner */}
-      <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-100 flex items-center justify-between">
+      <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Eye className="w-4 h-4 text-purple-600" />
-          <span className="text-xs font-bold text-purple-900">
+          <Eye className="w-4 h-4 text-blue-600" />
+          <span className="text-xs font-bold text-blue-900">
             Chế độ xem trước trải nghiệm của Ứng viên (Preview Mode)
           </span>
         </div>
-        <span className="text-xs font-semibold text-purple-700">
+        <span className="text-xs font-semibold text-blue-700">
           Câu {currentIndex + 1} / {questions.length}
         </span>
       </div>
@@ -76,7 +76,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
       <div className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
         {/* Question Header */}
         <div className="flex items-center justify-between">
-          <span className="px-3 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-black">
+          <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-black">
             Câu #{currentIndex + 1}
           </span>
           <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
@@ -111,7 +111,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
                 cardStyle = 'bg-rose-50 border-rose-400 text-rose-950';
               }
             } else if (isSelected) {
-              cardStyle = 'bg-purple-50 border-purple-400 text-purple-950 font-bold ring-2 ring-purple-500/20';
+              cardStyle = 'bg-blue-50 border-blue-400 text-blue-950 font-bold ring-2 ring-blue-500/20';
             }
 
             return (

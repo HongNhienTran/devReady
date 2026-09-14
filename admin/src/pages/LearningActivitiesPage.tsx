@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { LearningMonitorStatCards } from '@/components/learning-monitor/LearningMonitorStatCards';
 import { LearningMonitorAnalyticsChart } from '@/components/learning-monitor/LearningMonitorAnalyticsChart';
 import { LearningMonitorFilterBar } from '@/components/learning-monitor/LearningMonitorFilterBar';
 import { LearningMonitorTable, CandidateLearningRecord } from '@/components/learning-monitor/LearningMonitorTable';
 import { LearningCandidateDetailModal } from '@/components/learning-monitor/LearningCandidateDetailModal';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
+import { adminLearningMonitorService, LearningMonitorStats } from '@/services/adminLearningMonitorService';
 
 export const LearningActivitiesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -14,116 +15,70 @@ export const LearningActivitiesPage: React.FC = () => {
   const [selectedRecord, setSelectedRecord] = useState<CandidateLearningRecord | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Sample learner data reflecting real platform usage
-  const initialRecords: CandidateLearningRecord[] = [
-    {
-      id: '1',
-      fullName: 'Trần Hồng Nhiên',
-      email: 'nhien.tran@devready.vn',
-      targetPosition: 'Backend Developer (Java/Spring Boot)',
-      streak: 12,
-      totalFlashcardsLearned: 68,
-      flashcardMasteryPct: 92,
-      totalQuizzesTaken: 15,
-      averageQuizScore: 88.5,
-      lastActiveAt: '10 phút trước',
-      statusLevel: 'DILIGENT',
-    },
-    {
-      id: '2',
-      fullName: 'Nguyễn Văn An',
-      email: 'an.nguyen@gmail.com',
-      targetPosition: 'Frontend Developer (React/TypeScript)',
-      streak: 7,
-      totalFlashcardsLearned: 45,
-      flashcardMasteryPct: 84,
-      totalQuizzesTaken: 10,
-      averageQuizScore: 82.0,
-      lastActiveAt: '1 giờ trước',
-      statusLevel: 'DILIGENT',
-    },
-    {
-      id: '3',
-      fullName: 'Lê Minh Tuấn',
-      email: 'tuan.le@outlook.com',
-      targetPosition: 'Fullstack Developer',
-      streak: 4,
-      totalFlashcardsLearned: 38,
-      flashcardMasteryPct: 76,
-      totalQuizzesTaken: 8,
-      averageQuizScore: 75.5,
-      lastActiveAt: 'Hôm qua, 18:30',
-      statusLevel: 'ACTIVE',
-    },
-    {
-      id: '4',
-      fullName: 'Phạm Thị Thảo',
-      email: 'thao.pham@gmail.com',
-      targetPosition: 'DevOps & Cloud Engineer',
-      streak: 3,
-      totalFlashcardsLearned: 29,
-      flashcardMasteryPct: 70,
-      totalQuizzesTaken: 6,
-      averageQuizScore: 79.0,
-      lastActiveAt: 'Hôm qua, 21:10',
-      statusLevel: 'ACTIVE',
-    },
-    {
-      id: '5',
-      fullName: 'Hoàng Quốc Bảo',
-      email: 'bao.hoang@tech.vn',
-      targetPosition: 'Backend Developer (Node.js/Go)',
-      streak: 0,
-      totalFlashcardsLearned: 15,
-      flashcardMasteryPct: 45,
-      totalQuizzesTaken: 3,
-      averageQuizScore: 58.0,
-      lastActiveAt: '4 ngày trước',
-      statusLevel: 'NEEDS_REMINDER',
-    },
-    {
-      id: '6',
-      fullName: 'Đỗ Thùy Linh',
-      email: 'linh.do@gmail.com',
-      targetPosition: 'Frontend Developer (Vue/Next.js)',
-      streak: 9,
-      totalFlashcardsLearned: 54,
-      flashcardMasteryPct: 88,
-      totalQuizzesTaken: 12,
-      averageQuizScore: 84.0,
-      lastActiveAt: '2 giờ trước',
-      statusLevel: 'DILIGENT',
-    },
-  ];
+  const [stats, setStats] = useState<LearningMonitorStats>({
+    activeStreakCandidates: 0,
+    totalFlashcardsReviewed: 0,
+    quizzesCompleted: 0,
+    averageQuizScore: 0,
+    retentionRate: 0,
+  });
 
-  const filteredRecords = useMemo(() => {
-    return initialRecords.filter((r) => {
-      // Search filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchName = r.fullName.toLowerCase().includes(q);
-        const matchEmail = r.email.toLowerCase().includes(q);
-        if (!matchName && !matchEmail) return false;
+  const [records, setRecords] = useState<CandidateLearningRecord[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
+
+  // Fetch KPI statistics from database
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await adminLearningMonitorService.getMonitorStats();
+      if (res?.data) {
+        setStats(res.data);
       }
+    } catch (err) {
+      console.error('Lỗi khi tải thống kê học tập:', err);
+    }
+  }, []);
 
-      // Streak filter
-      if (streakFilter === 'STREAK_7' && r.streak < 7) return false;
-      if (streakFilter === 'STREAK_3' && r.streak < 3) return false;
-      if (streakFilter === 'STREAK_ACTIVE' && r.streak < 1) return false;
-      if (streakFilter === 'STREAK_BROKEN' && r.streak > 0) return false;
+  // Fetch learners list from database
+  const fetchLearners = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await adminLearningMonitorService.getLearners({
+        search: searchQuery.trim() || undefined,
+        streakFilter,
+        positionFilter,
+        page: currentPage,
+        size: 10,
+      });
 
-      // Position filter
-      if (positionFilter !== 'ALL') {
-        if (!r.targetPosition.toUpperCase().includes(positionFilter)) return false;
+      if (res?.data?.content) {
+        setRecords(res.data.content);
+        setTotalPages(res.data.totalPages || 1);
+        setTotalElements(res.data.totalElements || res.data.content.length);
+      } else {
+        setRecords([]);
+        setTotalPages(1);
+        setTotalElements(0);
       }
+    } catch (err) {
+      console.error('Lỗi khi tải danh sách học viên:', err);
+      setRecords([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [searchQuery, streakFilter, positionFilter, currentPage]);
 
-      return true;
-    });
-  }, [searchQuery, streakFilter, positionFilter]);
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  useEffect(() => {
+    fetchLearners();
+  }, [fetchLearners]);
 
   const handleRefresh = () => {
-    setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 300);
+    fetchStats();
+    fetchLearners();
   };
 
   // Export Columns definition
@@ -160,7 +115,7 @@ export const LearningActivitiesPage: React.FC = () => {
 
   const handleExportExcel = () => {
     exportUtils.exportToExcel(
-      filteredRecords,
+      records,
       learningExportColumns,
       'Bao_cao_giam_sat_hoc_tap_DevReady',
       'Giám sát học tập'
@@ -169,7 +124,7 @@ export const LearningActivitiesPage: React.FC = () => {
 
   const handleExportCsv = () => {
     exportUtils.exportToCsv(
-      filteredRecords,
+      records,
       learningExportColumns,
       'Bao_cao_giam_sat_hoc_tap_DevReady'
     );
@@ -177,42 +132,43 @@ export const LearningActivitiesPage: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fadeIn">
-      {/* 1. KPI Stats */}
-      <LearningMonitorStatCards
-        stats={{
-          activeStreakCandidates: 4,
-          totalFlashcardsReviewed: 1280,
-          quizzesCompleted: 340,
-          averageQuizScore: 78.2,
-          retentionRate: 86,
-        }}
-      />
+      {/* 1. KPI Stats loaded from DB */}
+      <LearningMonitorStatCards stats={stats} />
 
       {/* 2. Learning Analytics Charts */}
-      <LearningMonitorAnalyticsChart records={filteredRecords} />
+      <LearningMonitorAnalyticsChart records={records} />
 
       {/* 3. Filter Bar */}
       <LearningMonitorFilterBar
-        totalCandidates={filteredRecords.length}
+        totalCandidates={totalElements}
         onRefresh={handleRefresh}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          setCurrentPage(0);
+        }}
         streakFilter={streakFilter}
-        onStreakChange={setStreakFilter}
+        onStreakChange={(s) => {
+          setStreakFilter(s);
+          setCurrentPage(0);
+        }}
         positionFilter={positionFilter}
-        onPositionChange={setPositionFilter}
+        onPositionChange={(p) => {
+          setPositionFilter(p);
+          setCurrentPage(0);
+        }}
         onExportExcel={handleExportExcel}
         onExportCsv={handleExportCsv}
       />
 
-      {/* 4. Learners Data Table */}
+      {/* 4. Learners Data Table loaded from DB */}
       <LearningMonitorTable
-        records={filteredRecords}
+        records={records}
         isLoading={isLoading}
         onViewDetail={setSelectedRecord}
         currentPage={currentPage}
-        totalPages={1}
-        totalElements={filteredRecords.length}
+        totalPages={totalPages}
+        totalElements={totalElements}
         onPageChange={setCurrentPage}
       />
 

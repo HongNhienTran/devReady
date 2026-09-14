@@ -47,16 +47,16 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
       <div className="p-3.5 border-b border-slate-200 flex items-center justify-between">
         {isOpen ? (
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600">
+            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
               <Layers className="w-4 h-4" />
             </div>
             <span className="font-bold text-xs text-slate-900">Danh Sách Bộ Đề</span>
-            <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-black">
+            <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black">
               {sets.length}
             </span>
           </div>
         ) : (
-          <div className="mx-auto p-1.5 rounded-lg bg-purple-50 text-purple-600">
+          <div className="mx-auto p-1.5 rounded-lg bg-blue-50 text-blue-600">
             <Layers className="w-4 h-4" />
           </div>
         )}
@@ -82,14 +82,14 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
                 placeholder="Tìm bộ đề khác..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full h-8.5 pl-8 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-purple-500 outline-none"
+                className="w-full h-8.5 pl-8 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
               />
             </div>
 
             <button
               type="button"
               onClick={onCreateNew}
-              className="w-full py-1.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border border-purple-200/60"
+              className="w-full py-1.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border border-blue-200/60"
             >
               <Plus className="w-3.5 h-3.5" /> Tạo Bộ Đề Mới
             </button>
@@ -107,21 +107,21 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
                   onClick={() => navigate(`/quizzes/sets/${s.id}`)}
                   className={`p-2.5 rounded-xl cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-purple-50 border border-purple-200 shadow-2xs'
+                      ? 'bg-blue-50 border border-blue-200 shadow-2xs'
                       : 'hover:bg-slate-50 border border-transparent'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white text-purple-700 border border-purple-100">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white text-blue-700 border border-blue-100">
                       {s.topic}
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
-                      <HelpCircle className="w-2.5 h-2.5 text-purple-400" /> {qCount} câu
+                      <HelpCircle className="w-2.5 h-2.5 text-blue-400" /> {qCount} câu
                     </span>
                   </div>
                   <h4
                     className={`text-xs font-bold leading-snug line-clamp-2 ${
-                      isSelected ? 'text-purple-900' : 'text-slate-700'
+                      isSelected ? 'text-blue-900' : 'text-slate-700'
                     }`}
                   >
                     {s.title}

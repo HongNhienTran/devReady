@@ -155,7 +155,17 @@ public class AtsEvaluationService {
             2. Hard Skills & Keyword Match (35%): Mật độ và độ phủ từ khóa công nghệ bắt buộc của vị trí mục tiêu.
             3. Experience & Project Relevance (30%): Độ sâu kỹ thuật, tính thực chiến và quy mô dự án thực tế so với cấp bậc ứng tuyển.
             4. Action Verbs & Metrics Impact (15%): Tỷ lệ câu có động từ hành động mạnh + Số liệu định lượng đo lường theo Google XYZ Formula.
-            
+
+            QUY TẮC PHÂN HÓA ĐỘ KHÓ THEO CẤP BẬC (INTERN VS FRESHER):
+            - CẤP BẬC INTERN:
+              + Đánh giá cao tiềm năng học hỏi (learnability), nền tảng tư duy lập trình (OOP, cấu trúc dữ liệu, Git cơ bản).
+              + Chấp nhận các dự án từ đồ án môn học, bài tập lớn hoặc dự án nghiên cứu nhỏ tại trường.
+              + Không bắt buộc có số liệu tối ưu tải cao hay kiến trúc hệ thống phức tạp.
+            - CẤP BẬC FRESHER (ĐÁNH GIÁ KHẮT KHE HƠN RÕ RỆT):
+              + BẮT BUỘC phải có dự án hoàn chỉnh (End-to-End) với source code/demo thực tế, thể hiện rõ luồng nghiệp vụ.
+              + BẮT BUỘC chứng minh được việc làm quen với quy trình chuẩn: RESTful API design, xử lý ngoại lệ, validation, cấu trúc cơ sở dữ liệu, Unit Test hoặc Docker cơ bản.
+              + NẾU CV FRESHER KHÔNG CÓ DỰ ÁN THỰC CHIẾN HOẶC CHỈ CÓ BÀI TẬP CƠ BẢN TRÊN LỚP: BẮT BUỘC TRỪ TỪ 12 ĐẾN 20 ĐIỂM ở experienceScore và impactScore. TUYỆT ĐỐI KHÔNG cho overallScore >= 75 nếu thiếu dự án hoàn chỉnh!
+
             QUY TẮC PHÂN TÍCH CHUYÊN SÂU (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT):
             - Tính overallScore = formatScore * 0.20 + skillsScore * 0.35 + experienceScore * 0.30 + impactScore * 0.15.
             - Phân loại matchLevel: 'HIGH' (>= 80), 'MEDIUM' (60-79), 'LOW' (< 60).

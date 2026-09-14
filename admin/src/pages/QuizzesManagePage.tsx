@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { adminLearningService } from '@/services/adminLearningService';
 import { QuizSetItem, QuizQuestionItem, QuizQuestionDetailItem } from '@/types';
 import { QuizTopTabs } from '@/components/quizzes/QuizTopTabs';
@@ -18,7 +20,6 @@ import { QuizSingleQuestionItem } from '@/components/quizzes/QuizSingleQuestionI
 import { QuizSingleQuestionModal } from '@/components/quizzes/QuizSingleQuestionModal';
 import { QuizDeleteModal } from '@/components/quizzes/QuizDeleteModal';
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
-import { QuizPagination } from '@/components/quizzes/QuizPagination';
 
 export const QuizzesManagePage: React.FC = () => {
   const navigate = useNavigate();
@@ -138,7 +139,7 @@ export const QuizzesManagePage: React.FC = () => {
     loadIndividualQuestions();
   }, [loadIndividualQuestions]);
 
-  // Sorting Sets
+  // Sorting Quiz Sets client-side if needed
   const sortedSets = useMemo(() => {
     const list = [...sets];
     switch (setSortBy) {
@@ -284,8 +285,8 @@ export const QuizzesManagePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12">
-      {/* 1. Top Header Tabs & Action Toolbar */}
+    <div className="space-y-5 animate-fadeIn pb-12">
+      {/* 1. Top Header Tabs & Action Toolbar (Consistent with Flashcards) */}
       <QuizTopTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -305,11 +306,12 @@ export const QuizzesManagePage: React.FC = () => {
 
       {/* 2. TAB 1: Quản lý theo Bộ Đề (SETS) */}
       {activeTab === 'SETS' && (
-        <div className="space-y-6">
-          {/* Filters */}
+        <div className="space-y-4">
+          {/* Filters (1-line clean bar) */}
           <QuizSetsFilterBar
             searchQuery={setSearchQuery}
             onSearchChange={setSetSearchQuery}
+            onSearch={loadQuizSets}
             selectedTopic={setSelectedTopic}
             onTopicChange={setSetSelectedTopic}
             selectedPosition={setSelectedPosition}
@@ -318,7 +320,7 @@ export const QuizzesManagePage: React.FC = () => {
             onLevelChange={setSetSelectedLevel}
             sortBy={setSortBy}
             onSortChange={setSetSortBy}
-            totalElements={setsTotalElements}
+            onRefresh={handleRefresh}
           />
 
           {/* Sets Grid */}
@@ -327,7 +329,7 @@ export const QuizzesManagePage: React.FC = () => {
               Đang tải danh sách bộ đề thi...
             </div>
           ) : sortedSets.length === 0 ? (
-            <div className="p-16 text-center rounded-3xl bg-white border border-slate-200 space-y-3">
+            <div className="p-16 text-center rounded-2xl bg-white border border-slate-200 space-y-2">
               <h3 className="text-sm font-bold text-slate-800">
                 Không tìm thấy bộ đề thi nào
               </h3>
@@ -336,35 +338,59 @@ export const QuizzesManagePage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {sortedSets.map((s) => (
                 <QuizSetCard
                   key={s.id}
                   quizSet={s}
-                  onEdit={() => navigate(`/quizzes/sets/${s.id}`)}
+                  onNavigateDetail={(id) => navigate(`/quizzes/sets/${id}`)}
                   onDelete={() => setDeletingSet(s)}
                 />
               ))}
             </div>
           )}
 
-          {/* Pagination */}
+          {/* Sets Pagination */}
           {setsTotalPages > 1 && (
-            <QuizPagination
-              currentPage={setsCurrentPage}
-              totalPages={setsTotalPages}
-              totalElements={setsTotalElements}
-              isLoading={isLoadingSets}
-              onPageChange={setSetsCurrentPage}
-            />
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+              <span className="text-xs text-slate-500">
+                Hiển thị trang <strong>{setsCurrentPage + 1}</strong> / {setsTotalPages} (Tổng cộng{' '}
+                {setsTotalElements} bộ đề)
+              </span>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={setsCurrentPage === 0}
+                  onClick={() => setSetsCurrentPage((p) => Math.max(0, p - 1))}
+                  className="cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  </span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={setsCurrentPage >= setsTotalPages - 1}
+                  onClick={() => setSetsCurrentPage((p) => Math.min(setsTotalPages - 1, p + 1))}
+                  className="cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    Sau <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}
 
       {/* 3. TAB 2: Kho Câu Hỏi Lẻ (QUESTIONS) */}
       {activeTab === 'QUESTIONS' && (
-        <div className="space-y-6">
-          {/* Filters */}
+        <div className="space-y-4">
+          {/* Filters (1-line clean bar) */}
           <QuizQuestionsFilterBar
             searchQuery={qSearchQuery}
             onSearchChange={setQSearchQuery}
@@ -376,7 +402,11 @@ export const QuizzesManagePage: React.FC = () => {
             onPositionChange={setQSelectedPosition}
             sortBy={qSortBy}
             onSortChange={setQSortBy}
-            totalElements={qTotalElements}
+            onRefresh={handleRefresh}
+            onAddNewQuestion={() => {
+              setEditingQuestion(null);
+              setIsSingleQuestionModalOpen(true);
+            }}
           />
 
           {/* Questions List */}
@@ -385,16 +415,16 @@ export const QuizzesManagePage: React.FC = () => {
               Đang tải danh sách câu hỏi...
             </div>
           ) : filteredQuestions.length === 0 ? (
-            <div className="p-16 text-center rounded-3xl bg-white border border-slate-200 space-y-3">
+            <div className="p-16 text-center rounded-2xl bg-white border border-slate-200 space-y-2">
               <h3 className="text-sm font-bold text-slate-800">
                 Không tìm thấy câu hỏi nào
               </h3>
               <p className="text-xs text-slate-500">
-                Hãy thử thay đổi từ khóa tìm kiếm hoặc bấm "+ Thêm Câu Hỏi Lẻ".
+                Hãy thử thay đổi từ khóa tìm kiếm hoặc bấm "Thêm câu hỏi mới".
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {filteredQuestions.map((q, idx) => (
                 <QuizSingleQuestionItem
                   key={q.id}
@@ -412,15 +442,39 @@ export const QuizzesManagePage: React.FC = () => {
             </div>
           )}
 
-          {/* Pagination */}
+          {/* Questions Pagination */}
           {qTotalPages > 1 && (
-            <QuizPagination
-              currentPage={qCurrentPage}
-              totalPages={qTotalPages}
-              totalElements={qTotalElements}
-              isLoading={isLoadingQuestions}
-              onPageChange={setQCurrentPage}
-            />
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+              <span className="text-xs text-slate-500">
+                Hiển thị trang <strong>{qCurrentPage + 1}</strong> / {qTotalPages} (Tổng cộng{' '}
+                {qTotalElements} câu hỏi)
+              </span>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={qCurrentPage === 0}
+                  onClick={() => setQCurrentPage((p) => Math.max(0, p - 1))}
+                  className="cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  </span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={qCurrentPage >= qTotalPages - 1}
+                  onClick={() => setQCurrentPage((p) => Math.min(qTotalPages - 1, p + 1))}
+                  className="cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    Sau <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -463,3 +517,5 @@ export const QuizzesManagePage: React.FC = () => {
     </div>
   );
 };
+
+export default QuizzesManagePage;

@@ -27,4 +27,12 @@ public interface FlashcardAttemptItemRepository extends JpaRepository<FlashcardA
     int updateDifficultyForCandidateAndFlashcard(@Param("candidateId") UUID candidateId,
                                                   @Param("flashcardId") Long flashcardId,
                                                   @Param("isDifficult") boolean isDifficult);
+
+    @Query("SELECT COUNT(i) FROM FlashcardAttemptItem i JOIN i.attempt a WHERE a.candidateId = :candidateId AND i.isDifficult = false")
+    long countMasteredCardsByCandidate(@Param("candidateId") UUID candidateId);
+
+    @Query("SELECT COUNT(i) FROM FlashcardAttemptItem i JOIN i.attempt a WHERE a.candidateId = :candidateId")
+    long countTotalCardsLearnedByCandidate(@Param("candidateId") UUID candidateId);
+
+    long countByIsDifficultFalse();
 }

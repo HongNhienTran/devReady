@@ -8,7 +8,7 @@ import {
   Layers,
   HelpCircle,
   GraduationCap,
-  BrainCircuit,
+  Database,
   Settings,
   LogOut,
   PanelLeftClose,
@@ -76,12 +76,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       ],
     },
     {
-      title: 'KHO TRI THỨC AI (RAG)',
+      title: 'QUẢN LÝ TRI THỨC',
       items: [
         {
           to: '/knowledge',
-          label: 'Kho Tri thức RAG',
-          icon: BrainCircuit,
+          label: 'Kho Dữ liệu & Tiêu chí',
+          icon: Database,
         },
       ],
     },

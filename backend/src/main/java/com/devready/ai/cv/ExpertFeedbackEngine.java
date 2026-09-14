@@ -59,6 +59,25 @@ public class ExpertFeedbackEngine {
         // 2. Điểm số hỗn hợp (Final Hybrid Score)
         // 40% Cosine TF-IDF + 40% Tech Match + 20% Structure
         double finalScore = (cosineScore * 40.0) + (techMatch.getMatchPercentage() * 0.40) + (structureScore * 0.20);
+
+        // Phân hóa độ khắt khe theo cấp bậc (Intern vs Fresher/Junior/Middle)
+        boolean isFresherOrHigher = requestedLevel != null && !requestedLevel.equalsIgnoreCase("INTERN");
+        if (isFresherOrHigher) {
+            // Fresher đòi hỏi có sản phẩm thực tế: nếu thiếu phần dự án, phạt nghiêm ngặt 15 điểm
+            if (!structure.isHasProjects()) {
+                finalScore -= 15.0;
+            }
+            // Fresher đòi hỏi tech stack bao phủ: nếu khớp dưới 3 kỹ năng, phạt 8 điểm
+            if (techMatch.getMatchedSkills().size() < 3) {
+                finalScore -= 8.0;
+            }
+        } else {
+            // Intern: nếu không có dự án, chỉ phạt nhẹ 5 điểm (chấp nhận đồ án trường lớp)
+            if (!structure.isHasProjects()) {
+                finalScore -= 5.0;
+            }
+        }
+
         finalScore = Math.round(finalScore * 10.0) / 10.0;
         finalScore = Math.min(100.0, Math.max(0.0, finalScore));
 
@@ -90,8 +109,16 @@ public class ExpertFeedbackEngine {
             weaknesses.add("Thiếu một số kỹ năng công nghệ chính trong mô tả công việc (JD): " + String.join(", ", techMatch.getMissingSkills()) + ".");
         }
 
+        if (isFresherOrHigher && techMatch.getMatchedSkills().size() < 3) {
+            weaknesses.add("Độ phủ công nghệ của CV còn mỏng đối với cấp bậc " + requestedLevel + " (chỉ khớp " + techMatch.getMatchedSkills().size() + " kỹ năng so với yêu cầu tối thiểu 3-4 kỹ năng cốt lõi).");
+        }
+
         if (!structure.getMissingSections().isEmpty()) {
             weaknesses.add("Thiếu các phần thông tin quan trọng trong CV: " + String.join(", ", structure.getMissingSections()) + ".");
+        }
+
+        if (isFresherOrHigher && !structure.isHasProjects()) {
+            weaknesses.add("Cấp bậc " + requestedLevel + " yêu cầu bắt buộc phải có ít nhất 1-2 dự án hoàn chỉnh (Fullstack hoặc Module thực tế), nhưng CV hiện chưa có mục này.");
         }
 
         if (structure.getWordCount() < 150) {
@@ -110,7 +137,10 @@ public class ExpertFeedbackEngine {
         }
 
         if (!structure.isHasProjects()) {
-            recommendations.add("Bổ sung ngay mục 'Dự án cá nhân' (Personal Projects). Đối với vị trí " + requestedLevel + ", các dự án thực tế là yếu tố quyết định để nhà tuyển dụng đánh giá năng lực.");
+            String projectRec = isFresherOrHigher
+                    ? "Bổ sung ngay 1-2 dự án hoàn chỉnh (Personal Projects) có liên kết GitHub/Demo thực tế. Đối với cấp bậc " + requestedLevel + ", dự án thực chiến là điều kiện tiên quyết để được nhà tuyển dụng xem xét."
+                    : "Bổ sung mục 'Dự án cá nhân / Đồ án học tập' (Projects). Đối với cấp bậc Intern, các bài tập lớn hoặc đồ án môn học sẽ giúp làm nổi bật năng lực tiềm năng của bạn.";
+            recommendations.add(projectRec);
         }
 
         if (structure.getWordCount() < 200) {

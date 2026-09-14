@@ -241,7 +241,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
         {/* Modal Header */}
         <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100 shadow-2xs">
+            <div className="p-2.5 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-2xs">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -274,7 +274,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
 
           {/* Section 1: Thông tin chung bộ đề */}
           <div className="p-5 rounded-2xl bg-slate-50/60 border border-slate-200 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" /> 1. Thông tin tổng quan đề thi
             </h3>
 
@@ -301,7 +301,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                   <select
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                   >
                     <option value="JavaScript">JavaScript</option>
                     <option value="React">React</option>
@@ -323,7 +323,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                   <select
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                   >
                     <option value="INTERN">Intern</option>
                     <option value="FRESHER">Fresher</option>
@@ -341,7 +341,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                   <select
                     value={targetPosition}
                     onChange={(e) => setTargetPosition(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                   >
                     <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
                     <option value="BACKEND_DEVELOPER">Backend Developer</option>
@@ -388,7 +388,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
           {/* Section 2: Danh sách câu hỏi trong bộ đề */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
                 <HelpCircle className="w-3.5 h-3.5" /> 2. Danh sách câu hỏi trắc nghiệm ({questions.length} câu)
               </h3>
 
@@ -398,7 +398,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                 size="sm"
                 onClick={handleAddQuestion}
                 leftIcon={<Plus className="w-3.5 h-3.5" />}
-                className="h-8 text-xs font-bold border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100"
+                className="h-8 text-xs font-bold border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
               >
                 Thêm câu hỏi
               </Button>
@@ -408,10 +408,10 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
               {questions.map((q, qIdx) => (
                 <div
                   key={qIdx}
-                  className="p-5 rounded-2xl bg-white border-2 border-slate-200 hover:border-purple-300 transition-all shadow-2xs space-y-3.5"
+                  className="p-5 rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-lg text-xs font-black bg-purple-100 text-purple-700">
+                    <span className="px-2.5 py-0.5 rounded-lg text-xs font-black bg-blue-100 text-blue-700">
                       Câu hỏi #{qIdx + 1}
                     </span>
 
@@ -434,7 +434,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                       value={q.questionText}
                       onChange={(e) => handleQuestionTextChange(qIdx, e.target.value)}
                       placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-                      className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition"
+                      className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                       required
                     />
                   </div>
@@ -449,7 +449,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                       value={q.codeSnippet || ''}
                       onChange={(e) => handleCodeSnippetChange(qIdx, e.target.value)}
                       placeholder="// const result = calculate();"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-purple-500/20 outline-none transition"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-blue-500/20 outline-none transition"
                     />
                   </div>
 
@@ -488,7 +488,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                                 handleOptionContentChange(qIdx, optIdx, e.target.value)
                               }
                               placeholder={`Nội dung phương án ${optionLabels[optIdx]}...`}
-                              className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-purple-500 outline-none"
+                              className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
                               required
                             />
                           </div>
@@ -507,7 +507,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                       value={q.explanation || ''}
                       onChange={(e) => handleExplanationChange(qIdx, e.target.value)}
                       placeholder="Giải thích lý do phương án này là chính xác..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 outline-none transition"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 outline-none transition"
                     />
                   </div>
                 </div>
@@ -519,7 +519,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
               variant="secondary"
               onClick={handleAddQuestion}
               leftIcon={<Plus className="w-4 h-4" />}
-              className="w-full py-3 rounded-2xl border-dashed border-2 border-slate-300 hover:border-purple-400 hover:bg-purple-50/50 text-slate-600 font-bold text-xs"
+              className="w-full py-3 rounded-2xl border-dashed border-2 border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 text-slate-600 font-bold text-xs"
             >
               + Thêm một câu hỏi trắc nghiệm mới vào bộ đề này
             </Button>
@@ -547,7 +547,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
               variant="primary"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="bg-purple-600 hover:bg-purple-700 text-xs font-bold shadow-md shadow-purple-500/20"
+              className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20"
             >
               {isSubmitting ? 'Đang lưu...' : isEditing ? 'Cập Nhật Bộ Đề' : 'Tạo Bộ Đề Thi'}
             </Button>
