@@ -2,6 +2,7 @@ package com.devready.resume.service;
 
 import com.devready.ai.service.AiService;
 import com.devready.ai.cv.CvStructureAnalyzer;
+import com.devready.ai.cv.CvValidityValidator;
 import com.devready.ai.cv.ExpertFeedbackEngine;
 import com.devready.ai.cv.QuestionBank;
 import com.devready.ai.cv.TechStackMatcher;
@@ -10,6 +11,8 @@ import com.devready.ai.nlp.CosineSimilarity;
 import com.devready.ai.nlp.PiiSanitizer;
 import com.devready.ai.nlp.TextPreprocessor;
 import com.devready.ai.nlp.TfidfVectorizer;
+import com.devready.common.exception.BusinessException;
+import com.devready.common.exception.ErrorCode;
 import com.devready.resume.dto.response.AtsEvaluationResultDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +38,13 @@ public class AtsEvaluationService {
 
         String safeCvText = (extractedText == null) ? "" : extractedText;
         String safeJdText = (jobDescription == null) ? "" : jobDescription;
+
+        // 0. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
+        CvValidityValidator.ValidationResult validityResult = CvValidityValidator.validate(safeCvText);
+        if (!validityResult.isValid()) {
+            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV: {}", validityResult.getMessage());
+            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validityResult.getMessage());
+        }
 
         // 1. Tiền xử lý văn bản CV và JD qua TextPreprocessor
         List<String> cvTokens = TextPreprocessor.preprocess(safeCvText);
