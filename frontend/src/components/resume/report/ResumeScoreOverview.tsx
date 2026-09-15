@@ -9,6 +9,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
   const formatScore = report.formatScore || 85;
   const skillsScore = report.skillsScore || 80;
   const experienceScore = report.experienceScore || 78;
+  const impactScore = report.impactScore || 70;
 
   const getScoreStatusText = (score: number) => {
     if (score >= 85) return 'Rất Tốt - Đạt Chuẩn ATS Cao';
@@ -60,18 +61,18 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
           </span>
         </div>
 
-        {/* 3 Sub-scores with progress bars (8 cols) */}
-        <div className="md:col-span-8 space-y-4">
+        {/* 4 Sub-scores with progress bars (8 cols) */}
+        <div className="md:col-span-8 space-y-3.5">
           
           {/* Format Score */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 Định dạng & Bố cục hồ sơ <span className="text-slate-400 font-normal">(Trọng số 20%)</span>
               </span>
               <span className="font-bold text-slate-900 dark:text-white">{formatScore}/100</span>
             </div>
-            <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-blue-500 rounded-full transition-all duration-500"
                 style={{ width: `${formatScore}%` }}
@@ -80,14 +81,14 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
           </div>
 
           {/* Skills Score */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 Độ tương thích kỹ năng chuyên môn <span className="text-slate-400 font-normal">(Trọng số 35%)</span>
               </span>
               <span className="font-bold text-slate-900 dark:text-white">{skillsScore}/100</span>
             </div>
-            <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-indigo-500 rounded-full transition-all duration-500"
                 style={{ width: `${skillsScore}%` }}
@@ -96,17 +97,33 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
           </div>
 
           {/* Experience Score */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 Kinh nghiệm & Dự án thực tế <span className="text-slate-400 font-normal">(Trọng số 30%)</span>
               </span>
               <span className="font-bold text-slate-900 dark:text-white">{experienceScore}/100</span>
             </div>
-            <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-teal-500 rounded-full transition-all duration-500"
                 style={{ width: `${experienceScore}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Impact Score */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs sm:text-sm">
+              <span className="font-medium text-slate-700 dark:text-slate-300">
+                Động từ hành động & Số liệu đo lường Google XYZ <span className="text-slate-400 font-normal">(Trọng số 15%)</span>
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">{impactScore}/100</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                style={{ width: `${impactScore}%` }}
               />
             </div>
           </div>

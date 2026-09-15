@@ -9,6 +9,7 @@ import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
 import { candidateService } from '@/services/candidateService';
 import { ResumeValidationModal, MissingFieldItem } from '@/components/resume/ResumeValidationModal';
+import { ResumeInvalidCvModal } from '@/components/resume/ResumeInvalidCvModal';
 import { FileSearch, AlertTriangle, X } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
@@ -33,6 +34,11 @@ export const ResumePage: React.FC = () => {
   // Modal cảnh báo thiếu thông tin & CV
   const [isValidationModalOpen, setIsValidationModalOpen] = useState<boolean>(false);
   const [missingFields, setMissingFields] = useState<MissingFieldItem[]>([]);
+
+  // Modal cảnh báo tệp không phải là CV hợp lệ
+  const [isInvalidCvModalOpen, setIsInvalidCvModalOpen] = useState<boolean>(false);
+  const [invalidCvError, setInvalidCvError] = useState<string | null>(null);
+  const [invalidCvFileName, setInvalidCvFileName] = useState<string | null>(null);
 
   // Fetch candidate resumes & analyses on mount
   useEffect(() => {
@@ -156,10 +162,40 @@ export const ResumePage: React.FC = () => {
     } catch (err: any) {
       console.error('Lỗi khi phân tích CV:', err);
       const msg = err.response?.data?.message || err.message || 'Có lỗi xảy ra trong quá trình phân tích CV.';
-      setErrorMessage(msg);
+      const statusCode = err.response?.data?.status || err.response?.status;
+      
+      // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004 hoặc thông báo đặc trưng)
+      const isInvalidCv = statusCode === 3004 || 
+        msg.includes('không đủ tiêu chuẩn') || 
+        msg.includes('Landmark') || 
+        msg.includes('hồ sơ ứng tuyển') ||
+        msg.includes('không phải là một bản CV') ||
+        msg.includes('INVALID_RESUME_CONTENT');
+
+      if (isInvalidCv) {
+        setInvalidCvError(msg);
+        setInvalidCvFileName(selectedFile?.name || 'Hồ sơ đã tải lên');
+        setIsInvalidCvModalOpen(true);
+        setSelectedFile(null);
+      } else {
+        setErrorMessage(msg);
+      }
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleSelectAnotherFile = () => {
+    setIsInvalidCvModalOpen(false);
+    setSelectedFile(null);
+    handleGoToStep(2);
+    setTimeout(() => {
+      const fileInput = document.querySelector('#resume-step-2 input[type="file"]') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+        fileInput.click();
+      }
+    }, 150);
   };
 
   return (
@@ -274,6 +310,15 @@ export const ResumePage: React.FC = () => {
         onClose={() => setIsValidationModalOpen(false)}
         missingFields={missingFields}
         onGoToStep={handleGoToStep}
+      />
+
+      {/* Invalid CV Gatekeeper Pop-up Modal */}
+      <ResumeInvalidCvModal
+        isOpen={isInvalidCvModalOpen}
+        onClose={() => setIsInvalidCvModalOpen(false)}
+        errorMessage={invalidCvError}
+        fileName={invalidCvFileName}
+        onSelectAnotherFile={handleSelectAnotherFile}
       />
     </div>
   );

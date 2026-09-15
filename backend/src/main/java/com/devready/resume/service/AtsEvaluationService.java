@@ -1,7 +1,9 @@
 package com.devready.resume.service;
 
 import com.devready.ai.service.AiService;
+import com.devready.ai.cv.BenchmarkJdBank;
 import com.devready.ai.cv.CvStructureAnalyzer;
+import com.devready.ai.cv.CvValidityValidator;
 import com.devready.ai.cv.ExpertFeedbackEngine;
 import com.devready.ai.cv.QuestionBank;
 import com.devready.ai.cv.TechStackMatcher;
@@ -10,6 +12,8 @@ import com.devready.ai.nlp.CosineSimilarity;
 import com.devready.ai.nlp.PiiSanitizer;
 import com.devready.ai.nlp.TextPreprocessor;
 import com.devready.ai.nlp.TfidfVectorizer;
+import com.devready.common.exception.BusinessException;
+import com.devready.common.exception.ErrorCode;
 import com.devready.resume.dto.response.AtsEvaluationResultDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,28 +38,36 @@ public class AtsEvaluationService {
         log.info(">>> [AtsEvaluationService] Bắt đầu đánh giá CV cho vị trí: {} | Cấp bậc: {}", position, level);
 
         String safeCvText = (extractedText == null) ? "" : extractedText;
-        String safeJdText = (jobDescription == null) ? "" : jobDescription;
 
-        // 1. Tiền xử lý văn bản CV và JD qua TextPreprocessor
+        // 0. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
+        CvValidityValidator.ValidationResult validityResult = CvValidityValidator.validate(safeCvText);
+        if (!validityResult.isValid()) {
+            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV: {}", validityResult.getMessage());
+            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validityResult.getMessage());
+        }
+
+        // 1. Cơ chế Bổ Sung Ngữ Cảnh JD Chuẩn Hóa (Benchmark JD Context Bank)
+        // Nếu ứng viên không cung cấp JD hoặc JD quá ngắn (< 15 từ), tự động nạp JD chuẩn theo ngành
+        String safeJdText;
+        if (jobDescription == null || jobDescription.trim().split("\\s+").length < 15) {
+            safeJdText = BenchmarkJdBank.getBenchmarkJd(position, level, techStack);
+            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD chi tiết -> Tự động nạp Benchmark JD Context Bank (Độ dài: {} từ)",
+                    safeJdText.split("\\s+").length);
+        } else {
+            safeJdText = jobDescription.trim();
+        }
+
+        // 2. Tiền xử lý văn bản CV và JD qua TextPreprocessor
         List<String> cvTokens = TextPreprocessor.preprocess(safeCvText);
         List<String> jdTokens = TextPreprocessor.preprocess(safeJdText);
 
-        // 2. Tính toán độ tương đồng Cosine Similarity giữa CV và JD (nếu có JD)
+        // 3. Tính toán độ tương đồng Cosine Similarity giữa CV và JD (dựa trên không gian vector TF-IDF)
         double cosineScore = 0.0;
-        if (!jdTokens.isEmpty()) {
+        if (!cvTokens.isEmpty() && !jdTokens.isEmpty()) {
             Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, jdTokens);
             double[] cvVector = vectors.get("CV");
             double[] jdVector = vectors.get("JD");
             cosineScore = CosineSimilarity.calculate(cvVector, jdVector);
-        } else {
-            // Nếu không có JD, tính Cosine Similarity giữa CV và tập từ khóa của vị trí
-            List<String> positionTokens = TextPreprocessor.preprocess(position + " " + (techStack != null ? techStack : ""));
-            if (!positionTokens.isEmpty()) {
-                Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, positionTokens);
-                double[] cvVector = vectors.get("CV");
-                double[] posVector = vectors.get("JD");
-                cosineScore = CosineSimilarity.calculate(cvVector, posVector);
-            }
         }
 
         // 3. Phân loại vị trí phù hợp nhất bằng thuật toán KNN Classifier
@@ -73,7 +85,7 @@ public class AtsEvaluationService {
                     .filter(s -> !s.isEmpty())
                     .toList());
         }
-        TechStackMatcher.MatchResult techMatch = TechStackMatcher.match(cvTokens, safeJdText.isEmpty() ? position : safeJdText, userTechStack);
+        TechStackMatcher.MatchResult techMatch = TechStackMatcher.match(cvTokens, safeJdText, userTechStack);
 
         // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
@@ -85,7 +97,7 @@ public class AtsEvaluationService {
         if (aiService.isAvailable()) {
             // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
             String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
-            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, jobDescription);
+            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
             if (llmResult != null) {
                 // Ghép nối các chỉ số phân tích máy học & ngân hàng câu hỏi
                 llmResult.setSuggestedJob(suggestedJob);
@@ -107,7 +119,7 @@ public class AtsEvaluationService {
         // 8. Chạy Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu LLM không khả dụng
         log.info(">>> [AtsEvaluationService] Sử dụng Hệ chuyên gia cục bộ (ExpertFeedbackEngine) với bộ gợi ý động.");
         ExpertFeedbackEngine.FeedbackResult feedback = ExpertFeedbackEngine.generateFeedback(
-                cosineScore, techMatch, structure, suggestedJob, position, level
+                safeCvText, cosineScore, techMatch, structure, suggestedJob, position, level
         );
 
         float formatScore = Math.min(100f, Math.max(40f, 100f - (structure.getMissingSections().size() * 18f)));
@@ -118,6 +130,7 @@ public class AtsEvaluationService {
         String matchLevel = overallScore >= 80f ? "HIGH" : overallScore >= 60f ? "MEDIUM" : "LOW";
 
         List<String> bulletPointRewrites = ExpertFeedbackEngine.generateDynamicGoogleXyz(
+                safeCvText,
                 new ArrayList<>(techMatch.getMatchedSkills()),
                 position,
                 level,
@@ -145,6 +158,8 @@ public class AtsEvaluationService {
     }
 
     private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription) {
+        boolean isEnglishCv = ExpertFeedbackEngine.isEnglishText(sanitizedText);
+
         String systemPrompt = """
             [SYSTEM INSTRUCTION: AI ATS RESUME EVALUATION ENGINE - devReady]
             BẠN LÀ CHUYÊN GIA PHÂN TÍCH ATS & TUYỂN DỤNG KỸ THUẬT CAO CẤP CỦA NỀN TẢNG devReady.
@@ -166,18 +181,20 @@ public class AtsEvaluationService {
               + BẮT BUỘC chứng minh được việc làm quen với quy trình chuẩn: RESTful API design, xử lý ngoại lệ, validation, cấu trúc cơ sở dữ liệu, Unit Test hoặc Docker cơ bản.
               + NẾU CV FRESHER KHÔNG CÓ DỰ ÁN THỰC CHIẾN HOẶC CHỈ CÓ BÀI TẬP CƠ BẢN TRÊN LỚP: BẮT BUỘC TRỪ TỪ 12 ĐẾN 20 ĐIỂM ở experienceScore và impactScore. TUYỆT ĐỐI KHÔNG cho overallScore >= 75 nếu thiếu dự án hoàn chỉnh!
 
-            QUY TẮC PHÂN TÍCH CHUYÊN SÂU (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT):
+            QUY TẮC PHÂN TÍCH CHUYÊN SÂU & ĐỒNG BỘ NGÔN NGỮ (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT):
             - Tính overallScore = formatScore * 0.20 + skillsScore * 0.35 + experienceScore * 0.30 + impactScore * 0.15.
             - Phân loại matchLevel: 'HIGH' (>= 80), 'MEDIUM' (60-79), 'LOW' (< 60).
             - Liệt kê chính xác matchedSkills (đã có trong CV) và missingSkills (cần thiết cho vị trí nhưng CV còn thiếu).
-            - [BẮT BUỘC] strengths: Cung cấp từ 3 - 5 ĐIỂM MẠNH NỔI BẬT. Mỗi điểm mạnh phải giải thích chi tiết (ít nhất 2 câu), trích dẫn bằng chứng cụ thể từ dự án hoặc kỹ năng có trong CV.
+            - [BẮT BUỘC] strengths: Cung cấp từ 3 - 5 ĐIỂM MẠNH NỔI BẬT. Mỗi điểm mạnh phải giải thích chi tiết, trích dẫn bằng chứng cụ thể từ dự án hoặc kỹ năng có trong CV.
             - [BẮT BUỘC] weaknesses: Cung cấp từ 3 - 5 ĐIỂM YẾU / LỖ HỔNG CẦN KHẮC PHỤC (KHÔNG ĐƯỢC ĐỂ TRỐNG HOẶC QUÁ ÍT). Phân tích rõ các công nghệ còn thiếu so với chuẩn ngành, thiếu sót về số liệu định lượng đo lường, cấu trúc dự án hoặc độ sâu kinh nghiệm.
-            - [BẮT BUỘC] suggestions: Cung cấp từ 3 - 4 GỢI Ý HÀNH ĐỘNG THỰC TẾ (Lộ trình học bổ sung công nghệ gì, cải thiện cách viết CV như thế nào).
-            - [BẮT BUỘC] bulletPointRewrites: Đọc kỹ các dự án trong CV, trích xuất chính xác 2 - 3 câu mô tả công việc/dự án trong CV và VIẾT LẠI HOÀN CHỈNH theo công thức Google XYZ Formula:
-              "• Thay vì viết: '[Trích nguyên văn câu chưa tối ưu trong CV]', hãy viết: '[Accomplished X as measured by Y, by doing Z - có số liệu %/thời gian cụ thể bằng công nghệ A, B]'"
-            - [BẮT BUỘC] suggestedQuestions: Đưa ra 4 - 5 CÂU HỎI PHỎNG VẤN KỸ THUẬT CHUYÊN SÂU & THỰC CHIẾN bám sát vào đúng các dự án và công nghệ tìm thấy trong CV của ứng viên.
+            - [BẮT BUỘC] suggestions: Cung cấp từ 3 - 4 GỢI Ý HÀNH ĐỘNG THỰC TẾ.
+            - [BẮT BUỘC VỀ GOOGLE XYZ VÀ ĐỒNG BỘ NGÔN NGỮ]:
+              * NẾU CV LÀ TIẾNG ANH: Cả câu gốc và câu viết lại Google XYZ BẮT BUỘC PHẢI BẰNG TIẾNG ANH! TUYỆT ĐỐI KHÔNG DỊCH RA TIẾNG VIỆT!
+              * Trích xuất CHÍNH XÁC 2 - 3 câu mô tả công việc/dự án trong CV của ứng viên (câu chưa có số liệu đo lường hoặc động từ yếu) và viết lại:
+                "Before: '[Trích câu thực tế trong CV]' -> After (Google XYZ): '[Accomplished X as measured by Y, by doing Z - có số liệu %%/thời gian bằng công nghệ A, B]'"
+              * Tuyệt đối không dùng các từ như "Chuẩn 1", "Chuẩn 2".
             
-            BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ (VIẾT TIẾNG VIỆT HOÀN TOÀN, RÕ RÀNG VÀ ĐẦY ĐỦ):
+            BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ:
             {
               "overallScore": number,
               "formatScore": number,
@@ -187,11 +204,10 @@ public class AtsEvaluationService {
               "matchLevel": "HIGH" | "MEDIUM" | "LOW",
               "matchedSkills": ["skill1", "skill2"],
               "missingSkills": ["skill3", "skill4"],
-              "strengths": ["Điểm mạnh 1 chi tiết...", "Điểm mạnh 2 chi tiết...", "Điểm mạnh 3 chi tiết..."],
-              "weaknesses": ["Điểm yếu 1 chi tiết...", "Điểm yếu 2 chi tiết...", "Điểm yếu 3 chi tiết..."],
-              "suggestions": ["Gợi ý 1...", "Gợi ý 2...", "Gợi ý 3..."],
-              "bulletPointRewrites": ["Câu Google XYZ 1...", "Câu Google XYZ 2..."],
-              "suggestedQuestions": ["Câu hỏi 1...", "Câu hỏi 2...", "Câu hỏi 3...", "Câu hỏi 4..."]
+              "strengths": ["Điểm mạnh 1 chi tiết...", "Điểm mạnh 2 chi tiết..."],
+              "weaknesses": ["Điểm yếu 1 chi tiết...", "Điểm yếu 2 chi tiết..."],
+              "suggestions": ["Gợi ý 1...", "Gợi ý 2..."],
+              "bulletPointRewrites": ["Before: '...' -> After (Google XYZ): '...'"]
             }
             """;
 
@@ -201,6 +217,7 @@ public class AtsEvaluationService {
             - Cấp bậc: %s
             - Yêu cầu công nghệ: %s
             - Mô tả công việc (JD): %s
+            - Ngôn ngữ nhận diện của CV: %s
             
             NỘI DUNG VĂN BẢN CV (ĐÃ ĐƯỢC ẨN DANH HÓA THÔNG TIN CÁ NHÂN):
             \"\"\"
@@ -211,6 +228,7 @@ public class AtsEvaluationService {
                 level,
                 techStack != null ? techStack : position,
                 jobDescription != null ? jobDescription : "Theo tiêu chuẩn công nghiệp",
+                isEnglishCv ? "TIẾNG ANH (ENGLISH)" : "TIẾNG VIỆT (VIETNAMESE)",
                 sanitizedText.length() > 6500 ? sanitizedText.substring(0, 6500) + "..." : sanitizedText
         );
 
