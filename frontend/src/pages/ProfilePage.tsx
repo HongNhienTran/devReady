@@ -17,6 +17,7 @@ import { ProfileInfoTab } from '@/components/profile/ProfileInfoTab';
 import { ProfileCvTab } from '@/components/profile/ProfileCvTab';
 import { ProfileHistoryTab } from '@/components/profile/ProfileHistoryTab';
 import { ProfileSecurityTab } from '@/components/profile/ProfileSecurityTab';
+import { ResumeInvalidCvModal } from '@/components/resume/ResumeInvalidCvModal';
 
 // Re-export types for backward compatibility
 export type { ProfileTab, EducationItem, ExperienceItem };
@@ -111,6 +112,9 @@ export const ProfilePage: React.FC = () => {
   const [savedCvs, setSavedCvs] = useState<CvItem[]>([]);
   const [isLoadingCvs, setIsLoadingCvs] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [isInvalidCvModalOpen, setIsInvalidCvModalOpen] = useState(false);
+  const [invalidCvError, setInvalidCvError] = useState<string | null>(null);
+  const [invalidCvFileName, setInvalidCvFileName] = useState<string | null>(null);
 
   // ================= INTERVIEW & ATS HISTORY STATES =================
   const [interviewHistory, setInterviewHistory] = useState<InterviewSession[]>([]);
@@ -332,8 +336,24 @@ export const ProfilePage: React.FC = () => {
       if (res.data) {
         setSavedCvs((prev) => [res.data, ...prev]);
       }
-    } catch {
-      alert('Không thể tải lên CV. Vui lòng thử lại với tệp PDF hoặc DOCX.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'Không thể tải lên CV.';
+      const statusCode = err.response?.data?.status || err.response?.status;
+      
+      const isInvalidCv = statusCode === 3004 || 
+        msg.includes('không đủ tiêu chuẩn') || 
+        msg.includes('Landmark') || 
+        msg.includes('hồ sơ ứng tuyển') ||
+        msg.includes('không phải là một bản CV') ||
+        msg.includes('INVALID_RESUME_CONTENT');
+
+      if (isInvalidCv) {
+        setInvalidCvError(msg);
+        setInvalidCvFileName(file.name);
+        setIsInvalidCvModalOpen(true);
+      } else {
+        alert(msg);
+      }
     } finally {
       setIsUploadingCv(false);
       e.target.value = '';
@@ -512,6 +532,22 @@ export const ProfilePage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Invalid CV Gatekeeper Pop-up Modal */}
+      <ResumeInvalidCvModal
+        isOpen={isInvalidCvModalOpen}
+        onClose={() => setIsInvalidCvModalOpen(false)}
+        errorMessage={invalidCvError}
+        fileName={invalidCvFileName}
+        onSelectAnotherFile={() => {
+          setIsInvalidCvModalOpen(false);
+          const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+          if (fileInput) {
+            fileInput.value = '';
+            fileInput.click();
+          }
+        }}
+      />
     </div>
   );
 };
