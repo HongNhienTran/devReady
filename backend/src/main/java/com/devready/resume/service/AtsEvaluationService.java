@@ -1,6 +1,7 @@
 package com.devready.resume.service;
 
 import com.devready.ai.service.AiService;
+import com.devready.ai.cv.BenchmarkJdBank;
 import com.devready.ai.cv.CvStructureAnalyzer;
 import com.devready.ai.cv.CvValidityValidator;
 import com.devready.ai.cv.ExpertFeedbackEngine;
@@ -37,7 +38,6 @@ public class AtsEvaluationService {
         log.info(">>> [AtsEvaluationService] Bắt đầu đánh giá CV cho vị trí: {} | Cấp bậc: {}", position, level);
 
         String safeCvText = (extractedText == null) ? "" : extractedText;
-        String safeJdText = (jobDescription == null) ? "" : jobDescription;
 
         // 0. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
         CvValidityValidator.ValidationResult validityResult = CvValidityValidator.validate(safeCvText);
@@ -46,26 +46,28 @@ public class AtsEvaluationService {
             throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validityResult.getMessage());
         }
 
-        // 1. Tiền xử lý văn bản CV và JD qua TextPreprocessor
+        // 1. Cơ chế Bổ Sung Ngữ Cảnh JD Chuẩn Hóa (Benchmark JD Context Bank)
+        // Nếu ứng viên không cung cấp JD hoặc JD quá ngắn (< 15 từ), tự động nạp JD chuẩn theo ngành
+        String safeJdText;
+        if (jobDescription == null || jobDescription.trim().split("\\s+").length < 15) {
+            safeJdText = BenchmarkJdBank.getBenchmarkJd(position, level, techStack);
+            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD chi tiết -> Tự động nạp Benchmark JD Context Bank (Độ dài: {} từ)",
+                    safeJdText.split("\\s+").length);
+        } else {
+            safeJdText = jobDescription.trim();
+        }
+
+        // 2. Tiền xử lý văn bản CV và JD qua TextPreprocessor
         List<String> cvTokens = TextPreprocessor.preprocess(safeCvText);
         List<String> jdTokens = TextPreprocessor.preprocess(safeJdText);
 
-        // 2. Tính toán độ tương đồng Cosine Similarity giữa CV và JD (nếu có JD)
+        // 3. Tính toán độ tương đồng Cosine Similarity giữa CV và JD (dựa trên không gian vector TF-IDF)
         double cosineScore = 0.0;
-        if (!jdTokens.isEmpty()) {
+        if (!cvTokens.isEmpty() && !jdTokens.isEmpty()) {
             Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, jdTokens);
             double[] cvVector = vectors.get("CV");
             double[] jdVector = vectors.get("JD");
             cosineScore = CosineSimilarity.calculate(cvVector, jdVector);
-        } else {
-            // Nếu không có JD, tính Cosine Similarity giữa CV và tập từ khóa của vị trí
-            List<String> positionTokens = TextPreprocessor.preprocess(position + " " + (techStack != null ? techStack : ""));
-            if (!positionTokens.isEmpty()) {
-                Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, positionTokens);
-                double[] cvVector = vectors.get("CV");
-                double[] posVector = vectors.get("JD");
-                cosineScore = CosineSimilarity.calculate(cvVector, posVector);
-            }
         }
 
         // 3. Phân loại vị trí phù hợp nhất bằng thuật toán KNN Classifier
@@ -83,7 +85,7 @@ public class AtsEvaluationService {
                     .filter(s -> !s.isEmpty())
                     .toList());
         }
-        TechStackMatcher.MatchResult techMatch = TechStackMatcher.match(cvTokens, safeJdText.isEmpty() ? position : safeJdText, userTechStack);
+        TechStackMatcher.MatchResult techMatch = TechStackMatcher.match(cvTokens, safeJdText, userTechStack);
 
         // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
@@ -95,7 +97,7 @@ public class AtsEvaluationService {
         if (aiService.isAvailable()) {
             // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
             String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
-            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, jobDescription);
+            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
             if (llmResult != null) {
                 // Ghép nối các chỉ số phân tích máy học & ngân hàng câu hỏi
                 llmResult.setSuggestedJob(suggestedJob);
