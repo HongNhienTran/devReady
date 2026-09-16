@@ -85,24 +85,22 @@ export const Navbar: React.FC = () => {
         <nav className="hidden md:flex items-center gap-1">
           <Link
             to="/interview"
-            className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-2 ${
-              isActive('/interview')
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-2 ${isActive('/interview')
                 ? 'text-[#F59E0B] font-bold'
                 : 'font-medium text-slate-700 hover:text-[#F59E0B]'
-            }`}
+              }`}
           >
             Luyện Phỏng Vấn
           </Link>
 
           <Link
             to="/resume"
-            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${
-              isActive('/resume')
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${isActive('/resume')
                 ? 'text-[#F59E0B] font-bold'
                 : 'font-medium text-slate-700 hover:text-[#F59E0B]'
-            }`}
+              }`}
           >
-            Phân Tích CV & ATS
+            Phân Tích CV
           </Link>
 
           {/* Flashcard & Quizzes Dropdown Menu */}
@@ -115,13 +113,12 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
-                isDropdownActive
+              className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${isDropdownActive
                   ? 'text-[#F59E0B] font-bold'
                   : isDropdownOpen
-                  ? 'text-slate-900 font-medium'
-                  : 'font-medium text-slate-700 hover:text-[#F59E0B]'
-              }`}
+                    ? 'text-slate-900 font-medium'
+                    : 'font-medium text-slate-700 hover:text-[#F59E0B]'
+                }`}
             >
               <span>Flashcard & Quizzes</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-[#F59E0B]' : isDropdownActive ? 'text-[#F59E0B]' : 'text-slate-400'}`} />
@@ -165,11 +162,10 @@ export const Navbar: React.FC = () => {
 
           <Link
             to="/contact"
-            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${
-              isActive('/contact')
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${isActive('/contact')
                 ? 'text-[#F59E0B] font-bold'
                 : 'font-medium text-slate-700 hover:text-[#F59E0B]'
-            }`}
+              }`}
           >
             Liên hệ
           </Link>

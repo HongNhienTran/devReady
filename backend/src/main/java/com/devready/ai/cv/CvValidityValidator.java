@@ -14,7 +14,7 @@ import java.util.List;
 @Slf4j
 public class CvValidityValidator {
 
-    public static final int MIN_WORD_COUNT = 400;
+    public static final int MIN_WORD_COUNT = 200;
     public static final int MAX_WORD_COUNT = 1000;
     public static final int REQUIRED_LANDMARKS = 5;
 
@@ -97,7 +97,7 @@ public class CvValidityValidator {
 
         // Thẩm định tính hợp lệ nhị phân (Binary Fast-Fail Gatekeeper):
         // 1. BẮT BUỘC ĐỦ CẢ 5/5 PHÂN MỤC CỐT LÕI THEO CHUẨN HR OPEN STANDARDS
-        // 2. BẮT BUỘC ĐỘ DÀI TRONG KHOẢNG 400 ĐẾN 1000 TỪ (CHUẨN 1-2 TRANG HỒ SƠ)
+        // 2. BẮT BUỘC ĐỘ DÀI TRONG KHOẢNG 200 ĐẾN 1000 TỪ (CHUẨN 1-2 TRANG HỒ SƠ)
         boolean isValid = (landmarkCount == REQUIRED_LANDMARKS) && (wordCount >= MIN_WORD_COUNT && wordCount <= MAX_WORD_COUNT);
 
         String message;
@@ -121,7 +121,7 @@ public class CvValidityValidator {
                         .append("]. Một bản CV hợp lệ chuẩn ATS bắt buộc phải có đầy đủ 5 phần trên.\n");
             }
 
-            // 2. Thông báo chi tiết nếu số từ vi phạm giới hạn [400, 1000]
+            // 2. Thông báo chi tiết nếu số từ vi phạm giới hạn [200, 1000]
             if (wordCount < MIN_WORD_COUNT) {
                 sb.append("• Số lượng từ không đạt chuẩn: Tệp hiện chỉ có ").append(wordCount)
                         .append(" từ (Quy định bắt buộc từ ").append(MIN_WORD_COUNT).append(" đến ").append(MAX_WORD_COUNT)
@@ -132,7 +132,8 @@ public class CvValidityValidator {
                         .append(" từ (chuẩn 1-2 trang ATS). Vui lòng cô đọng lại hồ sơ.\n");
             }
 
-            sb.append("👉 Vui lòng bổ sung danh mục còn thiếu hoặc điều chỉnh số lượng từ (trong khoảng 400 - 1000 từ) và nạp lại file.");
+            sb.append("👉 Vui lòng bổ sung danh mục còn thiếu hoặc điều chỉnh số lượng từ (trong khoảng ")
+                    .append(MIN_WORD_COUNT).append(" - ").append(MAX_WORD_COUNT).append(" từ) và nạp lại file.");
             message = sb.toString();
         }
 

@@ -55,7 +55,7 @@ class CvValidityValidatorTest {
     }
 
     @Test
-    @DisplayName("CV ứng viên chuẩn có đầy đủ 5/5 phân mục và trong giới hạn 400-1000 từ phải hợp lệ")
+    @DisplayName("CV ứng viên chuẩn có đầy đủ 5/5 phân mục và trong giới hạn 200-1000 từ phải hợp lệ")
     void testValidate_StandardCv_ReturnsValid() {
         String standardCv = """
                 NGUYỄN VĂN AN - SENIOR JAVA BACKEND DEVELOPER
@@ -99,7 +99,7 @@ class CvValidityValidatorTest {
                 """;
 
         CvValidityValidator.ValidationResult result = CvValidityValidator.validate(standardCv);
-        assertTrue(result.isValid(), "Bản CV chuẩn kỹ thuật có đủ 5/5 phân mục và trong khoảng 400-1000 từ phải được thông qua");
+        assertTrue(result.isValid(), "Bản CV chuẩn kỹ thuật có đủ 5/5 phân mục và trong khoảng 200-1000 từ phải được thông qua");
         assertTrue(result.getReasons().isEmpty());
     }
 
@@ -187,9 +187,9 @@ class CvValidityValidatorTest {
     }
 
     @Test
-    @DisplayName("CV có đủ 5 phân mục nhưng số từ dưới 400 từ phải bị từ chối và thông báo rõ số từ chưa đạt chuẩn")
+    @DisplayName("CV có đủ 5 phân mục nhưng số từ dưới 200 từ phải bị từ chối và thông báo rõ số từ chưa đạt chuẩn")
     void testValidate_WordCountTooFew_ReturnsInvalid() {
-        // Có đủ 5 phân mục nhưng độ dài chỉ khoảng 150 từ (< 400 từ)
+        // Có đủ 5 phân mục nhưng độ dài chỉ khoảng 105 từ (< 200 từ)
         String shortCv = """
                 NGUYỄN VĂN AN - JAVA DEVELOPER
                 Email: an.nguyen@gmail.com | Điện thoại: 0912345678 | Địa chỉ: Hà Nội
@@ -212,9 +212,42 @@ class CvValidityValidatorTest {
                 """;
 
         CvValidityValidator.ValidationResult result = CvValidityValidator.validate(shortCv);
-        assertFalse(result.isValid(), "CV dưới 400 từ phải bị từ chối");
+        assertFalse(result.isValid(), "CV dưới 200 từ phải bị từ chối");
         assertTrue(result.getMessage().contains("Số lượng từ không đạt chuẩn"), "Thông báo phải nêu rõ số từ không đạt chuẩn");
-        assertTrue(result.getMessage().contains("400"), "Thông báo phải nêu mức tối thiểu 400 từ");
+        assertTrue(result.getMessage().contains("200"), "Thông báo phải nêu mức tối thiểu 200 từ");
+    }
+
+    @Test
+    @DisplayName("CV có đủ 5 phân mục và đạt khoảng 250 từ (thuộc ngưỡng 200 - 1000 từ) phải được chấp thuận hợp lệ")
+    void testValidate_WordCountAround250_ReturnsValid() {
+        String cv250Words = """
+                TRẦN THỊ BÍCH NGỌC - FRONTEND DEVELOPER
+                Email: ngoc.tran@gmail.com | SĐT: 0987654321 | Địa chỉ: Quận 1, TP. Hồ Chí Minh
+                GitHub: github.com/bichngoc-dev | LinkedIn: linkedin.com/in/bichngoc-fe
+
+                MỤC TIÊU NGHỀ NGHIỆP & TÓM TẮT BẢN THÂN (CAREER OBJECTIVE)
+                Lập trình viên Frontend với nền tảng vững vàng về React, TypeScript, TailwindCSS và Next.js. Có niềm đam mê mãnh liệt với việc xây dựng giao diện người dùng hiện đại, trực quan, tối ưu trải nghiệm và khả năng tiếp cận (Web Accessibility). Mong muốn học hỏi và đóng góp vào các dự án quy mô lớn.
+
+                KỸ NĂNG CHUYÊN MÔN (TECHNICAL SKILLS)
+                - Ngôn ngữ: HTML5, CSS3, JavaScript (ES6+), TypeScript.
+                - Framework & Thư viện: ReactJS, Next.js, Redux Toolkit, Zustand, Tailwind CSS, Ant Design.
+                - Công cụ & Khác: Git, GitHub, RESTful API, Postman, Vite, Webpack, Figma to Code.
+
+                KINH NGHIỆM LÀM VIỆC & DỰ ÁN THỰC CHIẾN (EXPERIENCE & PROJECTS)
+                1. Dự án Nền tảng Học trực tuyến E-Learning (02/2024 - 08/2024)
+                Vai trò: Frontend Developer
+                - Xây dựng giao diện xem video khóa học, làm bài kiểm tra trắc nghiệm tương tác thời gian thực bằng React và TailwindCSS.
+                - Tích hợp RESTful API cho luồng đăng ký, đăng nhập và thanh toán khóa học an toàn.
+                - Tối ưu điểm số Google Lighthouse từ 68 lên 92 điểm nhờ lazy loading và nén ảnh WebP.
+
+                HỌC VẤN & BẰNG CẤP ĐÀO TẠO (EDUCATION)
+                - Trường Đại học Công nghệ Thông tin - ĐHQG TP.HCM (2020 - 2024)
+                - Chuyên ngành: Kỹ thuật Phần mềm | Bằng Cử nhân | Điểm GPA: 3.4 / 4.0
+                """;
+
+        CvValidityValidator.ValidationResult result = CvValidityValidator.validate(cv250Words);
+        assertTrue(result.isValid(), "CV có đủ 5 phân mục và trong khoảng 200 - 1000 từ phải được chấp thuận");
+        assertTrue(result.getWordCount() >= 200 && result.getWordCount() <= 1000);
     }
 
     @Test

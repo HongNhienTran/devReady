@@ -161,16 +161,22 @@ export const ResumePage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Lỗi khi phân tích CV:', err);
-      const msg = err.response?.data?.message || err.message || 'Có lỗi xảy ra trong quá trình phân tích CV.';
-      const statusCode = err.response?.data?.status || err.response?.status;
+      const statusCode = err?.status || err?.code || err?.response?.data?.status || err?.response?.status;
+      const msg = err?.message || err?.response?.data?.message || (typeof err === 'string' ? err : 'Có lỗi xảy ra trong quá trình phân tích CV.');
+      const lowerMsg = String(msg).toLowerCase();
       
       // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004 hoặc thông báo đặc trưng)
       const isInvalidCv = statusCode === 3004 || 
-        msg.includes('không đủ tiêu chuẩn') || 
-        msg.includes('Landmark') || 
-        msg.includes('hồ sơ ứng tuyển') ||
-        msg.includes('không phải là một bản CV') ||
-        msg.includes('INVALID_RESUME_CONTENT');
+        lowerMsg.includes('không đạt chuẩn') ||
+        lowerMsg.includes('không đủ tiêu chuẩn') || 
+        lowerMsg.includes('thiếu danh mục') || 
+        lowerMsg.includes('số lượng từ') || 
+        lowerMsg.includes('hồ sơ ứng tuyển') ||
+        lowerMsg.includes('không phải là một bản cv') ||
+        lowerMsg.includes('chi tiết lỗi') ||
+        lowerMsg.includes('chuẩn ats') ||
+        lowerMsg.includes('gatekeeper') ||
+        lowerMsg.includes('invalid_resume_content');
 
       if (isInvalidCv) {
         setInvalidCvError(msg);
