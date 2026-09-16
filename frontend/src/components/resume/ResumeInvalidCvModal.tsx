@@ -82,7 +82,7 @@ export const ResumeInvalidCvModal: React.FC<ResumeInvalidCvModalProps> = ({
           )}
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-sm text-red-800 dark:text-red-300 leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-red-800 dark:text-red-300 leading-relaxed font-medium whitespace-pre-line">
               {displayError}
             </p>
           </div>
@@ -92,28 +92,32 @@ export const ResumeInvalidCvModal: React.FC<ResumeInvalidCvModalProps> = ({
         <div className="space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             <HelpCircle className="w-3.5 h-3.5 text-blue-500" />
-            <span>Tiêu chuẩn một bản CV hợp lệ:</span>
+            <span>Tiêu chuẩn một bản CV hợp lệ (400 - 1.000 từ):</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Thông tin liên hệ (Email/SĐT)</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">1. Thông tin liên hệ (Email/SĐT)</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Kỹ năng chuyên môn (Skills)</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">2. Tóm tắt nghề nghiệp (Summary)</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Kinh nghiệm hoặc Dự án</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">3. Kỹ năng chuyên môn (Skills)</span>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Học vấn / Bằng cấp liên quan</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">4. Kinh nghiệm hoặc Dự án</span>
+            </div>
+            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 sm:col-span-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span className="text-slate-700 dark:text-slate-300 font-medium">5. Học vấn / Bằng cấp đào tạo (Education)</span>
             </div>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 italic pt-1">
-            * Hệ thống tự động từ chối các loại tài liệu như: hóa đơn, hợp đồng, báo cáo học thuật, bài viết văn bản thông thường hoặc ảnh scan không có lớp chữ (text layer).
+            * Bắt buộc có đủ 5 phân mục trên và độ dài từ 400 đến 1.000 từ. Hệ thống tự động từ chối: hóa đơn, hợp đồng, báo cáo học thuật, bài viết thông thường hoặc file scan ảnh không có text layer.
           </p>
         </div>
 
