@@ -1,0 +1,692 @@
+[
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI là gì và khi nào nên dùng?",
+    "expectedKeywords": "FastAPI, HTTP API, Python, type hints, Starlette, Pydantic, OpenAPI",
+    "sampleAnswer": "FastAPI là framework Python để xây dựng HTTP API, dựa trên type hints, Starlette và Pydantic. Nó phù hợp khi cần API typed, tài liệu OpenAPI tự động, validation rõ ràng, hiệu năng tốt và developer experience mạnh.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Path operation trong FastAPI là gì?",
+    "expectedKeywords": "path operation, HTTP method, path, validate, type hints",
+    "sampleAnswer": "Path operation là function gắn với một HTTP method và path, ví dụ GET /users/{id} hoặc POST /orders. FastAPI đọc type hints từ function parameters để parse path params, query params, body, header, cookie và validate tự động.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Pydantic model trong FastAPI dùng để làm gì?",
+    "expectedKeywords": "Pydantic model, request body, response, schema, validate",
+    "sampleAnswer": "Pydantic model định nghĩa schema cho request body, response, settings hoặc object trung gian. FastAPI dùng model để validate input, serialize output và sinh OpenAPI schema.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI tự sinh OpenAPI docs như thế nào?",
+    "expectedKeywords": "OpenAPI, Swagger UI, /docs, ReDoc, /redoc, schema tự sinh",
+    "sampleAnswer": "FastAPI sinh OpenAPI từ path operations, type hints, Pydantic models, status codes, dependencies và metadata. Mặc định app có Swagger UI ở /docs và ReDoc ở /redoc.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Request body, path params và query params trong FastAPI được phân biệt thế nào?",
+    "expectedKeywords": "request body, path param, query param, Pydantic, primitive",
+    "sampleAnswer": "FastAPI phân biệt dựa trên vị trí khai báo và type: parameter có trong path template là path param; primitive parameter không nằm trong path thường là query param; Pydantic model thường là request body.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.post(\"/users/{user_id}\")\nasync def update_user(user_id: int, notify: bool = False, payload: UserUpdate = Body()):\n    return {\"id\": user_id, \"notify\": notify, \"payload\": payload}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "APIRouter dùng để tổ chức FastAPI app như thế nào?",
+    "expectedKeywords": "APIRouter, prefix, tags, include_router, tổ chức route",
+    "sampleAnswer": "APIRouter gom routes theo feature/module, cho phép đặt prefix, tags, dependencies và responses chung. Root app include router qua app.include_router().",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "router = APIRouter(prefix=\"/users\", tags=[\"users\"])\n\n@router.get(\"/{user_id}\")\nasync def get_user(user_id: int):\n    return await service.get_user(user_id)\n\napp.include_router(router)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "BackgroundTasks trong FastAPI dùng cho việc gì?",
+    "expectedKeywords": "BackgroundTasks, sau response, email, audit log, không queue thật",
+    "sampleAnswer": "BackgroundTasks chạy task sau khi response đã gửi, phù hợp cho việc nhẹ như gửi email, ghi audit log hoặc gọi webhook không critical. Nó không thay thế queue thật.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.post(\"/signup\")\nasync def signup(payload: Signup, tasks: BackgroundTasks):\n    user = await create_user(payload)\n    tasks.add_task(send_welcome_email, user.email)\n    return user"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Lifespan/startup-shutdown trong FastAPI dùng để làm gì?",
+    "expectedKeywords": "lifespan, startup, shutdown, connection pool, resource, asynccontextmanager",
+    "sampleAnswer": "Lifespan quản lý resource cấp app như connection pool, cache client, ML model hoặc scheduler. Code trước yield chạy khi app startup, code sau yield chạy khi shutdown, giúp mở và đóng resource đúng vòng đời.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    app.state.redis = await Redis.from_url(REDIS_URL)\n    yield\n    await app.state.redis.aclose()\n\napp = FastAPI(lifespan=lifespan)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "ASGI và Uvicorn liên quan gì tới FastAPI?",
+    "expectedKeywords": "ASGI, Uvicorn, async web app, HTTP, WebSocket, interface",
+    "sampleAnswer": "FastAPI là ASGI application; ASGI là interface cho Python async web apps. Uvicorn là ASGI server phổ biến dùng để chạy FastAPI, nhận HTTP/WebSocket request và gọi app theo ASGI protocol.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI response status code nên thiết kế thế nào?",
+    "expectedKeywords": "status code, 200, 201, 204, 400, 401, 403, 404, 409, status_code",
+    "sampleAnswer": "Status code nên phản ánh kết quả API: 200 cho đọc/update thành công, 201 cho create, 204 cho delete/no content, 400 cho input semantic sai, 401 chưa xác thực, 403 không đủ quyền, 404 không tồn tại, 409 conflict.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.post(\"/users\", status_code=status.HTTP_201_CREATED, response_model=UserRead)\nasync def create_user(payload: UserCreate):\n    return await service.create(payload)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Endpoint khai báo async def nhưng bên trong gọi requests.get() thì chuyện gì xảy ra?",
+    "expectedKeywords": "async def, requests.get, block event loop, httpx.AsyncClient, đồng bộ",
+    "sampleAnswer": "Toàn bộ event loop bị chặn trong suốt thời gian chờ HTTP, nên mọi request khác của tiến trình đó cũng phải xếp hàng chờ theo.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.get(\"/bad\")\nasync def bad():\n    return requests.get(URL).json()   # blocks the loop\n\n@app.get(\"/good\")\nasync def good():\n    async with httpx.AsyncClient() as client:\n        r = await client.get(URL)      # yields back to the loop\n    return r.json()"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/async/",
+        "label": "FastAPI — Concurrency and async / await"
+      },
+      {
+        "url": "https://github.com/Kludex/fastapi-tips",
+        "label": "Kludex — 101 FastAPI Tips (FastAPI Expert)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Annotated[User, Depends(get_user)] khác cách viết user = Depends(get_user) cũ ở chỗ nào?",
+    "expectedKeywords": "Annotated, Depends, type, mặc định, ruff FAST002",
+    "sampleAnswer": "Annotated đặt Depends vào phần kiểu, không phải phần giá trị mặc định.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "CurrentUser = Annotated[User, Depends(get_current_user)]\n\n@app.get(\"/me\")\nasync def me(user: CurrentUser):\n    return user\n\n# old style\n@app.get(\"/me-old\")\nasync def me_old(user: User = Depends(get_current_user)):\n    return user"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+        "label": "FastAPI — Dependencies (Annotated)"
+      },
+      {
+        "url": "https://docs.astral.sh/ruff/rules/fast-api-non-annotated-dependency/",
+        "label": "Ruff — FAST002 fast-api-non-annotated-dependency"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Muốn response chỉ chứa field đã thực sự được set, không kèm giá trị mặc định — làm thế nào?",
+    "expectedKeywords": "response_model_exclude_unset, field chưa set, mặc định, response_model",
+    "sampleAnswer": "Dùng response_model_exclude_unset=True trên decorator của path operation.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class Item(BaseModel):\n    name: str\n    description: str | None = None\n    price: float\n    tax: float = 10.5\n\n@app.get(\"/items/{item_id}\", response_model=Item, response_model_exclude_unset=True)\nasync def read_item(item_id: str):\n    return Item(name=\"Foo\", price=50.2)\n    # response: {\"name\": \"Foo\", \"price\": 50.2}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+        "label": "FastAPI — Response Model / Return Type"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Chạy FastAPI ở production có dùng uvicorn --reload được không? Đặt bao nhiêu worker?",
+    "expectedKeywords": "uvicorn, --reload, production, workers, gunicorn, CPU",
+    "sampleAnswer": "Không. --reload chỉ dành cho môi trường phát triển: nó theo dõi thay đổi file và khởi động lại tiến trình, tốn CPU và kém ổn định.",
+    "codeExamples": [
+      {
+        "language": "BASH",
+        "code": "# development\nuvicorn app.main:app --reload\n\n# production: nhieu process tren 1 may\nuvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4\n# hoac dung gunicorn lam process manager\ngunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/deployment/server-workers/",
+        "label": "FastAPI — Server Workers (Uvicorn with workers)"
+      },
+      {
+        "url": "https://fastapi.tiangolo.com/async/",
+        "label": "FastAPI — Concurrency and async / await"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "response_model giải quyết vấn đề gì?",
+    "expectedKeywords": "response_model, schema, lọc field, validate, OpenAPI",
+    "sampleAnswer": "response_model ép output theo schema đã khai báo: validate/serialize response, lọc field không được expose và sinh OpenAPI chính xác.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class UserRead(BaseModel):\n    id: int\n    email: str\n\n@app.get(\"/users/{user_id}\", response_model=UserRead)\nasync def get_user(user_id: int):\n    return await users_repo.get(user_id)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Dependency Injection trong FastAPI hoạt động thế nào?",
+    "expectedKeywords": "Dependency Injection, Depends, cache, callable, Security",
+    "sampleAnswer": "FastAPI dependency là callable được khai báo bằng Depends hoặc Security. FastAPI tự gọi dependency, truyền request params cần thiết, cache kết quả trong request nếu cùng dependency được dùng nhiều lần, rồi inject kết quả vào handler.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:\n    return await auth_service.verify(token)\n\n@app.get(\"/me\")\nasync def me(user: Annotated[User, Depends(get_current_user)]):\n    return user"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Dependency với yield dùng khi nào?",
+    "expectedKeywords": "yield, dependency, setup cleanup, session, file handle",
+    "sampleAnswer": "Dependency dùng yield phù hợp cho resource có setup/cleanup như database session, transaction, file handle hoặc external client. Code trước yield chạy trước handler, code sau yield chạy sau response path operation hoàn tất hoặc khi có exception.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def get_session():\n    async with async_sessionmaker() as session:\n        yield session"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "async def và def route trong FastAPI khác nhau thế nào?",
+    "expectedKeywords": "async def, def, threadpool, block, event loop",
+    "sampleAnswer": "async def chạy trong event loop và phù hợp khi handler await async I/O như async database driver, HTTP client hoặc message broker. def sync handler được chạy trong threadpool để không block event loop.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Pydantic v2 ảnh hưởng gì tới FastAPI code?",
+    "expectedKeywords": "Pydantic v2, model_config, model_validate, field_validator, FastAPI",
+    "sampleAnswer": "FastAPI dùng Pydantic để validate và serialize dữ liệu, nên cần nắm các API chính của Pydantic version đang dùng trong dự án. Với Pydantic v2, các điểm hay gặp là model_config, model_validate(), model_dump() và validators bằng @field_validator/@model_validator.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class UserRead(BaseModel):\n    id: int\n    email: EmailStr\n    model_config = ConfigDict(from_attributes=True)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Partial update/PATCH trong FastAPI nên thiết kế thế nào?",
+    "expectedKeywords": "PATCH, partial update, optional, exclude_unset, model_dump",
+    "sampleAnswer": "PATCH nên dùng model riêng với fields optional, sau đó chỉ apply field nào client gửi. Với Pydantic v2, model_dump(exclude_unset=True) giúp phân biệt field không gửi với field gửi giá trị null.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class UserPatch(BaseModel):\n    name: str | None = None\n    bio: str | None = None\n\nchanges = payload.model_dump(exclude_unset=True)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI xử lý lỗi validation và business errors như thế nào?",
+    "expectedKeywords": "validation 422, HTTPException, exception handler, business error",
+    "sampleAnswer": "Lỗi validation request tự động trả 422 với chi tiết field lỗi. Business error nên dùng HTTPException hoặc custom exception + exception handler để response nhất quán.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "if not user:\n    raise HTTPException(status_code=404, detail=\"User not found\")"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "OAuth2/JWT trong FastAPI thường được implement thế nào?",
+    "expectedKeywords": "OAuth2, JWT, OAuth2PasswordBearer, Bearer token, verify",
+    "sampleAnswer": "Pattern phổ biến: login endpoint verify credentials, cấp access token ngắn hạn; protected endpoints dùng dependency đọc Bearer token, verify signature/expiry, load user và inject current_user.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "oauth2_scheme = OAuth2PasswordBearer(tokenUrl=\"/auth/login\")\n\nasync def current_user(token: Annotated[str, Depends(oauth2_scheme)]):\n    payload = jwt.decode(token, SECRET, algorithms=[\"HS256\"])\n    return await users.get(payload[\"sub\"])"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "CORS trong FastAPI cần cấu hình ra sao?",
+    "expectedKeywords": "CORS, CORSMiddleware, allow_origins, credentials, whitelist",
+    "sampleAnswer": "CORS được cấu hình bằng CORSMiddleware. Không nên dùng wildcard origin cùng credentials trong production; hãy whitelist domain cụ thể theo môi trường.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "app.add_middleware(\n    CORSMiddleware,\n    allow_origins=[\"https://app.example.com\"],\n    allow_credentials=True,\n    allow_methods=[\"GET\", \"POST\", \"PATCH\", \"DELETE\"],\n    allow_headers=[\"Authorization\", \"Content-Type\"],\n)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI tích hợp SQL database nên quản lý session thế nào?",
+    "expectedKeywords": "session, dependency yield, AsyncSession, scope request, repository",
+    "sampleAnswer": "Mỗi request nên có session scope riêng, thường tạo bằng dependency yield. Service/repository nhận session qua dependency hoặc qua function parameter, commit/rollback ở layer rõ ràng.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def get_db():\n    async with SessionLocal() as session:\n        yield session\n\n@app.post(\"/users\")\nasync def create_user(db: Annotated[AsyncSession, Depends(get_db)]):\n    ..."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Middleware trong FastAPI dùng khi nào?",
+    "expectedKeywords": "middleware, request response, request id, logging, CORS, security headers",
+    "sampleAnswer": "Middleware bọc toàn bộ request/response, phù hợp cho cross-cutting concern như request id, logging, timing, CORS, compression, trusted host hoặc security headers.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.middleware(\"http\")\nasync def add_process_time(request: Request, call_next):\n    start = time.perf_counter()\n    response = await call_next(request)\n    response.headers[\"X-Process-Time\"] = str(time.perf_counter() - start)\n    return response"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Test FastAPI endpoint nên viết như thế nào?",
+    "expectedKeywords": "TestClient, pytest, httpx.AsyncClient, anyio, dependency_overrides",
+    "sampleAnswer": "Với endpoint sync/normal, dùng TestClient. Với async test cần gọi async DB/client, dùng pytest.mark.anyio và httpx.AsyncClient hoặc ASGI transport.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "app.dependency_overrides[get_current_user] = lambda: User(id=1, email=\"a@example.com\")\nclient = TestClient(app)\nresponse = client.get(\"/me\")\nassert response.status_code == 200"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Test database với FastAPI cần lưu ý gì?",
+    "expectedKeywords": "test database, rollback, fixture, dependency_overrides, container",
+    "sampleAnswer": "Không nên để test dùng chung production database. Dùng test database riêng, transaction rollback, fixture tạo schema, hoặc container database tùy mức integration.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def override_db():\n    async with TestSessionLocal() as session:\n        yield session\n\napp.dependency_overrides[get_db] = override_db"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI app trong Docker nên tối ưu gì?",
+    "expectedKeywords": "Docker, base image, layer cache, không root, healthcheck, CMD",
+    "sampleAnswer": "Docker image nên dùng base image rõ version, cài dependency có cache tốt, không chạy bằng root nếu không cần, copy source sau dependency để tận dụng layer cache, và expose healthcheck endpoint.",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "CMD [\"fastapi\", \"run\", \"app/main.py\", \"--port\", \"8000\"]"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "StreamingResponse và FileResponse dùng khi nào?",
+    "expectedKeywords": "StreamingResponse, FileResponse, stream, CSV, file disk",
+    "sampleAnswer": "StreamingResponse dùng khi response lớn hoặc sinh dần như export CSV, proxy stream, AI token stream. FileResponse dùng trả file có sẵn trên disk và xử lý headers phù hợp.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def rows():\n    for row in data:\n        yield json.dumps(row) + \"\\n\"\n\nreturn StreamingResponse(rows(), media_type=\"application/x-ndjson\")"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "SSE khác WebSocket trong FastAPI như thế nào?",
+    "expectedKeywords": "SSE, WebSocket, một chiều, hai chiều, notification, reconnect",
+    "sampleAnswer": "SSE là stream một chiều từ server tới client qua HTTP, tự reconnect tốt trong browser và phù hợp notification, progress, AI token stream hoặc dashboard chỉ cần server push. WebSocket hai chiều và phù hợp khi client/server đều gửi liên tục.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "File upload trong FastAPI nên dùng bytes hay UploadFile?",
+    "expectedKeywords": "UploadFile, bytes, file nhỏ, file lớn, spooled, async read",
+    "sampleAnswer": "bytes đọc toàn bộ file vào memory, chỉ phù hợp file nhỏ. UploadFile dùng spooled file, có metadata như filename/content_type và hỗ trợ async read, phù hợp file lớn hơn.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.post(\"/avatar\")\nasync def upload_avatar(file: UploadFile):\n    content_type = file.content_type\n    data = await file.read()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Settings và environment variables trong FastAPI nên quản lý thế nào?",
+    "expectedKeywords": "Pydantic Settings, env vars, lru_cache, dependency, validate",
+    "sampleAnswer": "Dùng Pydantic Settings hoặc pydantic-settings để parse env vars có type, default và validation. Settings nên được inject qua dependency hoặc tạo singleton cached rõ ràng.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class Settings(BaseSettings):\n    database_url: str\n    jwt_secret: SecretStr\n\n@lru_cache\ndef get_settings() -> Settings:\n    return Settings()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "FastAPI project nên tổ chức theo layer hay theo feature?",
+    "expectedKeywords": "layer, feature, domain, routers, services, repositories",
+    "sampleAnswer": "Với app nhỏ, layer đơn giản như routers/services/repositories đủ dùng. Với app lớn, nên tổ chức theo feature/domain để giảm coupling: mỗi domain có router, schemas, service, repository và tests riêng.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Health check trong FastAPI nên tách liveness và readiness như thế nào?",
+    "expectedKeywords": "liveness, readiness, /health/live, /health/ready, dependency",
+    "sampleAnswer": "Liveness trả lời câu hỏi process còn sống không, nên đơn giản và ít dependency. Readiness trả lời app đã sẵn sàng nhận traffic chưa, có thể kiểm database/cache/critical dependency.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.get(\"/health/live\")\nasync def live():\n    return {\"status\": \"ok\"}\n\n@app.get(\"/health/ready\")\nasync def ready(db: Annotated[AsyncSession, Depends(get_db)]):\n    await db.execute(text(\"SELECT 1\"))\n    return {\"status\": \"ready\"}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Endpoint khai báo def (không async) được FastAPI chạy ở đâu? Threadpool đó có giới hạn không?",
+    "expectedKeywords": "def, threadpool, anyio, to_thread, thread limiter, 40 thread",
+    "sampleAnswer": "Starlette đẩy hàm def sang một threadpool qua anyio.to_thread.run_sync, nên code đồng bộ không chặn event loop. Threadpool này có giới hạn: AnyIO mặc định 40 thread cho toàn tiến trình.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import anyio\n\n@app.on_event(\"startup\")\nasync def raise_thread_limit():\n    limiter = anyio.to_thread.current_default_thread_limiter()\n    limiter.total_tokens = 100"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/async/",
+        "label": "FastAPI — Concurrency and async / await"
+      },
+      {
+        "url": "https://anyio.readthedocs.io/en/stable/threads.html",
+        "label": "AnyIO — Working with threads (thread limiter)"
+      },
+      {
+        "url": "https://github.com/Kludex/fastapi-tips",
+        "label": "Kludex — 101 FastAPI Tips (FastAPI Expert)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Một dependency xuất hiện ở nhiều nhánh trong cùng một request có bị gọi lặp không? use_cache để làm gì?",
+    "expectedKeywords": "dependency cache, use_cache, gọi lặp, cùng request, Depends",
+    "sampleAnswer": "Không.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def get_db_user(token: Annotated[str, Depends(oauth2)]) -> User: ...\n\nasync def require_admin(user: Annotated[User, Depends(get_db_user)]): ...\n\n@app.get(\"/admin/report\")\nasync def report(\n    user: Annotated[User, Depends(get_db_user)],      # reuses cached value\n    _: Annotated[None, Depends(require_admin)],\n): ..."
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/",
+        "label": "FastAPI — Sub-dependencies & dependency caching"
+      },
+      {
+        "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+        "label": "FastAPI — Dependencies (Annotated)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Trả thẳng object SQLAlchemy từ endpoint mà Pydantic v2 báo lỗi validate — cấu hình thế nào cho đúng?",
+    "expectedKeywords": "from_attributes, ConfigDict, ORM object, Pydantic v2, response_model",
+    "sampleAnswer": "Bật from_attributes=True trong model_config của schema.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from pydantic import BaseModel, ConfigDict\n\nclass UserOut(BaseModel):\n    model_config = ConfigDict(from_attributes=True)\n\n    id: int\n    email: str\n\n@app.get(\"/users/{user_id}\", response_model=UserOut)\nasync def get_user(user_id: int, db: DbSession):\n    return await db.get(User, user_id)   # ORM object, FastAPI validates it"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.pydantic.dev/latest/api/config/",
+        "label": "Pydantic — Model Config (ConfigDict)"
+      },
+      {
+        "url": "https://fastapi.tiangolo.com/tutorial/sql-databases/",
+        "label": "FastAPI — SQL (Relational) Databases"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "field_validator và model_validator khác nhau ra sao? mode='before' với mode='after' chọn cái nào?",
+    "expectedKeywords": "field_validator, model_validator, before, after, cross-field",
+    "sampleAnswer": "field_validator kiểm tra một field, model_validator kiểm tra quan hệ giữa nhiều field — ví dụ end_date phải sau start_date, hay \"phải có ít nhất một trong hai số điện thoại\".",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from pydantic import BaseModel, field_validator, model_validator\n\nclass Booking(BaseModel):\n    email: str\n    start_date: date\n    end_date: date\n\n    @field_validator(\"email\", mode=\"before\")\n    @classmethod\n    def normalize_email(cls, v: str) -> str:\n        return v.strip().lower()\n\n    @model_validator(mode=\"after\")\n    def check_range(self) -> \"Booking\":\n        if self.end_date <= self.start_date:\n            raise ValueError(\"end_date must be after start_date\")\n        return self"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.pydantic.dev/latest/concepts/validators/",
+        "label": "Pydantic — Validators (field_validator / model_validator)"
+      },
+      {
+        "url": "https://docs.pydantic.dev/latest/api/config/",
+        "label": "Pydantic — Model Config (ConfigDict)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Test endpoint async bằng httpx.AsyncClient + ASGITransport khác TestClient ở điểm nào?",
+    "expectedKeywords": "AsyncClient, ASGITransport, TestClient, lifespan, anyio_backend",
+    "sampleAnswer": "Hai điểm hay vấp:\n- ASGITransport gọi app in-process, không mở cổng mạng, nhưng không chạy lifespan. Nếu app khởi tạo engine hay client trong lifespan, phải bọc thêm LifespanManager (gói asgi-lifespan) hoặc tự khởi tạo trong fixture.\n- Cần khai báo backend cho anyio, thường là fixture anyio_backend trả về \"asyncio\", nếu không test sẽ bị bỏ qua hoặc lỗi plugin.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import pytest\nfrom httpx import ASGITransport, AsyncClient\n\n@pytest.mark.anyio\nasync def test_create_order():\n    transport = ASGITransport(app=app)\n    async with AsyncClient(transport=transport, base_url=\"http://test\") as ac:\n        r = await ac.post(\"/orders\", json={\"sku\": \"A1\"})\n    assert r.status_code == 201\n    assert await repo.count_orders() == 1     # possible only in async test"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/advanced/async-tests/",
+        "label": "FastAPI — Async Tests (httpx AsyncClient + ASGITransport)"
+      },
+      {
+        "url": "https://github.com/florimondmanca/asgi-lifespan",
+        "label": "florimondmanca/asgi-lifespan — LifespanManager"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "FastAPI",
+    "content": "Export CSV 1 triệu dòng qua FastAPI mà không để RAM tăng đột biến — thiết kế thế nào?",
+    "expectedKeywords": "StreamingResponse, generator, yield_per, chunked, không Content-Length, BaseHTTPMiddleware",
+    "sampleAnswer": "Bốn điểm hay sai khi triển khai:\n- Vòng đời session: generator chạy sau khi handler trả về. Nếu session được đóng bởi dependency yield, con trỏ sẽ chết giữa chừng. Mở session riêng bên trong generator hoặc dùng cursor phía server tự quản lý.\n- Không có Content-Length nên client thấy tiến trình dạng chunked, không có phần trăm. Cần progress bar thì phải chuyển sang sinh file nền rồi trả link tải.\n- Middleware kiểu BaseHTTPMiddleware (kể cả GZip đặt sai chỗ) có thể gom toàn bộ body vào bộ nhớ, xoá sạch lợi ích của streaming.\n- Generator đồng bộ (def có yield) vẫn được hỗ trợ và chạy trong threadpool — dùng nó nếu driver DB là loại đồng bộ, đừng trộn lời gọi blocking vào generator async.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from fastapi.responses import StreamingResponse\n\nasync def rows_csv(db):\n    yield \"id,email,created_at\\n\"\n    async for chunk in db.stream_scalars(select(User).execution_options(yield_per=1000)):\n        yield f\"{chunk.id},{chunk.email},{chunk.created_at}\\n\"\n\n@app.get(\"/export/users\")\nasync def export_users(db: DbSession):\n    return StreamingResponse(\n        rows_csv(db),\n        media_type=\"text/csv\",\n        headers={\"Content-Disposition\": 'attachment; filename=\"users.csv\"'},\n    )"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://fastapi.tiangolo.com/advanced/custom-response/",
+        "label": "FastAPI — Custom Response (StreamingResponse)"
+      },
+      {
+        "url": "https://github.com/Kludex/starlette/discussions/1729",
+        "label": "Starlette Discussion #1729 — remaining limitations of BaseHTTPMiddleware"
+      }
+    ]
+  }
+]

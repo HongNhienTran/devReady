@@ -22,7 +22,7 @@ public class InterviewQuestionBank {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "external_id", length = 100, nullable = false, unique = true)
+    @Column(name = "external_id", length = 255, nullable = false, unique = true)
     private String externalId;
 
     @Column(name = "question_number")
@@ -30,9 +30,6 @@ public class InterviewQuestionBank {
 
     @Column(name = "question", columnDefinition = "TEXT", nullable = false)
     private String question;
-
-    @Column(name = "answer_summary", columnDefinition = "TEXT")
-    private String answerSummary;
 
     @Column(name = "answer_detail", columnDefinition = "TEXT")
     private String answerDetail;
@@ -51,10 +48,12 @@ public class InterviewQuestionBank {
     private String targetPositions = "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
 
     @Column(name = "target_level", length = 50)
-    @Builder.Default
-    private String targetLevel = "FRESHER";
+    private String targetLevel;
 
-    @Column(name = "source", length = 255)
+    @Column(name = "question_type", length = 50)
+    private String questionType;
+
+    @Column(name = "source", columnDefinition = "TEXT")
     private String source;
 
     @CreationTimestamp

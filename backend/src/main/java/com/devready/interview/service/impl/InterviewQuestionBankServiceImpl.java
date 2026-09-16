@@ -101,8 +101,10 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
     private boolean saveOrUpdateQuestionNode(JsonNode node) {
         try {
-            String rawId = node.path("id").asText("");
-            String questionText = node.path("question").asText("");
+                String rawId = node.path("id").asText("");
+                String questionText = node.has("content")
+                    ? node.path("content").asText("")
+                    : node.path("question").asText("");
 
             if (questionText == null || questionText.isBlank()) {
                 return false;
@@ -110,16 +112,14 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
             Integer qNum = node.has("questionNumber") ? node.path("questionNumber").asInt() : null;
 
-            // Xử lý Answer
-            String answerSummary = "";
-            String answerDetail = "";
-            if (node.has("answer")) {
+            // JSON mới dùng sampleAnswer; giữ hỗ trợ format cũ để seed không bị gián đoạn.
+            String answerDetail = node.path("sampleAnswer").asText("");
+            if (answerDetail.isBlank() && node.has("answer")) {
                 JsonNode ansNode = node.get("answer");
                 if (ansNode.isObject()) {
-                    answerSummary = ansNode.path("summary").asText("");
                     answerDetail = ansNode.path("detail").asText("");
                 } else {
-                    answerSummary = ansNode.asText("");
+                    answerDetail = ansNode.asText("");
                 }
             }
 
@@ -131,32 +131,30 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
             String source = node.path("source").asText("");
             String originalCategory = node.path("category").asText("");
+            String questionType = node.path("questionType").asText("");
 
             // Nhận diện công nghệ chính xác từ source URL, category hoặc nội dung
             String detectedCategory = detectCategoryFromSourceAndContent(source, originalCategory, questionText);
 
             // Sinh External ID duy nhất không trùng lặp giữa các bộ câu hỏi
-            String extId = buildUniqueExternalId(rawId, detectedCategory, qNum);
+            String extId = buildUniqueExternalId(rawId, detectedCategory, qNum, questionText);
 
-            // Xử lý Tags
-            List<String> tagList = new ArrayList<>();
-            tagList.add(detectedCategory.toLowerCase());
-            if (node.has("tags") && node.get("tags").isArray()) {
-                for (JsonNode t : node.get("tags")) {
-                    String val = t.asText().toLowerCase();
-                    if (!tagList.contains(val)) tagList.add(val);
-                }
-            }
-            String tags = objectMapper.writeValueAsString(tagList);
+            String tags = node.has("expectedKeywords")
+                    ? node.path("expectedKeywords").asText("")
+                    : node.path("tags").isArray()
+                    ? objectMapper.writeValueAsString(node.path("tags"))
+                    : node.path("tags").asText("");
 
-            // Chuẩn hóa Target Level: Giới hạn ở mức INTERN hoặc FRESHER
-            String targetLevel = "FRESHER";
-            if (source.toLowerCase().contains("beginner") || extId.contains("intern") || questionText.toLowerCase().contains("cơ bản") || questionText.toLowerCase().contains("là gì")) {
-                targetLevel = "INTERN";
+            String targetLevel = node.path("level").asText("");
+            if (targetLevel.isBlank()) {
+                targetLevel = source.toLowerCase().contains("beginner") || extId.contains("intern")
+                        ? "INTERN" : "FRESHER";
             }
 
-            // Chuẩn hóa Target Positions
-            String targetPositions = determineTargetPositions(detectedCategory, tags);
+            String targetPositions = node.path("position").asText("");
+            if (targetPositions.isBlank()) {
+                targetPositions = determineTargetPositions(detectedCategory, tags);
+            }
 
             // Tìm hoặc tạo mới bản ghi
             final String finalExtId = extId;
@@ -165,13 +163,13 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
             bankEntity.setQuestionNumber(qNum);
             bankEntity.setQuestion(questionText);
-            bankEntity.setAnswerSummary(answerSummary);
             bankEntity.setAnswerDetail(answerDetail);
             bankEntity.setCodeExamples(codeExamples);
             bankEntity.setCategory(detectedCategory);
             bankEntity.setTags(tags);
             bankEntity.setTargetPositions(targetPositions);
             bankEntity.setTargetLevel(targetLevel);
+            bankEntity.setQuestionType(questionType.isBlank() ? "TECHNICAL" : questionType);
             bankEntity.setSource(source);
 
             questionBankRepository.save(bankEntity);
@@ -214,7 +212,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         return "Frontend";
     }
 
-    private String buildUniqueExternalId(String rawId, String category, Integer qNum) {
+    private String buildUniqueExternalId(String rawId, String category, Integer qNum, String questionText) {
         String prefix = category.toLowerCase().replaceAll("[^a-z0-9]", "");
         if (prefix.isBlank()) prefix = "gen";
 
@@ -230,7 +228,9 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             return String.format("%s_q_%03d", prefix, qNum);
         }
 
-        return String.format("%s_q_%s", prefix, UUID.randomUUID().toString().substring(0, 8));
+        String stableKey = UUID.nameUUIDFromBytes((category + "\n" + questionText)
+            .getBytes(StandardCharsets.UTF_8)).toString().substring(0, 8);
+        return String.format("%s_q_%s", prefix, stableKey);
     }
 
     private String determineTargetPositions(String category, String tags) {

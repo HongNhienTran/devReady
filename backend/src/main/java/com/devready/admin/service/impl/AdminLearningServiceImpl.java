@@ -430,8 +430,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .category(request.getTechnology() != null ? request.getTechnology() : "General")
                 .targetLevel(request.getLevel() != null ? request.getLevel() : "JUNIOR")
                 .question(request.getQuestionText())
-                .answerSummary(request.getAnswerSummary())
-                .answerDetail(request.getAnswerDetail())
+                .answerDetail(request.getAnswerDetail() != null ? request.getAnswerDetail() : request.getAnswerSummary())
                 .codeExamples(request.getCodeExamples())
                 .targetPositions(request.getTargetPositions())
                 .tags(request.getTags() != null ? String.join(",", request.getTags()) : "")
@@ -451,8 +450,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         if (request.getTechnology() != null) q.setCategory(request.getTechnology());
         if (request.getLevel() != null) q.setTargetLevel(request.getLevel());
         if (request.getQuestionText() != null) q.setQuestion(request.getQuestionText());
-        if (request.getAnswerSummary() != null) q.setAnswerSummary(request.getAnswerSummary());
         if (request.getAnswerDetail() != null) q.setAnswerDetail(request.getAnswerDetail());
+        else if (request.getAnswerSummary() != null) q.setAnswerDetail(request.getAnswerSummary());
         if (request.getCodeExamples() != null) q.setCodeExamples(request.getCodeExamples());
         if (request.getTargetPositions() != null) q.setTargetPositions(request.getTargetPositions());
         if (request.getTags() != null) {
@@ -531,7 +530,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .technology(q.getCategory())
                 .level(q.getTargetLevel())
                 .questionText(q.getQuestion())
-                .answerSummary(q.getAnswerSummary())
+                .answerSummary(q.getAnswerDetail())
                 .answerDetail(q.getAnswerDetail())
                 .codeExamples(q.getCodeExamples())
                 .targetPositions(q.getTargetPositions())
