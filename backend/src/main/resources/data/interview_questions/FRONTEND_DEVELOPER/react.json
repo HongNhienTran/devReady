@@ -1,0 +1,1944 @@
+[
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "JSX là gì và tại sao React sử dụng nó?",
+    "expectedKeywords": "JSX, Babel, SWC, createElement, cú pháp HTML trong JS",
+    "sampleAnswer": "JSX là cú pháp cho phép viết thẻ giống HTML ngay trong file JavaScript. Nó không phải là một ngôn ngữ riêng — trình duyệt hoàn toàn không hiểu JSX, mà Babel hoặc SWC dịch nó thành lời gọi hàm trước khi code chạy.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// JSX\n<button className=\"primary\" onClick={save}>\n  Lưu\n</button>\n\n// Chính nó, sau khi compiler dịch\nReact.createElement('button', { className: 'primary', onClick: save }, 'Lưu')"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/writing-markup-with-jsx",
+        "label": "React docs — Writing markup with JSX"
+      },
+      {
+        "url": "https://react.dev/reference/react/createElement",
+        "label": "React docs — createElement"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Trình duyệt không hiểu JSX — vậy cuối cùng JSX chạy thành gì?",
+    "expectedKeywords": "JSX transform, React.createElement, jsx-runtime, Virtual DOM, object mô tả",
+    "sampleAnswer": "Kết quả trả về không phải DOM node, mà là một object mô tả thuần: { type: 'h1', props: { className: 'title', children: 'Xin chào' } }. React đọc object này rồi mới quyết định đụng vào DOM thật cái gì. Đây chính là chỗ Virtual DOM bắt đầu.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Bạn viết\n<h1 className=\"title\">Xin chào</h1>\n\n// Babel dịch (JSX transform cũ)\nReact.createElement('h1', { className: 'title' }, 'Xin chào')\n\n// Babel dịch (JSX transform mới, React 17+)\nimport { jsx as _jsx } from 'react/jsx-runtime'\n_jsx('h1', { className: 'title', children: 'Xin chào' })"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://legacy.reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html",
+        "label": "React blog — Introducing the New JSX Transform"
+      },
+      {
+        "url": "https://react.dev/reference/react/createElement",
+        "label": "React docs — createElement"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Trong React, render có điều kiện làm bằng những cách nào?",
+    "expectedKeywords": "conditional rendering, ternary, logical AND, &&, nhánh render",
+    "sampleAnswer": "Conditional rendering trong React không có cú pháp riêng — bạn dùng đúng biểu thức JavaScript bình thường. Vì JSX chỉ là lời gọi hàm, mọi thứ trả về giá trị đều nhúng được vào ngoặc nhọn.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// 1. Ba ngôi — chọn giữa hai nhánh\n{isLoggedIn ? <Dashboard /> : <Login />}\n\n// 2. Logical AND — có hoặc không\n{isLoading && <Spinner />}\n\n// 3. Tính trước rồi render — khi logic có nhiều nhánh\nlet content\nif (status === 'loading') content = <Spinner />\nelse if (status === 'error') content = <ErrorBox />\nelse content = <List items={items} />\n\nreturn <section>{content}</section>"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/conditional-rendering",
+        "label": "React docs — Conditional rendering"
+      },
+      {
+        "url": "https://react.dev/learn/conditional-rendering#logical-and-operator-",
+        "label": "React docs — Rendering with && pitfall"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React Fragment là gì và khi nào nên sử dụng?",
+    "expectedKeywords": "Fragment, <>...</>, React.Fragment, key prop, tránh div thừa",
+    "sampleAnswer": "Hai chỗ Fragment không chỉ là dọn dẹp mà là bắt buộc:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Không có Fragment: buộc phải bọc div — DOM phình thêm một tầng\nfunction Row() {\n  return (\n    <div>\n      <td>Tên</td>\n      <td>Tuổi</td>\n    </div>\n  )\n}\n\n// Có Fragment: DOM đúng như thiết kế\nfunction Row() {\n  return (\n    <>\n      <td>Tên</td>\n      <td>Tuổi</td>\n    </>\n  )\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "{rows.map((r) => (\n  <React.Fragment key={r.id}>\n    <dt>{r.term}</dt>\n    <dd>{r.desc}</dd>\n  </React.Fragment>\n))}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/Fragment",
+        "label": "React docs — Fragment (<>...</>)"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Key prop trong React là gì và tại sao nó quan trọng?",
+    "expectedKeywords": "key prop, danh sách, index làm key, id ổn định, reconciliation",
+    "sampleAnswer": "key là cách bạn nói cho React biết phần tử nào trong danh sách là phần tử nào giữa hai lần render. Không có nó, React chỉ còn vị trí trong mảng để so — và vị trí thì thay đổi mỗi khi bạn chèn, xoá hay sắp xếp lại.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: index làm key\n{todos.map((todo, i) => <TodoItem key={i} todo={todo} />)}\n\n// Đúng: id ổn định từ dữ liệu\n{todos.map((todo) => <TodoItem key={todo.id} todo={todo} />)}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/rendering-lists#why-does-react-need-keys",
+        "label": "React docs — Rendering lists: why keys matter"
+      },
+      {
+        "url": "https://react.dev/learn/preserving-and-resetting-state",
+        "label": "React docs — Preserving and resetting state"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Sự khác nhau giữa biểu thức và câu lệnh trong JSX là gì?",
+    "expectedKeywords": "expression, statement, JSX, ngoặc nhọn, if không dùng được",
+    "sampleAnswer": "Biểu thức (expression) là đoạn code trả về một giá trị, còn câu lệnh (statement) là đoạn code thực thi một hành động nhưng không trả về giá trị. Trong cặp dấu {} của JSX, bạn chỉ có thể đặt biểu thức, không thể đặt câu lệnh.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "{isLoggedIn ? <UserMenu /> : <LoginButton />}\n{unreadCount > 0 && <Badge count={unreadCount} />}"
+      },
+      {
+        "language": "javascript",
+        "code": "{items.map(item => <li key={item.id}>{item.name}</li>)}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/javascript-in-jsx-with-curly-braces",
+        "label": "React docs: JavaScript in JSX"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Event handling trong JSX khác gì so với HTML thuần?",
+    "expectedKeywords": "onClick, camelCase, preventDefault, event delegation, handler function",
+    "sampleAnswer": "Cặp ngoặc cuối là lỗi hay gặp nhất: onClick={handleClick()} gọi hàm ngay lúc render rồi gán kết quả (thường là undefined) làm handler. Cần truyền tham số thì bọc trong hàm mũi tên: onClick={() => remove(id)}.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// HTML\n<button onclick=\"handleClick()\">Lưu</button>\n\n// JSX\n<button onClick={handleClick}>Lưu</button>"
+      },
+      {
+        "language": "javascript",
+        "code": "function Form({ onSave }) {\n  function handleSubmit(e) {\n    e.preventDefault()   // bắt buộc, nếu không trang sẽ tải lại\n    onSave()\n  }\n  return <form onSubmit={handleSubmit}>...</form>\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/responding-to-events",
+        "label": "React docs — Responding to events"
+      },
+      {
+        "url": "https://legacy.reactjs.org/blog/2020/08/10/react-v17-rc.html#changes-to-event-delegation",
+        "label": "React blog — Changes to event delegation in React 17"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Spread operator trong JSX props được dùng như thế nào?",
+    "expectedKeywords": "spread props, {...obj}, rest props, override prop, truyền props",
+    "sampleAnswer": "Spread operator trong JSX là cú pháp {...object} để giải nén tất cả key-value của một object thành các props riêng lẻ truyền vào component.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const btnProps = { color: \"blue\", disabled: true, type: \"submit\" };\n\n// Spread:\n<Button {...btnProps} />\n\n// Tương đương viết tay:\n<Button color=\"blue\" disabled={true} type=\"submit\" />\n\n// Override — disabled bên ngoài thắng:\n<Button {...btnProps} disabled={false} />  // disabled = false"
+      },
+      {
+        "language": "javascript",
+        "code": "function TextInput({ label, ...inputProps }) {\n  return (\n    <label>\n      {label}\n      <input {...inputProps} />\n    </label>\n  );\n}\n\n// Gọi:\n<TextInput label=\"Email\" type=\"email\" placeholder=\"abc@xyz.com\" />"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/passing-props-to-a-component",
+        "label": "React docs — Passing Props to a Component"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Khi render trong JSX, giá trị nào bị React bỏ qua và giá trị nào hiện ra màn hình?",
+    "expectedKeywords": "null, undefined, false bỏ qua, số 0 hiện, && pitfall, render có điều kiện",
+    "sampleAnswer": "Danh sách \"bị bỏ qua\" chính là thứ khiến && dùng được để render có điều kiện: {isOpen && <Menu />} cho ra false khi đóng, và false thì React lờ đi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "{null}        // không có gì\n{undefined}   // không có gì\n{false}       // không có gì\n{''}          // được render, nhưng ra rỗng\n{0}           // hiện chữ \"0\"\n{'0'}         // hiện chữ \"0\"\n{NaN}         // hiện chữ \"NaN\""
+      },
+      {
+        "language": "javascript",
+        "code": "{count && <List />}       // → 0 → hiện số 0 lạc lõng trên giao diện\n{count > 0 && <List />}   // → false → không hiện gì\n{items.length ? <List /> : null}   // cũng an toàn"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/conditional-rendering#logical-and-operator-",
+        "label": "React docs — Conditional rendering with logical AND"
+      },
+      {
+        "url": "https://react.dev/learn/javascript-in-jsx-with-curly-braces",
+        "label": "React docs — JavaScript in JSX with curly braces"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "props.children là gì và dùng khi nào?",
+    "expectedKeywords": "props.children, composition, wrapper component, JSX as children",
+    "sampleAnswer": "Giá trị của mẫu này là đảo ngược quyền quyết định. Modal lo phần khung, lớp nền mờ, khoá cuộn trang và phím Escape; nó không cần biết bên trong có gì. So với việc truyền title và body thành hai prop riêng, children cho phép nơi dùng đặt bất cứ thứ gì mà không phải sửa Modal thêm một prop mới mỗi lần có yêu cầu mới.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Nơi dùng\n<Modal>\n  <h2>Xác nhận xoá</h2>\n  <p>Hành động này không hoàn tác được.</p>\n</Modal>\n\n// Bên trong Modal\nfunction Modal({ children }) {\n  return (\n    <div className=\"modal-backdrop\">\n      <div className=\"modal-body\">{children}</div>\n    </div>\n  )\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "<Modal children={<p>Xin chào</p>} />\n<Modal><p>Xin chào</p></Modal>"
+      },
+      {
+        "language": "javascript",
+        "code": "<Layout sidebar={<Nav />} footer={<Footer />}>\n  <Article />\n</Layout>"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
+        "label": "React docs — Passing JSX as children"
+      },
+      {
+        "url": "https://react.dev/reference/react/Children",
+        "label": "React docs — Children utilities"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Controlled Component là gì trong React? Nêu điểm khác biệt với Uncontrolled Component.",
+    "expectedKeywords": "controlled component, uncontrolled component, value, onChange, useState, useRef",
+    "sampleAnswer": "Controlled Component (Component được kiểm soát) là component mà giá trị của các form element (như <input>, <textarea>, <select>) được kiểm soát hoàn toàn bởi React state.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Ví dụ Controlled Component:\nfunction ControlledInput() {\n  const [text, setText] = useState(\"\");\n  return <input value={text} onChange={(e) => setText(e.target.value)} />;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Stateless và stateful component khác nhau như thế nào?",
+    "expectedKeywords": "stateless component, stateful component, props, useState, function component",
+    "sampleAnswer": "Stateless component là component không quản lý state nội bộ; nó chỉ nhận props và render UI dựa trên props đó. Stateful component là component có state nội bộ, thường dùng để lưu dữ liệu thay đổi theo thời gian hoặc tương tác người dùng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Stateless: chỉ render từ props\nfunction Greeting({ name }) {\n  return <p>Hello, {name}!</p>;\n}\n\n// Stateful: quản lý state nội bộ\nfunction Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <button onClick={() => setCount(count + 1)}>\n      Count: {count}\n    </button>\n  );\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/state-a-components-memory",
+        "label": "React Docs: State and Lifecycle"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Props và state khác nhau ở đâu?",
+    "expectedKeywords": "props, state, read-only, setState, ai sở hữu dữ liệu",
+    "sampleAnswer": "Props là dữ liệu component nhận từ bên ngoài và không được sửa; state là dữ liệu component tự giữ và tự đổi. Ranh giới nằm ở chỗ ai sở hữu giá trị đó.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function SearchBox({ placeholder, onSubmit }) {   // props — của cha\n  const [text, setText] = useState('')            // state — của mình\n\n  return (\n    <input\n      placeholder={placeholder}\n      value={text}\n      onChange={(e) => setText(e.target.value)}\n    />\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/passing-props-to-a-component",
+        "label": "React docs — Passing props to a component"
+      },
+      {
+        "url": "https://react.dev/learn/choosing-the-state-structure",
+        "label": "React docs — Choosing the state structure"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "componentDidMount tương đương gì trong function component, và chỗ nào không tương đương?",
+    "expectedKeywords": "componentDidMount, useEffect, dependency array, Strict Mode",
+    "sampleAnswer": "Gần nhất là useEffect(() => { ... }, []), nhưng hai thứ không trùng khít: thời điểm chạy khác nhau, và trong Strict Mode ở môi trường phát triển thì số lần chạy cũng khác.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Class\ncomponentDidMount() { this.fetchUser() }\n\n// Function component\nuseEffect(() => { fetchUser() }, [])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "label": "React docs — Synchronizing with effects"
+      },
+      {
+        "url": "https://react.dev/reference/react/useLayoutEffect",
+        "label": "React docs — useLayoutEffect"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "componentWillUnmount tương đương gì ở hook, và bỏ quên nó thì rò rỉ ra sao?",
+    "expectedKeywords": "componentWillUnmount, cleanup function, useEffect, memory leak, clearInterval",
+    "sampleAnswer": "Khác biệt này là điểm cộng chứ không phải phiền toái: nó ép bạn viết phần huỷ ngay cạnh phần đăng ký, nên khó quên hơn hẳn so với việc nhớ bổ sung vào một method nằm cách đó vài chục dòng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Class — chỉ chạy khi component bị gỡ\ncomponentWillUnmount() { clearInterval(this.timerId) }\n\n// Hook — chạy trước mỗi lần effect chạy lại, VÀ khi unmount\nuseEffect(() => {\n  const id = setInterval(tick, delay)\n  return () => clearInterval(id)\n}, [delay])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useEffect#connecting-to-an-external-system",
+        "label": "React docs — useEffect cleanup"
+      },
+      {
+        "url": "https://react.dev/learn/lifecycle-of-reactive-effects",
+        "label": "React docs — Lifecycle of reactive effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useState hook hoạt động như thế nào?",
+    "expectedKeywords": "useState, setState, updater function, batch update, state snapshot",
+    "sampleAnswer": "Điểm khiến người mới vấp: count là hằng số trong lần render đó.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0)\n\n  return (\n    <div>\n      <p>Đếm: {count}</p>\n      <button onClick={() => setCount(count + 1)}>+1 trực tiếp</button>\n      <button onClick={() => setCount((prev) => prev + 1)}>+1 bằng updater</button>\n    </div>\n  )\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "setCount(count + 1)   // count đang là 0 → đặt lịch thành 1\nsetCount(count + 1)   // count VẪN là 0 → đặt lịch thành 1\nsetCount(count + 1)   // vẫn 1"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useState",
+        "label": "React docs — useState"
+      },
+      {
+        "url": "https://react.dev/learn/queueing-a-series-of-state-updates",
+        "label": "React docs — Queueing a series of state updates"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Lint react-hooks/exhaustive-deps báo thiếu dependency. Thêm // eslint-disable-next-line để tắt cảnh báo có sao không?",
+    "expectedKeywords": "exhaustive-deps, eslint-disable, stale closure, dependency, useEffect",
+    "sampleAnswer": "Không nên.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// warning: userId is read but not declared\nuseEffect(() => {\n  fetchProfile(userId).then(setProfile)\n}, [])\n// switching to another user keeps showing the first profile"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/removing-effect-dependencies",
+        "label": "react.dev — Removing Effect Dependencies"
+      },
+      {
+        "url": "https://react.dev/learn/lifecycle-of-reactive-effects",
+        "label": "react.dev — Lifecycle of Reactive Effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Khi nào lưu giá trị vào useRef thay vì useState? Cho ví dụ thực tế.",
+    "expectedKeywords": "useRef, useState, không re-render, timerId, mutable value",
+    "sampleAnswer": "Quy tắc phân biệt: giá trị nào hiển thị ra UI thì dùng state; giá trị chỉ để ghi nhớ giữa các lần render thì dùng ref.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const timerId = useRef(null)      // no re-render needed\nconst [seconds, setSeconds] = useState(0) // shown on screen\n\nfunction start() {\n  timerId.current = setInterval(() => setSeconds((s) => s + 1), 1000)\n}\nfunction stop() {\n  clearInterval(timerId.current)\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useRef",
+        "label": "react.dev — useRef"
+      },
+      {
+        "url": "https://react.dev/learn/referencing-values-with-refs",
+        "label": "react.dev — Referencing Values with Refs"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useId sinh ra để làm gì? Vì sao không tự sinh id bằng Math.random() hay biến đếm toàn cục?",
+    "expectedKeywords": "useId, hydration mismatch, SSR, accessible id, aria-describedby",
+    "sampleAnswer": "Vì sao không tự sinh:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function PasswordField() {\n  const id = useId()\n  return (\n    <>\n      <label htmlFor={id}>Password</label>\n      <input id={id} type=\"password\" aria-describedby={id + '-hint'} />\n      <p id={id + '-hint'}>At least 8 characters</p>\n    </>\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useId",
+        "label": "react.dev — useId"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Gọi setState sau khi component đã unmount có gây memory leak không? Có cần cờ isMounted trong effect không?",
+    "expectedKeywords": "setState unmount, isMounted, AbortController, React 18, cleanup",
+    "sampleAnswer": "Không cần cờ isMounted. Cảnh báo \"Can't perform a React state update on an unmounted component\" đã được gỡ khỏi React 18 vì nó báo nhầm nhiều hơn báo đúng: gọi setter trên component đã unmount chỉ là no-op, bản thân nó không rò bộ nhớ.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  const controller = new AbortController()\n  fetch(url, { signal: controller.signal })\n    .then((r) => r.json())\n    .then(setData)\n    .catch((e) => { if (e.name !== 'AbortError') setError(e) })\n\n  return () => controller.abort()   // clean up the real resource\n}, [url])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://github.com/facebook/react/pull/22114",
+        "label": "facebook/react PR #22114 — Remove setState-on-unmounted warning"
+      },
+      {
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "label": "react.dev — Synchronizing with Effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Một component React re-render trong những trường hợp nào?",
+    "expectedKeywords": "re-render, setState, props thay đổi, parent re-render, three triggers",
+    "sampleAnswer": "Có đúng ba nguồn kích hoạt:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Parent() {\n  const [count, setCount] = useState(0)\n  return (\n    <>\n      <button onClick={() => setCount(count + 1)}>{count}</button>\n      <Child />   {/* no props at all, still re-renders every click */}\n    </>\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/render-and-commit",
+        "label": "React — Render and Commit"
+      },
+      {
+        "url": "https://overreacted.io/before-you-memo/",
+        "label": "Dan Abramov — Before You memo()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Re-render có đồng nghĩa với việc DOM bị cập nhật không? Phân biệt render phase và commit phase.",
+    "expectedKeywords": "render phase, commit phase, reconciliation, DOM update, virtual DOM",
+    "sampleAnswer": "Không. Một lần cập nhật đi qua hai giai đoạn tách biệt:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Clock({ time }) {\n  // render phase: only builds the element description\n  return <h1>{time}</h1>\n}\n// commit phase: React writes the new text node, nothing else"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/render-and-commit",
+        "label": "React — Render and Commit"
+      },
+      {
+        "url": "https://react.dev/learn/state-as-a-snapshot",
+        "label": "React — State as a Snapshot"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Dùng index của mảng làm key sai ở chỗ nào? Khi nào thì vẫn chấp nhận được?",
+    "expectedKeywords": "index as key, danh sách động, state reset sai, list tĩnh, key",
+    "sampleAnswer": "key là danh tính của item giữa hai lần render — React dùng nó để quyết định giữ hay huỷ state và DOM node của phần tử.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// insert an item at the head: every index shifts by one\n{todos.map((todo, i) => <TodoRow key={i} todo={todo} />)}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/rendering-lists",
+        "label": "React — Rendering Lists (keys)"
+      },
+      {
+        "url": "https://react.dev/learn/preserving-and-resetting-state",
+        "label": "React — Preserving and Resetting State"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Truyền arrow function inline như onClick={() => save(id)} có làm chậm ứng dụng không?",
+    "expectedKeywords": "inline arrow function, closure, React.memo, useCallback, re-render",
+    "sampleAnswer": "Với DOM element thì gần như không. Tạo một closure là thao tác rất rẻ, và React gắn listener theo cơ chế delegation nên không phải add/remove listener mỗi lần render.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const Row = memo(function Row({ onSelect }) { /* ... */ })\n\n// new function identity on every parent render → Row always re-renders\n<Row onSelect={() => select(id)} />"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/memo",
+        "label": "React — memo"
+      },
+      {
+        "url": "https://react.dev/reference/react/useCallback",
+        "label": "React — useCallback"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Concurrent rendering trong React 18 nghĩa là gì? Nói \"render có thể bị ngắt\" là ngắt cái gì?",
+    "expectedKeywords": "concurrent rendering, React 18, interruptible render, useTransition, main thread",
+    "sampleAnswer": "Trước React 18, một lần render là đồng bộ và không thể dừng: React bắt đầu dựng cây component thì phải chạy hết mới trả quyền điều khiển lại cho trình duyệt. Cây lớn thì main thread bị chiếm, gõ phím hoặc click bị trễ.",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://react.dev/blog/2022/03/29/react-v18",
+        "label": "React — React v18.0 release blog"
+      },
+      {
+        "url": "https://react.dev/reference/react/useTransition",
+        "label": "React — useTransition"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Chia code bằng React.lazy + Suspense, mỗi lần chuyển tab fallback nhấp nháy một cái rồi biến mất. Vì sao và xử lý thế nào?",
+    "expectedKeywords": "React.lazy, Suspense, fallback nhấp nháy, useTransition, isPending",
+    "sampleAnswer": "Nhấp nháy vì chunk tải rất nhanh (vài chục ms): React kịp hiện fallback rồi thay ngay bằng nội dung thật, mắt người đọc thành một cú giật.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const [isPending, startTransition] = useTransition()\n\nfunction openTab(next) {\n  startTransition(() => setTab(next))\n}\n// keep the old tab visible, dim it while isPending"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/lazy",
+        "label": "React — lazy"
+      },
+      {
+        "url": "https://react.dev/reference/react/useTransition",
+        "label": "React — useTransition"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React 19 cho render <title>, <meta>, <link> ngay trong component. Nó hoạt động ra sao và có thay được react-helmet không?",
+    "expectedKeywords": "React 19, document metadata, title, meta, react-helmet, SSR",
+    "sampleAnswer": "Điểm cần biết:\n- Hoạt động cả khi render phía server (thẻ nằm sẵn trong HTML trả về, crawler đọc được) lẫn client.\n- Component unmount thì React gỡ thẻ đó khỏi <head>.\n- Nếu hai nhánh cùng render <title>, thẻ render sau ghi đè — React không hợp nhất theo kiểu ưu tiên như Helmet.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function ArticlePage({ post }) {\n  return (\n    <article>\n      <title>{post.title}</title>\n      <meta name=\"description\" content={post.excerpt} />\n      <link rel=\"canonical\" href={post.url} />\n      <h1>{post.title}</h1>\n    </article>\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react-dom/components/title",
+        "label": "React — <title> (document metadata)"
+      },
+      {
+        "url": "https://react.dev/blog/2024/12/05/react-19",
+        "label": "React — React v19 release blog"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useFormStatus dùng để làm gì? Vì sao nút submit phải nằm trong component con của <form> mới đọc được trạng thái?",
+    "expectedKeywords": "useFormStatus, pending, Server Actions, Context, form con",
+    "sampleAnswer": "Nó đọc trạng thái qua Context do chính thẻ <form> cung cấp, mà Context chỉ chảy xuống dưới. Nếu gọi useFormStatus ngay trong ContactForm — tức cùng cấp với thẻ <form> chứ không nằm trong nó — hook trả về pending: false mãi mãi. Vì vậy nút submit phải tách thành component con.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "import { useFormStatus } from 'react-dom'\n\nfunction SubmitButton() {\n  const { pending } = useFormStatus()\n  return <button disabled={pending}>{pending ? 'Sending...' : 'Send'}</button>\n}\n\nfunction ContactForm() {\n  return (\n    <form action={sendMessage}>\n      <input name=\"email\" />\n      <SubmitButton />\n    </form>\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react-dom/hooks/useFormStatus",
+        "label": "React — useFormStatus"
+      },
+      {
+        "url": "https://react.dev/blog/2024/12/05/react-19",
+        "label": "React — React v19 release blog"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Fetch dữ liệu trong Server Component khác gì useEffect + fetch ở client?",
+    "expectedKeywords": "Server Component, useEffect, fetch, async component, RSC",
+    "sampleAnswer": "Khác biệt chính so với useEffect:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "export default async function Page() {\n  const res = await fetch('https://api.example.com/posts', { next: { revalidate: 60 } })\n  const posts = await res.json()\n  return <PostList posts={posts} />\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://nextjs.org/docs/app/getting-started/fetching-data",
+        "label": "Next.js — Fetching data"
+      },
+      {
+        "url": "https://react.dev/reference/rsc/server-components",
+        "label": "React — Server Components"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Một màn hình lấy dữ liệu cần thể hiện những trạng thái nào? Bạn hiển thị loading / empty / error ra sao?",
+    "expectedKeywords": "loading, empty, error, skeleton, error state, empty state",
+    "sampleAnswer": "Tối thiểu bốn trạng thái: đang tải, có dữ liệu, rỗng, lỗi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "if (isLoading) return <ListSkeleton rows={6} />\nif (isError) return <ErrorState message={error.message} onRetry={refetch} />\nif (items.length === 0) return <EmptyState onCreate={openCreateModal} />\nreturn <List items={items} />"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/queries",
+        "label": "TanStack Query — Queries (status & fetchStatus)"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Làm sao đổi ngôn ngữ VI/EN ngay lập tức mà không cần reload trang?",
+    "expectedKeywords": "i18n, đổi ngôn ngữ, Context, localStorage, document.lang",
+    "sampleAnswer": "Đưa ngôn ngữ hiện tại thành state của ứng dụng chứ không phải biến đọc một lần lúc khởi động.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const LanguageContext = createContext(null)\n\nfunction LanguageProvider({ children }) {\n  const [locale, setLocale] = useState(() => localStorage.getItem('locale') ?? 'vi')\n  useEffect(() => {\n    localStorage.setItem('locale', locale)\n    document.documentElement.lang = locale\n  }, [locale])\n  const t = (key) => DICT[locale][key] ?? key\n  return <LanguageContext value={{ locale, setLocale, t }}>{children}</LanguageContext>\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/scaling-up-with-reducer-and-context",
+        "label": "React — Scaling up with Reducer and Context"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage",
+        "label": "MDN — Window.localStorage"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Tại sao mỗi component React chỉ có thể return một element duy nhất ở cấp cao nhất?",
+    "expectedKeywords": "single root element, adjacent JSX, Fragment, wrapper div, lỗi cú pháp",
+    "sampleAnswer": "Đoạn thứ hai là lỗi cú pháp JavaScript thuần, không liên quan gì tới React. Vì vậy lỗi báo ra ở dạng \"Adjacent JSX elements must be wrapped in an enclosing tag\".",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Bạn viết\nreturn (\n  <h1>Tiêu đề</h1>\n  <p>Nội dung</p>\n)\n\n// Compiler nhìn thấy: hai giá trị đứng cạnh nhau, không có phép nối\nreturn (\n  React.createElement('h1', null, 'Tiêu đề')\n  React.createElement('p', null, 'Nội dung')\n)"
+      },
+      {
+        "language": "javascript",
+        "code": "// 1. Thẻ bọc thật — khi lớp thẻ đó có ý nghĩa với layout hoặc CSS\nreturn <div className=\"card\">...</div>\n\n// 2. Fragment — khi không muốn thêm node nào vào DOM\nreturn <>...</>\n\n// 3. Mảng — hiếm dùng, và mỗi phần tử phải có key\nreturn [<h1 key=\"t\">Tiêu đề</h1>, <p key=\"b\">Nội dung</p>]"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/writing-markup-with-jsx#the-rules-of-jsx",
+        "label": "React docs — JSX rules: return a single root element"
+      },
+      {
+        "url": "https://react.dev/reference/react/Fragment",
+        "label": "React docs — Fragment"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Codebase cũ dùng React.PureComponent — chuyển sang function component thì thay bằng gì, và có tương đương hoàn toàn không?",
+    "expectedKeywords": "PureComponent, React.memo, shallow compare, props state, class component",
+    "sampleAnswer": "Thay bằng React.memo, nhưng hai thứ không phủ nhau hoàn toàn: PureComponent so cả props lẫn state, còn memo chỉ so props.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Trước\nclass Row extends React.PureComponent { ... }\n\n// Sau\nconst Row = React.memo(function Row(props) { ... })"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/memo",
+        "label": "React docs — memo"
+      },
+      {
+        "url": "https://react.dev/reference/react/PureComponent",
+        "label": "React docs — PureComponent"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Component composition là gì và tại sao nên dùng thay vì inheritance (kế thừa)?",
+    "expectedKeywords": "composition, inheritance, children, HOC, component linh hoạt",
+    "sampleAnswer": "Component Composition là kỹ thuật xây dựng các component phức tạp bằng cách \"lắp ráp\" hoặc \"chứa\" các component đơn giản hơn (giống như Lego), thay vì dùng cơ chế kế thừa (inheritance) của Lập trình Hướng đối tượng (OOP).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Card({ children }) {\n     return <div className=\"card-box\">{children}</div>;\n   }\n   // Dùng:\n   <Card> <h1>Tiêu đề</h1> <p>Nội dung...</p> </Card>"
+      },
+      {
+        "language": "javascript",
+        "code": "function PrimaryButton(props) {\n     return <Button {...props} color=\"blue\" />;\n   }"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Compound Components pattern là gì?",
+    "expectedKeywords": "compound components, Context, Select.Option, chia sẻ state ngầm",
+    "sampleAnswer": "Compound Components là pattern trong React cho phép bạn xây dựng một nhóm component phối hợp với nhau để tạo thành một UI duy nhất, trong đó component cha nắm giữ state và logic, còn các component con chia sẻ state đó một cách ngầm định qua React Context thay vì truyền props qua từng tầng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Tạo Context và component cha quản lý state\nconst SelectContext = createContext(null);\n\nfunction Select({ value, onChange, children }) {\n  const [isOpen, setIsOpen] = useState(false);\n  // ghi nhớ value để tránh re-render thừa\n  const ctx = useMemo(() => ({ value, onChange, isOpen, setIsOpen }), [value, isOpen, onChange]);\n  return <SelectContext.Provider value={ctx}>{children}</SelectContext.Provider>;\n}\n\nfunction Option({ value, children }) {\n  const { value: selectedValue, onChange, setIsOpen } = useContext(SelectContext);\n  return <div onClick={() => { onChange(value); setIsOpen(false); }}>{children}</div>;\n}\nSelect.Option = Option;"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/passing-data-deeply-with-context",
+        "label": "React - Passing data deeply with context"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Sự khác biệt giữa mount, update và unmount trong vòng đời component là gì?",
+    "expectedKeywords": "mount, update, unmount, lifecycle, useEffect, class lifecycle",
+    "sampleAnswer": "Trong vòng đời (lifecycle) của một component React, có 3 giai đoạn chính:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React component có thể return gì ngoài JSX?",
+    "expectedKeywords": "return null, return string, return array, portal, boolean",
+    "sampleAnswer": "Component chỉ cần trả về một giá trị React biết cách render — không nhất thiết là JSX element. Từ React 16 trở đi, danh sách này rộng hơn nhiều người tưởng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Banner({ show, count, items }) {\n  if (!show) return null                      // không render gì\n  if (count === 0) return 'Chưa có mục nào'   // text node thuần\n  return items.map((i) => <Row key={i.id} {...i} />)  // mảng element\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react-dom/createPortal",
+        "label": "React docs — createPortal"
+      },
+      {
+        "url": "https://react.dev/learn/conditional-rendering",
+        "label": "React docs — Conditional rendering"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Lifting state up là gì và khi nào cần làm?",
+    "expectedKeywords": "lifting state up, component cha, chia sẻ state, props, callback",
+    "sampleAnswer": "Lifting state up là chuyển state lên component cha chung gần nhất khi có từ hai component trở lên cần cùng một dữ liệu. Vì dữ liệu trong React chảy một chiều từ trên xuống, hai component anh em không nói chuyện trực tiếp được — chỗ duy nhất cả hai cùng với tới là cha của chúng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Converter() {\n  const [celsius, setCelsius] = useState(20)   // state sống ở cha\n\n  return (\n    <>\n      <TempInput scale=\"C\" value={celsius} onChange={setCelsius} />\n      <TempInput scale=\"F\" value={toF(celsius)} onChange={(f) => setCelsius(toC(f))} />\n    </>\n  )\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/sharing-state-between-components",
+        "label": "React docs — Sharing state between components"
+      },
+      {
+        "url": "https://react.dev/learn/passing-data-deeply-with-context",
+        "label": "React docs — Passing data deeply with context"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Immutability trong React state là gì và tại sao quan trọng?",
+    "expectedKeywords": "immutability, spread, setState, re-render, reference",
+    "sampleAnswer": "Điều nhiều người bỏ qua: đoạn sai ở trên vẫn đổi dữ liệu thật trong bộ nhớ. Màn hình chưa cập nhật, nhưng items đã có phần tử mới. Đến lần render sau vì lý do khác, phần tử đó bỗng xuất hiện — nên bug trông như \"UI cập nhật trễ một nhịp\", rất khó lần ra.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: cùng một mảng, React thấy không có gì đổi → không render lại\nitems.push(newItem)\nsetItems(items)\n\n// Đúng: mảng mới, tham chiếu mới\nsetItems([...items, newItem])"
+      },
+      {
+        "language": "javascript",
+        "code": "setUser((prev) => ({ ...prev, address: { ...prev.address, city } }))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/updating-objects-in-state",
+        "label": "React docs — Updating objects in state"
+      },
+      {
+        "url": "https://react.dev/learn/state-as-a-snapshot",
+        "label": "React docs — State as a snapshot"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Cập nhật state lồng nhau thế nào cho đúng?",
+    "expectedKeywords": "nested state, spread, sao chép từng cấp, immutability, setUser",
+    "sampleAnswer": "Chỉ những cấp trên đường đi mới cần sao chép. Các nhánh khác giữ nguyên tham chiếu cũ — vừa nhanh hơn, vừa giúp React.memo ở nhánh đó không phải render lại.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: sửa tại chỗ, React không render lại\nuser.address.city = 'Hà Nội'\nsetUser(user)\n\n// Đúng: sao chép từng cấp trên đường đi\nsetUser((prev) => ({\n  ...prev,\n  address: { ...prev.address, city: 'Hà Nội' },\n}))"
+      },
+      {
+        "language": "javascript",
+        "code": "setItems((prev) => [...prev, item])                      // thêm\nsetItems((prev) => prev.filter((i) => i.id !== id))      // xoá\nsetItems((prev) => prev.map((i) => (i.id === id ? { ...i, done: true } : i)))  // sửa"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/updating-objects-in-state",
+        "label": "React docs — Updating objects in state"
+      },
+      {
+        "url": "https://react.dev/learn/updating-arrays-in-state",
+        "label": "React docs — Updating arrays in state"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Derived state là gì và những vấn đề thường gặp?",
+    "expectedKeywords": "derived state, computed, không lưu vào state, tính mỗi render, prop change",
+    "sampleAnswer": "Derived state là dữ liệu được tính toán từ props hoặc state đã có, không phải dữ liệu lưu trữ riêng. Thay vì copy props vào useState, bạn tính giá trị mỗi lần render.",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://react.dev/learn/you-might-not-need-an-effect",
+        "label": "React docs: You Might Not Need an Effect"
+      },
+      {
+        "url": "https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes",
+        "label": "React docs: Derived State"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Unidirectional data flow trong React nghĩa là gì?",
+    "expectedKeywords": "unidirectional data flow, props down, event up, một chiều, callback",
+    "sampleAnswer": "Unidirectional Data Flow (Luồng dữ liệu một chiều) trong React có nghĩa là:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Parent() {\n  const [text, setText] = useState(\"\");\n  return <Child value={text} onUpdate={setText} />;\n}\n\nfunction Child({ value, onUpdate }) {\n  // Con gọi onUpdate để yêu cầu cha thay đổi state\n  return <input value={value} onChange={e => onUpdate(e.target.value)} />;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "componentDidUpdate hoạt động như thế nào và khi nào nên dùng?",
+    "expectedKeywords": "componentDidUpdate, prevProps, prevState, useEffect, điều kiện",
+    "sampleAnswer": "componentDidUpdate(prevProps, prevState) được gọi sau mỗi lần re-render (trừ lần đầu mount).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "componentDidCatch và Error Boundary liên quan như thế nào?",
+    "expectedKeywords": "componentDidCatch, Error Boundary, class component, lỗi con, fallback UI",
+    "sampleAnswer": "componentDidCatch(error, info) là lifecycle method cho phép Class Component bắt lỗi từ component con trong render phase.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Thứ tự lifecycle methods khi component mount, update, unmount là gì?",
+    "expectedKeywords": "lifecycle order, mount, update, unmount, constructor, render, useEffect",
+    "sampleAnswer": "Thứ tự lifecycle methods qua 3 giai đoạn:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Dependency array của useEffect quyết định điều gì?",
+    "expectedKeywords": "dependency array, useEffect, re-run, stale value, object trong deps",
+    "sampleAnswer": "Dependency array là danh sách những giá trị mà effect phụ thuộc vào; React chạy lại effect khi một trong số đó đổi. Nó không phải bộ hẹn giờ hay công tắc — nó là lời khai báo \"effect này đọc những thứ này\".",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "useEffect(() => { ... })            // không có array → chạy sau MỌI lần render\nuseEffect(() => { ... }, [])        // array rỗng → chạy sau mỗi lần mount\nuseEffect(() => { ... }, [a, b])    // chạy lại khi a hoặc b đổi"
+      },
+      {
+        "language": "javascript",
+        "code": "// Effect chạy mỗi render: options là object mới mỗi lần\nconst options = { limit: 10 }\nuseEffect(() => { fetchData(options) }, [options])\n\n// Chữa: đưa giá trị nguyên thuỷ vào deps\nuseEffect(() => { fetchData({ limit }) }, [limit])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useEffect#specifying-reactive-dependencies",
+        "label": "React docs — useEffect: reactive dependencies"
+      },
+      {
+        "url": "https://react.dev/learn/removing-effect-dependencies",
+        "label": "React docs — Removing effect dependencies"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Cleanup function trong useEffect là gì và khi nào cần dùng?",
+    "expectedKeywords": "cleanup, useEffect, clearInterval, unsubscribe, return function",
+    "sampleAnswer": "Nếu delay đổi, React gọi clearInterval của lần cũ rồi mới tạo interval mới. Thiếu dòng đó thì mỗi lần đổi delay để lại một interval sống mãi — đồng hồ chạy nhanh dần, và trình duyệt giữ luôn cả closure lẫn state mà nó tham chiếu.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  const id = setInterval(tick, 1000)\n  return () => clearInterval(id)   // chạy trước lần setInterval kế, và khi unmount\n}, [delay])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useEffect#connecting-to-an-external-system",
+        "label": "React docs — useEffect cleanup"
+      },
+      {
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "label": "React docs — Synchronizing with effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Vì sao không truyền thẳng hàm async vào useEffect, và viết đúng thì viết thế nào?",
+    "expectedKeywords": "async useEffect, AbortController, race condition, cleanup, Promise",
+    "sampleAnswer": "Phần AbortController không phải trang trí. Effect có thể chạy lại trước khi request cũ xong — người dùng gõ nhanh vào ô tìm kiếm là đủ. Không huỷ thì hai response về không theo thứ tự, và bản cũ ghi đè bản mới.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: React nhận Promise thay vì hàm cleanup\nuseEffect(async () => {\n  const res = await fetch(url)\n  setData(await res.json())\n}, [url])\n\n// Đúng: khai báo hàm async bên trong rồi gọi\nuseEffect(() => {\n  const ac = new AbortController()\n\n  async function load() {\n    try {\n      const res = await fetch(url, { signal: ac.signal })\n      setData(await res.json())\n    } catch (err) {\n      if (err.name !== 'AbortError') setError(err)\n    }\n  }\n\n  load()\n  return () => ac.abort()\n}, [url])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useEffect#fetching-data-with-effects",
+        "label": "React docs — Fetching data in effects and its pitfalls"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "label": "MDN — AbortController"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Làm sao tránh infinite loop trong useEffect?",
+    "expectedKeywords": "infinite loop, useEffect, setState vòng lặp, deps object, useMemo",
+    "sampleAnswer": "Vòng lặp vô hạn xảy ra khi effect cập nhật chính thứ mà nó phụ thuộc vào. Set state → render lại → dependency đổi → effect chạy → set state.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Lặp vô hạn: effect ghi vào count, mà count lại nằm trong deps\nuseEffect(() => {\n  setCount(count + 1)\n}, [count])"
+      },
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  setCount((c) => c + 1)\n}, [])"
+      },
+      {
+        "language": "javascript",
+        "code": "// filters là object mới mỗi render → effect chạy lại sau MỌI lần render.\n// Thành vòng lặp khi load() cũng set state.\nuseEffect(() => { load(filters) }, [filters])\n\n// Chữa: bọc bằng useMemo, hoặc đưa giá trị nguyên thuỷ vào deps\nconst filters = useMemo(() => ({ status, page }), [status, page])"
+      },
+      {
+        "language": "javascript",
+        "code": "const fullName = `${first} ${last}`   // không cần effect"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/you-might-not-need-an-effect",
+        "label": "React docs — You might not need an effect"
+      },
+      {
+        "url": "https://react.dev/learn/removing-effect-dependencies",
+        "label": "React docs — Removing effect dependencies"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Stale closure trong useEffect là gì và cách tránh?",
+    "expectedKeywords": "stale closure, useEffect, deps rỗng, updater function, useRef",
+    "sampleAnswer": "Effect chạy đúng một lần với count bằng 0, nên hàm bên trong setInterval giữ mãi số 0 đó. Màn hình đứng ở 1 mãi mãi và không có lỗi nào được ném ra.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0)\n\n  useEffect(() => {\n    const id = setInterval(() => {\n      console.log(count)   // luôn in 0, dù count đã tăng\n      setCount(count + 1)  // luôn đặt thành 1\n    }, 1000)\n    return () => clearInterval(id)\n  }, [])                   // deps rỗng → effect chỉ chạy một lần\n  ...\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "// 1. Khai báo đúng dependency — effect chạy lại khi count đổi\nuseEffect(() => { ... }, [count])\n\n// 2. Dùng updater — không cần đọc count nữa nên deps rỗng là đúng\nsetCount((c) => c + 1)\n\n// 3. Dùng ref khi cần đọc giá trị mới nhất mà không muốn effect chạy lại\nconst countRef = useRef(count)\ncountRef.current = count"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/removing-effect-dependencies",
+        "label": "React docs — Removing effect dependencies"
+      },
+      {
+        "url": "https://react.dev/learn/lifecycle-of-reactive-effects",
+        "label": "React docs — Lifecycle of reactive effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Lên React 18, useEffect chạy hai lần lúc dev — vì sao, và có nên chặn không?",
+    "expectedKeywords": "Strict Mode, useEffect chạy hai lần, dev, cleanup, React 18",
+    "sampleAnswer": "Trong Strict Mode ở môi trường phát triển, React 18 cố ý chạy effect hai lần: mount → cleanup → mount lại. Đây không phải lỗi và cũng không xảy ra ở production — nó là bài kiểm tra xem effect của bạn có dọn dẹp đúng không.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Không có cleanup: hai kết nối, một cái rò rỉ\nuseEffect(() => {\n  const conn = createConnection(roomId)\n  conn.connect()\n}, [roomId])\n\n// Có cleanup: kết nối rồi ngắt, chạy bao nhiêu lần cũng sạch\nuseEffect(() => {\n  const conn = createConnection(roomId)\n  conn.connect()\n  return () => conn.disconnect()\n}, [roomId])"
+      },
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  const ac = new AbortController()\n  fetch(url, { signal: ac.signal }).then(setData).catch(() => {})\n  return () => ac.abort()\n}, [url])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/StrictMode",
+        "label": "React docs — StrictMode"
+      },
+      {
+        "url": "https://react.dev/learn/synchronizing-with-effects#how-to-handle-the-effect-firing-twice-in-development",
+        "label": "React docs — Synchronizing with effects: dev double-run"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Hai component cùng dùng một custom hook thì có dùng chung state không?",
+    "expectedKeywords": "custom hook, state riêng, chia sẻ logic, không chia sẻ state",
+    "sampleAnswer": "*Không. Mỗi component gọi hook nhận một bản state riêng — custom hook chia sẻ logic, không chia sẻ dữ liệu.*",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useCounter(start = 0) {\n  const [count, setCount] = useState(start)\n  return { count, increment: () => setCount((c) => c + 1) }\n}\n\nfunction A() { const { count } = useCounter() }   // count của riêng A\nfunction B() { const { count } = useCounter() }   // count của riêng B — độc lập"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/reusing-logic-with-custom-hooks",
+        "label": "React docs — Reusing logic with custom Hooks"
+      },
+      {
+        "url": "https://react.dev/learn/reusing-logic-with-custom-hooks#custom-hooks-let-you-share-stateful-logic-not-state-itself",
+        "label": "React docs — Custom Hooks share stateful logic, not state"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Cách đúng để fetch data và xử lý race conditions trong useEffect?",
+    "expectedKeywords": "race condition, AbortController, ignore flag, fetch, useEffect",
+    "sampleAnswer": "Race condition xảy ra khi effect chạy lại trước lúc request cũ trả về — hai response về không đúng thứ tự và bản cũ ghi đè bản mới. Không có gì báo lỗi; giao diện chỉ đơn giản hiện sai dữ liệu.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Cách 1 — AbortController: huỷ hẳn request cũ\nuseEffect(() => {\n  const ac = new AbortController()\n  fetch(`/api/search?q=${query}`, { signal: ac.signal })\n    .then((r) => r.json())\n    .then(setResults)\n    .catch((e) => { if (e.name !== 'AbortError') setError(e) })\n  return () => ac.abort()\n}, [query])\n\n// Cách 2 — cờ ignore: request vẫn chạy nhưng kết quả bị bỏ qua\nuseEffect(() => {\n  let ignore = false\n  search(query).then((r) => { if (!ignore) setResults(r) })\n  return () => { ignore = true }\n}, [query])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/learn/synchronizing-with-effects#fetching-data",
+        "label": "React docs — Fetching data: race conditions"
+      },
+      {
+        "url": "https://react.dev/learn/you-might-not-need-an-effect#fetching-data",
+        "label": "React docs — You might not need an effect: fetching"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useContext hook là gì và cách sử dụng?",
+    "expectedKeywords": "useContext, createContext, Provider, Context, đọc giá trị",
+    "sampleAnswer": "useContext là hook giúp component đọc giá trị từ React Context mà không cần truyền props qua từng cấp. Bạn truyền vào object tạo bởi createContext, hook trả về value của Provider gần nhất phía trên trong cây.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Tạo context với giá trị mặc định\nconst ThemeContext = createContext<'light' | 'dark'>('light');\n\nfunction App() {\n  const [theme] = useState<'light' | 'dark'>('dark');\n  return (\n    <ThemeContext.Provider value={theme}>\n      <Toolbar />\n    </ThemeContext.Provider>\n  );\n}\n\nfunction Toolbar() {\n  const theme = useContext(ThemeContext); // đọc giá trị từ Provider gần nhất\n  return <div className={theme}>Current theme: {theme}</div>;\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useContext",
+        "label": "React – useContext"
+      },
+      {
+        "url": "https://react.dev/learn/passing-data-deeply-with-context",
+        "label": "React – Passing Data Deeply with Context"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useMemo hook dùng để làm gì? Khi nào nên dùng?",
+    "expectedKeywords": "useMemo, memoize, expensive computation, dependency array, cache giá trị",
+    "sampleAnswer": "useMemo memoize kết quả tính toán tốn kém, chỉ tính lại khi dependencies thay đổi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const ProductList = ({ products, filter }: Props) => {\n  // tính toán chỉ chạy lại khi products hoặc filter thay đổi\n  const filtered = useMemo(\n    () => products.filter(p => p.category === filter),\n    [products, filter]\n  )\n\n  return <ul>{filtered.map(p => <li key={p.id}>{p.name}</li>)}</ul>\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useCallback hook dùng để làm gì? Khác gì useMemo?",
+    "expectedKeywords": "useCallback, memoize function, React.memo, stable reference, deps",
+    "sampleAnswer": "useCallback memoize function để giữ stable reference giữa renders.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const Parent = () => {\n  const [count, setCount] = useState(0)\n\n  // không dùng useCallback: handleClick mới mỗi render → Child luôn re-render\n  // dùng useCallback: reference ổn định → Child skip re-render nếu props khác không đổi\n  const handleClick = useCallback(() => {\n    console.log('clicked')\n  }, []) // deps rỗng vì không dùng state/props trong fn\n\n  return (\n    <>\n      <button onClick={() => setCount(c => c + 1)}>Parent count: {count}</button>\n      <MemoChild onClick={handleClick} />\n    </>\n  )\n}\n\nconst MemoChild = React.memo(({ onClick }: { onClick: () => void }) => {\n  console.log('Child render')\n  return <button onClick={onClick}>Child</button>\n})"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useRef hook có những công dụng gì?",
+    "expectedKeywords": "useRef, DOM ref, mutable value, timerId, không re-render",
+    "sampleAnswer": "useRef tạo một mutable object có property .current sống xuyên suốt vòng đời component, và thay đổi .current không trigger re-render.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const FormExample = () => {\n  // (1) DOM ref: focus input khi mount\n  const inputRef = useRef<HTMLInputElement>(null)\n  useEffect(() => { inputRef.current?.focus() }, [])\n\n  // (2) mutable value: lưu timerId mà không trigger re-render\n  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)\n  const start = () => { timerRef.current = setInterval(tick, 1000) }\n  const stop  = () => { if (timerRef.current) clearInterval(timerRef.current) }\n\n  return <input ref={inputRef} placeholder=\"auto-focused\" />\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useRef",
+        "label": "React useRef API Reference"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Rules of Hooks gồm những gì, và vì sao không được gọi hook trong if?",
+    "expectedKeywords": "rules of hooks, top level, không gọi trong if, thứ tự hook, conditional",
+    "sampleAnswer": "Hai quy tắc: chỉ gọi hook ở cấp cao nhất của hàm, và chỉ gọi trong function component hoặc custom hook. Cả hai đều xuất phát từ một chi tiết cài đặt — React nhận diện hook theo thứ tự gọi, không theo tên.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: hook nằm sau một lệnh return sớm\nfunction Profile({ user }) {\n  if (!user) return null              // lần render này bỏ qua useState bên dưới\n  const [tab, setTab] = useState('info')\n  ...\n}\n\n// Đúng: hook chạy trước, điều kiện xử lý sau\nfunction Profile({ user }) {\n  const [tab, setTab] = useState('info')\n  if (!user) return null\n  ...\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/rules/rules-of-hooks",
+        "label": "React docs — Rules of Hooks"
+      },
+      {
+        "url": "https://react.dev/warnings/invalid-hook-call-warning",
+        "label": "React docs — Invalid hook call warning"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Cách tối ưu useContext để tránh re-render không cần thiết?",
+    "expectedKeywords": "useContext re-render, useMemo value, tách context, Provider value",
+    "sampleAnswer": "Mọi component gọi useContext đều render lại khi giá trị của Provider đổi — kể cả khi nó chỉ đọc một field không liên quan. Context không có cơ chế đăng ký theo từng phần; nó so sánh cả object bằng Object.is.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Sai: value là object mới ở mỗi lần App render → mọi consumer render theo\n<UserContext.Provider value={{ user, setUser }}>\n\n// Đúng: giữ tham chiếu ổn định\nconst value = useMemo(() => ({ user, setUser }), [user])\n<UserContext.Provider value={value}>"
+      },
+      {
+        "language": "javascript",
+        "code": "// Dữ liệu đổi thường xuyên tách khỏi hàm gần như không đổi\n<UserStateContext.Provider value={user}>\n  <UserActionsContext.Provider value={actions}>"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/useContext#caveats",
+        "label": "React docs — useContext caveats"
+      },
+      {
+        "url": "https://react.dev/learn/scaling-up-with-reducer-and-context",
+        "label": "React docs — Scaling up with reducer and context"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Sự khác biệt giữa useMemo và React.memo là gì?",
+    "expectedKeywords": "useMemo, React.memo, memoize value vs component, re-render, props",
+    "sampleAnswer": "useMemo là hook memoize giá trị/kết quả tính toán bên trong component.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Custom hook là gì và cách tạo?",
+    "expectedKeywords": "custom hook, use prefix, tái sử dụng logic, hook rule, useLocalStorage",
+    "sampleAnswer": "Custom hook là JavaScript function bắt đầu bằng 'use' có thể gọi các hooks khác.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useLocalStorage(key, initial) {\n  const [value, setValue] = useState(initial)\n  // ...sync với localStorage\n  return [value, setValue]\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Khi nào nên tách logic vào custom hook so với utility function?",
+    "expectedKeywords": "custom hook, utility function, React hook, stateful logic, tách logic",
+    "sampleAnswer": "Dùng custom hook khi logic cần: React hooks (useState, useEffect, v.v.), React lifecycle, hay stateful behavior.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Viết custom hook useDebounce như thế nào?",
+    "expectedKeywords": "useDebounce, setTimeout, cleanup, delay, value debounced",
+    "sampleAnswer": "Viết custom hook useDebounce như thế nào?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useDebounce<T>(value: T, delay: number): T {\n  const [debounced, setDebounced] = useState(value)\n  useEffect(() => {\n    const timer = setTimeout(() => setDebounced(value), delay)\n    return () => clearTimeout(timer)\n  }, [value, delay])\n  return debounced\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "usePrevious hook làm gì và cách implement?",
+    "expectedKeywords": "usePrevious, useRef, giá trị trước, useEffect không deps",
+    "sampleAnswer": "usePrevious lưu giá trị trước đó của một value sử dụng useRef.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function usePrevious<T>(value: T): T | undefined {\n  const ref = useRef<T | undefined>(undefined)\n\n  // useEffect không có deps chạy sau MỖI render\n  // → ghi ref SAU khi render hiện tại đã xong\n  // → lần render tiếp theo, ref.current là giá trị CŨ\n  useEffect(() => {\n    ref.current = value\n  })\n\n  return ref.current\n}\n\n// Ví dụ sử dụng\nconst Counter = () => {\n  const [count, setCount] = useState(0)\n  const prevCount = usePrevious(count)\n\n  return (\n    <p>\n      Current: {count}, Previous: {prevCount ?? 'none'}\n    </p>\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Context API trong React là gì và giải quyết vấn đề gì?",
+    "expectedKeywords": "Context API, props drilling, chia sẻ dữ liệu, Provider, useContext",
+    "sampleAnswer": "Context API cho phép chia sẻ dữ liệu (theme, language, auth, user) qua component tree mà không cần pass props qua từng cấp trung gian (props drilling).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// auth-context.tsx\ninterface AuthCtx { user: User | null; logout: () => void }\nconst AuthContext = createContext<AuthCtx | null>(null)\n\nexport const AuthProvider = ({ children }: { children: React.ReactNode }) => {\n  const [user, setUser] = useState<User | null>(null)\n  const logout = () => setUser(null)\n  return (\n    <AuthContext.Provider value={{ user, logout }}>\n      {children}\n    </AuthContext.Provider>\n  )\n}\n\n// Hook để dùng an toàn\nexport const useAuth = () => {\n  const ctx = useContext(AuthContext)\n  if (!ctx) throw new Error('useAuth must be inside AuthProvider')\n  return ctx\n}\n\n// Dùng trong component\nconst Header = () => {\n  const { user, logout } = useAuth()\n  return <button onClick={logout}>Logout {user?.name}</button>\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Khi nào nên dùng Context thay vì props drilling?",
+    "expectedKeywords": "Context vs props drilling, dữ liệu dùng nhiều nơi, deep tree",
+    "sampleAnswer": "Dùng Context khi: dữ liệu cần ở nhiều levels sâu (theme, locale, auth), data được nhiều components dùng, props chỉ passed qua để forward (không dùng ở cấp trung gian).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useParams hook trong React Router dùng để làm gì?",
+    "expectedKeywords": "useParams, dynamic segment, React Router, URL param, id",
+    "sampleAnswer": "useParams trả về object chứa các dynamic segment của URL route đang active.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useNavigate hook trong React Router v6 dùng như thế nào?",
+    "expectedKeywords": "useNavigate, navigate, replace, go back, React Router v6",
+    "sampleAnswer": "useNavigate trả về navigate function để programmatically điều hướng: navigate('/path'), navigate(-1) (back), navigate('/path', { replace: true }).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Nested routes trong React Router v6 hoạt động như thế nào?",
+    "expectedKeywords": "nested routes, Outlet, React Router v6, route con, layout",
+    "sampleAnswer": "Nested route dùng component <Outlet /> làm chỗ cắm cho route con.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "<Route path=\"/dashboard\" element={<DashboardLayout />}>\n  <Route index element={<Overview />} />\n  <Route path=\"settings\" element={<Settings />} />\n</Route>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Protected routes trong React Router được implement như thế nào?",
+    "expectedKeywords": "Protected route, Navigate, useAuth, redirect, React Router",
+    "sampleAnswer": "Protected routes trong React Router được implement như thế nào?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function PrivateRoute({ children }) {\n  const { user } = useAuth()\n  const location = useLocation()\n\n  return user\n    ? children\n    : <Navigate to=\"/login\" state={{ from: location }} replace />\n}\n\n<Route path=\"/dashboard\" element={<PrivateRoute><Dashboard /></PrivateRoute>} />"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Multiple contexts trong một app được tổ chức như thế nào?",
+    "expectedKeywords": "multiple contexts, Provider lồng nhau, AppProviders, tách context",
+    "sampleAnswer": "Tổ chức nhiều context bằng cách: tạo nhiều Provider riêng biệt, nest chúng lại (thứ tự từ ngoài vào trong), hoặc tạo AppProviders component bọc tất cả providers.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React Router SearchParams (query strings) được xử lý như thế nào?",
+    "expectedKeywords": "useSearchParams, query string, React Router, filter URL, setSearchParams",
+    "sampleAnswer": "Dùng useSearchParams hook: const [searchParams, setSearchParams] = useSearchParams().",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Uncontrolled component và useRef trong form là gì?",
+    "expectedKeywords": "uncontrolled component, useRef, defaultValue, DOM value, form",
+    "sampleAnswer": "Uncontrolled component lưu giá trị trong DOM, không sync với React state.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const inputRef = useRef(null); <input ref={inputRef} />"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Formik là gì và tại sao sử dụng nó?",
+    "expectedKeywords": "Formik, form state, validation, submission, thư viện form",
+    "sampleAnswer": "Formik là thư viện quản lý form state, validation, và submission trong React.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React Hook Form khác Formik như thế nào?",
+    "expectedKeywords": "React Hook Form, Formik, uncontrolled, re-render, performance",
+    "sampleAnswer": "React Hook Form dùng uncontrolled components và refs thay vì state, nên ít re-renders hơn (performance tốt hơn).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Form validation trong React được thực hiện như thế nào?",
+    "expectedKeywords": "form validation, controlled, RHF, Zod, validate on submit",
+    "sampleAnswer": "Các cách:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Error Boundary là gì và cách tạo?",
+    "expectedKeywords": "Error Boundary, componentDidCatch, getDerivedStateFromError, fallback UI",
+    "sampleAnswer": "Error Boundary là React component bắt JavaScript errors trong component tree con và hiển thị fallback UI thay vì crash toàn app.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Error Boundary không bắt được lỗi nào?",
+    "expectedKeywords": "Error Boundary không bắt, event handler, async, SSR, chính nó",
+    "sampleAnswer": "Error Boundary không bắt: errors trong event handlers (phải try/catch thủ công), async code (setTimeout, Promises), server-side rendering, errors trong chính Error Boundary component.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Dynamic form fields (thêm xóa input fields) được implement như thế nào?",
+    "expectedKeywords": "dynamic form, thêm xóa field, state array, map input, key",
+    "sampleAnswer": "Lưu array of field objects trong state.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Zod integration với React Hook Form như thế nào?",
+    "expectedKeywords": "Zod, React Hook Form, zodResolver, schema validation, type-safe form",
+    "sampleAnswer": "Dùng @hookform/resolvers/zod với zodResolver:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const { register, handleSubmit } = useForm({ resolver: zodResolver(schema) })"
+      },
+      {
+        "language": "javascript",
+        "code": "const schema = z.object({ email: z.string().email(), age: z.number().min(18) })"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React.memo là gì và cách hoạt động?",
+    "expectedKeywords": "React.memo, HOC, shallow compare, skip re-render, props",
+    "sampleAnswer": "React.memo là HOC memoize function component, skip re-render nếu props không thay đổi (shallow comparison).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Row chỉ re-render khi data hoặc onDelete thực sự thay đổi\nconst Row = React.memo(({ data, onDelete }: RowProps) => {\n  console.log('Row render:', data.id)\n  return (\n    <tr>\n      <td>{data.name}</td>\n      <td><button onClick={() => onDelete(data.id)}>Delete</button></td>\n    </tr>\n  )\n})\n\nconst Table = ({ items }: { items: Item[] }) => {\n  // useCallback để giữ stable reference, tránh Row re-render mỗi khi Table render\n  const handleDelete = useCallback((id: number) => {\n    setItems(prev => prev.filter(i => i.id !== id))\n  }, [])\n\n  return (\n    <table>\n      {items.map(item => <Row key={item.id} data={item} onDelete={handleDelete} />)}\n    </table>\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React.lazy và Suspense dùng để làm gì?",
+    "expectedKeywords": "React.lazy, Suspense, code splitting, dynamic import, fallback",
+    "sampleAnswer": "React.lazy cho phép lazy load component, chỉ download JavaScript khi component cần render.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "import { lazy, Suspense } from 'react'\n\n// Bundle của HeavyChart chỉ download khi cần\nconst HeavyChart = lazy(() => import('./HeavyChart'))\n\nconst Dashboard = () => {\n  const [showChart, setShowChart] = useState(false)\n\n  return (\n    <div>\n      <button onClick={() => setShowChart(true)}>Load Chart</button>\n      {showChart && (\n        <Suspense fallback={<div>Loading chart...</div>}>\n          <HeavyChart />\n        </Suspense>\n      )}\n    </div>\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Render props pattern là gì?",
+    "expectedKeywords": "render props, chia sẻ code, function as prop, pattern cũ, HOC",
+    "sampleAnswer": "Render props là technique chia sẻ code giữa components dùng prop là function trả về React element.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "<Mouse render={({ x, y }) => <Cat x={x} y={y} />} />"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Windowing/virtualization trong React là gì?",
+    "expectedKeywords": "windowing, virtualization, react-window, render ít item, danh sách dài",
+    "sampleAnswer": "Virtualization chỉ render items hiện trong viewport, không render toàn bộ danh sách hàng nghìn items.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Tại sao không nên tạo component trong component (inline components)?",
+    "expectedKeywords": "inline component, new component type, unmount remount, mất state",
+    "sampleAnswer": "Định nghĩa component bên trong component khác tạo new component type mỗi render, React unmount/remount thay vì update, gây mất state và performance issues.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Key prop dùng để reset component state như thế nào?",
+    "expectedKeywords": "key reset state, unmount, mount mới, state reset, key thay đổi",
+    "sampleAnswer": "Thay đổi key của component khiến React unmount component cũ và mount component mới hoàn toàn, reset tất cả state.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useMemo và useCallback khác nhau thế nào? Cho ví dụ thực tế?",
+    "expectedKeywords": "useMemo, useCallback, value vs function, React.memo, deps",
+    "sampleAnswer": "useMemo cache kết quả tính toán: useMemo(() => expensiveCalc(data), [data]). useCallback cache function reference: useCallback(() => handleClick(id), [id]). useCallback dùng khi truyền callback xuống child component dùng React.memo.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "useEffect cleanup function chạy khi nào? Tại sao quan trọng?",
+    "expectedKeywords": "cleanup chạy khi nào, unmount, deps thay đổi, unsubscribe, memory leak",
+    "sampleAnswer": "Cleanup chạy:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Custom hooks là gì? Viết custom hook useFetch đơn giản?",
+    "expectedKeywords": "custom hook, useFetch, loading, error, data",
+    "sampleAnswer": "Custom hooks là gì? Viết custom hook useFetch đơn giản?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useFetch(url) {\n  const [data, setData] = useState(null);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState(null);\n  useEffect(() => {\n    fetch(url)\n      .then(r => r.json())\n      .then(setData)\n      .catch(setError)\n      .finally(() => setLoading(false));\n  }, [url]);\n  return { data, loading, error };\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "React.memo dùng khi nào? Khi nào KHÔNG nên dùng?",
+    "expectedKeywords": "React.memo khi nào, props phức tạp, overhead, skip re-render, đo trước",
+    "sampleAnswer": "Dùng khi component nhận props ổn định, render tốn kém, và parent re-render thường xuyên mà props không đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Tại sao không nên tạo object/array mới trong JSX props?",
+    "expectedKeywords": "object literal props, re-render, React.memo, reference mới, style object",
+    "sampleAnswer": "<Child style={{color: 'red'}}/> tạo object mới mỗi render → Child luôn re-render dù dùng React.memo.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Cấu trúc folder React project thường tổ chức thế nào?",
+    "expectedKeywords": "cấu trúc folder, feature-based, src/features, components, hooks",
+    "sampleAnswer": "Cách tổ chức phổ biến và hiệu quả nhất là theo feature-based, trong đó mỗi tính năng có folder riêng như src/features/auth/ hay src/features/dashboard/, bên trong chứa đầy đủ components, hooks, services, và types của tính năng đó.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Component re-render liên tục, làm sao debug và fix?",
+    "expectedKeywords": "re-render liên tục, Profiler, unstable reference, useEffect, fix",
+    "sampleAnswer": "Continuous re-render thường do reference instability hoặc missing dependency — dùng DevTools Profiler để identify.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Request bị gửi hai lần — làm sao biết là do Strict Mode hay do effect thật sự chạy lại?",
+    "expectedKeywords": "double request, Strict Mode, deps object, remount, deduplication",
+    "sampleAnswer": "Phân biệt bằng ba dấu hiệu: chỉ xảy ra ở môi trường phát triển, mỗi lần mount sinh thêm đúng một lần chạy, và biến mất khi bỏ <StrictMode> ra. Nếu thiếu bất kỳ dấu hiệu nào thì nguyên nhân nằm ở chỗ khác.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// a. Dependency là object dựng mới mỗi render → effect chạy lại mỗi render\nuseEffect(() => { load(filters) }, [filters])\n\n// b. Component cha remount vì key đổi hoặc bị render có điều kiện\n{isOpen && <Panel />}   // đóng/mở là mount lại từ đầu\n\n// c. Hai component cùng gọi một hook fetch, không hề biết nhau"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://react.dev/reference/react/StrictMode#fixing-bugs-found-by-re-running-effects-in-development",
+        "label": "React docs — StrictMode: re-running effects"
+      },
+      {
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults",
+        "label": "TanStack Query — Request deduplication"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "State update nhưng UI không re-render, nguyên nhân?",
+    "expectedKeywords": "state update không re-render, mutation, cùng reference, setState sai, debug",
+    "sampleAnswer": "State update nhưng UI không re-render, nguyên nhân?",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Memory leak trong React component, cách phát hiện và fix?",
+    "expectedKeywords": "memory leak, subscription, cleanup, AbortController, heap snapshot",
+    "sampleAnswer": "Phát hiện: Chrome DevTools > tab Memory, so sánh các heap snapshot.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  const controller = new AbortController()\n  fetch(url, { signal: controller.signal })\n  return () => controller.abort()\n}, [url])"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Trang load chậm, approach debug từ đầu?",
+    "expectedKeywords": "trang load chậm, Network tab, waterfall, bundle size, debug performance",
+    "sampleAnswer": "Khi trang web load chậm, cần debug có hệ thống từ tổng quan đến chi tiết. Bước đầu tiên mở Chrome DevTools tab Network để xem waterfall — tìm các file quá lớn, requests bị blocking, hoặc API response chậm.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "Form phức tạp (20+ fields), cách tổ chức state hiệu quả?",
+    "expectedKeywords": "form phức tạp, React Hook Form, uncontrolled, re-render, performance",
+    "sampleAnswer": "Với form nhiều fields, giải pháp phù hợp nhất là dùng React Hook Form vì nó hoạt động theo cơ chế uncontrolled components, chỉ re-render field nào thay đổi thay vì toàn bộ form — performance tốt hơn đáng kể so với controlled approach.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "CORS error khi gọi API, cách xử lý?",
+    "expectedKeywords": "CORS, Access-Control-Allow-Origin, backend, proxy, preflight",
+    "sampleAnswer": "CORS (Cross-Origin Resource Sharing) là cơ chế bảo mật của browser ngăn chặn frontend gọi API từ domain khác nếu server không cho phép — ví dụ app chạy ở localhost:3000 gọi API ở localhost:8080 sẽ bị chặn. Cách fix đúng là backend thêm header Access-Control-Allow-Origin chỉ định domain được phép, hoặc dùng thư viện cors trong Express với whitelist origins cụ thể.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react",
+    "content": "SSR/SSG content khác client-side, hydration mismatch?",
+    "expectedKeywords": "hydration mismatch, SSR, window, Date, localStorage, fix",
+    "sampleAnswer": "Hydration mismatch xảy ra khi HTML render từ server khác với kết quả render lần đầu trên client, khiến React báo warning và có thể gây lỗi UI. Nguyên nhân phổ biến nhất là dùng browser-only APIs như window hay localStorage trong quá trình server render (server không có window), hoặc dùng Date/time mà timezone server khác client, hay random values cho mỗi lần render ra kết quả khác nhau.",
+    "codeExamples": [],
+    "references": []
+  }
+]

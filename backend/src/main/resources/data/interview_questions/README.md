@@ -6,12 +6,10 @@ Thư mục này dùng để chứa các file JSON dữ liệu câu hỏi phỏng
 
 ## 📁 Cấu Trúc Các Thư Mục Con:
 
-* `frontend/`: Chứa các file câu hỏi liên quan đến HTML, CSS, JavaScript, TypeScript, React, Vue, Angular, Next.js, Web Performance, UI/UX...
-* `backend/`: Chứa các file câu hỏi liên quan đến Java, Spring Boot, Node.js, Python, Golang, C#, SQL, PostgreSQL, MySQL, Redis, MongoDB, Message Queue (Kafka/RabbitMQ)...
-* `fullstack/`: Chứa các file câu hỏi về Kiến trúc hệ thống Web, RESTful API, GraphQL, Microservices, Authentication/Authorization, Caching...
-* `devops/`: Chứa các file câu hỏi về Docker, Kubernetes, CI/CD (GitHub Actions/GitLab CI), AWS, Cloud, Linux, Nginx, Terraform...
-* `ai_data/`: Chứa các file câu hỏi về Machine Learning, Deep Learning, NLP, Computer Vision, Generative AI / LLM, Data Engineering...
-* `behavioral/`: Chứa các file câu hỏi Tình huống, Văn hóa doanh nghiệp, Kỹ năng làm việc nhóm, Xử lý xung đột, Mô hình STAR...
+* `FRONTEND_DEVELOPER/`: Chứa các file câu hỏi liên quan đến HTML, CSS, JavaScript, TypeScript, React, Vue, Angular, Next.js, Web Performance, UI/UX...
+* `BACKEND_DEVELOPER/`: Chứa các file câu hỏi liên quan đến Java, Spring Boot, Node.js, Python, Golang, C#, SQL, PostgreSQL, MySQL, Redis, MongoDB, Message Queue (Kafka/RabbitMQ)...
+* `MOBILE_DEVELOPER/`: Chứa các file câu hỏi liên quan đến Android (Kotlin), Flutter, React Native
+
 
 ---
 
@@ -21,22 +19,29 @@ Mỗi file JSON có thể chứa một danh sách (Array) các câu hỏi theo m
 ```json
 [
   {
-    "id": "html_q_001",
-    "questionNumber": 1,
-    "question": "Cascade trong CSS nghĩa là gì?",
-    "answer": {
-      "summary": "Cascade là thuật toán chọn ra giá trị thắng khi nhiều khai báo cùng nhắm vào một thuộc tính của một element.",
-      "detail": "Thứ tự xét, từ trên xuống — dừng ngay khi phân định được:\n1. Origin + !important\n2. @layer\n3. Specificity\n4. Thứ tự xuất hiện"
-    },
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Next.js",
+    "content": "Metadata trong Next.js App Router được định nghĩa như thế nào?",
+    "expectedKeywords": "Metadata API, generateMetadata, metadata export, layout, page, App Router",
+    "sampleAnswer": "Metadata trong App Router là API khai báo để Next.js tự sinh các thẻ trong <head> như title, description, openGraph, robots. Bạn định nghĩa nó bằng cách export const metadata cho giá trị tĩnh hoặc export async function generateMetadata() cho giá trị động, đặt trong layout.tsx hoặc page.tsx.",
     "codeExamples": [
       {
-        "language": "css",
-        "code": "@layer reset, components;\n@layer reset { a { color: black; } }"
+        "language": "javascript",
+        "code": "// app/blog/[slug]/page.tsx\nimport type { Metadata } from 'next';\n\n// metadata tĩnh cho segment này\n\nexport const metadata: Metadata = {\n  title: { default: 'Blog', template: '%s | Acme' },\n  description: 'Bài viết về Next.js',\n};\n\n// metadata động cho route có tham số\nexport async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {\n  const post = await fetchPost(params.slug); // fetch dữ liệu trên server\n  return {\n    title: post.title,\n    description: post.excerpt,\n    openGraph: { images: [post.coverImage] },\n  };\n}"
       }
     ],
-    "category": "HTML/CSS",
-    "tags": ["html", "css", "cascade"],
-    "source": "https://luyenphongvan.online/c/css?level=beginner"
+    "references": [
+      {
+        "url": "https://nextjs.org/docs/app/building-your-application/optimizing/metadata",
+        "label": "Next.js - Metadata"
+      },
+      {
+        "url": "https://nextjs.org/docs/app/api-reference/functions/generate-metadata",
+        "label": "Next.js - generateMetadata"
+      }
+    ]
   }
 ]
 ```

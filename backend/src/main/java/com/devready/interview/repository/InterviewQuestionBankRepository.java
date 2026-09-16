@@ -21,7 +21,7 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
     List<InterviewQuestionBank> findByCategoryIgnoreCase(String category);
 
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
-           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER')) AND " +
+           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
            "(:category IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :category, '%')))")
     List<InterviewQuestionBank> findMatchingQuestions(
             @Param("level") String level,
@@ -29,7 +29,7 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
     );
 
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
-           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER')) AND " +
+           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
            "(:keyword IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(q.tags) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(q.question) LIKE LOWER(CONCAT('%', :keyword, '%')))")

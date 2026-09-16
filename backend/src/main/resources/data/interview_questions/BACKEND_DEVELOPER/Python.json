@@ -1,0 +1,1114 @@
+[
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Mutable vs Immutable types trong Python?",
+    "expectedKeywords": "Mutable types, Immutable types, Cấu trúc dữ liệu, List, Dict, Set, Tuple, Thay đổi tại chỗ (In-place)",
+    "sampleAnswer": "Mutable types là kiểu dữ liệu có thể thay đổi giá trị tại chỗ sau khi tạo; immutable types là kiểu không thể thay đổi sau khi tạo, mọi thao tác \"sửa\" thực chất tạo ra object mới. Ví dụ: list, dict, set, bytearray là mutable; int, float, str, tuple, frozenset, bytes là immutable.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "lst = [1, 2]\nprint(id(lst))  # id ban đầu\nlst.append(3)\nprint(id(lst))  # id giữ nguyên\n\ns = \"ab\"\nprint(id(s))    # id ban đầu\ns += \"c\"\nprint(id(s))    # id thường đổi, vì tạo str mới"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/reference/datamodel.html",
+        "label": "Python docs: Data Model"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "list, tuple, set, dict — khi nào dùng cái nào?",
+    "expectedKeywords": "List, Tuple, Set, Dict, Ordered collection, Hash table, Unique elements, Key-value pair",
+    "sampleAnswer": "Dùng list khi cần ordered collection có thể thay đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Exception handling — try/except/else/finally hoạt động thế nào?",
+    "expectedKeywords": "Try/except, Exception handling, Block else, Block finally, Xử lý ngoại lệ, Cleanup resource, Dọn dẹp bộ nhớ",
+    "sampleAnswer": "Exception handling — try/except/else/finally hoạt động thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "try:\n    result = 10 / divisor\nexcept ZeroDivisionError as e:\n    print(f\"Error: {e}\")\nexcept (TypeError, ValueError):\n    print(\"Type or value error\")\nelse:\n    print(f\"Success: {result}\")  # Chỉ khi không có exception\nfinally:\n    print(\"Cleanup\")  # Luôn chạy"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "f-string, .format(), % formatting — nên dùng cái nào?",
+    "expectedKeywords": "f-string, String formatting, Format specifier, Performance, Dễ đọc code, Reusable template",
+    "sampleAnswer": "Dùng f-string (Python 3.6+) — nhanh nhất, dễ đọc nhất, hỗ trợ expression trực tiếp. f\"Name: {name!r}, Score: {score:.2f}\". .format() khi cần template string tái sử dụng. % formatting là cũ, không nên dùng trong code mới.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "FastAPI là gì? Ưu điểm so với Flask và Django?",
+    "expectedKeywords": "FastAPI, ASGI, Starlette, Pydantic, High performance, Auto OpenAPI, Type hints, Async native",
+    "sampleAnswer": "FastAPI là modern Python web framework dựa trên Starlette (ASGI) + Pydantic.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Type hints — tại sao quan trọng trong Python hiện đại?",
+    "expectedKeywords": "Type hints, PEP 484, Static analysis, Mypy, Code quality, IDE autocompletion, Type safety",
+    "sampleAnswer": "Type hints (PEP 484, Python 3.5+) không enforce lúc runtime nhưng mang lại:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "enumerate, zip, map, filter — dùng khi nào?",
+    "expectedKeywords": "Enumerate, Zip, Map, Filter, Lazy iterator, Iterables, List comprehension, Functional programming",
+    "sampleAnswer": "Lưu ý: map và filter trả về lazy iterators — cần list() để materialize.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# enumerate — loop có index\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor i, fruit in enumerate(fruits, start=1):\n    print(f\"{i}. {fruit}\")\n\n# zip — gộp nhiều iterables song song\nnames = [\"Alice\", \"Bob\"]\nscores = [95, 87]\nfor name, score in zip(names, scores):\n    print(f\"{name}: {score}\")\n\n# map — transform mỗi element (lazy)\ndoubled = list(map(lambda x: x * 2, [1, 2, 3]))  # [2, 4, 6]\n# Prefer list comprehension: [x*2 for x in [1,2,3]]\n\n# filter — lọc elements (lazy)\nevens = list(filter(lambda x: x % 2 == 0, range(10)))\n# Prefer: [x for x in range(10) if x % 2 == 0]"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Python truyền tham số vào hàm theo cơ chế nào?",
+    "expectedKeywords": "Pass-by-object-reference, Call by assignment, Object reference, Rebinding, Mutation, Memory address",
+    "sampleAnswer": "Python dùng cơ chế thường gọi là pass-by-object-reference (hay \"call by assignment\"): mỗi tham số được gán vào đúng object mà caller truyền vào — không copy object, cũng không phải pass-by-reference kiểu C++.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def f(xs, n):\n    xs.append(1)   # mutate → caller thấy\n    n = n + 1      # rebind → caller không thấy"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://nedbatchelder.com/text/names.html",
+        "label": "Ned Batchelder — Facts and myths about Python names and values"
+      },
+      {
+        "url": "https://docs.python.org/3/reference/datamodel.html",
+        "label": "Python docs — Data model"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "List/dict/set comprehension là gì và khi nào nên dùng?",
+    "expectedKeywords": "List comprehension, Dict comprehension, Set comprehension, Syntactic sugar, Filtering, Mapping, Lazy generator",
+    "sampleAnswer": "Dùng khi map/filter một iterable — ngắn và thường nhanh hơn vòng for + append. Không nên dùng khi logic nhiều nhánh, lồng sâu, hay có side-effect → vòng for dễ đọc hơn.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "[x*x for x in nums if x > 0]        # list\n{k: v for k, v in pairs}            # dict\n{x % 3 for x in nums}               # set\n(x*x for x in nums)                 # generator (lazy)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/tutorial/datastructures.html",
+        "label": "Python docs — Data structures (comprehensions)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "if __name__ == \"__main__\": dùng để làm gì?",
+    "expectedKeywords": "name, module, import, script, main",
+    "sampleAnswer": "Mỗi module có biến __name__. Khi bạn chạy file trực tiếp (python foo.py), __name__ của file đó bằng \"__main__\". Khi file bị import từ nơi khác, __name__ bằng tên module (\"foo\").",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def main():\n    ...\n\nif __name__ == \"__main__\":\n    main()"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/__main__.html",
+        "label": "Python docs — __main__ top-level code environment"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "list.sort() và sorted() khác nhau thế nào?",
+    "expectedKeywords": "list.sort(), sorted(), In-place sorting, New list, Timsort algorithm, Key parameter, Stable sort",
+    "sampleAnswer": "Cả hai đều nhận key= (hàm rút khóa so sánh) và reverse=. Cả hai dùng Timsort và ổn định (stable) — các phần tử bằng khóa giữ nguyên thứ tự tương đối, cho phép sort nhiều tầng bằng cách sort lần lượt từ khóa phụ đến khóa chính.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "users.sort(key=lambda u: u.age)     # in-place, None\ntop = sorted(users, key=lambda u: u.score, reverse=True)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/howto/sorting.html",
+        "label": "Python docs — Sorting HOW TO"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Vì sao hàm khai báo def add(item, bucket=[]) lại giữ nguyên dữ liệu của những lần gọi trước?",
+    "expectedKeywords": "Default argument, Mutable default, Function definition time, Memory reference, None default pattern, State accumulation",
+    "sampleAnswer": "Giá trị mặc định chỉ được tính đúng một lần, tại thời điểm câu lệnh def chạy — không phải mỗi lần gọi hàm.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nadd(1)   # [1]\nadd(2)   # [1, 2] — same list, not a fresh one"
+      },
+      {
+        "language": "PYTHON",
+        "code": "def add(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects",
+        "label": "Python docs FAQ — Why are default values shared between objects?"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "grid = [[0] * 3] * 2 rồi grid[0][0] = 1 cho kết quả gì? Vì sao?",
+    "expectedKeywords": "",
+    "sampleAnswer": "Kết quả là [[1, 0, 0], [1, 0, 0]] — cả hai hàng cùng đổi.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "row = [0] * 3\ngrid = [row] * 2\ngrid[0] is grid[1]   # True — the same list object"
+      },
+      {
+        "language": "PYTHON",
+        "code": "grid = [[0] * 3 for _ in range(2)]\ngrid[0][0] = 1       # [[1, 0, 0], [0, 0, 0]]"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/faq/programming.html#how-do-i-create-a-multidimensional-list",
+        "label": "Python docs FAQ — How do I create a multidimensional list?"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "[x * x for x in data] và (x * x for x in data) khác nhau thế nào? Khi nào nên chọn generator expression?",
+    "expectedKeywords": "Bộ nhớ, lazy, một lần, len",
+    "sampleAnswer": "Khác biệt thực tế:\n- Bộ nhớ: genexp giữ một phần tử tại một thời điểm, hợp với file lớn, cursor DB, response stream.\n- Một lần dùng: genexp cạn sau khi duyệt xong; duyệt lần hai ra rỗng. List thì duyệt lại bao nhiêu lần cũng được.\n- API: genexp không có len(), không index, không slice.\n- Lazy nghĩa là lỗi xảy ra muộn — exception chỉ nổ khi thực sự duyệt tới phần tử đó.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "squares = [x * x for x in range(10_000_000)]   # allocates ~400MB\ntotal = sum(x * x for x in range(10_000_000))  # constant memory"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://peps.python.org/pep-0289/",
+        "label": "PEP 289 — Generator Expressions"
+      },
+      {
+        "url": "https://docs.python.org/3/reference/expressions.html#generator-expressions",
+        "label": "Python docs — Generator expressions"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Vì sao a = 256; b = 256; a is b cho True nhưng thay bằng 257 lại False?",
+    "expectedKeywords": "Small integer caching, CPython optimization, Memory allocation, Is vs ==, Object identity, Constant pool",
+    "sampleAnswer": "Vì CPython cấp phát sẵn và dùng chung các object số nguyên nhỏ trong khoảng -5 đến 256.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "a, b = 256, 256\na is b        # True  — cached object\nx, y = 257, 257\nx is y        # False — two distinct objects\nx == y        # True"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/c-api/long.html#c.PyLong_FromLong",
+        "label": "Python C API docs — PyLong_FromLong (integers -5..256 are shared)"
+      },
+      {
+        "url": "https://realpython.com/lessons/small-integer-caching/",
+        "label": "Real Python — Small Integer Caching"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Python quản lý bộ nhớ như thế nào?",
+    "expectedKeywords": "Reference counting, Garbage collection, Cyclic garbage collector, Generational GC, Memory arena, Reference cycle",
+    "sampleAnswer": "Python dùng hai cơ chế:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Generator và yield là gì? Tại sao dùng?",
+    "expectedKeywords": "Generator, Yield, Lazy evaluation, Memory efficiency, Stream processing, State preservation, Iterator protocol",
+    "sampleAnswer": "Generator là function dùng yield trả về iterator — tính giá trị lazily, từng phần tử khi được yêu cầu.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# List — toàn bộ vào RAM\nsquares_list = [x**2 for x in range(1_000_000)]\n\n# Generator — lazy, từng phần tử khi cần\ndef squares_gen(n):\n    for x in range(n):\n        yield x**2\n\ngen = squares_gen(1_000_000)\nprint(next(gen))  # 0 — chỉ tính khi gọi next()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Decorator là gì? Viết decorator đơn giản.",
+    "expectedKeywords": "Decorator, Higher-order function, Syntactic sugar, Wraps, Metaprogramming, Function wrapper, Closure",
+    "sampleAnswer": "Decorator là higher-order function nhận một function và trả về function mới với hành vi bổ sung — cú pháp @decorator là syntactic sugar.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import functools, time\n\ndef timer(func):\n    @functools.wraps(func)  # Giữ __name__, __doc__\n    def wrapper(*args, **kwargs):\n        start = time.perf_counter()\n        result = func(*args, **kwargs)\n        print(f\"{func.__name__}: {time.perf_counter()-start:.4f}s\")\n        return result\n    return wrapper\n\n@timer\ndef slow():\n    time.sleep(1)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Context Manager và with statement hoạt động thế nào?",
+    "expectedKeywords": "Context Manager, With statement, **enter**, **exit**, Resource management, Contextlib, Exception handling",
+    "sampleAnswer": "Context Manager và with statement hoạt động thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from contextlib import asynccontextmanager\n\n# Dùng @asynccontextmanager cho async code (không phải @contextmanager)\n@asynccontextmanager\nasync def db_transaction(session):\n    try:\n        yield session\n        await session.commit()\n    except Exception:\n        await session.rollback()\n        raise\n\n# Class-based (sync)\nclass Timer:\n    def __enter__(self):\n        import time; self.start = time.perf_counter(); return self\n    def __exit__(self, *args):\n        self.elapsed = time.perf_counter() - self.start"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Closure là gì? Khác với lambda thế nào?",
+    "expectedKeywords": "Closure, Enclosing scope, Nested function, Lambda function, State preservation, Anonymous function, Variable capture",
+    "sampleAnswer": "Closure là nested function \"ghi nhớ\" biến từ enclosing scope dù outer function đã kết thúc.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# Closure — nhớ state\ndef make_counter(start=0):\n    count = [start]\n    def counter():\n        count[0] += 1\n        return count[0]\n    return counter\n\nc = make_counter()\nprint(c(), c(), c())  # 1, 2, 3\n\n# Lambda — function tức thời\ndouble = lambda x: x * 2"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Shallow copy vs Deep copy — khác nhau thế nào?",
+    "expectedKeywords": "Shallow copy, Deep copy, Module copy, Nested objects, Reference copying, Memory isolation, Object cloning",
+    "sampleAnswer": "Shallow copy tạo object mới nhưng elements bên trong vẫn tham chiếu cùng objects gốc — thay đổi mutable elements sẽ ảnh hưởng cả hai bản.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "is vs == — khác nhau gì?",
+    "expectedKeywords": "Is operator, == operator, Object identity, Value equality, Memory address, **eq** method, Id function",
+    "sampleAnswer": "== so sánh giá trị (gọi __eq__). is so sánh identity — hai biến có trỏ đến cùng object trong memory không.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "functools.lru_cache hoạt động thế nào? Khi nào dùng?",
+    "expectedKeywords": "functools.lru_cache, function, Caching, Least Recently Used, Dynamic programming, Function decorator",
+    "sampleAnswer": "lru_cache (Least Recently Used cache) là decorator memoize kết quả của function — lần sau gọi cùng args sẽ trả về cache thay vì tính lại.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from functools import lru_cache\n\n@lru_cache(maxsize=128)\ndef fibonacci(n: int) -> int:\n    if n < 2: return n\n    return fibonacci(n-1) + fibonacci(n-2)\n\n# Không cache (default: cached forever)\n@lru_cache(maxsize=None)  # Cache không giới hạn\ndef expensive_lookup(key): ...\n\nfibonacci.cache_info()   # hits, misses, maxsize, currsize\nfibonacci.cache_clear()  # Xóa cache"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "4 nguyên lý OOP trong Python?",
+    "expectedKeywords": "Encapsulation, Inheritance, Polymorphism, Abstraction, Object-Oriented Programming, Method overriding, Class hierarchy",
+    "sampleAnswer": "4 nguyên lý OOP trong Python?",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "@classmethod vs @staticmethod vs instance method?",
+    "expectedKeywords": "@classmethod, @staticmethod, Instance method, Self parameter, Cls parameter, Factory pattern, Utility method",
+    "sampleAnswer": "@classmethod vs @staticmethod vs instance method?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class User:\n    _count = 0\n\n    def __init__(self, name):\n        self.name = name\n        User._count += 1\n\n    def greet(self):            # Instance method\n        return f\"Hi, {self.name}\"\n\n    @classmethod\n    def from_dict(cls, data):   # Factory — dùng cls thay vì User\n        return cls(data['name'])\n\n    @staticmethod\n    def validate_name(name):    # Utility — không cần self/cls\n        return len(name) >= 2"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "@property decorator dùng thế nào?",
+    "expectedKeywords": "@property, Getter, Setter, Deleter, Encapsulation, Managed attributes, Computed properties",
+    "sampleAnswer": "@property decorator dùng thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class Temperature:\n    def __init__(self, celsius: float):\n        self._celsius = celsius\n\n    @property\n    def celsius(self) -> float:\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value: float):\n        if value < -273.15:\n            raise ValueError(\"Below absolute zero!\")\n        self._celsius = value\n\n    @property\n    def fahrenheit(self) -> float:  # Read-only derived property\n        return self._celsius * 9/5 + 32\n\nt = Temperature(25)\nt.celsius = 30      # Gọi setter tự động\nprint(t.fahrenheit) # 86.0"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Abstract class trong Python — dùng thế nào?",
+    "expectedKeywords": "Abstract Base Class (ABC), @abstractmethod, Abstract class, Contract enforcement, Interface definition, Subclassing",
+    "sampleAnswer": "Dùng ABC + @abstractmethod để tạo abstract class.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from abc import ABC, abstractmethod\n\nclass Repository(ABC):\n    @abstractmethod\n    async def get_by_id(self, id: int): ...\n\n    @abstractmethod\n    async def create(self, data: dict): ...\n\n    def find_all(self):          # Concrete method — có thể kế thừa\n        return self.get_all()\n\nclass UserRepository(Repository):\n    async def get_by_id(self, id): ...   # Bắt buộc implement\n    async def create(self, data): ...    # Bắt buộc implement\n\n# Repository()  # TypeError — cannot instantiate abstract class"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "@dataclass là gì? Lợi ích so với class thường?",
+    "expectedKeywords": "@dataclass, Data container, Auto-generated methods, Boilerplate reduction, Immutable dataclass, Type annotations",
+    "sampleAnswer": "@dataclass là gì? Lợi ích so với class thường?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from dataclasses import dataclass, field\nfrom typing import List\n\n@dataclass\nclass User:\n    name: str\n    email: str\n    age: int = 0\n    tags: List[str] = field(default_factory=list)\n    # __init__, __repr__, __eq__ tự động được generate!\n\n@dataclass(frozen=True)  # Immutable như tuple\nclass Point:\n    x: float\n    y: float\n\np = Point(1.0, 2.0)\n# p.x = 3.0  # FrozenInstanceError"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Các dunder methods quan trọng nhất cần biết?",
+    "expectedKeywords": "Dunder methods, Magic methods, **init**, **str**, **repr**, **eq**, **len**, Operator overloading",
+    "sampleAnswer": "Các dunder methods quan trọng nhất cần biết?",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "GIL là gì? Ảnh hưởng đến threading và multiprocessing thế nào?",
+    "expectedKeywords": "Global Interpreter Lock (GIL), CPython, Multi-threading, Multiprocessing, CPU-bound, I/O-bound, Thread safety",
+    "sampleAnswer": "GIL (Global Interpreter Lock) là mutex trong CPython đảm bảo chỉ một thread thực thi Python bytecode tại một thời điểm. Ảnh hưởng:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Threading vs Multiprocessing vs Asyncio — khi nào dùng cái nào?",
+    "expectedKeywords": "Threading, Multiprocessing, Asyncio, CPU-bound, I/O-bound, Event loop, Concurrency vs Parallelism",
+    "sampleAnswer": "Dùng asyncio cho I/O-bound với nhiều concurrent operations (web APIs, DB queries) — single thread, cooperative concurrency, overhead thấp nhất.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "async/await và event loop hoạt động thế nào?",
+    "expectedKeywords": "Async/await, Event loop, Coroutine, Non-blocking I/O, Asyncio, Cooperative multitasking, Task scheduling",
+    "sampleAnswer": "async/await và event loop hoạt động thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import asyncio, httpx\n\nasync def fetch(url: str) -> dict:\n    async with httpx.AsyncClient() as client:\n        r = await client.get(url)  # Yield control tại đây\n        return r.json()\n\nasync def main():\n    # Chạy 3 requests đồng thời (concurrent), không phải song song\n    results = await asyncio.gather(\n        fetch(\"/users/1\"),\n        fetch(\"/users/2\"),\n        fetch(\"/users/3\"),\n    )\n\nasyncio.run(main())"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Pydantic validation trong FastAPI hoạt động thế nào?",
+    "expectedKeywords": "Pydantic, Data validation, BaseModel, Request parsing, Type safety, Field validator, FastAPI integration",
+    "sampleAnswer": "FastAPI dùng Pydantic model để tự động validate request body, query params, path params.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from pydantic import BaseModel, EmailStr, Field, field_validator\n\nclass UserCreate(BaseModel):\n    name: str = Field(min_length=2, max_length=50)\n    email: EmailStr\n    age: int = Field(ge=0, le=150)\n\n    @field_validator('name')\n    @classmethod\n    def name_alpha(cls, v: str) -> str:\n        if not v.replace(' ', '').isalpha():\n            raise ValueError('Only letters allowed')\n        return v.strip().title()\n\n    model_config = {\"from_attributes\": True}  # Pydantic v2\n\n@app.post(\"/users\", status_code=201)\nasync def create_user(user: UserCreate):  # Auto-validated!\n    ..."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Middleware trong FastAPI — viết custom middleware thế nào?",
+    "expectedKeywords": "FastAPI middleware, Request processing, Response processing, Custom middleware, Request lifecycle, HTTP headers",
+    "sampleAnswer": "Middleware chạy trước và sau mỗi request.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import time, uuid\nfrom fastapi import Request\n\n@app.middleware(\"http\")\nasync def logging_middleware(request: Request, call_next):\n    request_id = str(uuid.uuid4())\n    start = time.perf_counter()\n\n    response = await call_next(request)\n\n    duration = time.perf_counter() - start\n    response.headers[\"X-Request-ID\"] = request_id\n    response.headers[\"X-Duration\"] = f\"{duration:.4f}\"\n    return response"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "JWT Authentication — implement đầy đủ trong FastAPI?",
+    "expectedKeywords": "JWT Authentication, FastAPI Security, PyJWT, OAuth2PasswordBearer, Token verification, Passlib, Bcrypt",
+    "sampleAnswer": "JWT auth gồm bốn bước:",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from passlib.context import CryptContext\nimport jwt  # pip install PyJWT\nfrom datetime import datetime, timedelta, timezone\n\npwd = CryptContext(schemes=[\"bcrypt\"])\nSECRET = \"your-secret-key\"\nALGORITHM = \"HS256\"\nACCESS_TOKEN_EXPIRE_MINUTES = 30\n\ndef create_token(user_id: int) -> str:\n    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)\n    return jwt.encode({\"sub\": str(user_id), \"exp\": expire}, SECRET, ALGORITHM)\n\nasync def get_current_user(token = Depends(oauth2_scheme)):\n    try:\n        payload = jwt.decode(token, SECRET, algorithms=[ALGORITHM])\n        uid = payload.get(\"sub\")\n        if not uid: raise credentials_exception\n    except jwt.PyJWTError:\n        raise HTTPException(401, \"Invalid token\")\n    return await get_user(int(uid))"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Background Tasks vs Celery — khi nào dùng cái nào?",
+    "expectedKeywords": "Background Tasks, Celery, Message broker, Heavy background jobs, Redis, Asynchronous execution, Task queue",
+    "sampleAnswer": "Background Tasks vs Celery — khi nào dùng cái nào?",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "N+1 Query Problem là gì? Cách giải quyết với SQLAlchemy?",
+    "expectedKeywords": "N+1 query problem, SQLAlchemy, Joinedload, Selectinload, Lazy loading, Eager loading, Query optimization",
+    "sampleAnswer": "N+1 problem: 1 query lấy N records, rồi N queries nữa để lấy related data.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# N+1 problem — 1 + N queries\nusers = await db.execute(select(User))\nfor user in users.scalars():\n    posts = await db.execute(  # 1 query mỗi user!\n        select(Post).where(Post.user_id == user.id)\n    )\n\n# Fix: selectinload — 2 queries total\nfrom sqlalchemy.orm import selectinload\n\nresult = await db.execute(\n    select(User).options(selectinload(User.posts))\n)\n# 1 query lấy tất cả users + 1 query lấy posts cho tất cả user_ids\n\n# joinedload — 1 query với JOIN (tốt khi result set nhỏ)\nfrom sqlalchemy.orm import joinedload"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "SQLAlchemy 2.0 async — setup cơ bản thế nào?",
+    "expectedKeywords": "SQLAlchemy 2.0, AsyncSession, Create\\_async\\_engine, Asyncpg, DeclarativeBase, ORM async, Database connection",
+    "sampleAnswer": "SQLAlchemy 2.0 async — setup cơ bản thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from sqlalchemy.ext.asyncio import (\n    create_async_engine, AsyncSession, async_sessionmaker\n)\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\nengine = create_async_engine(\n    \"postgresql+asyncpg://user:pass@localhost/db\",\n    pool_size=10, max_overflow=20,\n)\nAsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)\n\nclass Base(DeclarativeBase): pass\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    email: Mapped[str] = mapped_column(unique=True, index=True)\n    name: Mapped[str] = mapped_column(nullable=False)\n\nasync def get_db():\n    async with AsyncSessionLocal() as session:\n        yield session"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Testing FastAPI với pytest và TestClient?",
+    "expectedKeywords": "FastAPI testing, Pytest, TestClient, Dependency override, HTTP testing, AsyncClient, Fixtures",
+    "sampleAnswer": "Dùng TestClient cho synchronous-style test của async endpoints.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from fastapi.testclient import TestClient\nimport pytest\n\ndef override_get_db():\n    yield TestingSessionLocal()\n\napp.dependency_overrides[get_db] = override_get_db\nclient = TestClient(app)\n\ndef test_create_user():\n    res = client.post(\"/users\", json={\n        \"name\": \"Alice\", \"email\": \"alice@test.com\"\n    })\n    assert res.status_code == 201\n    assert res.json()[\"email\"] == \"alice@test.com\"\n\n# Async test\n@pytest.mark.asyncio\nasync def test_async():\n    async with AsyncClient(app=app, base_url=\"http://test\") as ac:\n        res = await ac.get(\"/users/1\")\n    assert res.status_code == 200"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "pytest fixtures — scope hoạt động thế nào?",
+    "expectedKeywords": "Pytest fixtures, Fixture scope, Function scope, Session scope, Module scope, Test setup and teardown, Dependency injection",
+    "sampleAnswer": "pytest fixtures — scope hoạt động thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@pytest.fixture(scope=\"session\")\ndef db_engine():   # Tạo 1 lần cho toàn bộ session\n    engine = create_engine(TEST_URL)\n    Base.metadata.create_all(engine)\n    yield engine\n    Base.metadata.drop_all(engine)\n\n@pytest.fixture      # scope=\"function\" — mỗi test\ndef db(db_engine):\n    connection = db_engine.connect()\n    transaction = connection.begin()\n    session = Session(bind=connection)\n    yield session\n    session.close()\n    transaction.rollback()  # Rollback sau mỗi test — isolation"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Mocking với pytest-mock — cách dùng thế nào?",
+    "expectedKeywords": "Pytest-mock, Mocker fixture, Mocking external APIs, Patching, Return value, Side effect, Unit testing",
+    "sampleAnswer": "Mocking với pytest-mock — cách dùng thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "async def test_register_sends_email(mocker):\n    # Mock email service\n    mock_send = mocker.patch(\n        \"app.services.email_service.send\",\n        new_callable=AsyncMock\n    )\n    mock_send.return_value = True\n\n    await register_user(email=\"test@test.com\")\n\n    mock_send.assert_called_once_with(\n        \"test@test.com\", \"Welcome!\"\n    )\n\ndef test_with_side_effect(mocker):\n    mock_api = mocker.patch(\"app.services.external_api.call\")\n    mock_api.side_effect = [{\"status\": \"ok\"}, ConnectionError()]\n\n    assert call_api() == {\"status\": \"ok\"}\n    with pytest.raises(ConnectionError):\n        call_api()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Pydantic Settings — cách quản lý config ứng dụng?",
+    "expectedKeywords": "Pydantic Settings, BaseSettings, Environment variables, Config management, Type-safe config, Dotenv file",
+    "sampleAnswer": "pydantic-settings tự động đọc env vars và validate types.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from pydantic_settings import BaseSettings, SettingsConfigDict\nfrom functools import lru_cache\n\nclass Settings(BaseSettings):\n    model_config = SettingsConfigDict(\n        env_file=\".env\", env_file_encoding=\"utf-8\"\n    )\n    app_name: str = \"My API\"\n    debug: bool = False\n    database_url: str          # Required — không có default\n    secret_key: str\n    redis_url: str = \"redis://localhost:6379\"\n    access_token_expire_minutes: int = 30\n\n@lru_cache  # Singleton — đọc .env một lần\ndef get_settings() -> Settings:\n    return Settings()\n\nsettings = get_settings()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "*args và **kwargs là gì? Khi nào dùng?",
+    "expectedKeywords": "args, kwargs",
+    "sampleAnswer": "Thứ tự params: def fn(pos, /, normal, *args, kw_only, **kwargs).",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def log(level, *args, **kwargs):\n    print(f\"[{level}]\", *args)\n    for k, v in kwargs.items():\n        print(f\"  {k}: {v}\")\n\nlog(\"INFO\", \"Server started\", port=8080, debug=True)\n# [INFO] Server started\n#   port: 8080\n#   debug: True\n\n# Unpacking khi gọi function\ndef create_user(name, email, age):\n    ...\n\ndata = {\"name\": \"Alice\", \"email\": \"a@b.com\", \"age\": 25}\ncreate_user(**data)  # Unpack dict thành kwargs"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Walrus operator := (Assignment Expression) là gì? Khi nào hữu ích?",
+    "expectedKeywords": "Walrus operator, Assignment expression, :=, Expression assignment, Code brevity, Loop optimization, Condition assignment",
+    "sampleAnswer": "Lưu ý: không lạm dụng — walrus trong nested expression phức tạp làm code khó đọc hơn.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# Trước 3.8 — gọi hàm 2 lần hoặc dùng temp variable\ndata = get_data()\nif data:\n    process(data)\n\n# Với walrus — assign và kiểm tra cùng lúc\nif data := get_data():\n    process(data)\n\n# Đặc biệt hữu ích trong while loop\nwhile chunk := file.read(8192):\n    process(chunk)\n\n# List comprehension với filter + transform\nresults = [y for x in data if (y := transform(x)) > 0]\n# Tránh gọi transform() 2 lần (1 cho filter, 1 cho value)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Type hints nâng cao: Optional, Union, TypeVar, Generic, Protocol?",
+    "expectedKeywords": "Optional, Union, TypeVar, Generic, Protocol, Structural subtyping, Static type checking, Advanced typing",
+    "sampleAnswer": "Type hints nâng cao: Optional, Union, TypeVar, Generic, Protocol?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from typing import Optional, Union, TypeVar, Generic, Protocol\nfrom collections.abc import Sequence\n\n# Optional[X] tương đương Union[X, None]\ndef find_user(user_id: int) -> Optional[User]:\n    return db.get(user_id)  # Có thể None\n\n# Union — nhiều types\ndef parse_id(value: Union[str, int]) -> int:\n    return int(value)\n\n# TypeVar — generic type variable\nT = TypeVar('T')\ndef first(lst: Sequence[T]) -> Optional[T]:\n    return lst[0] if lst else None\n\n# Generic class\nclass Stack(Generic[T]):\n    def __init__(self): self._items: list[T] = []\n    def push(self, item: T) -> None: self._items.append(item)\n    def pop(self) -> T: return self._items.pop()\n\n# Protocol — structural subtyping (duck typing + type safety)\nclass Drawable(Protocol):\n    def draw(self) -> None: ...\n\ndef render(obj: Drawable) -> None:\n    obj.draw()  # Bất kỳ class nào có .draw() đều hợp lệ"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Generators vs Iterators — khác nhau như thế nào? __iter__ và __next__?",
+    "expectedKeywords": "enerators, Iterators, Iterator protocol",
+    "sampleAnswer": "**Iterator**: bất kỳ object nào implement `__iter__()` và `__next__()`. **Generator**: function dùng `yield` — tự động implement iterator protocol, lazy, stateful.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# Class-based Iterator\nclass CountDown:\n    def __init__(self, start): self.current = start\n\n    def __iter__(self): return self  # Trả về chính nó\n\n    def __next__(self):\n        if self.current <= 0:\n            raise StopIteration\n        self.current -= 1\n        return self.current + 1\n\nlist(CountDown(3))  # [3, 2, 1]\n\n# Generator function — ngắn gọn hơn\ndef countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\n# Generator expression — lazy (khác list comprehension)\ngen = (x**2 for x in range(1_000_000))  # Không chiếm RAM"
+      },
+      {
+        "language": "PYTHON",
+        "code": "def accumulator():\n    total = 0\n    while True:\n        value = yield total  # Nhận value từ .send()\n        if value is None: break\n        total += value\n\nacc = accumulator()\nnext(acc)          # Khởi động generator\nacc.send(10)       # 10\nacc.send(20)       # 30"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Pydantic v2 — những thay đổi lớn so với v1?",
+    "expectedKeywords": "Pydantic v2, Rust core, Performance boost, Model\\_dump, Field\\_validator, ConfigDict, Migration",
+    "sampleAnswer": "FastAPI 0.100+ dùng Pydantic v2 mặc định — nhanh hơn 5-50x nhờ Rust core.\nThay đổi chính:",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "# v1 → v2 migration\n\n# 1. validator → field_validator\n# v1:\n@validator('email')\ndef validate_email(cls, v): ...\n\n# v2:\nfrom pydantic import field_validator\n@field_validator('email')\n@classmethod\ndef validate_email(cls, v: str) -> str: ...\n\n# 2. orm_mode → model_config\n# v1: class Config: orm_mode = True\n# v2:\nfrom pydantic import ConfigDict\nclass UserSchema(BaseModel):\n    model_config = ConfigDict(from_attributes=True)\n\n# 3. .dict() → .model_dump()\nuser.model_dump()\nuser.model_dump(exclude={'password'})\n\n# 4. .json() → .model_dump_json()\nuser.model_dump_json()\n\n# 5. parse_obj → model_validate\nUserSchema.model_validate({\"id\": 1, \"name\": \"Alice\"})\nUserSchema.model_validate(orm_object, from_attributes=True)\n\n# 6. BaseSettings bị tách ra pydantic-settings package\nfrom pydantic_settings import BaseSettings"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Async vs sync endpoints trong FastAPI — khi nào dùng def hay async def?",
+    "expectedKeywords": "Async def, Def endpoints, Thread pool execution, Non-blocking I/O, Starlette, Blocking operations, Event loop",
+    "sampleAnswer": "FastAPI chạy trên Starlette (ASGI), hỗ trợ cả sync và async endpoints:",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "@app.get(\"/users/{id}\")\nasync def get_user(id: int, db: AsyncSession = Depends(get_db)):\n    user = await db.get(User, id)  # Async I/O\n    return user"
+      },
+      {
+        "language": "PYTHON",
+        "code": "@app.get(\"/compute\")\ndef cpu_task(data: list):\n    return [x**2 for x in data]  # CPU-bound — sync OK"
+      },
+      {
+        "language": "PYTHON",
+        "code": "@app.get(\"/wrong\")\nasync def bad_endpoint():\n    time.sleep(1)           # BLOCKING! Sai!\n    requests.get(\"...\")     # BLOCKING! Sai!\n    # Dùng asyncio.sleep() và httpx.AsyncClient() thay"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "pytest parametrize — viết parameterized tests thế nào?",
+    "expectedKeywords": "Pytest parametrize, Parameterized testing, Test matrix, Multiple input cases, Code reuse, Test assertions",
+    "sampleAnswer": "pytest parametrize — viết parameterized tests thế nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import pytest\n\n@pytest.mark.parametrize(\"email,is_valid\", [\n    (\"user@example.com\", True),\n    (\"invalid-email\", False),\n    (\"@nodomain.com\", False),\n    (\"user@.com\", False),\n    (\"\", False),\n])\ndef test_validate_email(email: str, is_valid: bool):\n    assert validate_email(email) == is_valid\n\n# Multiple params\n@pytest.mark.parametrize(\"a,b,expected\", [\n    (1, 2, 3),\n    (0, 0, 0),\n    (-1, 1, 0),\n    (100, 200, 300),\n])\ndef test_add(a, b, expected):\n    assert add(a, b) == expected\n\n# Nested parametrize — cartesian product\n@pytest.mark.parametrize(\"base\", [2, 10])\n@pytest.mark.parametrize(\"exponent\", [0, 1, 2])\ndef test_power(base, exponent):\n    assert power(base, exponent) == base ** exponent\n# 6 test cases: (2,0), (2,1), (2,2), (10,0), (10,1), (10,2)\n\n# Với pytest.param cho custom IDs hoặc marks\n@pytest.mark.parametrize(\"value\", [\n    pytest.param(None, id=\"null-value\"),\n    pytest.param([], marks=pytest.mark.xfail, id=\"empty-list\"),\n])\ndef test_process(value): ..."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Mock vs MagicMock vs AsyncMock — khác nhau gì? Khi nào dùng cái nào?",
+    "expectedKeywords": "Mock, MagicMock, AsyncMock, Unittest.mock, Magic methods, Async testing, Test doubles",
+    "sampleAnswer": "Mock vs MagicMock vs AsyncMock — khác nhau gì? Khi nào dùng cái nào?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from unittest.mock import Mock, MagicMock, AsyncMock, patch\n\n# Mock — basic mock object\nmock = Mock()\nmock.method()           # OK, trả về Mock\nmock.method.assert_called_once()\n\n# MagicMock — Mock + magic methods (__len__, __iter__, __enter__ etc.)\nmagic = MagicMock()\nlen(magic)              # OK, gọi __len__\nwith magic:             # OK, gọi __enter__/__exit__\n    pass\nlist(magic)             # OK, gọi __iter__\n\n# AsyncMock (Python 3.8+) — cho async functions\nasync_mock = AsyncMock(return_value={\"data\": []})\n# await async_mock()  # OK\n\n# Patch context manager\nwith patch('mymodule.requests.get') as mock_get:\n    mock_get.return_value.json.return_value = {'id': 1}\n    result = fetch_user(1)\n    mock_get.assert_called_once_with('https://api.com/users/1')\n\n# Patch cho async\nwith patch('mymodule.send_email', new_callable=AsyncMock) as mock_email:\n    mock_email.return_value = True\n    await register_user(\"test@test.com\")\n    mock_email.assert_awaited_once()\n\n# side_effect — simulate exceptions hay dynamic return values\nmock.method.side_effect = ValueError(\"DB connection failed\")\nmock.method.side_effect = [1, 2, 3]  # Trả về lần lượt"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "@dataclass(slots=True) — memory optimization trong Python 3.10+?",
+    "expectedKeywords": "Dataclass slots, Memory optimization, **slots**, Attribute dict elimination, Instance size, Python 3.10",
+    "sampleAnswer": "@dataclass(slots=True) — memory optimization trong Python 3.10+?",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from dataclasses import dataclass\nimport sys\n\n@dataclass\nclass UserNormal:\n    id: int; name: str; email: str\n\n@dataclass(slots=True)  # Python 3.10+\nclass UserSlots:\n    id: int; name: str; email: str\n\nprint(sys.getsizeof(UserNormal(1, 'Alice', 'a@b.com')))  # ~256 bytes (có __dict__)\nprint(sys.getsizeof(UserSlots(1, 'Alice', 'a@b.com')))   # ~56 bytes (không có __dict__)\n\n# frozen=True + slots=True — immutable và memory-efficient\n@dataclass(frozen=True, slots=True)\nclass Point:\n    x: float\n    y: float\n\np = Point(1.0, 2.0)\n# p.x = 3.0  # FrozenInstanceError"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Quy tắc LEGB khi Python tra cứu tên là gì? global và nonlocal khác nhau ra sao?",
+    "expectedKeywords": "LEGB rule, Local scope, Enclosing scope, Global scope, Built-in scope, Nonlocal keyword, Variable lookup",
+    "sampleAnswer": "LEGB là thứ tự Python tra một tên: Local (trong hàm hiện tại) → Enclosing (hàm bao ngoài) → Global (module) → Built-in. Tìm thấy ở tầng nào thì dừng ở đó.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def outer():\n    x = 1\n    def inner():\n        nonlocal x\n        x = 2      # sửa x của outer\n    inner()\n    return x       # 2"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/reference/executionmodel.html",
+        "label": "Python docs — Execution model (naming and binding)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Pickling/unpickling là gì? Vì sao unpickle dữ liệu không tin cậy lại nguy hiểm?",
+    "expectedKeywords": "Pickle, Unpickling, Object serialization, Arbitrary code execution, Security vulnerability, Byte stream, Data persistence",
+    "sampleAnswer": "pickle serialize một object Python thành byte stream và deserialize ngược lại (dựng lại object). Khác JSON: giữ được cấu trúc Python phức tạp (object tùy biến, tham chiếu vòng) nhưng chỉ Python đọc được và không cross-language.",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/pickle.html",
+        "label": "Python docs — pickle"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "match-case (structural pattern matching, 3.10) khác switch truyền thống thế nào?",
+    "expectedKeywords": "Match-case, Structural pattern matching, Sequence destructuring, Guard conditions, Python 3.10, Pattern binding",
+    "sampleAnswer": "Không phải switch so-sánh-giá-trị đơn thuần. match so khớp cấu trúc: nó có thể destructure sequence/mapping/object, bắt biến từ bên trong, và thêm điều kiện if (guard).",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "match point:\n    case (0, 0):        return \"origin\"\n    case (x, 0):        return f\"x-axis at {x}\"\n    case Point(x=x, y=y) if x == y:\n        return \"diagonal\"\n    case _:             return \"other\""
+      }
+    ],
+    "references": [
+      {
+        "url": "https://peps.python.org/pep-0634/",
+        "label": "PEP 634 — Structural Pattern Matching"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Single underscore và double underscore trong tên attribute khác nhau ra sao? Name mangling là gì?",
+    "expectedKeywords": "Single underscore, Double underscore, Name mangling, Private attributes, Protected convention, Class prefixing",
+    "sampleAnswer": "Python không có access modifier thật (private/protected). Thay vào đó là quy ước và một cơ chế đổi tên:",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class A:\n    def __init__(self):\n        self.__x = 1    # thực chất là self._A__x"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/tutorial/classes.html",
+        "label": "Python docs — Classes (private variables)"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Viết decorator có tham số (vd @retry(times=3)) thế nào? functools.wraps giải quyết vấn đề gì?",
+    "expectedKeywords": "Decorator with arguments, Three-level nested functions, functools.wraps, Metadata preservation, Parametrized decorator",
+    "sampleAnswer": "@retry(times=3) được đọc là: gọi retry(times=3) trước, lấy kết quả rồi mới áp lên hàm.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import functools\nimport time\n\ndef retry(times=3, delay=0.5):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for attempt in range(times):\n                try:\n                    return func(*args, **kwargs)\n                except ConnectionError:\n                    if attempt == times - 1:\n                        raise\n                    time.sleep(delay)\n        return wrapper\n    return decorator\n\n@retry(times=3)\ndef call_payment_api(order_id): ..."
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/functools.html#functools.wraps",
+        "label": "Python docs — functools.wraps"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "yield from khác gì so với viết for item in sub: yield item?",
+    "expectedKeywords": "Yield from, Subgenerator delegation, Generator delegation, Return value capture, Bi-directional data flow",
+    "sampleAnswer": "Về giá trị sinh ra thì giống nhau, nhưng yield from uỷ quyền hẳn cho sub-generator chứ không chỉ chuyển tiếp giá trị.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def read_lines(paths):\n    for path in paths:\n        with open(path) as f:\n            yield from f          # delegate, no manual loop\n\ndef count_words(text):\n    yield len(text.split())\n    return \"done\"                 # returned value\n\ndef outer(text):\n    result = yield from count_words(text)\n    print(result)                 # \"done\""
+      }
+    ],
+    "references": [
+      {
+        "url": "https://peps.python.org/pep-0380/",
+        "label": "PEP 380 — Syntax for Delegating to a Subgenerator"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Tự viết một context manager thế nào? Nếu __exit__ trả về True thì điều gì xảy ra?",
+    "expectedKeywords": "finally, dọn dẹp, exception, không dọn",
+    "sampleAnswer": "Phần dọn dẹp phải nằm trong finally, nếu không thì block có exception sẽ không dọn.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import contextlib\nimport time\n\n@contextlib.contextmanager\ndef timed(label):\n    start = time.perf_counter()\n    try:\n        yield                       # body of the with-block runs here\n    finally:\n        print(label, time.perf_counter() - start)\n\nwith timed(\"query\"):\n    run_query()"
+      },
+      {
+        "language": "PYTHON",
+        "code": "class Suppress:\n    def __enter__(self): return self\n    def __exit__(self, exc_type, exc, tb):\n        return exc_type is ValueError   # only ValueError is swallowed"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager",
+        "label": "Python docs — contextlib.contextmanager"
+      },
+      {
+        "url": "https://docs.python.org/3/reference/datamodel.html#object.__exit__",
+        "label": "Python docs — object.__exit__"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Class định nghĩa __eq__ nhưng không định nghĩa __hash__ thì đưa instance vào set sẽ ra sao?",
+    "expectedKeywords": "hash, eq, instance, set",
+    "sampleAnswer": "Ném TypeError: unhashable type.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "class User:\n    def __init__(self, uid): self.uid = uid\n    def __eq__(self, other):\n        return isinstance(other, User) and self.uid == other.uid\n\n{User(1)}   # TypeError: unhashable type: 'User'"
+      },
+      {
+        "language": "PYTHON",
+        "code": "class User:\n    __slots__ = (\"uid\",)\n    def __init__(self, uid): self.uid = uid\n    def __eq__(self, other):\n        return isinstance(other, User) and self.uid == other.uid\n    def __hash__(self):\n        return hash(self.uid)      # hash only immutable identity fields"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/reference/datamodel.html#object.__hash__",
+        "label": "Python docs — object.__hash__"
+      },
+      {
+        "url": "https://hynek.me/articles/hashes-and-equality/",
+        "label": "Hynek Schlawack — Python Hashes and Equality"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "@dataclass, NamedTuple và pydantic.BaseModel — dự án thật nên dùng cái nào cho trường hợp nào?",
+    "expectedKeywords": "Dataclass, NamedTuple, Pydantic BaseModel, Internal state, Tuple unpacking, Data validation, Performance tradeoff",
+    "sampleAnswer": "Ba thứ giải quyết ba nhu cầu khác nhau, nhìn theo ranh giới dữ liệu:",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "from typing import NamedTuple\n\nclass Range(NamedTuple):\n    start: int\n    end: int\n\nlo, hi = Range(0, 10)     # tuple unpacking works"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/dataclasses.html",
+        "label": "Python docs — dataclasses"
+      },
+      {
+        "url": "https://docs.pydantic.dev/latest/concepts/models/",
+        "label": "Pydantic docs — Models"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Type hint có được Python kiểm tra lúc chạy không? Optional[str] nghĩa là gì?",
+    "expectedKeywords": "Type hints, Static type checking, Runtime ignoring, Optional type, Union[T, None], Mypy",
+    "sampleAnswer": "Không. Runtime của Python bỏ qua annotation: def f(n: int) vẫn nhận \"abc\" và chạy bình thường, không có lỗi nào được ném ra.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "def f(n: int) -> int:\n    return n * 2\n\nf(\"abc\")            # runs fine, returns \"abcabc\""
+      },
+      {
+        "language": "PYTHON",
+        "code": "def find(uid: int) -> str | None: ...          # may return None\ndef greet(name: str = \"guest\") -> str: ...     # optional arg, NOT Optional\ndef save(path: str | None = None) -> None: ... # both: optional and nullable"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/typing.html#typing.Optional",
+        "label": "Python docs — typing.Optional"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Vì sao fns = [lambda: i for i in range(3)] gọi ra đều bằng 2?",
+    "expectedKeywords": "Late binding, Closures in loops, Variable reference, Scope binding, Default argument fix, Functools.partial",
+    "sampleAnswer": "Vì closure trong Python giữ tham chiếu tới biến, không giữ giá trị tại thời điểm tạo (late binding).",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "fns = [lambda: i for i in range(3)]\n[f() for f in fns]        # [2, 2, 2]"
+      },
+      {
+        "language": "PYTHON",
+        "code": "# 1. default argument — evaluated at definition time\nfns = [lambda i=i: i for i in range(3)]\n\n# 2. functools.partial — binds the value now\nfrom functools import partial\nfns = [partial(lambda i: i, i) for i in range(3)]\n\n# 3. factory function — new scope per iteration\ndef make(i):\n    return lambda: i\nfns = [make(i) for i in range(3)]"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/faq/programming.html#why-do-lambdas-defined-in-a-loop-with-different-values-all-return-the-same-result",
+        "label": "Python docs FAQ — Why do lambdas defined in a loop all return the same result?"
+      }
+    ]
+  },
+  {
+    "position": "BACKEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Python",
+    "content": "Một request cần gọi 200 API bên ngoài. Dùng asyncio.gather thẳng có vấn đề gì? Giới hạn đồng thời ra sao?",
+    "expectedKeywords": "Asyncio.gather, Concurrency limit, Asyncio.Semaphore, Socket exhaustion, Rate limiting, Throttling",
+    "sampleAnswer": "asyncio.gather khởi chạy tất cả coroutine cùng lúc.",
+    "codeExamples": [
+      {
+        "language": "PYTHON",
+        "code": "import asyncio, httpx\n\nasync def fetch_all(urls: list[str], limit: int = 10) -> list[dict]:\n    sem = asyncio.Semaphore(limit)\n    async with httpx.AsyncClient(timeout=5) as client:\n        async def one(url: str) -> dict | None:\n            async with sem:                 # at most `limit` in flight\n                r = await client.get(url)\n                return r.json()\n\n        return await asyncio.gather(*(one(u) for u in urls), return_exceptions=True)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.python.org/3/library/asyncio-sync.html",
+        "label": "Python docs — asyncio synchronization primitives (Semaphore)"
+      },
+      {
+        "url": "https://docs.python.org/3/library/asyncio-task.html",
+        "label": "Python docs — asyncio Coroutines and Tasks (timeout, wait_for)"
+      }
+    ]
+  }
+]

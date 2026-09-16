@@ -1,0 +1,2620 @@
+[
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa var, let và const là gì?",
+    "expectedKeywords": "var, let, const, scope, hoisting, block scope",
+    "sampleAnswer": "var, let và const đều khai báo biến trong JavaScript, nhưng khác nhau về scope, hành vi khai báo lại, và khả năng gán lại giá trị.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// var \"lan\" ra ngoài block\nfor (var i = 0; i < 3; i++) {}\nconsole.log(i); // 3 — biến i vẫn tồn tại\n\n// let bị giới hạn trong block\nfor (let j = 0; j < 3; j++) {}\nconsole.log(j); // ReferenceError: j is not defined"
+      },
+      {
+        "language": "javascript",
+        "code": "const user = { name: \"An\" };\nuser.name = \"Binh\"; // hợp lệ — đổi property, không gán lại biến\nuser = { name: \"Tan\" }; // TypeError: Assignment to constant variable"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+        "label": "MDN — let"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var",
+        "label": "MDN — var"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "JavaScript có những kiểu dữ liệu nguyên thủy (primitive types) nào?",
+    "expectedKeywords": "primitive, string, number, boolean, null, undefined, symbol, bigint",
+    "sampleAnswer": "JavaScript có 7 kiểu nguyên thủy: string, number, boolean, null, undefined, symbol, bigint.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "let a = 5\nlet b = a          // copy giá trị\nb = 10\nconsole.log(a)     // 5 — a không bị ảnh hưởng\n\nconst o1 = { n: 5 }\nconst o2 = o1      // copy THAM CHIẾU\no2.n = 10\nconsole.log(o1.n)  // 10 — cùng một object"
+      },
+      {
+        "language": "javascript",
+        "code": "typeof 'a'        // 'string'\ntypeof 1n         // 'bigint'\ntypeof Symbol()   // 'symbol'\ntypeof null       // 'object'  ← lỗi lịch sử của JS, không sửa được vì phá code cũ\ntypeof undefined  // 'undefined'"
+      },
+      {
+        "language": "javascript",
+        "code": "const s = 'abc'\ns.foo = 1\nconsole.log(s.foo)   // undefined — wrapper đã bị huỷ"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Data_structures",
+        "label": "MDN — JavaScript data types and data structures"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+        "label": "MDN — typeof"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Toán tử == và === khác nhau như thế nào?",
+    "expectedKeywords": "==, ===, ép kiểu, equality, NaN",
+    "sampleAnswer": "Bảng ép kiểu của == có nhiều trường hợp phản trực giác, đó là lý do gần như mọi bộ quy tắc lint đều bật eqeqeq.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "0 == '0'        // true  — chuỗi '0' bị ép thành số 0\n0 === '0'       // false — number vs string\n\nnull == undefined   // true  — quy tắc riêng của spec\nnull === undefined  // false\n\n'' == 0         // true\n[] == false     // true  — [] → '' → 0\n\nNaN == NaN      // false — kể cả với =="
+      },
+      {
+        "language": "javascript",
+        "code": "if (value == null) { }        // bắt cả null và undefined\nif (value === null || value === undefined) { }   // dài hơn, cùng nghĩa"
+      },
+      {
+        "language": "javascript",
+        "code": "Object.is(NaN, NaN)   // true  — khác ===\nObject.is(0, -0)      // false — khác ==="
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness",
+        "label": "MDN — Equality comparisons and sameness"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Strict_equality",
+        "label": "MDN — Strict equality (===)"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Type coercion (ép kiểu tự động) trong JavaScript là gì?",
+    "expectedKeywords": "type coercion, ép kiểu, +, valueOf, toString",
+    "sampleAnswer": "Type coercion là việc JavaScript tự đổi kiểu khi phép toán nhận hai kiểu khác nhau.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "'5' + 3     // '53'  — nối chuỗi\n'5' - 3     // 2     — ép về số\n'5' * '2'   // 10\ntrue + 1    // 2     — true → 1\nnull + 1    // 1     — null → 0\nundefined + 1 // NaN — undefined → NaN\n[] + {}     // '[object Object]'"
+      },
+      {
+        "language": "javascript",
+        "code": "const money = {\n  amount: 50000,\n  valueOf() { return this.amount },\n  toString() { return `${this.amount}đ` },\n}\nmoney + 1000     // 51000  — dùng valueOf\n`${money}`       // '50000đ' — template string dùng toString"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Type_coercion",
+        "label": "MDN — Type coercion"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/toPrimitive",
+        "label": "MDN — Symbol.toPrimitive"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Truthy và falsy values trong JavaScript là gì?",
+    "expectedKeywords": "truthy, falsy, boolean, !!, ??",
+    "sampleAnswer": "Falsy là giá trị bị coi là false khi đưa vào ngữ cảnh boolean.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "false, 0, -0, 0n, '', null, undefined, NaN"
+      },
+      {
+        "language": "javascript",
+        "code": "Boolean('0')      // true — chuỗi có nội dung\nBoolean('false')  // true\nBoolean([])       // true — mảng rỗng vẫn là object\nBoolean({})       // true\nBoolean(-1)       // true\nBoolean(' ')      // true — khoảng trắng vẫn là ký tự"
+      },
+      {
+        "language": "javascript",
+        "code": "function render(count) {\n  if (!count) return 'Chưa có'   // count = 0 rơi vào đây, dù 0 là đáp án đúng\n}\n\n// đúng hơn:\nif (count == null) return 'Chưa có'"
+      },
+      {
+        "language": "javascript",
+        "code": "const limit = input || 20    // input = 0 → thành 20, SAI\nconst limit = input ?? 20    // chỉ thay khi null/undefined, ĐÚNG"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Falsy",
+        "label": "MDN — Falsy"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing",
+        "label": "MDN — Nullish coalescing operator (??)"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Hoisting trong JavaScript là gì?",
+    "expectedKeywords": "hoisting, var, function declaration, TDZ, let const",
+    "sampleAnswer": "Hoisting là cách JavaScript engine tạo binding cho các khai báo trước khi thực thi code từng dòng trong scope.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "console.log(a); // undefined - var đã hoist và khởi tạo\nvar a = 1;\n\nfn(); // gọi được vì function declaration hoist cả thân hàm\nfunction fn() { return \"hoisted\"; }\n\n// let/const đang trong TDZ cho tới dòng khai báo\ntry {\n  console.log(b); // ReferenceError\n} catch (e) {\n  console.log(e instanceof ReferenceError); // true\n}\nlet b = 2;"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting",
+        "label": "MDN - Hoisting"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var",
+        "label": "MDN - var"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa function declaration, function expression và arrow function là gì?",
+    "expectedKeywords": "function declaration, function expression, arrow function, this, hoisting",
+    "sampleAnswer": "Hệ quả quan trọng nhất là this:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// 1. Function declaration — hoist cả thân hàm\nsum(1, 2)                       // chạy được, dù đứng trước khai báo\nfunction sum(a, b) { return a + b }\n\n// 2. Function expression — chỉ gọi được sau khi gán\nconst sub = function (a, b) { return a - b }\n\n// 3. Arrow function — không có this riêng\nconst mul = (a, b) => a * b"
+      },
+      {
+        "language": "javascript",
+        "code": "const counter = {\n  count: 0,\n  incBad: () => { this.count++ },      // this lấy từ ngoài → KHÔNG phải counter\n  incGood() { this.count++ },          // shorthand method → đúng\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "class Timer {\n  start() {\n    setInterval(() => this.tick(), 1000)   // this vẫn là instance\n  }\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+        "label": "MDN — Arrow function expressions"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions",
+        "label": "MDN — Functions"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Callback function là gì? Tại sao JavaScript dùng callbacks?",
+    "expectedKeywords": "callback, asynchronous, event loop, đăng ký hàm",
+    "sampleAnswer": "JavaScript chạy một luồng. Nếu phải chờ mạng hay đĩa theo kiểu chặn, cả giao diện đứng im. Callback cho phép đăng ký \"làm việc này khi có kết quả\" rồi trả luồng lại cho trình duyệt.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// callback đồng bộ — chạy ngay trong lượt hiện tại\n;[1, 2, 3].map((n) => n * 2)\n\n// callback bất đồng bộ — chạy ở lượt sau\nsetTimeout(() => console.log('xong'), 1000)\ninput.addEventListener('click', (e) => handle(e))"
+      },
+      {
+        "language": "javascript",
+        "code": "fs.readFile('a.txt', (err, data) => {\n  if (err) return handleError(err)    // lỗi luôn là tham số ĐẦU\n  console.log(data)\n})"
+      },
+      {
+        "language": "javascript",
+        "code": "try {\n  setTimeout(() => { throw new Error('bùm') }, 0)\n} catch (e) {\n  // KHÔNG vào đây — lỗi ném ở lượt sau\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Callback_function",
+        "label": "MDN — Callback function"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Introducing",
+        "label": "MDN — Introducing asynchronous JavaScript"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "strict mode ảnh hưởng đến this như thế nào?",
+    "expectedKeywords": "strict mode, this, undefined, global object",
+    "sampleAnswer": "Trong strict mode, this ở hàm thông thường là undefined thay vì global object (window/global).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function foo() { console.log(this); }\nfoo();                    // non-strict: Window (browser)\n'use strict';\nfunction bar() { console.log(this); }\nbar();                    // strict: undefined"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode",
+        "label": "MDN — Strict mode"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+        "label": "MDN — JavaScript modules"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "this trong class JavaScript là gì?",
+    "expectedKeywords": "this trong class, instance, class field, arrow method",
+    "sampleAnswer": "Trong class, this trong constructor và methods trỏ đến instance được tạo.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "class Counter {\n  count = 0;\n\n  // Class field arrow: auto-binds this\n  increment = () => { this.count++; };\n}\n\nconst c = new Counter();\nconst { increment } = c; // destructure method\nincrement(); // OK — this vẫn là Counter instance\nconsole.log(c.count); // 1"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields",
+        "label": "MDN — Public class fields"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes",
+        "label": "MDN — Classes"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "__proto__ và prototype khác nhau như thế nào?",
+    "expectedKeywords": "__proto__, prototype, prototype chain, instance, constructor",
+    "sampleAnswer": "__proto__ là instance link — nằm trên object instance. prototype là blueprint — nằm trên constructor function.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Dog(name) { this.name = name; }\nDog.prototype.bark = function() { return 'Woof'; };\n\nconst d = new Dog('Rex');\nd.__proto__ === Dog.prototype; // true\nObject.getPrototypeOf(d) === Dog.prototype; // true (cách khuyến nghị)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/proto",
+        "label": "MDN — Object.prototype.__proto__"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/prototype",
+        "label": "MDN — Function.prototype"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Destructuring assignment là gì? Cho ví dụ với array và object.",
+    "expectedKeywords": "destructuring, object, array, default value, nested",
+    "sampleAnswer": "Destructuring cho phép giải nén giá trị từ array/object vào biến riêng lẻ.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Object destructuring:\nconst { name, age = 18, address: { city } } = user;\n\n// Array destructuring (bỏ qua phần tử):\nconst [first, , third] = [1, 2, 3];\n\n// Trong function parameter:\nfunction greet({ name, role = 'user' }) {\n  return `Hi ${name} (${role})`;\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring",
+        "label": "MDN — Destructuring assignment"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters",
+        "label": "MDN — Default parameters"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Spread operator (...) và rest parameters (...) khác nhau như thế nào?",
+    "expectedKeywords": "spread, rest, mở ra, thu lại, array, function parameter",
+    "sampleAnswer": "Spread mở rộng iterable thành từng phần tử (dùng trong function calls, array literals, object literals).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Spread: \"mở ra\"\nconst arr = [1, 2, 3];\nconsole.log(Math.max(...arr)); // 3\nconst merged = [...arr1, ...arr2];\nconst copy = { ...obj, extra: true };\n\n// Rest: \"thu lại\"\nfunction sum(first, ...rest) { // rest là mảng\n  return first + rest.reduce((a, b) => a + b, 0);\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+        "label": "MDN — Spread syntax"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters",
+        "label": "MDN — Rest parameters"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Template literals là gì? Có những tính năng gì?",
+    "expectedKeywords": "template literals, backtick, interpolation, tagged template",
+    "sampleAnswer": "Template literals dùng backtick thay dấu nháy, hỗ trợ: interpolation ${expression}, multi-line strings, tagged templates.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Interpolation + multi-line:\nconst msg = `Hello ${name},\nWelcome!`;\n\n// Tagged template (styled-components pattern):\nfunction css(strings, ...values) {\n  return strings.reduce((acc, str, i) => acc + str + (values[i] ?? ''), '');\n}\nconst color = 'blue';\nconst style = css`color: ${color}; font-size: 16px;`;"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals",
+        "label": "MDN — Template literals"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates",
+        "label": "MDN — Tagged templates"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Class trong ES6 là gì? Có điểm gì khác với function constructor?",
+    "expectedKeywords": "class ES6, constructor, private field, static, không hoisted",
+    "sampleAnswer": "Khác function constructor: class không thể gọi không có new (throw TypeError), methods không enumerable (không xuất hiện trong for...in), và phải khai báo trước khi dùng (không hoisted).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "class Animal {\n  #name; // private field\n  constructor(name) {\n    this.#name = name;\n  }\n  speak() {\n    return this.#name + ' speaks';\n  }\n  static create(name) {\n    return new Animal(name);\n  }\n}\nconst a = Animal.create('Cat');\na.speak(); // 'Cat speaks'"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes",
+        "label": "MDN — Classes"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties",
+        "label": "MDN — Private properties"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "for...of và for...in khác nhau như thế nào?",
+    "expectedKeywords": "for of, for in, giá trị, key, mảng, object",
+    "sampleAnswer": "Hai lý do không nên dùng for...in với mảng:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const arr = ['a', 'b', 'c']\n\nfor (const i of arr) console.log(i)   // 'a' 'b' 'c' — giá trị\nfor (const i in arr) console.log(i)  // '0' '1' '2' — chỉ số, KIỂU CHUỖI"
+      },
+      {
+        "language": "javascript",
+        "code": "Array.prototype.custom = 1        // một thư viện cũ thêm vào\nfor (const k in arr) console.log(k)   // '0' '1' '2' 'custom'  ← lọt cả kế thừa\n\nfor (const k in arr) console.log(k + 1)   // '01' '11' '21' — key là chuỗi"
+      },
+      {
+        "language": "javascript",
+        "code": "for (const [key, value] of Object.entries(obj)) { }\nObject.keys(obj).forEach((k) => { })\n\n// nếu buộc dùng for...in thì lọc lại\nfor (const k in obj) {\n  if (!Object.hasOwn(obj, k)) continue\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of",
+        "label": "MDN — for...of"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...in",
+        "label": "MDN — for...in"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "ES modules (import/export) là gì?",
+    "expectedKeywords": "ES modules, import, export, default export, live binding, tree-shaking",
+    "sampleAnswer": "Bốn đặc điểm cần nhớ:\n1. Phân tích tĩnh — import/export được xác định lúc phân tích cú pháp, không phải lúc chạy. Đây là điều kiện để bundler làm được tree-shaking.\n2. Scope riêng theo file và luôn ở strict mode.\n3. Chỉ chạy một lần dù được import ở nhiều nơi — nền tảng của mẫu singleton.\n4. Live binding — điểm khác biệt lớn nhất so với CommonJS:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// math.js\nexport const PI = 3.14                      // named export\nexport function add(a, b) { return a + b }\nexport default class Calc { }               // default export — mỗi file một cái\n\n// app.js\nimport Calc, { PI, add } from './math.js'\nimport * as math from './math.js'\nimport { add as sum } from './math.js'\n\nconst mod = await import('./heavy.js')      // dynamic import — tách bundle"
+      },
+      {
+        "language": "javascript",
+        "code": "// counter.js\nexport let count = 0\nexport const inc = () => count++\n\n// app.js\nimport { count, inc } from './counter.js'\ninc()\nconsole.log(count)   // 1 — thấy giá trị MỚI\n\n// CommonJS thì ngược lại: require() sao chép giá trị tại thời điểm gọi"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+        "label": "MDN — JavaScript modules"
+      },
+      {
+        "url": "https://nodejs.org/api/esm.html",
+        "label": "Node.js — Modules: ECMAScript modules"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "String methods mới trong ES6+ như padStart, padEnd, includes, startsWith là gì?",
+    "expectedKeywords": "padStart, padEnd, includes, startsWith, replaceAll, at",
+    "sampleAnswer": "Hai điểm hay bị hỏi thêm:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// kiểm tra nội dung\n'hello world'.includes('world')     // true — thay indexOf(...) !== -1\n'file.pdf'.endsWith('.pdf')         // true\n'https://a.vn'.startsWith('https')  // true\n\n// đệm cho đủ độ dài\n'5'.padStart(3, '0')      // '005'  — số thứ tự, mã đơn\n'9'.padEnd(4, '.')        // '9...'\n\n// cắt khoảng trắng một phía\n'  x  '.trimStart()       // 'x  '\n'  x  '.trimEnd()         // '  x'\n\n// thay tất cả\n'a-b-c'.replaceAll('-', '_')   // 'a_b_c'  — replace() chỉ đổi lần đầu\n\n// lặp\n'ab'.repeat(3)            // 'ababab'\n\n// truy cập âm\n'hello'.at(-1)            // 'o'"
+      },
+      {
+        "language": "javascript",
+        "code": "a.toLowerCase().includes(b.toLowerCase())"
+      },
+      {
+        "language": "javascript",
+        "code": "'a.b'.replaceAll('.', '-')      // 'a-b'\n'a.b'.replaceAll(/\\./, '-')     // TypeError — thiếu cờ g\n'a.b'.replaceAll(/\\./g, '-')    // 'a-b'"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/padStart",
+        "label": "MDN — String.prototype.padStart()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replaceAll",
+        "label": "MDN — String.prototype.replaceAll()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Promise là gì? Có những trạng thái nào?",
+    "expectedKeywords": "Promise, pending, fulfilled, rejected, resolve reject",
+    "sampleAnswer": "Promise là \"lời hứa\" cho kết quả của tác vụ async (ví dụ gọi API). Nó có 3 trạng thái:\n- pending: đang chờ\n- fulfilled: thành công (resolve)\n- rejected: thất bại (reject)",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const p = new Promise((resolve, reject) => {\n  setTimeout(() => resolve('done'), 1000);\n  // hoặc reject(new Error('failed')) nếu có lỗi\n});\np.then(val => console.log(val)).catch(err => console.error(err));"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "label": "MDN — Promise"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+        "label": "MDN — Using promises"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": ".then(), .catch() và .finally() hoạt động như thế nào?",
+    "expectedKeywords": "then, catch, finally, chain, error handling",
+    "sampleAnswer": "Ví dụ:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "fetch(url)\n  .then(r => r.json())\n  .then(data => console.log(data))\n  .catch(err => console.error(err))\n  .finally(() => setLoading(false))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/then",
+        "label": "MDN — Promise.prototype.then()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/finally",
+        "label": "MDN — Promise.prototype.finally()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "async/await là gì? Tại sao nó dễ hơn Promise chains?",
+    "expectedKeywords": "async await, đồng bộ giả, try catch, dễ đọc hơn then",
+    "sampleAnswer": "async/await là cú pháp viết Promise theo kiểu gần giống code đồng bộ, nên dễ đọc hơn chain .then().",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function loadUser() {\n  try {\n    const res = await fetch(\"/api/user\")\n    const data = await res.json()\n    return data\n  } catch (err) {\n    console.error(err)\n  }\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+        "label": "MDN — async function"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await",
+        "label": "MDN — await"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "DOM là gì? JavaScript tương tác với DOM như thế nào?",
+    "expectedKeywords": "DOM, document, querySelector, createElement, appendChild",
+    "sampleAnswer": "DOM (Document Object Model) là biểu diễn dạng cây của HTML document, mỗi element là một node.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const el = document.querySelector('.title');\nel.textContent = 'Hello';\n\nconst btn = document.createElement('button');\nbtn.innerHTML = 'Click me';\ndocument.body.appendChild(btn);"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model",
+        "label": "MDN — Document Object Model (DOM)"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector",
+        "label": "MDN — Document.querySelector()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa getElementById, querySelector và querySelectorAll là gì?",
+    "expectedKeywords": "getElementById, querySelector, querySelectorAll, NodeList, HTMLCollection",
+    "sampleAnswer": "\"Sống\" nghĩa là danh sách tự cập nhật khi DOM đổi — đây là nguồn của một bug thường gặp:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "document.getElementById('main')            // 1 element hoặc null — chỉ theo id\ndocument.querySelector('.card .title')     // element ĐẦU TIÊN khớp CSS selector\ndocument.querySelectorAll('.card')         // NodeList — TĨNH\ndocument.getElementsByClassName('card')    // HTMLCollection — SỐNG\ndocument.getElementsByTagName('div')       // HTMLCollection — SỐNG"
+      },
+      {
+        "language": "javascript",
+        "code": "const divs = document.getElementsByTagName('div')   // sống\nfor (let i = 0; i < divs.length; i++) {\n  divs[i].remove()          // xoá một cái là length giảm → BỎ SÓT một nửa\n}\n\nconst all = document.querySelectorAll('div')        // tĩnh\nall.forEach((d) => d.remove())                      // đúng"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll",
+        "label": "MDN — Document.querySelectorAll()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLCollection",
+        "label": "MDN — HTMLCollection"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "preventDefault() và stopPropagation() khác nhau như thế nào?",
+    "expectedKeywords": "preventDefault, stopPropagation, hành vi mặc định, bubble",
+    "sampleAnswer": "Còn stopImmediatePropagation() — chặn cả các listener khác trên chính element đó:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "form.addEventListener('submit', (e) => {\n  e.preventDefault()      // không tải lại trang; sự kiện VẪN bubble lên\n  submitViaFetch()\n})\n\ninner.addEventListener('click', (e) => {\n  e.stopPropagation()     // cha không nhận được click; hành vi mặc định VẪN chạy\n})"
+      },
+      {
+        "language": "javascript",
+        "code": "btn.addEventListener('click', (e) => e.stopImmediatePropagation())\nbtn.addEventListener('click', () => console.log('không bao giờ chạy'))"
+      },
+      {
+        "language": "javascript",
+        "code": "window.addEventListener('wheel', handler, { passive: false })   // phải khai báo rõ"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault",
+        "label": "MDN — Event.preventDefault()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/stopPropagation",
+        "label": "MDN — Event.stopPropagation()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Cookie, localStorage và sessionStorage khác nhau như thế nào về bảo mật và sử dụng?",
+    "expectedKeywords": "cookie, localStorage, sessionStorage, HttpOnly, XSS, bảo mật",
+    "sampleAnswer": "Ba nơi lưu dữ liệu ở client, khác nhau ở ai đọc được, tồn tại bao lâu, và có gửi lên server không.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "localStorage.setItem('theme', 'dark')\nlocalStorage.getItem('theme')\nsessionStorage.setItem('draft', text)     // tab khác không thấy\n\ndocument.cookie = 'lang=vi; Max-Age=31536000; Path=/; SameSite=Lax'"
+      },
+      {
+        "language": "javascript",
+        "code": "Set-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+        "label": "MDN — Web Storage API"
+      },
+      {
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage",
+        "label": "OWASP — HTML5 Security Cheat Sheet: local storage"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Array.prototype.at(), findLast() và findLastIndex() làm được gì mà cách cũ khó hơn?",
+    "expectedKeywords": "at, findLast, findLastIndex, phần tử cuối, negative index",
+    "sampleAnswer": "Ba method giúp truy cập từ cuối mảng sạch hơn.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const arr = [5, 12, 8, 130, 44];\narr.at(-1);                       // 44\narr.at(-2);                       // 130\n\narr.findLast((n) => n < 100);     // 44  (khớp cuối cùng)\narr.findLastIndex((n) => n < 100);// 4"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at",
+        "label": "MDN — Array.prototype.at()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast",
+        "label": "MDN — Array.prototype.findLast()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Đoạn code sau in ra thứ tự nào? Giải thích. ``js setTimeout(() => console.log('timeout'), 0) setImmediate(() => console.log('immediate')) Promise.resolve().then(() => console.log('promise')) process.nextTick(() => console.log('nextTick')) console.log('sync') ``",
+    "expectedKeywords": "nextTick, setTimeout, setImmediate, microtask, Node.js event loop",
+    "sampleAnswer": "Thứ tự: sync → nextTick → promise → sau đó timeout và immediate theo thứ tự không cố định.",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick",
+        "label": "Node.js Learn — The Node.js Event Loop, Timers, and process.nextTick()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "[] + {} và {} + [] cho ra kết quả gì? Giải thích vì sao.",
+    "expectedKeywords": "[] + {}, {} + [], ép kiểu, block statement, console",
+    "sampleAnswer": "Trong ngữ cảnh biểu thức (gán vào biến, truyền vào hàm) cả hai đều ra '[object Object]'.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const a = [] + {};   // '[object Object]'\nconst b = {} + [];   // '[object Object]'\nconsole.log({} + []); // '[object Object]'\n// nhưng gõ thẳng vào console: {} + []  →  0"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition",
+        "label": "MDN — Addition (+) operator"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness",
+        "label": "MDN — Equality comparisons and sameness"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Vì sao 0.1 + 0.2 !== 0.3? Trong hệ thống có tiền tệ bạn xử lý thế nào?",
+    "expectedKeywords": "IEEE 754, floating point, Number.EPSILON, tiền tệ, BigInt",
+    "sampleAnswer": "Số trong JavaScript là IEEE-754 double (nhị phân 64-bit).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "0.1 + 0.2;              // 0.30000000000000004\n0.1 + 0.2 === 0.3;      // false\nMath.abs(0.1 + 0.2 - 0.3) < Number.EPSILON; // true — cách so sánh đúng"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number",
+        "label": "MDN — Number"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt",
+        "label": "MDN — BigInt"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Dùng object thường làm cache với key là object thì có vấn đề gì? Khi nào phải dùng Map?",
+    "expectedKeywords": "object key, ép về chuỗi, [object Object], Map, cache",
+    "sampleAnswer": "Key của object thường luôn bị ép về chuỗi (hoặc Symbol).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const cache = {};\nconst u1 = { id: 1 };\nconst u2 = { id: 2 };\ncache[u1] = 'a';\ncache[u2] = 'b';\nObject.keys(cache);   // ['[object Object]'] — chỉ 1 key\ncache[u1];            // 'b' — đã bị u2 ghi đè\n\ncache[1] === cache['1'];   // true — số cũng bị ép về chuỗi"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+        "label": "MDN — Map"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors",
+        "label": "MDN — Property accessors"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "delete obj.x khác obj.x = undefined thế nào?",
+    "expectedKeywords": "delete, undefined, key tồn tại, in, JSON",
+    "sampleAnswer": "delete gỡ hẳn property khỏi object; gán undefined giữ property lại nhưng đổi giá trị.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const a = { x: 1 };\nconst b = { x: 1 };\ndelete a.x;\nb.x = undefined;\n\n'x' in a;              // false\n'x' in b;              // true\nObject.keys(a);        // []\nObject.keys(b);        // ['x']\nJSON.stringify(a);     // '{}'\nJSON.stringify(b);     // '{}'  — undefined bị bỏ khi serialize"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/delete",
+        "label": "MDN — delete operator"
+      },
+      {
+        "url": "https://javascript.info/object-toprimitive",
+        "label": "javascript.info — Object to primitive conversion"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Đoạn code sau in ra thứ tự nào? Giải thích tại sao.",
+    "expectedKeywords": "event loop, sync, promise, setTimeout, thứ tự in",
+    "sampleAnswer": "Kết quả: 1, 4, 3, 2.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "console.log('1')\nsetTimeout(() => console.log('2'), 0)\nPromise.resolve().then(() => console.log('3'))\nconsole.log('4')"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+        "label": "MDN — JavaScript execution model (event loop)"
+      },
+      {
+        "url": "https://javascript.info/event-loop",
+        "label": "javascript.info — Event loop: microtasks and macrotasks"
+      },
+      {
+        "url": "https://jakearchibald.com/2015/tasks-microtasks-queues-and-schedules/",
+        "label": "Jake Archibald — Tasks, microtasks, queues and schedules"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Tại sao async function luôn trả về Promise? Gọi nó mà không await thì chuyện gì xảy ra?",
+    "expectedKeywords": "async function trả Promise, await, unhandled, catch, làm phẳng",
+    "sampleAnswer": "Nếu bên trong return một Promise, kết quả không bị lồng hai lớp — Promise được \"làm phẳng\" (adopt), nên await load() vẫn ra giá trị cuối.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function load() {\n  return 1\n}\nconsole.log(load())        // Promise { 1 } — không phải 1\nconsole.log(await load())  // 1"
+      },
+      {
+        "language": "javascript",
+        "code": "void trackEvent(payload).catch((err) => console.error(err))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+        "label": "MDN — async function"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "label": "MDN — Promise"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Tại sao array.forEach(async (item) => await save(item)) không chờ xong? Sửa thế nào?",
+    "expectedKeywords": "forEach async, không await, for of, Promise.all, tuần tự",
+    "sampleAnswer": "Vì forEach bỏ qua giá trị trả về của callback.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function run(items) {\n  items.forEach(async (item) => {\n    await save(item)      // Promise bị forEach bỏ qua\n  })\n  console.log('done')     // in ra trước khi save() nào hoàn tất\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "// 1. Tuần tự — cần thứ tự, hoặc sợ quá tải backend\nfor (const item of items) {\n  await save(item)\n}\n\n// 2. Song song — độc lập nhau, muốn nhanh\nawait Promise.all(items.map((item) => save(item)))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach",
+        "label": "MDN — Array.prototype.forEach"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of",
+        "label": "MDN — for await...of"
+      },
+      {
+        "url": "https://javascript.info/async-await",
+        "label": "javascript.info — Async/await"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Tại sao try/catch không bắt được lỗi ném bên trong callback của setTimeout?",
+    "expectedKeywords": "try catch setTimeout, stack rỗng, event loop, uncaught, callback",
+    "sampleAnswer": "setTimeout chỉ đăng ký callback rồi trả về ngay; try thoát, stack rỗng. Sau đó event loop lấy callback ra chạy trên một stack mới tinh — không còn khung catch nào phía dưới, lỗi bay lên global (window.onerror / uncaughtException).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "try {\n  setTimeout(() => {\n    throw new Error('boom')   // không ai bắt\n  }, 0)\n} catch (err) {\n  console.log('không bao giờ chạy')\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "setTimeout(() => {\n  try {\n    risky()\n  } catch (err) {\n    report(err)\n  }\n}, 0)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch",
+        "label": "MDN — try...catch"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+        "label": "MDN — setTimeout()"
+      },
+      {
+        "url": "https://javascript.info/promise-error-handling",
+        "label": "javascript.info — Error handling with promises"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Trình duyệt đi từ HTML tới pixel trên màn hình qua những bước nào (critical rendering path)?",
+    "expectedKeywords": "critical rendering path, DOM, CSSOM, render tree, layout, paint, composite",
+    "sampleAnswer": "Trình duyệt chạy qua 5 bước cố định:",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://web.dev/articles/critical-rendering-path",
+        "label": "web.dev — Critical rendering path"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+        "label": "MDN — Populating the page: how browsers work"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Cookie, localStorage, sessionStorage và IndexedDB khác nhau thế nào? Khi nào chọn cái nào?",
+    "expectedKeywords": "cookie, localStorage, sessionStorage, IndexedDB, dung lượng",
+    "sampleAnswer": "Khác nhau ở dung lượng, vòng đời, và có tự gửi lên server hay không.",
+    "codeExamples": [],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+        "label": "MDN — Web Storage API"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API",
+        "label": "MDN — IndexedDB API"
+      },
+      {
+        "url": "https://web.dev/articles/storage-for-the-web",
+        "label": "web.dev — Storage for the web"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự kiện DOM lan truyền thế nào (capturing và bubbling)? Event delegation là gì?",
+    "expectedKeywords": "capturing, bubbling, target, event delegation, closest",
+    "sampleAnswer": "Một sự kiện đi qua 3 pha: capturing (từ window đi xuống phần tử đích), target (tại chính phần tử), rồi bubbling (nổi ngược lên window). Mặc định addEventListener nghe ở pha bubbling; truyền { capture: true } để nghe ở pha đi xuống.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "document.querySelector('#list').addEventListener('click', (e) => {\n  const btn = e.target.closest('[data-id]')\n  if (!btn) return\n  remove(btn.dataset.id)\n})"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+        "label": "MDN — EventTarget.addEventListener()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/bubbles",
+        "label": "MDN — Event.bubbles"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Hiển thị tiền VND và ngày giờ theo chuẩn Việt Nam thế nào cho đúng?",
+    "expectedKeywords": "Intl.NumberFormat, Intl.DateTimeFormat, vi-VN, VND, timeZone",
+    "sampleAnswer": "Những chi tiết hay bị hỏi tiếp:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const vnd = new Intl.NumberFormat('vi-VN', {\n  style: 'currency', currency: 'VND',\n})\nvnd.format(1250000)          // \"1.250.000 ₫\"\n\nconst dt = new Intl.DateTimeFormat('vi-VN', {\n  dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',\n})\ndt.format(new Date())        // \"06/08/2026 09:15\""
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat",
+        "label": "MDN — Intl.NumberFormat"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat",
+        "label": "MDN — Intl.DateTimeFormat"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Người dùng mất mạng giữa chừng thì frontend nên xử lý thế nào?",
+    "expectedKeywords": "offline, navigator.onLine, retry, TanStack Query, sync",
+    "sampleAnswer": "Hai việc: cho người dùng biết và tự phục hồi khi mạng trở lại.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  const sync = () => setOnline(navigator.onLine)\n  addEventListener('online', sync)\n  addEventListener('offline', sync)\n  return () => { removeEventListener('online', sync); removeEventListener('offline', sync) }\n}, [])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine",
+        "label": "MDN — Navigator.onLine"
+      },
+      {
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/query-retries",
+        "label": "TanStack Query — Query Retries"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Symbol trong JavaScript là gì và dùng để làm gì?",
+    "expectedKeywords": "Symbol, unique, primitive, well-known symbol, property ẩn",
+    "sampleAnswer": "Symbol là kiểu dữ liệu nguyên thủy tạo ra một giá trị duy nhất (unique).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const sym1 = Symbol(\"foo\");\nconst sym2 = Symbol(\"foo\");\nconsole.log(sym1 === sym2); // false"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol",
+        "label": "MDN — Symbol"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol#well-known_symbols",
+        "label": "MDN — Well-known symbols"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "NaN là gì? Tại sao NaN !== NaN?",
+    "expectedKeywords": "NaN, IEEE 754, Number.isNaN, isNaN, SameValueZero",
+    "sampleAnswer": "Theo chuẩn IEEE 754, NaN không bằng bất cứ giá trị nào — kể cả chính nó.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "0 / 0            // NaN\nMath.sqrt(-1)    // NaN\nNumber('abc')    // NaN\nparseInt('abc')  // NaN\nundefined + 1    // NaN"
+      },
+      {
+        "language": "javascript",
+        "code": "NaN === NaN            // false\nNaN == NaN             // false\n[NaN].includes(NaN)    // true  — includes dùng SameValueZero\n[NaN].indexOf(NaN)     // -1    — indexOf dùng ===\nObject.is(NaN, NaN)    // true"
+      },
+      {
+        "language": "javascript",
+        "code": "Number.isNaN(value)   // ĐÚNG — chỉ true khi value thật sự là NaN\nisNaN(value)          // SAI  — ép kiểu trước rồi mới kiểm tra\n\nisNaN('hello')        // true  ← 'hello' không phải NaN, chỉ là ép về NaN\nNumber.isNaN('hello') // false ← đúng"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/NaN",
+        "label": "MDN — NaN"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isNaN",
+        "label": "MDN — Number.isNaN()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Temporal Dead Zone (TDZ) là gì?",
+    "expectedKeywords": "TDZ, let, const, ReferenceError, typeof",
+    "sampleAnswer": "TDZ là khoảng từ đầu block tới dòng khai báo của một biến let/const.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "{\n  // ── TDZ của x bắt đầu ở đây ──\n  console.log(typeof y)   // 'undefined' — y chưa khai báo ở đâu cả\n  console.log(typeof x)   // ReferenceError! — x ĐANG trong TDZ\n  let x = 5\n  // ── TDZ kết thúc ──\n  console.log(x)          // 5\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "console.log(a)   // undefined      — var được khởi tạo sẵn\nconsole.log(b)   // ReferenceError — let trong TDZ\nvar a = 1\nlet b = 2"
+      },
+      {
+        "language": "javascript",
+        "code": "function f(x = y, y = 2) { }\nf()   // ReferenceError — y còn trong TDZ khi tính x"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#temporal_dead_zone_tdz",
+        "label": "MDN — Temporal dead zone"
+      },
+      {
+        "url": "https://tc39.es/ecma262/#sec-let-and-const-declarations",
+        "label": "ECMAScript spec — Let and const declarations"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Scope chain trong JavaScript hoạt động như thế nào?",
+    "expectedKeywords": "scope chain, lexical scope, tìm biến, global, closure",
+    "sampleAnswer": "Scope chain là cơ chế JavaScript tìm kiếm biến từ scope hiện tại ra ngoài đến global scope.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const x = \"global\";\nfunction outer() {\n  const x = \"outer\";\n  function inner() {\n    // không có x ở đây → tìm cha (outer) → tìm thấy \"outer\"\n    console.log(x); // \"outer\"\n  }\n  inner();\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+        "label": "MDN — Closures and the scope chain"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Scope",
+        "label": "MDN — Scope"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Closure là gì? Cho ví dụ thực tế.",
+    "expectedKeywords": "closure, hàm lồng, private, makeCounter, capture biến",
+    "sampleAnswer": "Hàm trả về vẫn truy cập count.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst c = makeCounter();\nc(); // 1\nc(); // 2"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+        "label": "MDN — Closures"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/IIFE",
+        "label": "MDN — IIFE"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Vấn đề classic về closure trong vòng lặp with var là gì?",
+    "expectedKeywords": "closure vòng lặp, var, let, IIFE, setTimeout",
+    "sampleAnswer": "Vấn đề classic về closure trong vòng lặp with var là gì?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Bug: in ra 3 3 3\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n\n// Fix 1: dùng let (block scope)\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0); // 0 1 2\n}\n\n// Fix 2: IIFE capture giá trị\nfor (var i = 0; i < 3; i++) {\n  (function(j) {\n    setTimeout(() => console.log(j), 0);\n  })(i);\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures#creating_closures_in_loops_a_common_mistake",
+        "label": "MDN — Closures: creating closures in loops"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+        "label": "MDN — let"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa function declaration và function expression trong hoisting là gì?",
+    "expectedKeywords": "function declaration, function expression, hoisting, TDZ, gọi trước",
+    "sampleAnswer": "Function declaration được hoisted hoàn toàn (cả tên và thân hàm), có thể gọi trước khi khai báo.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Function declaration — OK\nfn(); // hoạt động\nfunction fn() { return \"hoisted\"; }\n\n// Function expression với var — TypeError\nfnExpr(); // TypeError: fnExpr is not a function\nvar fnExpr = function() { return \"not hoisted\"; };\n\n// const/let expression — ReferenceError\narrowFn(); // ReferenceError (TDZ)\nconst arrowFn = () => \"also not hoisted\";"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function",
+        "label": "MDN — Function declaration"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/function",
+        "label": "MDN — Function expression"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Higher-order function là gì? Cho ví dụ.",
+    "expectedKeywords": "higher-order function, HOF, nhận hàm, trả hàm, map filter",
+    "sampleAnswer": "HOF có mặt ở khắp nơi trong thực tế:\n- map, filter, reduce, sort, forEach\n- middleware Express: (req, res, next) => {}\n- useMemo, useCallback, HOC trong React\n- debounce, throttle, memoize",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// 1. nhận hàm\n[1, 2, 3].filter((n) => n > 1)\n\n// 2. trả về hàm\nconst withPrefix = (prefix) => (msg) => `[${prefix}] ${msg}`\nconst logError = withPrefix('ERROR')\nlogError('không kết nối được')   // '[ERROR] không kết nối được'\n\n// 3. cả hai — mẫu decorator\nfunction withLogging(fn) {\n  return function (...args) {\n    console.log('gọi', fn.name, args)\n    return fn.apply(this, args)\n  }\n}\nconst safeParse = withLogging(JSON.parse)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/First-class_Function",
+        "label": "MDN — First-class function"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/apply",
+        "label": "MDN — Function.prototype.apply()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "IIFE (Immediately Invoked Function Expression) là gì và dùng để làm gì?",
+    "expectedKeywords": "IIFE, gọi ngay, scope riêng, private, module cũ",
+    "sampleAnswer": "Cặp ngoặc bọc ngoài là bắt buộc: nó biến function declaration thành function expression, để có thể gọi ngay.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": ";(function () {\n  const secret = 42       // không lọt ra ngoài\n  console.log(secret)\n})()\n\n;(() => {\n  // dạng arrow\n})()\n\n;(async () => {\n  await init()            // dùng await ở cấp cao nhất khi chưa có top-level await\n})()"
+      },
+      {
+        "language": "javascript",
+        "code": "const Counter = (function () {\n  let count = 0                          // private thật sự\n  return {\n    inc() { return ++count },\n    get value() { return count },\n  }\n})()\nCounter.count   // undefined — không truy cập được từ ngoài"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/IIFE",
+        "label": "MDN — IIFE"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/function",
+        "label": "MDN — Function expression"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Pure function là gì? Tại sao pure functions quan trọng?",
+    "expectedKeywords": "pure function, side effect, cùng input cùng output, test, React",
+    "sampleAnswer": "Pure function thoả hai điều kiện:\n1. Cùng input luôn cho cùng output.\n2. Không có side effect — không sửa gì bên ngoài phạm vi của nó.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// pure\nconst add = (a, b) => a + b\nconst addItem = (arr, item) => [...arr, item]      // trả mảng MỚI\n\n// impure — sửa tham số truyền vào\nconst push = (arr, item) => { arr.push(item); return arr }\n\n// impure — phụ thuộc trạng thái ngoài\nlet rate = 0.1\nconst tax = (amount) => amount * rate\n\n// impure — output đổi theo thời điểm\nconst id = () => Date.now()"
+      },
+      {
+        "language": "javascript",
+        "code": "// reducer: KHÔNG được sửa state cũ\nfunction reducer(state, action) {\n  return { ...state, count: state.count + 1 }   // đúng\n  // state.count++; return state                // sai — React không thấy thay đổi\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Pure_function",
+        "label": "MDN — Pure function"
+      },
+      {
+        "url": "https://react.dev/learn/keeping-components-pure",
+        "label": "React — Keeping components pure"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Rest parameters (...args) là gì? Khác gì arguments object?",
+    "expectedKeywords": "rest parameter, arguments, mảng thật, arrow, spread",
+    "sampleAnswer": "So với arguments:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function sum(...nums) {\n  return nums.reduce((a, b) => a + b, 0)   // reduce dùng được ngay\n}\nsum(1, 2, 3)   // 6\n\nfunction log(level, ...rest) {\n  console.log(level, rest)   // rest chỉ chứa phần CHƯA được đặt tên\n}\nlog('info', 'a', 'b')   // 'info' ['a', 'b']"
+      },
+      {
+        "language": "javascript",
+        "code": "function old() {\n  arguments.map(x => x)          // TypeError — không phải Array\n  Array.from(arguments).map(...)  // phải chuyển trước\n}\n\nconst arrow = (...args) => args.map(x => x)   // chạy được"
+      },
+      {
+        "language": "javascript",
+        "code": "const f = (...args) => args      // rest: \"thu lại\"\nf(...[1, 2, 3])                  // spread: \"mở ra\""
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters",
+        "label": "MDN — Rest parameters"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/arguments",
+        "label": "MDN — arguments object"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Function composition là gì?",
+    "expectedKeywords": "function composition, compose, pipe, chuỗi hàm, decorator",
+    "sampleAnswer": "Gặp ở đâu trong thực tế: applyMiddleware của Redux, chuỗi transform của RxJS, plugin của PostCSS/Babel.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const compose = (...fns) => (x) => fns.reduceRight((v, f) => f(v), x)\nconst pipe    = (...fns) => (x) => fns.reduce((v, f) => f(v), x)"
+      },
+      {
+        "language": "javascript",
+        "code": "const trim       = (s) => s.trim()\nconst lower      = (s) => s.toLowerCase()\nconst slugify    = (s) => s.replace(/\\s+/g, '-')\n\ncompose(slugify, lower, trim)(' Học React ')   // đọc từ PHẢI sang trái\npipe(trim, lower, slugify)(' Học React ')      // đọc từ TRÁI sang phải — dễ hơn\n// → 'học-react'"
+      },
+      {
+        "language": "javascript",
+        "code": "// không compose\nconst a = trim(input)\nconst b = lower(a)\nconst c = slugify(b)\n\n// compose: đặt tên cho cả pipeline, tái dùng được\nconst toSlug = pipe(trim, lower, slugify)\ntitles.map(toSlug)"
+      },
+      {
+        "language": "javascript",
+        "code": "const pipeAsync = (...fns) => (x) => fns.reduce((p, f) => p.then(f), Promise.resolve(x))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduceRight",
+        "label": "MDN — Array.prototype.reduceRight()"
+      },
+      {
+        "url": "https://redux.js.org/api/compose",
+        "label": "Redux — compose"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Callback hell là gì? Các giải pháp để tránh?",
+    "expectedKeywords": "callback hell, pyramid of doom, Promise, async await, xử lý lỗi",
+    "sampleAnswer": "Hai vấn đề thật, không chỉ là xấu: lỗi phải xử lý lặp ở từng tầng, và không dùng được try/catch.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "getUser(id, (err, user) => {\n  if (err) return handle(err)\n  getPosts(user.id, (err, posts) => {\n    if (err) return handle(err)\n    getComments(posts[0].id, (err, comments) => {\n      if (err) return handle(err)\n      render(user, posts, comments)\n    })\n  })\n})"
+      },
+      {
+        "language": "javascript",
+        "code": "try {\n  const user = await getUser(id)\n  const posts = await getPosts(user.id)\n  const comments = await getComments(posts[0].id)\n  render(user, posts, comments)\n} catch (err) {\n  handle(err)          // MỘT chỗ bắt lỗi cho cả chuỗi\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "const [profile, settings] = await Promise.all([getProfile(id), getSettings(id)])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+        "label": "MDN — Using promises"
+      },
+      {
+        "url": "https://nodejs.org/api/util.html#utilpromisifyoriginal",
+        "label": "Node.js — util.promisify"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Quy tắc xác định giá trị của this trong JavaScript là gì?",
+    "expectedKeywords": "this, new binding, explicit, implicit, default, arrow",
+    "sampleAnswer": "this không phụ thuộc nơi hàm được định nghĩa mà phụ thuộc cách hàm được gọi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function show() { console.log(this?.tag) }\n\n// 1. new binding — this là object vừa tạo\nfunction User(tag) { this.tag = tag }\nnew User('mới').tag            // 'mới'\n\n// 2. explicit binding — call / apply / bind\nshow.call({ tag: 'explicit' })  // 'explicit'\n\n// 3. implicit binding — gọi qua object\nconst obj = { tag: 'implicit', show }\nobj.show()                      // 'implicit'\n\n// 4. default binding — không thuộc ba trường hợp trên\nshow()                          // undefined (strict) / globalThis (sloppy)"
+      },
+      {
+        "language": "javascript",
+        "code": "const arrow = () => console.log(this)\narrow.call({ tag: 'x' })   // vẫn là this của scope ngoài"
+      },
+      {
+        "language": "javascript",
+        "code": "const timer = { sec: 0, tick() { this.sec++ } }\n\nsetInterval(timer.tick, 1000)          // SAI — this là undefined\nsetInterval(() => timer.tick(), 1000)  // đúng\nsetInterval(timer.tick.bind(timer), 1000)  // đúng"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+        "label": "MDN — this"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions#cannot_be_used_as_methods",
+        "label": "MDN — Arrow functions and this"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa call(), apply() và bind() là gì?",
+    "expectedKeywords": "call, apply, bind, mượn method, this, tham số",
+    "sampleAnswer": "Mẹo nhớ: apply = array.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function greet(greeting, mark) {\n  return `${greeting}, ${this.name}${mark}`\n}\nconst user = { name: 'Định' }\n\ngreet.call(user, 'Chào', '!')      // gọi NGAY, tham số rời\ngreet.apply(user, ['Chào', '!'])   // gọi NGAY, tham số dạng MẢNG\nconst hi = greet.bind(user, 'Chào') // TRẢ HÀM MỚI, this cố định\nhi('!')                             // 'Chào, Định!'"
+      },
+      {
+        "language": "javascript",
+        "code": "// bind: truyền method làm callback mà không mất this\nbtn.addEventListener('click', obj.handle.bind(obj))\n\n// call: mượn method của kiểu khác\nArray.prototype.slice.call(arguments)\nObject.prototype.toString.call([])   // '[object Array]' — cách kiểm tra kiểu chuẩn xác\n\n// apply: truyền mảng vào hàm nhận nhiều tham số (nay dùng spread gọn hơn)\nMath.max.apply(null, nums)\nMath.max(...nums)                    // cách hiện đại"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind",
+        "label": "MDN — Function.prototype.bind()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/call",
+        "label": "MDN — Function.prototype.call()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Tại sao arrow function không phù hợp làm method trong object?",
+    "expectedKeywords": "arrow function, this lexical, method object, không phù hợp",
+    "sampleAnswer": "Arrow function không có this riêng, kế thừa this từ lexical scope nơi nó được định nghĩa.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const obj = {\n  name: 'Alice',\n  greet: () => this // arrow: this = global/undefined\n};\nconsole.log(obj.greet()); // undefined (hoặc Window)\n\nconst obj2 = {\n  name: 'Alice',\n  greet() { return this.name; } // regular method: OK\n};\nconsole.log(obj2.greet()); // 'Alice'"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions#cannot_be_used_as_methods",
+        "label": "MDN — Arrow functions cannot be used as methods"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+        "label": "MDN — this"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Constructor function và new keyword hoạt động như thế nào?",
+    "expectedKeywords": "constructor function, new, prototype, return this, quên new",
+    "sampleAnswer": "Lưu ý: quên new với constructor kiểu function — this thành undefined (strict) hoặc globalThis (sloppy), và code âm thầm ghi biến ra global thay vì báo lỗi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function Person(name) {\n  // 1. một object rỗng được tạo\n  // 2. prototype của nó = Person.prototype\n  // 3. this = object đó, rồi thân hàm chạy\n  this.name = name\n  // 4. tự động return this — trừ khi bạn return một object khác\n}\n\nconst p = new Person('Định')\np.name                              // 'Định'\nObject.getPrototypeOf(p) === Person.prototype   // true"
+      },
+      {
+        "language": "javascript",
+        "code": "function myNew(Ctor, ...args) {\n  const obj = Object.create(Ctor.prototype)   // bước 1 + 2\n  const ret = Ctor.apply(obj, args)           // bước 3\n  return typeof ret === 'object' && ret !== null ? ret : obj   // bước 4\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "function A() { this.x = 1; return 42 }        // bỏ qua → { x: 1 }\nfunction B() { this.x = 1; return { y: 2 } }  // ghi đè → { y: 2 }"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new",
+        "label": "MDN — new operator"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/create",
+        "label": "MDN — Object.create()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Prototype chain trong JavaScript là gì?",
+    "expectedKeywords": "prototype chain, object, kế thừa, __proto__, hasOwnProperty",
+    "sampleAnswer": "Prototype chain là đường JavaScript đi tìm thuộc tính.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const animal = { breathes: true };\nconst dog = Object.create(animal);\ndog.bark = true;\n\nconsole.log(dog.bark);     // true  — own property\nconsole.log(dog.breathes); // true  — inherited from animal\nconsole.log(dog.__proto__ === animal); // true\n\n// hasOwnProperty kiểm tra chỉ own property:\nconsole.log(dog.hasOwnProperty('breathes')); // false"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain",
+        "label": "MDN — Inheritance and the prototype chain"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/getPrototypeOf",
+        "label": "MDN — Object.getPrototypeOf()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Object.create() hoạt động như thế nào?",
+    "expectedKeywords": "Object.create, prototype, null, kế thừa, object rỗng",
+    "sampleAnswer": "Object.create(proto) tạo object mới với prototype là proto.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const parent = { greet() { return 'Hi!'; } };\nconst child = Object.create(parent);\nchild.greet(); // 'Hi!' — inherited\nchild.hasOwnProperty('greet'); // false — not own\n\n// Object.create(null) — object không có prototype\nconst dict = Object.create(null);\n'toString' in dict; // false — thật sự sạch"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/create",
+        "label": "MDN — Object.create()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/setPrototypeOf",
+        "label": "MDN — Object.setPrototypeOf()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "instanceof operator hoạt động như thế nào?",
+    "expectedKeywords": "instanceof, prototype chain, Array, Object, Symbol.hasInstance",
+    "sampleAnswer": "instanceof operator hoạt động như thế nào?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "[] instanceof Array;   // true\n[] instanceof Object;  // true (Array.prototype.__proto__ === Object.prototype)\n{} instanceof Array;   // false\n\n// Chain traversal:\nclass Animal {}\nclass Dog extends Animal {}\nconst d = new Dog();\nd instanceof Dog;    // true\nd instanceof Animal; // true — vì Dog extends Animal"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof",
+        "label": "MDN — instanceof"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/hasInstance",
+        "label": "MDN — Symbol.hasInstance"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Private class fields (#) là gì?",
+    "expectedKeywords": "private field, #, class, không truy cập từ ngoài, getter",
+    "sampleAnswer": "Lưu ý về loại lỗi: viết acc.#balance ở ngoài class là SyntaxError lúc phân tích cú pháp, không phải lỗi runtime. Còn truy cập this.#balance trên một object không phải instance của class (vd sau khi call sang object khác) mới ném TypeError lúc chạy.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "class Account {\n  #balance = 0                 // private field\n  static #count = 0            // private static\n\n  constructor(initial) {\n    this.#balance = initial\n    Account.#count++\n  }\n\n  #validate(amount) {          // private method\n    return amount > 0 && amount <= this.#balance\n  }\n\n  withdraw(amount) {\n    if (!this.#validate(amount)) throw new Error('Số tiền không hợp lệ')\n    this.#balance -= amount\n  }\n\n  get balance() { return this.#balance }\n}\n\nconst acc = new Account(100)\nacc.balance      // 100 — qua getter\nacc.#balance     // SyntaxError khi biên dịch — ngoài thân class"
+      },
+      {
+        "language": "javascript",
+        "code": "Object.keys(acc)              // [] — không thấy #balance\nJSON.stringify(acc)           // '{}' — không serialize\nObject.getOwnPropertyNames(acc) // [] — không có cách nào lấy ra"
+      },
+      {
+        "language": "javascript",
+        "code": "static isAccount(obj) { return #balance in obj }"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties",
+        "label": "MDN — Private properties"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/in#using_the_in_operator_to_check_for_private_fields",
+        "label": "MDN — in operator for private fields"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Map và WeakMap khác nhau như thế nào?",
+    "expectedKeywords": "Map, WeakMap, object key, garbage collection, không duyệt",
+    "sampleAnswer": "Ý nghĩa của \"weak\": key bị mất mọi tham chiếu khác thì cả entry tự biến mất, không cần dọn tay.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const map = new Map()\nmap.set('a', 1)\nmap.set(42, 2)\nmap.set({ id: 1 }, 3)     // key kiểu nào cũng được\nmap.size                   // 3\n[...map.keys()]            // duyệt được\n\nconst wm = new WeakMap()\nwm.set('a', 1)             // TypeError — key PHẢI là object\nwm.set({ id: 1 }, 3)       // ok\nwm.size                    // undefined — không có\n[...wm]                    // TypeError — không duyệt được"
+      },
+      {
+        "language": "javascript",
+        "code": "let node = document.querySelector('#a')\nconst meta = new WeakMap()\nmeta.set(node, { clicks: 0 })\n\nnode.remove()\nnode = null      // không còn ai giữ node → entry trong meta tự được thu hồi"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+        "label": "MDN — WeakMap"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+        "label": "MDN — Map"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Set và WeakSet là gì?",
+    "expectedKeywords": "Set, WeakSet, giá trị unique, object, garbage collection",
+    "sampleAnswer": "Chọn thế nào: cần đếm, duyệt, hoặc chứa giá trị nguyên thủy → Set. Chỉ cần đánh dấu \"object này đã xử lý\" mà không muốn giữ nó sống → WeakSet.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const s = new Set([1, 2, 2, 3])\ns.size            // 3 — trùng bị loại\ns.has(2)          // true — O(1), nhanh hơn arr.includes()\ns.add(4)\ns.delete(1)\n[...s]            // [2, 3, 4] — duyệt được\n\n// khử trùng lặp mảng — cách ngắn nhất\nconst unique = [...new Set(arr)]"
+      },
+      {
+        "language": "javascript",
+        "code": "new Set([NaN, NaN]).size   // 1  — NaN được coi là bằng chính nó ở đây\nnew Set([0, -0]).size      // 1\nnew Set([{}, {}]).size     // 2  — hai object khác nhau"
+      },
+      {
+        "language": "javascript",
+        "code": "const visited = new WeakSet()\n\nfunction walk(node) {\n  if (visited.has(node)) return    // tránh lặp vô hạn khi đồ thị có chu trình\n  visited.add(node)\n  node.children.forEach(walk)\n}\n// node bị xoá khỏi cây → tự rời WeakSet, không rò bộ nhớ"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+        "label": "MDN — Set"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakSet",
+        "label": "MDN — WeakSet"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Proxy và Reflect trong ES6 là gì?",
+    "expectedKeywords": "Proxy, Reflect, handler, trap, get set",
+    "sampleAnswer": "Proxy bọc object và chặn các operation (get, set, has, deleteProperty...) bằng handler traps.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const handler = {\n  get(target, key) {\n    console.log(`Getting ${key}`);\n    return Reflect.get(target, key);\n  }\n};\nconst obj = new Proxy({ name: 'Alice' }, handler);\nconsole.log(obj.name); // logs \"Getting name\" then \"Alice\""
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy",
+        "label": "MDN — Proxy"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect",
+        "label": "MDN — Reflect"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Object.assign() và spread operator khi copy object khác nhau như thế nào?",
+    "expectedKeywords": "Object.assign, spread, shallow copy, mutate, setter",
+    "sampleAnswer": "Cả hai đều shallow copy. Object.assign() copy vào object đích hiện có, trigger setters trên target. Spread tạo plain object mới, không trigger setters.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const target = { a: 1 };\nconst result = Object.assign(target, { b: 2 }); // mutates target\nconst spread = { ...target, c: 3 };             // new object"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/assign",
+        "label": "MDN — Object.assign()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+        "label": "MDN — Spread syntax"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "at() method cho Array và String là gì?",
+    "expectedKeywords": "at, negative index, mảng, chuỗi, phần tử cuối",
+    "sampleAnswer": "Đây là bẫy phỏng vấn quen thuộc, và cũng là lý do at() được thêm vào.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const arr = [10, 20, 30]\n\narr.at(0)     // 10\narr.at(-1)    // 30  — phần tử cuối\narr.at(-2)    // 20\narr.at(5)     // undefined\n\n'hello'.at(-1)   // 'o'"
+      },
+      {
+        "language": "javascript",
+        "code": "arr[arr.length - 1]        // dài, và sai nếu arr là biểu thức phải tính lại\ngetItems().at(-1)          // gọn, chỉ gọi getItems() một lần\ngetItems()[getItems().length - 1]   // gọi hai lần — lỗi thật hay gặp"
+      },
+      {
+        "language": "javascript",
+        "code": "arr[-1] = 'x'\narr.length     // 3 — length không đổi\narr[-1]        // 'x' — chỉ là thuộc tính thường, không phải phần tử mảng\nObject.keys(arr)   // ['0', '1', '2', '-1']"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at",
+        "label": "MDN — Array.prototype.at()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections",
+        "label": "MDN — Indexed collections"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Microtask và macrotask khác nhau như thế nào?",
+    "expectedKeywords": "microtask, macrotask, Promise, setTimeout, event loop, ưu tiên",
+    "sampleAnswer": "Cả hai đều là hàng đợi công việc bất đồng bộ, nhưng microtask được ưu tiên tuyệt đối.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "console.log('1 sync')\n\nsetTimeout(() => console.log('5 macro'), 0)\n\nPromise.resolve()\n  .then(() => console.log('3 micro'))\n  .then(() => console.log('4 micro'))\n\nqueueMicrotask(() => console.log('3b micro'))\n\nconsole.log('2 sync')\n\n// 1 sync → 2 sync → 3 micro → 3b micro → 4 micro → 5 macro"
+      },
+      {
+        "language": "javascript",
+        "code": "chạy hết code đồng bộ\n  → xử lý HẾT microtask queue\n  → browser có thể render (style, layout, paint)\n  → lấy MỘT macrotask\n  → quay lại xử lý microtask"
+      },
+      {
+        "language": "javascript",
+        "code": "function loop() { Promise.resolve().then(loop) }\nloop()   // trang treo, dù không có vòng lặp đồng bộ nào"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+        "label": "MDN — Microtask guide"
+      },
+      {
+        "url": "https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model",
+        "label": "HTML Standard — Event loop processing model"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Xử lý lỗi trong async/await như thế nào?",
+    "expectedKeywords": "async await, try catch, .catch, Promise.all, error handling",
+    "sampleAnswer": "Dùng try/catch bọc await expressions.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function loadData() {\n  try {\n    const res = await fetch('/api/data');\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    return await res.json();\n  } catch (err) {\n    console.error('Failed:', err.message);\n    return null;\n  } finally {\n    hideLoading(); // luôn chạy\n  }\n}\n\n// Hoặc chain .catch() bên ngoài\nloadData().catch(err => console.error(err));\n\n// Parallel: cần Promise.all để catch cả hai\nconst [a, b] = await Promise.all([fetchA(), fetchB()]);"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch",
+        "label": "MDN — try...catch"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises#error_handling",
+        "label": "MDN — Using promises: error handling"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "setTimeout(fn, 0) có thực sự chạy ngay không?",
+    "expectedKeywords": "setTimeout 0, microtask trước, 4ms clamp, event loop, queueMicrotask",
+    "sampleAnswer": "Tab ở nền còn bị kẹp mạnh hơn nữa (thường 1000ms) để tiết kiệm pin.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "console.log('1')\nsetTimeout(() => console.log('4'), 0)\nPromise.resolve().then(() => console.log('3'))\nconsole.log('2')\n// 1 → 2 → 3 → 4   — setTimeout luôn sau Promise"
+      },
+      {
+        "language": "javascript",
+        "code": "let n = 0\nfunction tick() {\n  if (++n < 10) setTimeout(tick, 0)   // từ lần thứ 5 trở đi bị kẹp về ~4ms\n}\ntick()"
+      },
+      {
+        "language": "javascript",
+        "code": "queueMicrotask(() => doSomething())   // trước mọi setTimeout"
+      },
+      {
+        "language": "javascript",
+        "code": "setTimeout(next, 0)          // cách cũ\nawait scheduler.yield()      // Chrome 115+, chuẩn hơn cho việc cắt long task"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout#reasons_for_delays_longer_than_specified",
+        "label": "MDN — setTimeout: reasons for delays"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/queueMicrotask",
+        "label": "MDN — queueMicrotask()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Race condition trong async JavaScript là gì và cách xử lý?",
+    "expectedKeywords": "race condition, AbortController, ignore flag, useEffect, request mới",
+    "sampleAnswer": "Race condition xảy ra khi nhiều tác vụ bất đồng bộ chạy chồng nhau và kết quả phụ thuộc vào cái nào về trước — thứ tự đó không được đảm bảo.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// SAI\nasync function onType(q) {\n  const res = await fetch(`/search?q=${q}`)\n  setResults(await res.json())     // request cũ về muộn sẽ ghi đè\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "let controller\nasync function onType(q) {\n  controller?.abort()\n  controller = new AbortController()\n  try {\n    const res = await fetch(`/search?q=${q}`, { signal: controller.signal })\n    setResults(await res.json())\n  } catch (e) {\n    if (e.name !== 'AbortError') throw e\n  }\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "let latest = 0\nasync function onType(q) {\n  const id = ++latest\n  const data = await search(q)\n  if (id !== latest) return        // đã có request mới hơn, bỏ kết quả này\n  setResults(data)\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "useEffect(() => {\n  let cancelled = false\n  search(q).then((d) => { if (!cancelled) setResults(d) })\n  return () => { cancelled = true }\n}, [q])"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "label": "MDN — AbortController"
+      },
+      {
+        "url": "https://react.dev/reference/react/useEffect#fetching-data-with-effects",
+        "label": "React — Fetching data in Effects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Unhandled promise rejection là gì? Cách xử lý?",
+    "expectedKeywords": "unhandledRejection, Promise.reject, catch, window.onunhandledrejection, Node",
+    "sampleAnswer": "Hậu quả khác nhau theo môi trường:",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "Promise.reject(new Error('bùm'))          // unhandled\n\nasync function f() { throw new Error('x') }\nf()                                        // unhandled — không ai await, không ai catch\n\nf().catch(handle)                          // đã xử lý"
+      },
+      {
+        "language": "javascript",
+        "code": "// browser\nwindow.addEventListener('unhandledrejection', (e) => {\n  reportToSentry(e.reason)\n  // e.preventDefault() nếu muốn chặn cảnh báo mặc định\n})\n\n// Node\nprocess.on('unhandledRejection', (reason) => {\n  logger.error(reason)\n  process.exit(1)      // để process manager khởi động lại — trạng thái đã không còn tin được\n})"
+      },
+      {
+        "language": "javascript",
+        "code": "const p = fetchData()\nsetTimeout(() => p.catch(handle), 1000)   // cảnh báo đã bắn ở lượt trước đó"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/unhandledrejection_event",
+        "label": "MDN — unhandledrejection event"
+      },
+      {
+        "url": "https://nodejs.org/api/process.html#event-unhandledrejection",
+        "label": "Node.js — process unhandledRejection"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Event delegation là gì? Tại sao nó hiệu quả?",
+    "expectedKeywords": "event delegation, bubbling, closest, một listener, dynamic element",
+    "sampleAnswer": "Ba lợi ích:\n1. Ít bộ nhớ hơn — một listener thay vì hàng nghìn.\n2. Chạy đúng với nội dung thêm sau — dòng mới chèn vào không cần gắn listener lại.\n3. Dọn dẹp đơn giản — gỡ một listener là xong.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// KHÔNG delegation: 1000 listener cho 1000 dòng\ndocument.querySelectorAll('.row').forEach((row) => {\n  row.addEventListener('click', handle)\n})\n\n// Delegation: MỘT listener cho cả bảng\ntable.addEventListener('click', (e) => {\n  const row = e.target.closest('.row')   // closest xử lý cả khi bấm vào con bên trong\n  if (!row || !table.contains(row)) return\n  handle(row.dataset.id)\n})"
+      },
+      {
+        "language": "javascript",
+        "code": "table.addEventListener('click', (e) => {\n  e.target        // có thể là <span> bên trong ô\n  e.currentTarget // luôn là table\n})"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling#event_delegation",
+        "label": "MDN — Event delegation"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/closest",
+        "label": "MDN — Element.closest()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Fetch API là gì? Khác XMLHttpRequest như thế nào?",
+    "expectedKeywords": "Fetch API, Promise, XMLHttpRequest, response.ok, AbortController",
+    "sampleAnswer": "Đây là lý do mọi wrapper fetch trong dự án thật đều bắt đầu bằng if (!res.ok) throw ....",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const res = await fetch('/api/users', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ name: 'Định' }),\n  signal: controller.signal,      // huỷ được bằng AbortController\n})\n\nif (!res.ok) throw new Error(`HTTP ${res.status}`)   // BẮT BUỘC tự kiểm tra\nconst data = await res.json()"
+      },
+      {
+        "language": "javascript",
+        "code": "try {\n  const res = await fetch('/khong-ton-tai')   // 404\n  // KHÔNG vào catch — Promise vẫn fulfilled\n  console.log(res.ok, res.status)             // false 404\n} catch (e) {\n  // chỉ vào đây khi lỗi MẠNG: mất kết nối, CORS chặn, DNS hỏng\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+        "label": "MDN — Using the Fetch API"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Response/ok",
+        "label": "MDN — Response.ok"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Web Workers là gì? Khi nào nên dùng?",
+    "expectedKeywords": "Web Worker, main thread, DOM không truy cập, transferable, heavy computation",
+    "sampleAnswer": "Worker không truy cập được DOM, window, document. Nó có fetch, WebSocket, IndexedDB, crypto — đủ cho phần lớn việc xử lý dữ liệu.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// main.js\nconst worker = new Worker('/worker.js', { type: 'module' })\n\nworker.postMessage({ rows })              // dữ liệu được COPY sang worker\nworker.onmessage = (e) => render(e.data)\nworker.onerror = (e) => console.error(e.message)\n// worker.terminate() khi không cần nữa\n\n// worker.js\nself.onmessage = (e) => {\n  const result = heavyParse(e.data.rows)   // chạy bao lâu cũng không chặn UI\n  self.postMessage(result)\n}"
+      },
+      {
+        "language": "javascript",
+        "code": "worker.postMessage(buffer, [buffer])   // transferable: gần như tức thì"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+        "label": "MDN — Using Web Workers"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects",
+        "label": "MDN — Transferable objects"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "IntersectionObserver API là gì và dùng để làm gì?",
+    "expectedKeywords": "IntersectionObserver, lazy load, viewport, rootMargin, quan sát",
+    "sampleAnswer": "Vì sao hơn scroll listener: callback không chạy trên đường cuộn, browser tự gộp nhiều element, và không có getBoundingClientRect() mỗi khung hình gây layout thrashing.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const io = new IntersectionObserver(\n  (entries) => {\n    for (const entry of entries) {\n      if (!entry.isIntersecting) continue\n      entry.target.src = entry.target.dataset.src   // lazy load\n      io.unobserve(entry.target)\n    }\n  },\n  {\n    root: null,             // null = viewport\n    rootMargin: '200px',    // kích hoạt sớm 200px trước khi lọt vào màn hình\n    threshold: 0.5,         // 50% element hiện ra mới tính là intersecting\n  },\n)\n\ndocument.querySelectorAll('img[data-src]').forEach((el) => io.observe(el))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API",
+        "label": "MDN — Intersection Observer API"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#loading",
+        "label": "MDN — img loading attribute"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "MutationObserver là gì?",
+    "expectedKeywords": "MutationObserver, DOM changes, observe, disconnect, callback",
+    "sampleAnswer": "MutationObserver theo dõi thay đổi trên DOM tree (attribute changes, child additions/removals, text changes).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const observer = new MutationObserver(mutations => {\n  mutations.forEach(m => console.log(m.type, m.target));\n});\nobserver.observe(document.body, { childList: true, subtree: true });\n// observer.disconnect() để dừng"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver",
+        "label": "MDN — MutationObserver"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver",
+        "label": "MDN — ResizeObserver"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Custom events trong JavaScript là gì?",
+    "expectedKeywords": "CustomEvent, dispatchEvent, detail, addEventListener, event tùy chỉnh",
+    "sampleAnswer": "CustomEvent cho phép tạo events tùy chỉnh với data đính kèm.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Tạo và dispatch\nconst event = new CustomEvent('userLoggedIn', {\n  detail: { userId: 42 },\n  bubbles: true,\n});\ndocument.dispatchEvent(event);\n\n// Lắng nghe\ndocument.addEventListener('userLoggedIn', e => {\n  console.log(e.detail.userId); // 42\n});"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent",
+        "label": "MDN — CustomEvent"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/dispatchEvent",
+        "label": "MDN — EventTarget.dispatchEvent()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "requestAnimationFrame là gì và tại sao nên dùng thay setTimeout cho animations?",
+    "expectedKeywords": "requestAnimationFrame, 60fps, đồng bộ vẽ, tab ẩn dừng, animation",
+    "sampleAnswer": "Ba lý do hơn setTimeout(fn, 16):\n1. Đồng bộ với nhịp vẽ thật của màn hình — đúng cả trên màn 120Hz, không bị lệch khung gây giật.\n2. Tự dừng khi tab ẩn — không đốt CPU và pin cho animation không ai nhìn.\n3. Chạy đúng thời điểm trong pipeline, nên thay đổi style được gom vào cùng một lần vẽ.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "let id\nfunction animate(timestamp) {\n  // timestamp: mili-giây kể từ khi trang tải, dùng để tính delta thay vì đoán\n  el.style.transform = `translateX(${(timestamp / 10) % 300}px)`\n  id = requestAnimationFrame(animate)\n}\nid = requestAnimationFrame(animate)\n\ncancelAnimationFrame(id)   // dừng lại"
+      },
+      {
+        "language": "javascript",
+        "code": "requestAnimationFrame(() => {\n  const h = el.offsetHeight     // đọc\n  requestAnimationFrame(() => {\n    el.style.height = h + 'px'  // ghi ở khung sau\n  })\n})"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+        "label": "MDN — requestAnimationFrame()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/cancelAnimationFrame",
+        "label": "MDN — cancelAnimationFrame()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Sự khác biệt giữa textContent, innerText và innerHTML là gì?",
+    "expectedKeywords": "textContent, innerText, innerHTML, XSS, security",
+    "sampleAnswer": "Sự khác biệt giữa textContent, innerText và innerHTML là gì?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// XSS risk:\nel.innerHTML = userInput; // NGUY HIỂM nếu userInput không được sanitize\n// An toàn:\nel.textContent = userInput; // luôn render as text, không execute HTML"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent",
+        "label": "MDN — Node.textContent"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML#security_considerations",
+        "label": "MDN — Element.innerHTML security considerations"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Viết hàm debounce từ đầu (không dùng lodash)?",
+    "expectedKeywords": "debounce, clearTimeout, delay, search input, setTimeout",
+    "sampleAnswer": "Ứng dụng: search input (gõ xong 300ms mới gọi API), resize handler, auto-save.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function debounce(fn, delay) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Viết hàm throttle từ đầu?",
+    "expectedKeywords": "throttle, limit, gọi lần đầu, setTimeout, scroll",
+    "sampleAnswer": "Khác debounce: throttle gọi ngay lần đầu rồi chặn, debounce đợi hết delay mới gọi.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function throttle(fn, limit) {\n  let inThrottle;\n  return (...args) => {\n    if (!inThrottle) {\n      fn(...args);\n      inThrottle = true;\n      setTimeout(() => inThrottle = false, limit);\n    }\n  };\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement deep clone object (không dùng structuredClone)?",
+    "expectedKeywords": "deep clone, đệ quy, Array.isArray, circular, structuredClone",
+    "sampleAnswer": "Lưu ý: không handle Date, RegExp, Map, Set, circular refs.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function deepClone(obj) {\n  if (obj === null || typeof obj !== 'object') return obj;\n  const clone = Array.isArray(obj) ? [] : {};\n  for (const key in obj) {\n    if (obj.hasOwnProperty(key)) clone[key] = deepClone(obj[key]);\n  }\n  return clone;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Flatten nested array (không dùng Array.flat)?",
+    "expectedKeywords": "flatten array, đệ quy, reduce, concat, flat",
+    "sampleAnswer": "Flatten nested array (không dùng Array.flat)?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Recursive\nfunction flatten(arr) {\n  return arr.reduce((acc, item) =>\n    acc.concat(Array.isArray(item) ? flatten(item) : item), []);\n}\n// Iterative\nwhile (arr.some(Array.isArray)) arr = [].concat(...arr);"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement Promise.all từ đầu?",
+    "expectedKeywords": "Promise.all, resolve reject, results, count, empty array",
+    "sampleAnswer": "Lưu ý: handle empty array (resolve ngay []).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function promiseAll(promises) {\n  return new Promise((resolve, reject) => {\n    if (promises.length === 0) { resolve([]); return; }\n    const results = [];\n    let count = 0;\n    promises.forEach((p, i) => {\n      Promise.resolve(p)\n        .then(val => { results[i] = val; if (++count === promises.length) resolve(results); })\n        .catch(reject);\n    });\n  });\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Viết hook useLocalStorage trong React?",
+    "expectedKeywords": "useLocalStorage, useState, JSON, useEffect, localStorage",
+    "sampleAnswer": "Viết hook useLocalStorage trong React?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useLocalStorage(key, initial) {\n  const [value, setValue] = useState(() => {\n    try {\n      const item = localStorage.getItem(key);\n      return item ? JSON.parse(item) : initial;\n    } catch { return initial; }\n  });\n  useEffect(() => {\n    localStorage.setItem(key, JSON.stringify(value));\n  }, [key, value]);\n  return [value, setValue];\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement infinite scroll hook?",
+    "expectedKeywords": "infinite scroll, IntersectionObserver, ref, callback, load more",
+    "sampleAnswer": "Implement infinite scroll hook?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function useInfiniteScroll(callback) {\n  const ref = useRef(null);\n  useEffect(() => {\n    const observer = new IntersectionObserver(([entry]) => {\n      if (entry.isIntersecting) callback();\n    });\n    if (ref.current) observer.observe(ref.current);\n    return () => observer.disconnect();\n  }, [callback]);\n  return ref;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement simple React context store (mini Redux)?",
+    "expectedKeywords": "context store, useReducer, dispatch, Provider, mini Redux",
+    "sampleAnswer": "Implement simple React context store (mini Redux)?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const StoreContext = createContext();\nfunction StoreProvider({ children }) {\n  const [state, dispatch] = useReducer(reducer, initialState);\n  return (\n    <StoreContext.Provider value={{ state, dispatch }}>\n      {children}\n    </StoreContext.Provider>\n  );\n}\nconst useStore = () => useContext(StoreContext);"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Viết hàm retry với exponential backoff?",
+    "expectedKeywords": "retry, exponential backoff, setTimeout, Promise, số lần thử",
+    "sampleAnswer": "Dùng cho API calls không ổn định.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function retry(fn, maxRetries = 3, delay = 1000) {\n  for (let i = 0; i < maxRetries; i++) {\n    try { return await fn(); }\n    catch (err) {\n      if (i === maxRetries - 1) throw err;\n      await new Promise(r => setTimeout(r, delay * 2 ** i));\n    }\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Viết function so sánh 2 objects deep equal?",
+    "expectedKeywords": "deep equal, đệ quy, keys, so sánh object, typeof",
+    "sampleAnswer": "Viết function so sánh 2 objects deep equal?",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function deepEqual(a, b) {\n  if (a === b) return true;\n  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;\n  const keysA = Object.keys(a), keysB = Object.keys(b);\n  if (keysA.length !== keysB.length) return false;\n  return keysA.every(key => deepEqual(a[key], b[key]));\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement memoize function cho expensive computations?",
+    "expectedKeywords": "memoize, cache, JSON.stringify, Map, expensive function",
+    "sampleAnswer": "Lưu ý: JSON.stringify chậm cho args lớn.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "function memoize(fn) {\n  const cache = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    if (cache.has(key)) return cache.get(key);\n    const result = fn(...args);\n    cache.set(key, result);\n    return result;\n  };\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "FizzBuzz coding challenge. Viết code, optimize, handle edge case.",
+    "expectedKeywords": "FizzBuzz, 3 5 15, nối chuỗi, edge case, optimize",
+    "sampleAnswer": "FizzBuzz coding challenge. Viết code, optimize, handle edge case.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Cách cơ bản — kiểm tra 15 trước\nfunction fizzBuzz(n) {\n  for (let i = 1; i <= n; i++) {\n    if (i % 15 === 0) console.log('FizzBuzz');\n    else if (i % 3 === 0) console.log('Fizz');\n    else if (i % 5 === 0) console.log('Buzz');\n    else console.log(i);\n  }\n}\n\n// Cách nâng cao — nối chuỗi, không cần kiểm tra 15\nfunction fizzBuzzV2(n) {\n  for (let i = 1; i <= n; i++) {\n    let result = '';\n    if (i % 3 === 0) result += 'Fizz';\n    if (i % 5 === 0) result += 'Buzz';\n    console.log(result || i);\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Implement simple LRU cache. Explain HashMap + LinkedList data structure.",
+    "expectedKeywords": "LRU cache, Map, capacity, delete cũ nhất, get put",
+    "sampleAnswer": "LRU (Least Recently Used) Cache là cấu trúc dữ liệu loại bỏ phần tử ít được dùng gần đây nhất khi cache đầy.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.map = new Map(); // duy trì thứ tự insertion\n  }\n\n  get(key) {\n    if (!this.map.has(key)) return -1;\n    const val = this.map.get(key);\n    // di chuyển về cuối (mới dùng nhất)\n    this.map.delete(key);\n    this.map.set(key, val);\n    return val;\n  }\n\n  put(key, value) {\n    if (this.map.has(key)) this.map.delete(key);\n    this.map.set(key, value);\n    // xóa phần tử đầu (ít dùng nhất) nếu vượt capacity\n    if (this.map.size > this.capacity) {\n      this.map.delete(this.map.keys().next().value);\n    }\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Array method efficiency. map vs forEach vs reduce performance?",
+    "expectedKeywords": "map, forEach, reduce, chọn method, không phải cái nào nhanh hơn",
+    "sampleAnswer": "forEach dùng để duyệt mảng và thực hiện side effect — không trả về mảng mới nên không tốn thêm bộ nhớ cấp phát.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Object.groupBy() và Map.groupBy() (ES2024) là gì? Khi nào chọn cái nào?",
+    "expectedKeywords": "Object.groupBy, Map.groupBy, ES2024, nhóm, key object",
+    "sampleAnswer": "Hai static method gom các phần tử của một iterable thành nhóm dựa trên giá trị callback trả về, thay cho việc tự viết reduce lồng nhau.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const nums = [1, 2, 3, 4, 5];\nObject.groupBy(nums, (n) => (n % 2 ? 'odd' : 'even'));\n// { odd: [1, 3, 5], even: [2, 4] }\n\nMap.groupBy(nums, (n) => (n > 3 ? bigKeyObj : smallKeyObj));\n// Map { smallKeyObj => [1,2,3], bigKeyObj => [4,5] }"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/groupBy",
+        "label": "MDN — Object.groupBy()"
+      },
+      {
+        "url": "https://github.com/tc39/proposal-array-grouping",
+        "label": "TC39 — Array Grouping proposal"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Promise.withResolvers() (ES2024) giải quyết vấn đề gì so với new Promise()?",
+    "expectedKeywords": "Promise.withResolvers, resolve reject, ES2024, đưa ra ngoài executor",
+    "sampleAnswer": "Promise.withResolvers() trả về một object gồm promise, resolve và reject cùng lúc, đưa hai hàm điều khiển ra ngoài phạm vi executor.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "// Cũ\nlet resolve, reject;\nconst p = new Promise((res, rej) => { resolve = res; reject = rej; });\n\n// ES2024\nconst { promise, resolve, reject } = Promise.withResolvers();\nsocket.on('message', (msg) => resolve(msg));\nsocket.on('error', (err) => reject(err));\nawait promise;"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers",
+        "label": "MDN — Promise.withResolvers()"
+      },
+      {
+        "url": "https://github.com/tc39/proposal-promise-with-resolvers",
+        "label": "TC39 — Promise.withResolvers proposal"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Array.fromAsync() (ES2024) khác Array.from() và Promise.all() như thế nào?",
+    "expectedKeywords": "Array.fromAsync, async iterable, ES2024, Promise.all, sync iterable",
+    "sampleAnswer": "Array.fromAsync() xây một mảng từ async iterable (hoặc sync iterable chứa promise), trả về một Promise.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "async function* gen() { yield 1; yield 2; yield 3; }\nawait Array.fromAsync(gen());            // [1, 2, 3]\n\n// có mapFn (cũng được await)\nawait Array.fromAsync([p1, p2], async (x) => x * 2);"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/fromAsync",
+        "label": "MDN — Array.fromAsync()"
+      },
+      {
+        "url": "https://github.com/tc39/proposal-array-from-async",
+        "label": "TC39 — Array.fromAsync proposal"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Các Set method mới trong ES2025 (union, intersection, difference, isSubsetOf...) là gì? Có bẫy gì với argument?",
+    "expectedKeywords": "Set methods, union, intersection, difference, ES2025, SetLike",
+    "sampleAnswer": "ES2025 thêm các phép toán tập hợp ngay trên Set, thay cho việc tự convert sang array.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([2, 3, 4]);\n\na.union(b);              // Set {1, 2, 3, 4}\na.intersection(b);       // Set {2, 3}\na.difference(b);         // Set {1}  (có trong a, không trong b)\na.symmetricDifference(b);// Set {1, 4}\na.isSubsetOf(b);         // false"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/intersection",
+        "label": "MDN — Set.prototype.intersection()"
+      },
+      {
+        "url": "https://github.com/tc39/proposal-set-methods",
+        "label": "TC39 — Set methods proposal"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "structuredClone() là gì? Nó khác JSON.parse(JSON.stringify()) ở những điểm nào?",
+    "expectedKeywords": "structuredClone, deep clone, Map Set Date, circular, JSON",
+    "sampleAnswer": "structuredClone(value) là hàm built-in deep-clone, dùng thuật toán structured clone của nền tảng (cùng cơ chế postMessage của Web Worker).",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const src = { d: new Date(), m: new Map([['k', 1]]), nested: {} };\nsrc.self = src;                 // circular\nconst copy = structuredClone(src);\ncopy.d instanceof Date;         // true\ncopy.self === copy;             // true"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone",
+        "label": "MDN — structuredClone()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Vì sao setTimeout(fn, 0) và setImmediate(fn) cho thứ tự không xác định ở main module, nhưng trong callback I/O thì setImmediate luôn chạy trước?",
+    "expectedKeywords": "setImmediate, setTimeout 0, main module, I/O callback, event loop phase",
+    "sampleAnswer": "Vì hai hàm nằm ở hai phase khác nhau của event loop, và vị trí bạn gọi chúng quyết định phase nào đến trước.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "require('fs').readFile(__filename, () => {\n  setTimeout(() => console.log('timeout'), 0)\n  setImmediate(() => console.log('immediate'))\n})\n// always prints: immediate, then timeout"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick",
+        "label": "Node.js Learn — The Node.js Event Loop, Timers, and process.nextTick()"
+      }
+    ]
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "JavaScript",
+    "content": "Object.freeze có làm object bất biến hoàn toàn không? Muốn đóng băng sâu thì làm sao?",
+    "expectedKeywords": "Object.freeze, shallow, deep freeze, đệ quy, isFrozen",
+    "sampleAnswer": "Lưu ý !Object.isFrozen(value) để tránh lặp vô hạn khi có tham chiếu vòng.",
+    "codeExamples": [
+      {
+        "language": "javascript",
+        "code": "const config = Object.freeze({\n  name: 'app',\n  db: { host: 'localhost' },\n  tags: ['a'],\n});\n\nconfig.name = 'other';      // bị bỏ qua (strict mode: TypeError)\nconfig.db.host = 'prod';    // THÀNH CÔNG — object lồng không bị freeze\nconfig.tags.push('b');      // THÀNH CÔNG"
+      },
+      {
+        "language": "javascript",
+        "code": "function deepFreeze(obj) {\n  for (const value of Object.values(obj)) {\n    if (value && typeof value === 'object' && !Object.isFrozen(value)) {\n      deepFreeze(value);\n    }\n  }\n  return Object.freeze(obj);\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze",
+        "label": "MDN — Object.freeze()"
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/isFrozen",
+        "label": "MDN — Object.isFrozen()"
+      }
+    ]
+  }
+]
