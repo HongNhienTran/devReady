@@ -5,7 +5,6 @@ import com.devready.ai.cv.BenchmarkJdBank;
 import com.devready.ai.cv.CvStructureAnalyzer;
 import com.devready.ai.cv.CvValidityValidator;
 import com.devready.ai.cv.ExpertFeedbackEngine;
-import com.devready.ai.cv.QuestionBank;
 import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.ml.KnnClassifier;
 import com.devready.ai.nlp.CosineSimilarity;
@@ -90,16 +89,13 @@ public class AtsEvaluationService {
         // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
 
-        // 6. Lấy ngân hàng câu hỏi phỏng vấn theo các công nghệ đã khớp
-        List<String> suggestedQuestions = QuestionBank.getQuestions(techMatch.getMatchedSkills());
-
-        // 7. Thử kích hoạt LLM Reasoning nếu AI Gateway khả dụng (Gemini Cloud hoặc Ollama Local)
+        // 6. Thử kích hoạt LLM Reasoning nếu AI Gateway khả dụng (Gemini Cloud hoặc Ollama Local)
         if (aiService.isAvailable()) {
             // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
             String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
             AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
             if (llmResult != null) {
-                // Ghép nối các chỉ số phân tích máy học & ngân hàng câu hỏi
+                // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ
                 llmResult.setSuggestedJob(suggestedJob);
                 llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
                 llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
@@ -109,14 +105,11 @@ public class AtsEvaluationService {
                 if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
                     llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
                 }
-                if (llmResult.getSuggestedQuestions() == null || llmResult.getSuggestedQuestions().isEmpty()) {
-                    llmResult.setSuggestedQuestions(suggestedQuestions);
-                }
                 return llmResult;
             }
         }
 
-        // 8. Chạy Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu LLM không khả dụng
+        // 7. Chạy Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu LLM không khả dụng
         log.info(">>> [AtsEvaluationService] Sử dụng Hệ chuyên gia cục bộ (ExpertFeedbackEngine) với bộ gợi ý động.");
         ExpertFeedbackEngine.FeedbackResult feedback = ExpertFeedbackEngine.generateFeedback(
                 safeCvText, cosineScore, techMatch, structure, suggestedJob, position, level
@@ -153,7 +146,6 @@ public class AtsEvaluationService {
                 .weaknesses(feedback.getWeaknesses())
                 .suggestions(feedback.getRecommendations())
                 .bulletPointRewrites(bulletPointRewrites)
-                .suggestedQuestions(suggestedQuestions)
                 .build();
     }
 

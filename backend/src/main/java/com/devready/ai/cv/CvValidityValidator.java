@@ -14,18 +14,23 @@ import java.util.List;
 @Slf4j
 public class CvValidityValidator {
 
-    public static final int MIN_WORD_COUNT = 40;
-    public static final int MAX_WORD_COUNT = 4000;
-    public static final int MIN_VALIDITY_SCORE = 45;
+    public static final int MIN_WORD_COUNT = 400;
+    public static final int MAX_WORD_COUNT = 1000;
+    public static final int REQUIRED_LANDMARKS = 5;
 
     @Getter
     @Builder
     public static class ValidationResult {
         private final boolean valid;
-        private final int validityScore;
+        private final int landmarkCount;
+        private final int wordCount;
         private final String message;
         private final List<String> reasons;
         private final CvStructureAnalyzer.StructureAnalysisResult structure;
+
+        public int getValidityScore() {
+            return valid ? 100 : (landmarkCount * 20);
+        }
     }
 
     /**
@@ -35,8 +40,9 @@ public class CvValidityValidator {
         if (cvText == null || cvText.trim().isEmpty()) {
             return ValidationResult.builder()
                     .valid(false)
-                    .validityScore(0)
-                    .message("Tệp tải lên không có nội dung văn bản (tệp rỗng hoặc tệp quét scan ảnh không có lớp văn bản OCR). Vui lòng kiểm tra lại.")
+                    .landmarkCount(0)
+                    .wordCount(0)
+                    .message("Tài liệu không đạt chuẩn: Tệp tải lên không có nội dung văn bản (tệp rỗng hoặc tệp quét scan ảnh không có lớp văn bản OCR). Vui lòng kiểm tra và sửa lại file.")
                     .reasons(List.of("Văn bản rỗng"))
                     .build();
         }
@@ -46,51 +52,97 @@ public class CvValidityValidator {
         List<String> reasons = new ArrayList<>();
 
         if (wordCount < MIN_WORD_COUNT) {
-            reasons.add("Số lượng từ quá ít (" + wordCount + " từ), một bản CV hợp lệ cần tối thiểu từ " + MIN_WORD_COUNT + " từ trở lên.");
+            reasons.add("Số lượng từ chưa đạt chuẩn (" + wordCount + " từ): Một bản CV hợp lệ cần tối thiểu từ " + MIN_WORD_COUNT + " đến " + MAX_WORD_COUNT + " từ.");
         } else if (wordCount > MAX_WORD_COUNT) {
-            reasons.add("Văn bản quá dài (" + wordCount + " từ), vượt quá giới hạn của một bản hồ sơ ứng tuyển.");
+            reasons.add("Số lượng từ vượt quá giới hạn (" + wordCount + " từ): CV chuẩn ATS tối đa không quá " + MAX_WORD_COUNT + " từ (khoảng 1-2 trang tiêu chuẩn).");
         }
 
-        // Đếm các nhóm phân mục nhận diện cốt lõi
+        // Đếm và kiểm tra chi tiết từng nhóm phân mục nhận diện cốt lõi (Chuẩn 5 phân mục ATS)
         int landmarkCount = 0;
-        if (structure.isHasContactInfo()) landmarkCount++;
-        if (structure.isHasSkills()) landmarkCount++;
-        if (structure.isHasExperienceOrActivities() || structure.isHasProjects()) landmarkCount++;
-        if (structure.isHasEducation()) landmarkCount++;
+        boolean hasContact = structure.isHasContactInfo();
+        boolean hasSummary = structure.isHasSummary();
+        boolean hasSkills = structure.isHasSkills();
+        boolean hasExpOrProjects = structure.isHasExperienceOrActivities() || structure.isHasProjects();
+        boolean hasEducation = structure.isHasEducation();
 
-        if (landmarkCount < 2) {
-            reasons.add("Thiếu các phân mục đặc trưng của CV (chỉ tìm thấy " + landmarkCount + "/4 nhóm: Thông tin liên hệ, Kỹ năng, Kinh nghiệm/Dự án, Học vấn).");
+        if (hasContact) {
+            landmarkCount++;
+        } else {
+            reasons.add("Thiếu phân mục Thông tin liên hệ (Bắt buộc: Email, Số điện thoại, Địa chỉ liên lạc,...).");
         }
 
-        // Tính điểm Resume Validity Score (0 - 100)
-        // 1. Phân mục cốt lõi (tối đa 50 điểm: 12.5 điểm / phân mục)
-        int landmarkScore = landmarkCount * 13;
-        // 2. Độ dài văn bản hợp lý (tối đa 25 điểm)
-        int lengthScore = (wordCount >= 60 && wordCount <= 2500) ? 25 : (wordCount >= 40 ? 15 : 0);
-        // 3. Thông tin liên hệ & Kỹ năng/Dự án (tối đa 25 điểm)
-        int essentialScore = 0;
-        if (structure.isHasContactInfo()) essentialScore += 10;
-        if (structure.isHasSkills() || structure.isHasProjects()) essentialScore += 15;
+        if (hasSummary) {
+            landmarkCount++;
+        } else {
+            reasons.add("Thiếu phân mục Tóm tắt nghề nghiệp / Mục tiêu (Bắt buộc: Professional Summary, Career Objective, Giới thiệu bản thân,...).");
+        }
 
-        int validityScore = Math.min(100, landmarkScore + lengthScore + essentialScore);
+        if (hasSkills) {
+            landmarkCount++;
+        } else {
+            reasons.add("Thiếu phân mục Kỹ năng chuyên môn (Bắt buộc: Technical Skills, Công nghệ, Ngôn ngữ lập trình,...).");
+        }
 
-        boolean isValid = validityScore >= MIN_VALIDITY_SCORE && landmarkCount >= 2 && wordCount >= MIN_WORD_COUNT;
+        if (hasExpOrProjects) {
+            landmarkCount++;
+        } else {
+            reasons.add("Thiếu phân mục Kinh nghiệm làm việc hoặc Dự án (Bắt buộc: Work Experience, Dự án cá nhân/thực tế,...).");
+        }
+
+        if (hasEducation) {
+            landmarkCount++;
+        } else {
+            reasons.add("Thiếu phân mục Học vấn / Đào tạo (Bắt buộc: Education, Bằng cấp, Trường Đại học/Cao đẳng,...).");
+        }
+
+        // Thẩm định tính hợp lệ nhị phân (Binary Fast-Fail Gatekeeper):
+        // 1. BẮT BUỘC ĐỦ CẢ 5/5 PHÂN MỤC CỐT LÕI THEO CHUẨN HR OPEN STANDARDS
+        // 2. BẮT BUỘC ĐỘ DÀI TRONG KHOẢNG 400 ĐẾN 1000 TỪ (CHUẨN 1-2 TRANG HỒ SƠ)
+        boolean isValid = (landmarkCount == REQUIRED_LANDMARKS) && (wordCount >= MIN_WORD_COUNT && wordCount <= MAX_WORD_COUNT);
 
         String message;
         if (isValid) {
             message = "Tài liệu hợp lệ tiêu chuẩn CV.";
         } else {
-            message = "Tài liệu tải lên không đủ tiêu chuẩn của một bản CV (Hồ sơ ứng tuyển). " +
-                    "Hệ thống không tìm thấy các phân mục cơ bản bắt buộc (như Kỹ năng, Kinh nghiệm làm việc, Dự án hoặc Học vấn). " +
-                    "Vui lòng kiểm tra lại file định dạng PDF/Word chứa hồ sơ xin việc của bạn.";
+            StringBuilder sb = new StringBuilder();
+            sb.append("Tài liệu không đạt chuẩn của một bản CV (Hồ sơ ứng tuyển) và cần được chỉnh sửa lại. Chi tiết lỗi phát hiện:\n");
+
+            // 1. Thông báo chi tiết nếu thiếu danh mục
+            if (landmarkCount < REQUIRED_LANDMARKS) {
+                List<String> missing = new ArrayList<>();
+                if (!hasContact) missing.add("Thông tin liên hệ (Email, SĐT, Địa chỉ)");
+                if (!hasSummary) missing.add("Tóm tắt nghề nghiệp / Mục tiêu (Professional Summary / Objective)");
+                if (!hasSkills) missing.add("Kỹ năng chuyên môn (Technical Skills)");
+                if (!hasExpOrProjects) missing.add("Kinh nghiệm làm việc hoặc Dự án (Experience & Projects)");
+                if (!hasEducation) missing.add("Học vấn / Đào tạo (Education)");
+
+                sb.append("• Thiếu danh mục bắt buộc (chỉ tìm thấy ").append(landmarkCount).append("/5 danh mục chuẩn ATS): ")
+                        .append("File đang thiếu [").append(String.join(", ", missing))
+                        .append("]. Một bản CV hợp lệ chuẩn ATS bắt buộc phải có đầy đủ 5 phần trên.\n");
+            }
+
+            // 2. Thông báo chi tiết nếu số từ vi phạm giới hạn [400, 1000]
+            if (wordCount < MIN_WORD_COUNT) {
+                sb.append("• Số lượng từ không đạt chuẩn: Tệp hiện chỉ có ").append(wordCount)
+                        .append(" từ (Quy định bắt buộc từ ").append(MIN_WORD_COUNT).append(" đến ").append(MAX_WORD_COUNT)
+                        .append(" từ). Nội dung quá ngắn/sơ sài hoặc file scan ảnh không trích xuất được đủ chữ.\n");
+            } else if (wordCount > MAX_WORD_COUNT) {
+                sb.append("• Số lượng từ vượt quá giới hạn: Tệp có ").append(wordCount)
+                        .append(" từ, vượt quá mức tối đa cho phép là ").append(MAX_WORD_COUNT)
+                        .append(" từ (chuẩn 1-2 trang ATS). Vui lòng cô đọng lại hồ sơ.\n");
+            }
+
+            sb.append("👉 Vui lòng bổ sung danh mục còn thiếu hoặc điều chỉnh số lượng từ (trong khoảng 400 - 1000 từ) và nạp lại file.");
+            message = sb.toString();
         }
 
-        log.info(">>> [CvValidityValidator] Kết quả thẩm định: isValid={}, Score={}/100, Landmarks={}/4, WordCount={}",
-                isValid, validityScore, landmarkCount, wordCount);
+        log.info(">>> [CvValidityValidator] Kết quả thẩm định: isValid={}, Landmarks={}/5, WordCount={}",
+                isValid, landmarkCount, wordCount);
 
         return ValidationResult.builder()
                 .valid(isValid)
-                .validityScore(validityScore)
+                .landmarkCount(landmarkCount)
+                .wordCount(wordCount)
                 .message(message)
                 .reasons(reasons)
                 .structure(structure)
