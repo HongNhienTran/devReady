@@ -4,7 +4,6 @@ import com.devready.ai.service.AiService;
 import com.devready.ai.cv.BenchmarkJdBank;
 import com.devready.ai.cv.CvStructureAnalyzer;
 import com.devready.ai.cv.CvValidityValidator;
-import com.devready.ai.cv.ExpertFeedbackEngine;
 import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.ml.KnnClassifier;
 import com.devready.ai.nlp.CosineSimilarity;
@@ -21,7 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp Hybrid AI (NLP + KNN + TF-IDF + Local LLM / Gemini / Expert System)
+ * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp Hybrid AI (NLP + KNN + TF-IDF + Local LLM / Gemini)
  */
 @Slf4j
 @Service
@@ -89,68 +88,42 @@ public class AtsEvaluationService {
         // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
 
-        // 6. Thử kích hoạt LLM Reasoning nếu AI Gateway khả dụng (Gemini Cloud hoặc Ollama Local)
-        if (aiService.isAvailable()) {
-            // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
-            String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
-            AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
-            if (llmResult != null) {
-                // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ
-                llmResult.setSuggestedJob(suggestedJob);
-                llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
-                llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
-                if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
-                    llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
-                }
-                if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
-                    llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
-                }
-                return llmResult;
-            }
+        // 6. Kích hoạt AI Gateway (Google Gemini Cloud hoặc Ollama Local) để lập luận ngữ cảnh chuyên sâu
+        if (!aiService.isAvailable()) {
+            log.error(">>> [AtsEvaluationService] Dịch vụ AI Gateway hiện không khả dụng.");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Dịch vụ AI Gateway hiện không khả dụng, vui lòng thử lại sau.");
         }
 
-        // 7. Chạy Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu LLM không khả dụng
-        log.info(">>> [AtsEvaluationService] Sử dụng Hệ chuyên gia cục bộ (ExpertFeedbackEngine) với bộ gợi ý động.");
-        ExpertFeedbackEngine.FeedbackResult feedback = ExpertFeedbackEngine.generateFeedback(
-                safeCvText, cosineScore, techMatch, structure, suggestedJob, position, level
-        );
+        // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
+        String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
+        AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
+        if (llmResult == null) {
+            log.error(">>> [AtsEvaluationService] Không nhận được phản hồi hợp lệ từ AI Gateway.");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể hoàn thành đánh giá CV qua AI, vui lòng thử lại sau.");
+        }
 
-        float formatScore = Math.min(100f, Math.max(40f, 100f - (structure.getMissingSections().size() * 18f)));
-        float skillsScore = (float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f;
-        float experienceScore = (float) Math.min(100.0, Math.max(50.0, cosineScore * 100.0 + (structure.isHasProjects() ? 20.0 : 0.0)));
-        float impactScore = (float) Math.min(100.0, Math.max(40.0, 50.0 + (structure.getFoundSoftSkills().size() * 10.0)));
-        float overallScore = (float) feedback.getFinalScore();
-        String matchLevel = overallScore >= 80f ? "HIGH" : overallScore >= 60f ? "MEDIUM" : "LOW";
+        // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ
+        llmResult.setSuggestedJob(suggestedJob);
+        llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
+        llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
+        if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
+            llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+        }
+        if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
+            llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
+        }
+        return llmResult;
+    }
 
-        List<String> bulletPointRewrites = ExpertFeedbackEngine.generateDynamicGoogleXyz(
-                safeCvText,
-                new ArrayList<>(techMatch.getMatchedSkills()),
-                position,
-                level,
-                structure.isHasProjects()
-        );
-
-        return AtsEvaluationResultDto.builder()
-                .overallScore(overallScore)
-                .formatScore(formatScore)
-                .skillsScore(skillsScore)
-                .experienceScore(experienceScore)
-                .impactScore(impactScore)
-                .matchLevel(matchLevel)
-                .suggestedJob(suggestedJob)
-                .cosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f)
-                .techMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f)
-                .matchedSkills(new ArrayList<>(techMatch.getMatchedSkills()))
-                .missingSkills(new ArrayList<>(techMatch.getMissingSkills()))
-                .strengths(feedback.getStrengths())
-                .weaknesses(feedback.getWeaknesses())
-                .suggestions(feedback.getRecommendations())
-                .bulletPointRewrites(bulletPointRewrites)
-                .build();
+    private boolean isEnglishText(String text) {
+        if (text == null || text.isBlank()) return false;
+        long englishChars = text.chars().filter(ch -> ch < 128 && Character.isLetter(ch)).count();
+        long totalChars = text.chars().filter(Character::isLetter).count();
+        return totalChars > 0 && ((double) englishChars / totalChars) > 0.7;
     }
 
     private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription) {
-        boolean isEnglishCv = ExpertFeedbackEngine.isEnglishText(sanitizedText);
+        boolean isEnglishCv = isEnglishText(sanitizedText);
 
         String systemPrompt = """
             [SYSTEM INSTRUCTION: AI ATS RESUME EVALUATION ENGINE - devReady]
