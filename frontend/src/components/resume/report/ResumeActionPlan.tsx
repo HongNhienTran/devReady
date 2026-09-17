@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit3, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
+import { CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 
 interface ResumeActionPlanProps {
   suggestions?: string[];
@@ -14,11 +14,9 @@ interface ParsedRewrite {
 }
 
 export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
-  suggestions = [],
   bulletPointRewrites = [],
-  onOpenStudio,
 }) => {
-  if (!suggestions.length && !bulletPointRewrites.length) return null;
+  if (!bulletPointRewrites?.length) return null;
 
   // Phân tích câu viết lại thành Cặp (Before -> After) loại bỏ nhãn Chuẩn 1/Chuẩn 2
   const parseRewrite = (text: string): ParsedRewrite => {
@@ -60,110 +58,64 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Kế Hoạch Cải Thiện & Tối Ưu Hóa Nội Dung
+      <div className="border-b border-slate-100 dark:border-slate-800 pb-5">
+        <div className="flex items-center gap-2.5">
+          <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            Bạn có thể tối ưu hóa mô tả theo công thức Google XYZ
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Các hành động cụ thể để tăng tỷ lệ qua vòng lọc ATS và nâng tầm hồ sơ
-          </p>
         </div>
-
-        {onOpenStudio && (
-          <button
-            type="button"
-            onClick={onOpenStudio}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition flex items-center gap-2 cursor-pointer shrink-0"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Sửa trong Live CV Studio</span>
-          </button>
-        )}
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Nguyên tắc: <span className="font-semibold text-slate-800 dark:text-slate-200">"Accomplished [X], measured by [Y], by doing [Z]"</span> (Định lượng thành tựu kèm công nghệ cụ thể)
+        </p>
       </div>
 
-      {/* 1. General Actionable Recommendations */}
-      {suggestions.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-            Hành động cải thiện trọng tâm
-          </h3>
-          <div className="space-y-2.5">
-            {suggestions.map((item, index) => (
-              <div
-                key={index}
-                className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
-              >
-                {item}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="space-y-4">
+        {bulletPointRewrites.map((rewrite, index) => {
+          const parsed = parseRewrite(rewrite);
 
-      {/* 2. Google XYZ Formula Rewrites (Before vs After) */}
-      {bulletPointRewrites.length > 0 && (
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-                  Tối ưu hóa câu mô tả theo công thức Google XYZ
-                </h3>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Nguyên tắc: <span className="font-semibold text-slate-700 dark:text-slate-300">"Accomplished [X], measured by [Y], by doing [Z]"</span> (Định lượng thành tựu kèm công nghệ cụ thể)
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {bulletPointRewrites.map((rewrite, index) => {
-              const parsed = parseRewrite(rewrite);
-
-              return (
-                <div
-                  key={index}
-                  className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-3 transition hover:border-blue-300 dark:hover:border-blue-700"
-                >
-                  {/* Before Section */}
-                  {parsed.beforeText && (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                        <XCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span>Câu mô tả trong hồ sơ cần cải thiện:</span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 italic pl-5 border-l-2 border-rose-300 dark:border-rose-800">
-                        "{parsed.beforeText}"
-                      </p>
-                    </div>
-                  )}
-
-                  {/* After Section */}
-                  {parsed.afterText ? (
-                    <div className="space-y-1 pt-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Đề xuất viết lại theo chuẩn Google XYZ:</span>
-                      </div>
-                      <div className="pl-5 border-l-2 border-emerald-500">
-                        <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 rounded-xl border border-emerald-200/50 dark:border-emerald-800/40 leading-relaxed">
-                          "{parsed.afterText}"
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {parsed.raw}
+          return (
+            <div
+              key={index}
+              className="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-4 transition hover:border-blue-300 dark:hover:border-blue-700"
+            >
+              {/* Before Section */}
+              {parsed.beforeText && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-400">
+                    <XCircle className="w-4 h-4 shrink-0" />
+                    <span>Câu mô tả trong hồ sơ cần cải thiện:</span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border-l-4 border-rose-400">
+                    <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 italic leading-relaxed">
+                      "{parsed.beforeText}"
                     </p>
-                  )}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+              )}
+
+              {/* After Section */}
+              {parsed.afterText ? (
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Đề xuất viết lại theo chuẩn Google XYZ:</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border-l-4 border-emerald-500 shadow-2xs">
+                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-emerald-100 leading-relaxed">
+                      "{parsed.afterText}"
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+                  {parsed.raw}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

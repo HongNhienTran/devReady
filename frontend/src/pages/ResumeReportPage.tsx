@@ -3,7 +3,6 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { resumeService, CvAnalysisResult } from '@/services/resumeService';
 import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeader';
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
-import { ResumeSkillsComparison } from '@/components/resume/report/ResumeSkillsComparison';
 import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
 import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
 import { ArrowLeft } from 'lucide-react';
@@ -113,17 +112,9 @@ export const ResumeReportPage: React.FC = () => {
       {/* 3. General AI ATS Assessment & Executive Summary */}
       <ResumeGeneralAssessment report={report} />
 
-      {/* 4. Skills Gap Analysis */}
-      <ResumeSkillsComparison
-        matchedSkills={report.matchedSkills}
-        missingSkills={report.missingSkills}
-      />
-
-      {/* 5. Suggestions & Google XYZ Rewrites */}
+      {/* 4. Google XYZ Rewrites */}
       <ResumeActionPlan
-        suggestions={report.suggestions}
         bulletPointRewrites={report.bulletPointRewrites}
-        onOpenStudio={handleOpenStudio}
       />
     </div>
   );

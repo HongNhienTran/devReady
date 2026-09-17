@@ -19,6 +19,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +42,7 @@ public class AiServiceImpl implements AiService {
     @Value("${gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${gemini.model:gemini-flash-latest}")
+    @Value("${gemini.model:gemini-flash-lite-latest}")
     private String geminiModel;
 
     public AiServiceImpl(ObjectProvider<ChatModel> chatModelProvider) {
@@ -136,9 +137,38 @@ public class AiServiceImpl implements AiService {
     }
 
     private String callGeminiApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
+        String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim() : "gemini-flash-lite-latest";
+        List<String> modelsToTry = new ArrayList<>();
+        modelsToTry.add(primaryModel);
+        if (!primaryModel.equals("gemini-flash-lite-latest")) {
+            modelsToTry.add("gemini-flash-lite-latest");
+        }
+        if (!primaryModel.equals("gemini-flash-latest")) {
+            modelsToTry.add("gemini-flash-latest");
+        }
+
+        Exception lastException = null;
+        for (String currentModel : modelsToTry) {
+            try {
+                String result = executeGeminiRequest(currentModel, systemPrompt, userPrompt, jsonOutput);
+                if (result != null && !result.isBlank()) {
+                    return result;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService Gemini Warning] Gọi mô hình {} thất bại: {}. Đang thử mô hình dự phòng...", currentModel, e.getMessage());
+                lastException = e;
+            }
+        }
+        if (lastException != null) {
+            throw lastException;
+        }
+        return null;
+    }
+
+    private String executeGeminiRequest(String modelName, String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
         String url = String.format(
                 "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
-                geminiModel, geminiApiKey.trim()
+                modelName, geminiApiKey.trim()
         );
 
         String combinedPrompt = systemPrompt + "\n\n[USER INPUT]:\n" + userPrompt;
