@@ -377,7 +377,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
         {/* Header */}
         <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100 shadow-2xs">
+            <div className="p-2.5 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-2xs">
               <Upload className="w-5 h-5" />
             </div>
             <div>
@@ -404,9 +404,9 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* 1. Template Download Section */}
-          <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Info className="w-5 h-5 text-purple-600 shrink-0" />
+              <Info className="w-5 h-5 text-blue-600 shrink-0" />
               <div>
                 <h4 className="text-xs font-bold text-slate-900">Tải file mẫu chuẩn</h4>
                 <p className="text-[11px] text-slate-500">
@@ -419,21 +419,21 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
               <button
                 type="button"
                 onClick={downloadXlsxTemplate}
-                className="px-3 py-1.5 rounded-xl bg-white border border-purple-200 hover:bg-purple-50 text-purple-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-white border border-blue-200 hover:bg-blue-50 text-blue-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" /> Excel (.xlsx)
               </button>
               <button
                 type="button"
                 onClick={downloadCsvTemplate}
-                className="px-3 py-1.5 rounded-xl bg-white border border-purple-200 hover:bg-purple-50 text-purple-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-white border border-blue-200 hover:bg-blue-50 text-blue-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" /> CSV
               </button>
               <button
                 type="button"
                 onClick={downloadJsonTemplate}
-                className="px-3 py-1.5 rounded-xl bg-white border border-purple-200 hover:bg-purple-50 text-purple-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-white border border-blue-200 hover:bg-blue-50 text-blue-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
               >
                 <Code className="w-3.5 h-3.5" /> JSON
               </button>
@@ -443,7 +443,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
           {/* 2. Drag & Drop Upload Zone */}
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="p-8 border-2 border-dashed border-slate-300 hover:border-purple-500 rounded-3xl bg-slate-50/60 hover:bg-purple-50/30 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all text-center group"
+            className="p-8 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-3xl bg-slate-50/60 hover:bg-blue-50/30 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all text-center group"
           >
             <input
               type="file"
@@ -452,7 +452,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
               accept=".xlsx,.xls,.csv,.json"
               className="hidden"
             />
-            <div className="w-14 h-14 rounded-2xl bg-white text-purple-600 border border-slate-200 shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-14 h-14 rounded-2xl bg-white text-blue-600 border border-slate-200 shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
               <Upload className="w-7 h-7" />
             </div>
             <div>
@@ -496,7 +496,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
                           #{idx + 1}. {q.questionText}
                         </span>
                         {q.technology && (
-                          <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold">
                             {q.technology}
                           </span>
                         )}
@@ -554,7 +554,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
               variant="primary"
               onClick={handleConfirmImport}
               disabled={validCount === 0 || isProcessing}
-              className="bg-purple-600 hover:bg-purple-700 text-xs font-bold shadow-md shadow-purple-500/20"
+              className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20"
             >
               Nhập {validCount > 0 ? `(${validCount}) Câu Hỏi` : ''}
             </Button>

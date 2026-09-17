@@ -4,9 +4,8 @@ import { resumeService, CvAnalysisResult } from '@/services/resumeService';
 import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeader';
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
 import { ResumeSkillsComparison } from '@/components/resume/report/ResumeSkillsComparison';
-import { ResumeStrengthsWeaknesses } from '@/components/resume/report/ResumeStrengthsWeaknesses';
 import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
-import { ResumeSuggestedQuestions } from '@/components/resume/report/ResumeSuggestedQuestions';
+import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
 import { ArrowLeft } from 'lucide-react';
 
 export const ResumeReportPage: React.FC = () => {
@@ -50,7 +49,7 @@ export const ResumeReportPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-4">
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
           Đang tải chi tiết báo cáo đánh giá CV...
@@ -88,7 +87,7 @@ export const ResumeReportPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 animate-fadeIn">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       
       {/* Top Breadcrumb & Back Action (Tách riêng ngoài component tương tự InterviewReportPage) */}
       <div className="flex items-center justify-between gap-4">
@@ -111,16 +110,13 @@ export const ResumeReportPage: React.FC = () => {
       {/* 2. ATS Score Overview & Breakdown */}
       <ResumeScoreOverview report={report} />
 
-      {/* 3. Skills Gap Analysis */}
+      {/* 3. General AI ATS Assessment & Executive Summary */}
+      <ResumeGeneralAssessment report={report} />
+
+      {/* 4. Skills Gap Analysis */}
       <ResumeSkillsComparison
         matchedSkills={report.matchedSkills}
         missingSkills={report.missingSkills}
-      />
-
-      {/* 4. Strengths & Weaknesses */}
-      <ResumeStrengthsWeaknesses
-        strengths={report.strengths}
-        weaknesses={report.weaknesses}
       />
 
       {/* 5. Suggestions & Google XYZ Rewrites */}
@@ -128,11 +124,6 @@ export const ResumeReportPage: React.FC = () => {
         suggestions={report.suggestions}
         bulletPointRewrites={report.bulletPointRewrites}
         onOpenStudio={handleOpenStudio}
-      />
-
-      {/* 6. Interview Questions Derived from CV */}
-      <ResumeSuggestedQuestions
-        questions={report.suggestedQuestions}
       />
     </div>
   );

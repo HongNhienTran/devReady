@@ -1,5 +1,6 @@
 package com.devready.resume.service.impl;
 
+import com.devready.ai.cv.CvValidityValidator;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
@@ -55,6 +56,13 @@ public class ResumeServiceImpl implements ResumeService {
 
         // 1. Bóc tách text bằng Apache Tika
         String extractedText = cvExtractionService.extractText(file);
+
+        // 1.5. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
+        CvValidityValidator.ValidationResult validity = CvValidityValidator.validate(extractedText);
+        if (!validity.isValid()) {
+            log.warn(">>> [ResumeService] Tệp tải lên không đạt tiêu chuẩn CV: {}", validity.getMessage());
+            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validity.getMessage());
+        }
 
         // 2. Lưu file lên MinIO Object Storage
         String objectKey = fileStorageService.uploadResumeFile(candidateId, file);

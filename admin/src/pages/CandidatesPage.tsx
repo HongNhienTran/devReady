@@ -86,8 +86,35 @@ export const CandidatesPage: React.FC = () => {
     { header: 'Trạng thái', key: 'status', formatter: (r) => (r.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa') },
     { header: 'Định hướng nghề nghiệp', key: 'careerGoal', formatter: (r) => r.careerGoal || 'N/A' },
     { header: 'Vị trí mong muốn', key: 'positionGoal', formatter: (r) => r.positionGoal || 'N/A' },
-    { header: 'Học vấn', key: 'education', formatter: (r) => r.education || 'N/A' },
-    { header: 'Kinh nghiệm', key: 'experience', formatter: (r) => r.experience || 'N/A' },
+    {
+      header: 'Học vấn',
+      key: 'education',
+      formatter: (r) => {
+        if (!r.education) return 'N/A';
+        try {
+          const p = JSON.parse(r.education);
+          if (p && typeof p === 'object') {
+            return [p.degree, p.school, p.major ? `(${p.major})` : ''].filter(Boolean).join(' - ') || 'N/A';
+          }
+        } catch {}
+        return r.education;
+      },
+    },
+    {
+      header: 'Kinh nghiệm',
+      key: 'experience',
+      formatter: (r) => {
+        if (!r.experience) return 'N/A';
+        try {
+          const p = JSON.parse(r.experience);
+          if (Array.isArray(p)) {
+            if (p.length === 0) return 'Chưa có';
+            return p.map((i: any) => `${i.position?.replace(/_/g, ' ') || 'Vị trí'} (${i.level || 'Kinh nghiệm'}) - ${i.durationNumber || 1} ${i.durationUnit === 'YEAR' ? 'năm' : 'tháng'}`).join('; ') || 'N/A';
+          }
+        } catch {}
+        return r.experience;
+      },
+    },
     { header: 'Số phiên phỏng vấn AI', key: 'totalInterviews', formatter: (r) => r.totalInterviews ?? 0 },
     { header: 'Số lượt chấm CV ATS', key: 'totalCvEvaluations', formatter: (r) => r.totalCvEvaluations ?? 0 },
     {

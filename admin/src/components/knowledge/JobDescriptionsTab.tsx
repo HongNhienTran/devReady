@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Edit3, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, Edit3, Trash2, CheckCircle, Briefcase } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -45,160 +45,176 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
     return true;
   });
 
+  const getLevelBadgeClass = (level: string) => {
+    switch (level.toUpperCase()) {
+      case 'SENIOR':
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'MIDDLE':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'JUNIOR':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Filter and Create bar */}
-      <Card className="p-3.5 bg-white border-slate-200 shadow-xs">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3 mb-3">
-          <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
-            Tổng cộng: {filteredJds.length} bản JD mẫu chuẩn hóa
-          </span>
+      {/* Filter and Actions Bar */}
+      <Card className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex flex-1 flex-col sm:flex-row items-center gap-3">
+            {/* Search Input */}
+            <div className="w-full sm:w-80">
+              <Input
+                placeholder="Tìm kiếm vị trí tuyển dụng, kỹ năng..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                leftIcon={<Search className="w-4 h-4 text-slate-400" />}
+                className="bg-white"
+              />
+            </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onAddNew}
-            leftIcon={<Plus className="w-3.5 h-3.5" />}
-            className="h-8 text-xs shadow-xs"
-          >
-            Thêm JD Chuẩn Mới
-          </Button>
-        </div>
+            {/* Category Filter */}
+            <div className="w-full sm:w-48">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Lọc theo lĩnh vực"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+              >
+                <option value="ALL">Tất cả lĩnh vực</option>
+                <option value="BACKEND">Backend</option>
+                <option value="FRONTEND">Frontend</option>
+                <option value="FULLSTACK">Fullstack</option>
+                <option value="DEVOPS">DevOps & Cloud</option>
+                <option value="DATA">Data & AI</option>
+              </select>
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-6">
-            <Input
-              placeholder="Tìm kiếm theo chức danh hoặc từ khóa kỹ thuật..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              leftIcon={<Search className="w-4 h-4 text-slate-400" />}
-              className="bg-white"
-            />
+            {/* Level Filter */}
+            <div className="w-full sm:w-44">
+              <select
+                value={levelFilter}
+                onChange={(e) => setLevelFilter(e.target.value)}
+                aria-label="Lọc theo cấp bậc"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+              >
+                <option value="ALL">Tất cả cấp bậc</option>
+                <option value="FRESHER">Fresher</option>
+                <option value="JUNIOR">Junior</option>
+                <option value="MIDDLE">Middle</option>
+                <option value="SENIOR">Senior</option>
+              </select>
+            </div>
           </div>
 
-          <div className="md:col-span-3">
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Lọc theo nhóm ngành"
-              className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+          {/* Add JD Button */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onAddNew}
+              leftIcon={<Plus className="w-4 h-4" />}
+              className="text-xs h-10 px-4 font-semibold shadow-xs whitespace-nowrap"
             >
-              <option value="ALL">Tất cả nhóm ngành</option>
-              <option value="BACKEND">Backend</option>
-              <option value="FRONTEND">Frontend</option>
-              <option value="FULLSTACK">Fullstack</option>
-              <option value="DEVOPS">DevOps & Cloud</option>
-              <option value="DATA">Data & AI</option>
-            </select>
-          </div>
-
-          <div className="md:col-span-3">
-            <select
-              value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value)}
-              aria-label="Lọc theo cấp bậc"
-              className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
-            >
-              <option value="ALL">Tất cả cấp bậc</option>
-              <option value="FRESHER">Fresher</option>
-              <option value="JUNIOR">Junior</option>
-              <option value="MIDDLE">Middle</option>
-              <option value="SENIOR">Senior</option>
-            </select>
+              Thêm JD Mới
+            </Button>
           </div>
         </div>
       </Card>
 
       {/* Grid of JD Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredJds.map((jd) => (
-          <Card
-            key={jd.id}
-            className="p-4 bg-white border-slate-200 hover:border-blue-300 transition shadow-2xs flex flex-col justify-between space-y-3"
-          >
-            <div>
-              {/* Header */}
-              <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div>
+      {filteredJds.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+          <Briefcase className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <h4 className="text-sm font-bold text-slate-700">Không tìm thấy bản mô tả công việc phù hợp</h4>
+          <p className="text-xs text-slate-400 mt-1">Hãy thử thay đổi từ khóa tìm kiếm hoặc bộ lọc</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredJds.map((jd) => (
+            <Card
+              key={jd.id}
+              className="p-5 bg-white border border-slate-200 rounded-xl hover:border-slate-300 hover:shadow-xs transition flex flex-col justify-between"
+            >
+              <div>
+                {/* Header: Badges & Action Buttons */}
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                    <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${getLevelBadgeClass(jd.level)}`}>
                       {jd.level}
                     </span>
-                    <span className="text-xs font-medium text-slate-500">{jd.category}</span>
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-1">{jd.title}</h4>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => onEdit(jd)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-50 transition cursor-pointer"
-                    title="Chỉnh sửa JD"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(jd.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                    title="Xóa JD"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Core Skills */}
-              <div className="mt-2.5">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Kỹ năng bắt buộc (Must-have):
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {jd.coreSkills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200/80"
-                    >
-                      {skill}
+                    <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                      {jd.category}
                     </span>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Bonus Skills */}
-              {jd.bonusSkills.length > 0 && (
-                <div className="mt-2">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Kỹ năng cộng điểm:
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onEdit(jd)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-50 transition cursor-pointer"
+                      title="Chỉnh sửa mô tả công việc"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => onDelete(jd.id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      title="Xóa mô tả công việc"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Job Title */}
+                <h3 className="text-sm font-bold text-slate-900 mt-3 leading-snug">
+                  {jd.title}
+                </h3>
+
+                {/* Responsibilities */}
+                <p className="mt-2 text-xs text-slate-600 leading-relaxed line-clamp-2">
+                  {jd.responsibilities}
+                </p>
+
+                {/* Core Skills */}
+                <div className="mt-3.5">
+                  <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Yêu cầu chuyên môn:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {jd.bonusSkills.map((skill, idx) => (
+                    {jd.coreSkills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100"
+                        className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200"
                       >
                         {skill}
                       </span>
                     ))}
+                    {jd.bonusSkills.map((skill, idx) => (
+                      <span
+                        key={`bonus-${idx}`}
+                        className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100"
+                      >
+                        +{skill}
+                      </span>
+                    ))}
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Responsibilities summary */}
-              <p className="mt-2.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                {jd.responsibilities}
-              </p>
-            </div>
-
-            {/* Footer RAG Status */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Đã index ({jd.ragChunksCount} chunks)
-              </span>
-              <span className="text-[10.5px] text-slate-400">Cập nhật: {jd.updatedAt}</span>
-            </div>
-          </Card>
-        ))}
-      </div>
+              {/* Footer */}
+              <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1 text-emerald-600 font-medium text-xs">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Đang áp dụng đối chiếu
+                </span>
+                <span className="text-[11px] text-slate-400">Cập nhật: {jd.updatedAt}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

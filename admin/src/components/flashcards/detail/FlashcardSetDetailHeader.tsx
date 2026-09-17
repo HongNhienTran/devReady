@@ -29,6 +29,7 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
   isSidebarOpen,
   onOpenSidebar,
   onNavigateBack,
+  title,
   topic,
   cardCount,
   allSets,
@@ -82,7 +83,11 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
 
           {/* Quick Switcher Dropdown - Đã gắn ref={dropdownRef} */}
           <div className="relative" ref={dropdownRef}>
-            
+            <h3
+              className=" text-sm font-semibold text-slate-700"
+            >
+              {title}
+            </h3>
 
             {isSwitcherDropdownOpen && (
               <div className="absolute left-0 top-full mt-1 w-64 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl z-30">
@@ -124,7 +129,7 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
                 : 'bg-amber-50 text-amber-700 border border-amber-200'
             }`}
           >
-            {cardCount >= 5 ? 'Đủ 5+ thẻ' : `Thiếu ${5 - cardCount} thẻ`}
+            {cardCount >= 5 ? `${cardCount} thẻ` : `Thiếu ${5 - cardCount} thẻ`}
           </span>
         </div>
       </div>

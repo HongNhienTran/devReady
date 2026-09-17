@@ -22,7 +22,12 @@ IMPLEMENTATION_*.md
 .env
 *.env
 .env.*
+.env.local
+.env.*.local
 !.env.example
+!frontend/.env.example
+!admin/.env.example
+!mobile/.env.example
 
 # Backend (Maven & Spring Boot)
 backend/target/

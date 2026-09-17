@@ -90,7 +90,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             groundTruthDetail,
                             groundTruthCode != null ? groundTruthCode : "[]");
                 } else {
-                    promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
+                    promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
                 }
 
                 Prompt prompt = new Prompt(List.of(
@@ -120,7 +120,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             }
         }
 
-        return evaluateAnswerFallback(pos, questionText, ans, isFollowUp);
+        return evaluateAnswerFallback(pos, lvl, questionText, ans, isFollowUp);
     }
 
     @Override
@@ -215,9 +215,10 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         );
     }
 
-    private AnswerEvaluationResult evaluateAnswerFallback(String position, String questionText, String answerText, boolean isFollowUp) {
+    private AnswerEvaluationResult evaluateAnswerFallback(String position, String level, String questionText, String answerText, boolean isFollowUp) {
         String ans = answerText != null ? answerText.trim() : "";
         String lowerAns = ans.toLowerCase();
+        boolean isFresher = level != null && !level.equalsIgnoreCase("INTERN");
 
         // Kiểm tra câu trả lời không biết / bỏ qua / quá ngắn
         if (ans.isBlank() || ans.length() < 10
@@ -237,31 +238,41 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             return AnswerEvaluationResult.builder()
                     .score(15.0f)
                     .feedback("Ứng viên chưa nắm được khái niệm này. Cần chủ động ôn tập kỹ lý thuyết và thực hành thêm.")
-                    .suggestedAnswer("Nên chuẩn bị kỹ các khái niệm cốt lõi cho vị trí " + position + ".")
+                    .suggestedAnswer("Nên chuẩn bị kỹ các khái niệm cốt lõi cho vị trí " + position + " (" + level + ").")
                     .followUpQuestion(null)
                     .hasFollowUp(false)
                     .build();
         }
 
-        if (ans.length() < 25) {
+        // Câu trả lời ngắn, chưa sâu: Phân hóa điểm rõ rệt giữa Intern và Fresher
+        if (ans.length() < 35) {
+            float shortScore = isFresher ? 35.0f : 45.0f;
+            String shortFeedback = isFresher
+                    ? "Câu trả lời quá ngắn và sơ sài đối với cấp bậc Fresher. Bạn cần nêu rõ cơ chế vận hành (Under the hood) và cách xử lý trong dự án thực tế."
+                    : "Câu trả lời còn khá sơ sài, cần giải thích thêm bản chất và cho ví dụ minh họa cơ bản.";
             return AnswerEvaluationResult.builder()
-                    .score(45.0f)
-                    .feedback("Câu trả lời còn khá sơ sài, chưa giải thích được bản chất và nguyên lý hoạt động.")
+                    .score(shortScore)
+                    .feedback(shortFeedback)
                     .suggestedAnswer("Nên giải thích rõ cơ chế và ví dụ thực tế.")
                     .followUpQuestion(null)
                     .hasFollowUp(false)
                     .build();
         }
 
-        float score = 78.0f;
-        String feedback = "Ứng viên đã trả lời bám sát nội dung câu hỏi. Cần bổ sung ví dụ thực tế và giải thích chi tiết hơn các cơ chế cốt lõi.";
+        // Câu trả lời mức độ trung bình / khá
+        float score = isFresher ? 70.0f : 78.0f;
+        String feedback = isFresher
+                ? "Ứng viên trả lời đúng định hướng cơ bản. Tuy nhiên với cấp bậc Fresher, bạn cần phân tích sâu hơn về cơ chế hoạt động bên dưới và các trường hợp biên (Edge cases)."
+                : "Ứng viên đã trả lời bám sát nội dung câu hỏi. Cần bổ sung ví dụ thực tế và giải thích chi tiết hơn các cơ chế cốt lõi.";
         String suggestedAnswer = "Câu trả lời tối ưu nên giải thích rõ nguyên lý hoạt động, cách ứng dụng trong dự án và các trường hợp lỗi thường gặp.";
         String followUp = null;
 
         if (!isFollowUp && ans.toLowerCase().contains("redis")) {
             followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis như thế nào?";
         } else if (!isFollowUp && ans.length() > 50) {
-            followUp = "Bạn có thể cho một ví dụ cụ thể trong dự án thực tế về cách bạn áp dụng khái niệm này không?";
+            followUp = isFresher
+                    ? "Bạn có thể cho một ví dụ thực tế trong dự án về cách bạn tối ưu hiệu năng hoặc xử lý lỗi khi áp dụng khái niệm này không?"
+                    : "Bạn có thể cho một ví dụ cụ thể trong dự án thực tế về cách bạn áp dụng khái niệm này không?";
         }
 
         return AnswerEvaluationResult.builder()

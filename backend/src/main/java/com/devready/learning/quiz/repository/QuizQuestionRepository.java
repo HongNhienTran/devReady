@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, UUID> {
     List<QuizQuestion> findByQuizIdOrderByOrderIndexAsc(UUID quizId);
+
+    long countByQuizId(UUID quizId);
 }

@@ -68,7 +68,7 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={jd?.id ? 'Chỉnh sửa Bản JD Chuẩn Hóa' : 'Thêm Bản JD Mẫu Mới (RAG Knowledge)'}
+      title={jd?.id ? 'Chỉnh sửa Bản Mô Tả Công Việc' : 'Thêm Bản Mô Tả Công Việc Mới'}
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -152,7 +152,7 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({
             rows={4}
             value={responsibilities}
             onChange={(e) => setResponsibilities(e.target.value)}
-            placeholder="Nhập chi tiết trách nhiệm, yêu cầu thực tế dự án để AI sử dụng làm bối cảnh phỏng vấn..."
+            placeholder="Nhập chi tiết trách nhiệm, yêu cầu thực tế dự án để đối chiếu khi đánh giá hồ sơ..."
             className="w-full p-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 outline-none focus:border-blue-500 leading-relaxed"
           />
         </div>
@@ -162,7 +162,7 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({
             Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={!title.trim()}>
-            {jd?.id ? 'Lưu Thay Đổi' : 'Tạo & Vector Hóa Ngay'}
+            {jd?.id ? 'Lưu Thay Đổi' : 'Tạo Mô Tả Công Việc'}
           </Button>
         </div>
       </form>

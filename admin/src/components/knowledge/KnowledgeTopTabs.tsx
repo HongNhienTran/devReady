@@ -18,74 +18,58 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
   cvCount,
   rubricCount,
 }) => {
+  const tabs = [
+    {
+      id: 'JDS' as KnowledgeTabType,
+      label: 'Mô Tả Công Việc (JD)',
+      icon: Briefcase,
+      count: jdCount,
+    },
+    {
+      id: 'CVS' as KnowledgeTabType,
+      label: 'Hồ Sơ Mẫu Benchmark',
+      icon: FileText,
+      count: cvCount,
+    },
+    {
+      id: 'RUBRICS' as KnowledgeTabType,
+      label: 'Tiêu Chuẩn Phỏng Vấn (Rubrics)',
+      icon: Award,
+      count: rubricCount,
+    },
+  ];
+
   return (
-    <div className="flex items-center justify-between border-b border-slate-200">
-      <div className="flex gap-8">
-        <button
-          onClick={() => onTabChange('JDS')}
-          className={`group flex items-center gap-2 pb-3 pt-1 text-sm font-bold transition-all relative cursor-pointer ${
-            activeTab === 'JDS' ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Briefcase className="h-4 w-4" />
-          <span>Kho JD Mẫu Chuẩn Hóa</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              activeTab === 'JDS'
-                ? 'bg-blue-100/80 text-blue-700'
-                : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
-            }`}
-          >
-            {jdCount}
-          </span>
-          {activeTab === 'JDS' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
-          )}
-        </button>
-
-        <button
-          onClick={() => onTabChange('CVS')}
-          className={`group flex items-center gap-2 pb-3 pt-1 text-sm font-bold transition-all relative cursor-pointer ${
-            activeTab === 'CVS' ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <FileText className="h-4 w-4" />
-          <span>Kho CV Mẫu & Chuẩn ATS</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              activeTab === 'CVS'
-                ? 'bg-blue-100/80 text-blue-700'
-                : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
-            }`}
-          >
-            {cvCount}
-          </span>
-          {activeTab === 'CVS' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
-          )}
-        </button>
-
-        <button
-          onClick={() => onTabChange('RUBRICS')}
-          className={`group flex items-center gap-2 pb-3 pt-1 text-sm font-bold transition-all relative cursor-pointer ${
-            activeTab === 'RUBRICS' ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Award className="h-4 w-4" />
-          <span>Tiêu Chí & Rubrics Phỏng Vấn AI</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              activeTab === 'RUBRICS'
-                ? 'bg-blue-100/80 text-blue-700'
-                : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
-            }`}
-          >
-            {rubricCount}
-          </span>
-          {activeTab === 'RUBRICS' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
-          )}
-        </button>
+    <div className="border-b border-slate-200 bg-white rounded-xl px-2 shadow-2xs">
+      <div className="flex flex-wrap gap-1 sm:gap-6">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              className={`group flex items-center gap-2 py-3 px-2 sm:px-3 text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${
+                isActive ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Icon className={`w-4 h-4 transition ${isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-bold transition ${
+                  isActive
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+                }`}
+              >
+                {tab.count}
+              </span>
+              {isActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

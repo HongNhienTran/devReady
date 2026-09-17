@@ -6,8 +6,10 @@ import com.devready.admin.dto.request.AdminQuizQuestionRequest;
 import com.devready.admin.dto.response.AdminFlashcardResponse;
 import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
+import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
+import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -31,21 +34,35 @@ public class AdminLearningController {
 
     private final AdminLearningService adminLearningService;
 
+    @PostMapping(value = "/flashcard-sets/import", consumes = "multipart/form-data")
+    @Operation(summary = "Import nhiều bộ flashcard từ file Excel")
+    public ResponseEntity<ApiResponse<FlashcardImportResponse>> importFlashcards(
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.ok(adminLearningService.importFlashcards(file), "Import flashcard thành công"));
+    }
+
     // ==========================================
     // 1. Flashcard Sets Management (Bộ thẻ - Tối thiểu 5 thẻ)
     // ==========================================
 
     @GetMapping("/flashcard-sets")
-    @Operation(summary = "Lấy danh sách các bộ flashcard có phân trang, tìm kiếm và bộ lọc")
+    @Operation(summary = "Lấy danh sách các bộ flashcard có phân trang, tìm kiếm, bộ lọc và sắp xếp")
     public ResponseEntity<ApiResponse<Page<AdminFlashcardSetResponse>>> getFlashcardSets(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String topic,
             @RequestParam(required = false) String position,
+            @RequestParam(defaultValue = "NEWEST") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "9") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
-        Page<AdminFlashcardSetResponse> response = adminLearningService.getFlashcardSets(search, topic, position, pageable);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<AdminFlashcardSetResponse> response = adminLearningService.getFlashcardSets(search, topic, position, sort, pageable);
         return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/flashcard-sets/filter-options")
+    @Operation(summary = "Lấy các chủ đề và vị trí đang có của bộ flashcard")
+    public ResponseEntity<ApiResponse<FlashcardFilterOptionsResponse>> getFlashcardFilterOptions() {
+        return ResponseEntity.ok(ApiResponse.ok(adminLearningService.getFlashcardFilterOptions()));
     }
 
     @GetMapping("/flashcard-sets/{id}")

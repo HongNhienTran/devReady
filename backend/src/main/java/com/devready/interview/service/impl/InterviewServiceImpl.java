@@ -269,7 +269,6 @@ public class InterviewServiceImpl implements InterviewService {
                 for (InterviewQuestionBank b : matchedBank) {
                     String bQ = b.getQuestion() != null ? b.getQuestion().toLowerCase() : "";
                     if (qContent.contains(bQ.substring(0, Math.min(25, bQ.length()))) || bQ.contains(qContent.substring(0, Math.min(25, qContent.length())))) {
-                        groundTruthSummary = b.getAnswerSummary();
                         groundTruthDetail = b.getAnswerDetail();
                         groundTruthCode = b.getCodeExamples();
                         break;

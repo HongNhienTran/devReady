@@ -1,40 +1,22 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Menu, LogOut, Shield, ChevronDown, ChevronRight } from 'lucide-react';
-import { useAdminAuthStore } from '@/store/adminAuthStore';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import React, { useMemo } from 'react';
+import { Menu, ChevronRight } from 'lucide-react';
+import { useLocation, Link } from 'react-router-dom';
 
 interface AdminTopbarProps {
   onToggleSidebar: () => void;
 }
 
-export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => {
-  const navigate = useNavigate();
+export const AdminTopbar: React.FC<AdminTopbarProps> = ({
+  onToggleSidebar,
+}) => {
   const location = useLocation();
-  const { admin, logout } = useAdminAuthStore();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
 
   // Dynamic Route Breadcrumb based on current path
   const breadcrumbData = useMemo(() => {
     const pathname = location.pathname;
 
     if (pathname.startsWith('/dashboard') || pathname === '/') {
-      return [{ label: 'Tổng quan (Dashboard)', to: '/dashboard', isCurrent: true }];
+      return [{ label: 'Tổng quan', to: '/dashboard', isCurrent: true }];
     }
 
     if (pathname.startsWith('/candidates')) {
@@ -42,6 +24,14 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
       return [
         { label: 'Quản lý Ứng viên', to: '/candidates', isCurrent: !isDetail },
         ...(isDetail ? [{ label: 'Chi tiết Hồ sơ Ứng viên', to: pathname, isCurrent: true }] : []),
+      ];
+    }
+
+    if (pathname.startsWith('/cv-evaluations')) {
+      const isDetail = pathname.includes('/cv-evaluations/') && pathname !== '/cv-evaluations';
+      return [
+        { label: 'Lượt phân tích CV', to: '/cv-evaluations', isCurrent: !isDetail },
+        ...(isDetail ? [{ label: 'Chi tiết Đánh giá CV', to: pathname, isCurrent: true }] : []),
       ];
     }
 
@@ -53,16 +43,30 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
       ];
     }
 
+    if (pathname.startsWith('/learning-monitor')) {
+      return [{ label: 'Theo dõi Học tập', to: '/learning-monitor', isCurrent: true }];
+    }
+
+    if (pathname.startsWith('/knowledge')) {
+      return [{ label: 'Kho Dữ liệu & Tiêu chí', to: '/knowledge', isCurrent: true }];
+    }
+
     if (pathname.startsWith('/flashcards')) {
-      const isSetDetail = pathname.includes('/flashcards/sets/');
+      const isNew = pathname.includes('/flashcards/sets/new');
+      const isSetDetail = pathname.includes('/flashcards/sets/') && !isNew;
       return [
-        { label: 'Kho Flashcards', to: '/flashcards', isCurrent: !isSetDetail },
-        ...(isSetDetail ? [{ label: 'Chi tiết các bộ thẻ', to: pathname, isCurrent: true }] : []),
+        { label: 'Kho Flashcard', to: '/flashcards', isCurrent: !isSetDetail && !isNew },
+        ...(isNew ? [{ label: 'Tạo bộ Flashcard mới', to: pathname, isCurrent: true }] : []),
+        ...(isSetDetail ? [{ label: 'Chi tiết bộ thẻ Flashcard', to: pathname, isCurrent: true }] : []),
       ];
     }
 
     if (pathname.startsWith('/quizzes')) {
-      return [{ label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: true }];
+      const isSetDetail = pathname.includes('/quizzes/sets/');
+      return [
+        { label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: !isSetDetail },
+        ...(isSetDetail ? [{ label: 'Chi tiết bộ câu hỏi Quiz', to: pathname, isCurrent: true }] : []),
+      ];
     }
 
     if (pathname.startsWith('/settings')) {
@@ -76,6 +80,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
     <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-5 sm:px-7 lg:px-8 flex items-center justify-between transition-colors shadow-2xs">
       {/* Left: Mobile Toggle & Dynamic Route Breadcrumb Link */}
       <div className="flex items-center gap-3.5">
+        {/* Mobile menu toggle */}
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -113,65 +118,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({ onToggleSidebar }) => 
           ))}
         </nav>
       </div>
-
-      {/* Right Actions: Admin Profile */}
-      <div className="flex items-center gap-3">
-        {/* Profile Dropdown with Generous Padding for Name */}
-        <div className="relative" ref={dropdownRef}>
-          <button
-            type="button"
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-3 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl hover:bg-slate-100 transition cursor-pointer border border-transparent hover:border-slate-200"
-          >
-            <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              {admin?.fullName ? admin.fullName.charAt(0).toUpperCase() : 'A'}
-            </div>
-            <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-900 truncate max-w-[150px]">
-                {admin?.fullName || 'Quản trị viên'}
-              </span>
-              <span className="text-[10.5px] font-medium text-blue-600">
-                Super Admin
-              </span>
-            </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
-          </button>
-
-          {dropdownOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 p-1.5 shadow-xl z-50 animate-fadeIn">
-              <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                <p className="text-xs font-bold text-slate-900 truncate">
-                  {admin?.fullName || 'Administrator'}
-                </p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {admin?.email || 'admin@devready.vn'}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setDropdownOpen(false);
-                  navigate('/settings');
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-              >
-                <Shield className="w-4 h-4 text-blue-600" />
-                <span>Cài đặt hệ thống</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
     </header>
   );
 };
+

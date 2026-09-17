@@ -46,6 +46,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
   // Set Info
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('Java');
+  const [savedTitle, setSavedTitle] = useState('');
+  const [savedTopic, setSavedTopic] = useState('Java');
   const [targetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
   const [cards, setCards] = useState<FlashcardCardItem[]>([]);
 
@@ -88,8 +90,12 @@ export const FlashcardSetDetailPage: React.FC = () => {
   // ==========================================
   const loadSetDetail = async () => {
     if (isCreatingNewSet) {
-      setTitle(draftState?.title || '');
-      setTopic(draftState?.topic || 'Java');
+      const initialTitle = draftState?.title || '';
+      const initialTopic = draftState?.topic || 'Java';
+      setTitle(initialTitle);
+      setTopic(initialTopic);
+      setSavedTitle(initialTitle);
+      setSavedTopic(initialTopic);
       setSetTargetPosition(draftState?.targetPosition || 'BACKEND_DEVELOPER');
       setCards([
         { term: '', definition: '', sortOrder: 1 },
@@ -113,8 +119,12 @@ export const FlashcardSetDetailPage: React.FC = () => {
     try {
       const res = await adminLearningService.getFlashcardSetDetail(id);
       if (res.data) {
-        setTitle(res.data.title || '');
-        setTopic(res.data.topic || 'Java');
+        const loadedTitle = res.data.title || '';
+        const loadedTopic = res.data.topic || 'Java';
+        setTitle(loadedTitle);
+        setTopic(loadedTopic);
+        setSavedTitle(loadedTitle);
+        setSavedTopic(loadedTopic);
         setSetTargetPosition(res.data.targetPosition || 'BACKEND_DEVELOPER');
         const list = res.data.cards || res.data.flashcards || [];
         setCards(list);
@@ -176,14 +186,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
     setCards(next);
   };
 
-  const handleImportCards = (imported: { term: string; definition: string }[]) => {
-    const newCards: FlashcardCardItem[] = imported.map((item, idx) => ({
-      term: item.term,
-      definition: item.definition,
-      sortOrder: cards.length + idx + 1,
-    }));
-    setCards([...cards, ...newCards]);
-    setActiveTab('EDITOR');
+  const handleImportCards = async (file: File) => {
+    const result = await adminLearningService.importFlashcards(file);
+    alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
+    await Promise.all([loadAllSets(), loadSetDetail()]);
   };
 
   // ==========================================
@@ -300,6 +306,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
         ? await adminLearningService.createFlashcardSet(payload)
         : await adminLearningService.updateFlashcardSet(existingSetId, payload);
 
+      setSavedTitle(payload.title);
+      setSavedTopic(payload.topic);
       setSaveSuccess(true);
 
       if (isCreatingNewSet && response.data?.id) {
@@ -355,8 +363,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
           isSidebarOpen={isSidebarOpen}
           onOpenSidebar={() => setIsSidebarOpen(true)}
           onNavigateBack={handleNavigateBack}
-          title={title}
-          topic={topic}
+          title={savedTitle}
+          topic={savedTopic}
           cardCount={cards.length}
           allSets={allSets}
           currentSetId={id}
@@ -389,7 +397,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Chỉnh sửa thẻ */}
             <button
               onClick={() => setActiveTab('EDITOR')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all  ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all  ${
                 activeTab === 'EDITOR'
                   ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
                   : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
@@ -402,20 +410,20 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Xem trước */}
             <button
               onClick={() => setActiveTab('PREVIEW')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all ${
                 activeTab === 'PREVIEW'
                   ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
                   : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
               <Eye className="h-4 w-4" />
-              <span>Xem trước</span>
+              <span >Xem trước</span>
             </button>
 
             {/* Tab Thông tin thẻ */}
             <button
               onClick={() => setActiveTab('SETTINGS')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium transition-all  ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all  ${
                 activeTab === 'SETTINGS'
                   ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
                   : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
@@ -438,7 +446,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
         {/* Main Tab Content */}
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading ? (
-            <div className="flex h-64 flex-col items-center justify-center gap-2">
+            <div className="flex h-50 flex-col items-center justify-center gap-2">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
               <p className="text-xs text-slate-500">Đang tải thẻ flashcard...</p>
             </div>

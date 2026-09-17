@@ -26,7 +26,6 @@ import java.util.Map;
  * Hiện thực hóa cổng kết nối AI Gateway đa nền tảng (Multi-Provider AI Gateway):
  * 1. Ưu tiên Google Gemini Cloud API (nếu được cấu hình GEMINI_API_KEY)
  * 2. Fallback sang Ollama Local LLM (qua Spring AI ChatModel)
- * 3. Trả về null để chuyển sang Hệ chuyên gia cục bộ (ExpertFeedbackEngine) nếu cả 2 đều không khả dụng.
  */
 @Slf4j
 @Service

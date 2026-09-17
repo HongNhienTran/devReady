@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Database, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
-import { KnowledgeRagStatusBanner } from '@/components/knowledge/KnowledgeRagStatusBanner';
+import { KnowledgeStatCards } from '@/components/knowledge/KnowledgeStatCards';
 import { JobDescriptionsTab, StandardJobDescription } from '@/components/knowledge/JobDescriptionsTab';
 import { SampleCvsTab, BenchmarkSampleCv } from '@/components/knowledge/SampleCvsTab';
 import { InterviewRubricsTab } from '@/components/knowledge/InterviewRubricsTab';
@@ -59,9 +59,9 @@ const INITIAL_JDS: StandardJobDescription[] = [
     title: 'AI / Data Engineer (LLM Integration & Pipeline)',
     level: 'MIDDLE',
     category: 'DATA',
-    coreSkills: ['Python 3.11', 'FastAPI', 'LangChain / LlamaIndex', 'Milvus / pgvector', 'PostgreSQL'],
+    coreSkills: ['Python 3.11', 'FastAPI', 'LangChain / LlamaIndex', 'PostgreSQL', 'Docker'],
     bonusSkills: ['HuggingFace', 'Docker', 'Apache Spark'],
-    responsibilities: 'Xây dựng pipeline RAG (Retrieval-Augmented Generation) cho hệ thống phỏng vấn AI, tối ưu embedding latency và trích xuất ngữ cảnh chính xác.',
+    responsibilities: 'Xây dựng pipeline dữ liệu và tích hợp mô hình ngôn ngữ lớn cho hệ thống phỏng vấn, tối ưu độ trễ và trích xuất ngữ cảnh chính xác.',
     ragChunksCount: 32,
     updatedAt: '28/08/2026',
   },
@@ -122,8 +122,8 @@ const INITIAL_CVS: BenchmarkSampleCv[] = [
     experienceLevel: 'Middle (3.5 năm)',
     industry: 'AI & Big Data',
     atsScore: 92,
-    highlightKeywords: ['RAG Pipeline', 'LlamaIndex', 'FastAPI', 'pgvector', 'OpenAI API', 'Chunking Strategy'],
-    summaryExcerpt: 'Chuyên gia tích hợp mô hình ngôn ngữ lớn (LLM) và hệ thống tìm kiếm vector ngữ nghĩa cao cấp. Thiết kế hybrid search tăng tỷ lệ thu hồi thông tin (Recall rate) từ 72% lên 91%.',
+    highlightKeywords: ['Pipeline Integration', 'FastAPI', 'PostgreSQL', 'Model Context', 'Clean Code'],
+    summaryExcerpt: 'Kỹ sư chuyên gia tích hợp các mô hình ngôn ngữ lớn và hệ thống tìm kiếm ngữ nghĩa nâng cao. Tối ưu hóa kiến trúc xử lý dữ liệu và cải thiện độ chính xác đối chiếu ứng viên.',
     ragChunksCount: 19,
     updatedAt: '29/08/2026',
   },
@@ -133,6 +133,8 @@ export const RagKnowledgeHubPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<KnowledgeTabType>('JDS');
   const [jds, setJds] = useState<StandardJobDescription[]>(INITIAL_JDS);
   const [cvs, setCvs] = useState<BenchmarkSampleCv[]>(INITIAL_CVS);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSynced, setLastSynced] = useState('Hôm nay, 16:50');
 
   // Modals state
   const [isJdModalOpen, setIsJdModalOpen] = useState(false);
@@ -141,9 +143,13 @@ export const RagKnowledgeHubPage: React.FC = () => {
   const [isCvModalOpen, setIsCvModalOpen] = useState(false);
   const [editingCv, setEditingCv] = useState<Partial<BenchmarkSampleCv> | null>(null);
 
-  // Total chunks calculation
-  const totalChunks = jds.reduce((acc, curr) => acc + curr.ragChunksCount, 0) +
-    cvs.reduce((acc, curr) => acc + curr.ragChunksCount, 0) + 120; // 120 chunks for rubrics
+  const handleRefreshKnowledge = () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+      setLastSynced('Vừa xong');
+    }, 600);
+  };
 
   // JD Actions
   const handleAddNewJd = () => {
@@ -157,7 +163,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
   };
 
   const handleDeleteJd = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa bản JD này khỏi Vector Store?')) {
+    if (window.confirm('Bạn có chắc chắn muốn xóa bản mô tả công việc này?')) {
       setJds((prev) => prev.filter((item) => item.id !== id));
     }
   };
@@ -193,7 +199,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
   };
 
   const handleDeleteCv = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa CV mẫu benchmark này?')) {
+    if (window.confirm('Bạn có chắc chắn muốn xóa hồ sơ mẫu benchmark này?')) {
       setCvs((prev) => prev.filter((item) => item.id !== id));
     }
   };
@@ -219,16 +225,16 @@ export const RagKnowledgeHubPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Page Header */}
+    <div className="space-y-5 animate-fadeIn">
+      {/* 1. Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <Database className="w-5 h-5 text-blue-600" />
-            Kho Tri Thức AI (RAG Hub)
+            Kho Tri Thức & Tiêu Chuẩn Tuyển Dụng
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Quản trị kho tri thức chuẩn hóa (JD thực tế, CV mẫu đạt chuẩn ATS, Tiêu chí phỏng vấn STAR) cấp ngữ cảnh cho AI CV và AI Interview.
+            Quản lý cơ sở dữ liệu mô tả công việc (JD), hồ sơ mẫu đạt chuẩn ATS và bộ tiêu chí đánh giá phỏng vấn.
           </p>
         </div>
 
@@ -241,7 +247,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
               leftIcon={<Plus className="w-4 h-4" />}
               className="text-xs shadow-xs"
             >
-              Thêm Bản JD Mẫu
+              Thêm JD Mới
             </Button>
           )}
 
@@ -253,20 +259,23 @@ export const RagKnowledgeHubPage: React.FC = () => {
               leftIcon={<Plus className="w-4 h-4" />}
               className="text-xs shadow-xs"
             >
-              Thêm CV Mẫu Benchmark
+              Thêm CV Mẫu
             </Button>
           )}
         </div>
       </div>
 
-      {/* RAG Status Bar */}
-      <KnowledgeRagStatusBanner
-        totalChunks={totalChunks}
-        embeddingModel="text-embedding-3-small (1536d)"
-        lastSynced="Hôm nay, 16:40"
+      {/* 2. Knowledge KPI Stat Cards (Replaces old dark banner) */}
+      <KnowledgeStatCards
+        jdCount={jds.length}
+        cvCount={cvs.length}
+        rubricCount={4}
+        lastSynced={lastSynced}
+        onRefresh={handleRefreshKnowledge}
+        isRefreshing={isRefreshing}
       />
 
-      {/* Top Tabs */}
+      {/* 3. Top Tabs Switcher */}
       <KnowledgeTopTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -275,7 +284,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
         rubricCount={4}
       />
 
-      {/* Tab Panels */}
+      {/* 4. Tab Panels */}
       {activeTab === 'JDS' && (
         <JobDescriptionsTab
           jds={jds}
@@ -296,7 +305,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
 
       {activeTab === 'RUBRICS' && <InterviewRubricsTab />}
 
-      {/* Modals */}
+      {/* 5. Modals */}
       <JobDescriptionModal
         isOpen={isJdModalOpen}
         onClose={() => setIsJdModalOpen(false)}
@@ -313,4 +322,5 @@ export const RagKnowledgeHubPage: React.FC = () => {
     </div>
   );
 };
+
 export default RagKnowledgeHubPage;

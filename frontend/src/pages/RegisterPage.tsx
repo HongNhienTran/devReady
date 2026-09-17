@@ -11,7 +11,7 @@ export const RegisterPage: React.FC = () => {
 
   // Form inputs
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => sessionStorage.getItem('devready_pending_verify_email') || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -37,8 +37,9 @@ export const RegisterPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      const response = await authService.register({ fullName, email, password });
+      const response = await authService.register({ fullName, email: email.trim(), password });
       if (response.success) {
+        sessionStorage.setItem('devready_pending_verify_email', email.trim());
         setStep('otp');
       }
     } catch (err: any) {
@@ -50,6 +51,10 @@ export const RegisterPage: React.FC = () => {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email || !email.trim()) {
+      setErrorMessage('Vui lòng nhập địa chỉ email của bạn.');
+      return;
+    }
     if (otp.length !== 6) {
       setErrorMessage('Vui lòng nhập đủ 6 chữ số mã OTP.');
       return;
@@ -59,8 +64,9 @@ export const RegisterPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      const response = await authService.verifyOtp(email, otp);
+      const response = await authService.verifyOtp(email.trim(), otp.trim());
       if (response.success) {
+        sessionStorage.removeItem('devready_pending_verify_email');
         setStep('success');
       }
     } catch (err: any) {
@@ -71,15 +77,20 @@ export const RegisterPage: React.FC = () => {
   };
 
   const handleResendOtp = async () => {
+    if (!email || !email.trim()) {
+      setErrorMessage('Vui lòng nhập email trước khi yêu cầu gửi lại mã OTP.');
+      return;
+    }
+
     setIsResending(true);
     setErrorMessage(null);
     setResendMessage(null);
 
     try {
-      await authService.resendVerification(email);
+      await authService.resendVerification(email.trim());
       setResendMessage('Mã OTP mới đã được gửi tới email của bạn.');
     } catch (err: any) {
-      setErrorMessage('Không thể gửi lại mã OTP, vui lòng thử lại sau.');
+      setErrorMessage(err?.message || 'Không thể gửi lại mã OTP. Vui lòng thử lại sau.');
     } finally {
       setIsResending(false);
     }
@@ -239,22 +250,56 @@ export const RegisterPage: React.FC = () => {
                 <span>Google</span>
               </button>
 
-              <p className="mt-6 text-center text-xs text-slate-600">
-                Đã có tài khoản?{' '}
-                <Link to="/login" className="font-semibold text-brand-600 hover:underline">
-                  Đăng nhập
-                </Link>
-              </p>
+              <div className="mt-6 flex flex-col items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                <p>
+                  Đã có tài khoản?{' '}
+                  <Link to="/login" className="font-semibold text-brand-600 hover:underline">
+                    Đăng nhập
+                  </Link>
+                </p>
+                <p>
+                  Đã đăng ký và có mã OTP?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMessage(null);
+                      setStep('otp');
+                    }}
+                    className="font-semibold text-brand-600 hover:underline inline-block"
+                  >
+                    Nhập mã xác thực ngay
+                  </button>
+                </p>
+              </div>
             </form>
           )}
 
           {/* BƯỚC 2: NHẬP MÃ OTP 6 CHỮ SỐ */}
           {step === 'otp' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
-              <div className="text-center p-4 bg-brand-50 dark:bg-brand-950/40 rounded-xl border border-brand-200 dark:border-brand-800 space-y-1">
-                <ShieldCheck className="w-8 h-8 text-brand-600 dark:text-brand-400 mx-auto" />
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Mã OTP 6 chữ số đã được gửi tới email <strong className="text-slate-900 dark:text-white">{email}</strong>. Mã có hiệu lực trong 15 phút.
+              <div className="p-4 bg-brand-50 dark:bg-brand-950/40 rounded-xl border border-brand-200 dark:border-brand-800 space-y-2.5">
+                <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
+                  <ShieldCheck className="w-5 h-5 shrink-0" />
+                  <span className="text-xs font-semibold">Xác thực tài khoản với mã OTP</span>
+                </div>
+                <div className="space-y-1 text-left">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Email đăng ký
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      sessionStorage.setItem('devready_pending_verify_email', e.target.value);
+                    }}
+                    placeholder="example@gmail.com"
+                    className="block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed text-left">
+                  Mã OTP 6 chữ số được gửi tới email của bạn và có hiệu lực trong 15 phút.
                 </p>
               </div>
 
@@ -289,7 +334,7 @@ export const RegisterPage: React.FC = () => {
                   onClick={() => setStep('form')}
                   className="hover:text-slate-800 dark:hover:text-slate-200 underline"
                 >
-                  Đổi email khác
+                  Quay lại đăng ký
                 </button>
                 <button
                   type="button"
