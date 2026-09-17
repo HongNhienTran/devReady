@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Printer, RotateCcw, Briefcase, Award } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Briefcase, Award } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 
 interface InterviewReportHeaderProps {
@@ -62,15 +62,6 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
         </button>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>In Báo Cáo / Xuất PDF</span>
-          </button>
-
           <Link
             to="/interview"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-2xs transition cursor-pointer"

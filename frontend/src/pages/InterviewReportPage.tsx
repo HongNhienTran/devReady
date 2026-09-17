@@ -5,9 +5,7 @@ import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
-import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
-import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
-import { InterviewActionPlan } from '@/components/interview/report/InterviewActionPlan';
+import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
 export const InterviewReportPage: React.FC = () => {
@@ -112,16 +110,10 @@ export const InterviewReportPage: React.FC = () => {
       {/* 2. Pillars Breakdown */}
       <InterviewPillarsBreakdown report={report} session={session} />
 
-      {/* 3. STAR Method Breakdown */}
-      <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
+      {/* 3. Overall General Assessment */}
+      <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 4. Strengths & Weaknesses */}
-      <InterviewStrengthsWeaknesses strengths={report.strengths} weaknesses={report.weaknesses} />
-
-      {/* 5. Personalized Action Plan */}
-      <InterviewActionPlan actionPlan={report.actionPlan} />
-
-      {/* 6. Question-by-Question Transcript */}
+      {/* 4. Question-by-Question Transcript */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

@@ -6,7 +6,6 @@ import { VideoInterviewRoom } from '@/components/interview/VideoInterviewRoom';
 import { TextInterviewRoom } from '@/components/interview/TextInterviewRoom';
 import { FullscreenLockOverlay } from '@/components/interview/FullscreenLockOverlay';
 import { useFullscreenProctoring } from '@/hooks/useFullscreenProctoring';
-import { InterviewNavigationBlockedModal } from '@/components/interview/InterviewNavigationBlockedModal';
 import { InterviewFinishConfirmModal } from '@/components/interview/InterviewFinishConfirmModal';
 import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react';
@@ -20,11 +19,10 @@ export const InterviewRoomPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [isNavBlockedModalOpen, setIsNavBlockedModalOpen] = useState<boolean>(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
 
-  // SSE Realtime State
+  // SSE Realtime Streaming State (Typewriter effect)
   const [streamingText, setStreamingText] = useState<string>('');
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
 
@@ -42,7 +40,7 @@ export const InterviewRoomPage: React.FC = () => {
     maxViolations: 3,
   });
 
-  // 1. Fetch Initial Session Data (Only show full-page loading on initial mount)
+  // 1. Fetch Initial Session Data
   const fetchSession = async (isInitial = false) => {
     if (!id) return;
     if (isInitial) {
@@ -59,9 +57,14 @@ export const InterviewRoomPage: React.FC = () => {
         return;
       }
 
-      // Pick first unanswered question or latest
+      // Pick first unanswered question or auto-redirect to report if all answered
       if (data.questions && data.questions.length > 0) {
         const unanswered = data.questions.find((q) => !q.answer);
+        if (!unanswered && data.questions.every((q) => Boolean(q.answer))) {
+          await exitFullscreen();
+          navigate(`/interview/report/${data.id}`, { replace: true });
+          return;
+        }
         setCurrentQuestion(unanswered || data.questions[data.questions.length - 1]);
       }
     } catch (err: any) {
@@ -89,31 +92,7 @@ export const InterviewRoomPage: React.FC = () => {
     };
   }, []);
 
-  // Chặn hành vi click vào Header hoặc Footer khi đang trong phòng phỏng vấn
-  useEffect(() => {
-    const handleGlobalClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      // Kiểm tra nếu click nằm trong thẻ header hoặc footer của trang
-      const isHeaderOrFooter = target.closest('header, footer');
-      if (isHeaderOrFooter) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        setIsNavBlockedModalOpen(true);
-      }
-    };
-
-    // Lắng nghe ở capture phase để chặn ngay trước khi Link/Button trong header/footer kịp xử lý
-    document.addEventListener('click', handleGlobalClick, true);
-
-    return () => {
-      document.removeEventListener('click', handleGlobalClick, true);
-    };
-  }, []);
-
-  // 2. Connect to SSE Stream
+  // 2. Connect to SSE Stream for Continuous Realtime Conversation
   useEffect(() => {
     if (!id) return;
 
@@ -125,6 +104,21 @@ export const InterviewRoomPage: React.FC = () => {
         switch (type) {
           case 'CONNECTED':
             console.info('>>> [SSE] Phòng phỏng vấn kết nối thành công');
+            break;
+
+          case 'STAGE_CHANGED':
+            if (session) {
+              setSession((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      currentStage: data?.stage || prev.currentStage,
+                      currentStageTitle: data?.stageTitle || prev.currentStageTitle,
+                      progressPercentage: data?.progressPercentage ?? prev.progressPercentage,
+                    }
+                  : null
+              );
+            }
             break;
 
           case 'QUESTION_READY':
@@ -157,21 +151,6 @@ export const InterviewRoomPage: React.FC = () => {
             fetchSession(false);
             break;
 
-          case 'STAGE_CHANGED':
-            if (session) {
-              setSession((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      currentStage: data?.stage || prev.currentStage,
-                      currentStageTitle: data?.stageTitle || prev.currentStageTitle,
-                      progressPercentage: data?.progressPercentage ?? prev.progressPercentage,
-                    }
-                  : null
-              );
-            }
-            break;
-
           case 'SESSION_FINISHED':
           case 'INTERVIEW_COMPLETED':
             exitFullscreen().catch(() => {});
@@ -192,19 +171,32 @@ export const InterviewRoomPage: React.FC = () => {
     };
   }, [id]);
 
-  // 3. Submit Answer
+  // 3. Submit Answer - Xử lý gửi câu trả lời và đối thoại liên tục không gián đoạn
   const handleSubmitAnswer = async (answerText: string, durationSeconds: number) => {
-    if (!id || !currentQuestion) return;
+    if (!id || !currentQuestion || isSubmitting) return;
     setIsSubmitting(true);
+
     try {
+      // Gửi câu trả lời để hệ thống lưu và chấm điểm ngầm
       await interviewService.submitAnswer(id, {
         questionId: currentQuestion.id,
         answerText,
         durationSeconds,
       });
 
-      // Refetch updated session with new answer & next question silently
-      await fetchSession(false);
+      // Cập nhật session tức thì
+      const updated = await interviewService.getInterviewSession(id);
+      setSession(updated);
+
+      const unanswered = updated.questions?.find((q) => !q.answer);
+      if (!unanswered || updated.status === 'COMPLETED') {
+        // Đã hoàn thành toàn bộ câu hỏi -> Tự động thoát và hiển thị báo cáo
+        await exitFullscreen();
+        navigate(`/interview/report/${id}`, { replace: true });
+        return;
+      }
+
+      setCurrentQuestion(unanswered);
     } catch (err: any) {
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
@@ -217,6 +209,15 @@ export const InterviewRoomPage: React.FC = () => {
     setIsFinishConfirmOpen(true);
   };
 
+  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
+  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
+  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
+
+  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
+    setVisionFocusScore(fScore);
+    setVisionAttireScore(aScore);
+  };
+
   // 5. Xác nhận kết thúc và nhận báo cáo đánh giá
   const handleConfirmFinish = async () => {
     if (!id) return;
@@ -227,8 +228,18 @@ export const InterviewRoomPage: React.FC = () => {
       await exitFullscreen();
 
       const isText = session?.mode === 'TEXT_CHAT';
-      const calculatedFocusScore = isText ? 0 : Math.round(focusScore);
-      const calculatedAttireScore = isText ? 0 : 96.0;
+      // Kết hợp điểm Focus từ MediaPipe FaceMesh và F11 Kiosk Proctoring
+      const calculatedFocusScore = isText
+        ? 0
+        : visionFocusScore !== null
+          ? Math.min(Math.round(focusScore), Math.round(visionFocusScore))
+          : Math.round(focusScore);
+
+      const calculatedAttireScore = isText
+        ? 0
+        : visionAttireScore !== null
+          ? Math.round(visionAttireScore)
+          : 96.0;
 
       await interviewService.finishInterview(id, {
         focusScore: calculatedFocusScore,
@@ -295,11 +306,6 @@ export const InterviewRoomPage: React.FC = () => {
         isInitialPrompt={!isFullscreen && violationCount === 0}
       />
 
-      {/* Pop-up tối giản cảnh báo khi bấm vào Header hoặc Footer */}
-      <InterviewNavigationBlockedModal
-        isOpen={isNavBlockedModalOpen}
-        onClose={() => setIsNavBlockedModalOpen(false)}
-      />
 
       {/* Pop-up tối giản xác nhận kết thúc phỏng vấn sớm */}
       <InterviewFinishConfirmModal
@@ -317,7 +323,7 @@ export const InterviewRoomPage: React.FC = () => {
         message={actionErrorMessage || ''}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 space-y-4 animate-fadeIn">
         {session.mode === 'TEXT_CHAT' ? (
           <TextInterviewRoom
             session={session}
@@ -343,6 +349,7 @@ export const InterviewRoomPage: React.FC = () => {
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
+            onVisionMetricsUpdate={handleVisionMetricsUpdate}
           />
         )}
       </div>

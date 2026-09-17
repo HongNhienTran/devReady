@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { ProctoringOverlay } from './ProctoringOverlay';
+import { useInterviewVision } from '@/hooks/useInterviewVision';
 
 interface VideoInterviewRoomProps {
   session: InterviewSession;
@@ -27,6 +28,7 @@ interface VideoInterviewRoomProps {
   violationCount?: number;
   focusScore?: number;
   isFullscreen?: boolean;
+  onVisionMetricsUpdate?: (focusScore: number, attireScore: number) => void;
 }
 
 export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
@@ -40,9 +42,23 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   violationCount = 0,
   focusScore = 100,
   isFullscreen = true,
+  onVisionMetricsUpdate,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+
+  // Hook Edge AI Computer Vision (MediaPipe FaceMesh & MobileNetV2 Attire Check)
+  const vision = useInterviewVision({
+    enabled: true,
+    videoRef,
+    initialFocusScore: focusScore,
+  });
+
+  useEffect(() => {
+    if (onVisionMetricsUpdate) {
+      onVisionMetricsUpdate(vision.focusScore, vision.attireScore);
+    }
+  }, [vision.focusScore, vision.attireScore, onVisionMetricsUpdate]);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -373,8 +389,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
               {/* Proctoring HUD Layer */}
               <ProctoringOverlay
-                focusScore={focusScore}
-                attireScore={94}
+                focusScore={vision.focusScore}
+                attireScore={vision.attireScore}
+                attireLabel={vision.attireLabel}
+                isLookingAway={vision.isLookingAway}
+                fps={vision.fps}
+                isVisionReady={vision.isVisionReady}
                 isSpeaking={isRecognizing && micVolume > 15}
                 micVolume={micVolume}
                 isProctoringActive={true}
