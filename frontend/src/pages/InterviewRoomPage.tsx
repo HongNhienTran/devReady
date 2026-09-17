@@ -217,6 +217,15 @@ export const InterviewRoomPage: React.FC = () => {
     setIsFinishConfirmOpen(true);
   };
 
+  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
+  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
+  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
+
+  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
+    setVisionFocusScore(fScore);
+    setVisionAttireScore(aScore);
+  };
+
   // 5. Xác nhận kết thúc và nhận báo cáo đánh giá
   const handleConfirmFinish = async () => {
     if (!id) return;
@@ -227,8 +236,18 @@ export const InterviewRoomPage: React.FC = () => {
       await exitFullscreen();
 
       const isText = session?.mode === 'TEXT_CHAT';
-      const calculatedFocusScore = isText ? 0 : Math.round(focusScore);
-      const calculatedAttireScore = isText ? 0 : 96.0;
+      // Kết hợp điểm Focus từ MediaPipe FaceMesh và F11 Kiosk Proctoring
+      const calculatedFocusScore = isText
+        ? 0
+        : visionFocusScore !== null
+          ? Math.min(Math.round(focusScore), Math.round(visionFocusScore))
+          : Math.round(focusScore);
+
+      const calculatedAttireScore = isText
+        ? 0
+        : visionAttireScore !== null
+          ? Math.round(visionAttireScore)
+          : 96.0;
 
       await interviewService.finishInterview(id, {
         focusScore: calculatedFocusScore,
@@ -343,6 +362,7 @@ export const InterviewRoomPage: React.FC = () => {
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
+            onVisionMetricsUpdate={handleVisionMetricsUpdate}
           />
         )}
       </div>
