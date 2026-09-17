@@ -9,6 +9,8 @@ interface ResumeStep1TargetInfoProps {
   onLevelChange: (lvl: CandidateLevel) => void;
   techStack: string[];
   onTechStackChange: (techs: string[]) => void;
+  jobDescription?: string;
+  onJobDescriptionChange?: (jd: string) => void;
 }
 
 const POSITION_OPTIONS: { value: Position; label: string }[] = [
@@ -27,10 +29,32 @@ const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
   { value: 'FRESHER', label: 'Fresher' },
 ];
 
-const POPULAR_TECHS = [
-  'React Native', 'React.js', 'TypeScript', 'Java', 'Spring Boot',
-  'Node.js', 'Python', 'Docker', 'PostgreSQL', 'AWS', 'Next.js', 'Tailwind'
-];
+const POSITION_TECH_MAP: Record<Position, string[]> = {
+  FRONTEND_DEVELOPER: [
+    'React.js', 'TypeScript', 'Next.js', 'Tailwind CSS', 'JavaScript', 'HTML5', 'CSS3', 'Redux', 'Vue.js', 'Vite'
+  ],
+  BACKEND_DEVELOPER: [
+    'Java', 'Spring Boot', 'PostgreSQL', 'MySQL', 'Docker', 'RESTful API', 'Redis', 'Node.js', 'Kafka', 'Microservices'
+  ],
+  FULLSTACK_DEVELOPER: [
+    'React.js', 'Node.js', 'TypeScript', 'Spring Boot', 'Next.js', 'PostgreSQL', 'Docker', 'RESTful API', 'Tailwind CSS', 'Redis'
+  ],
+  MOBILE_DEVELOPER: [
+    'React Native', 'Flutter', 'iOS', 'Android', 'Kotlin', 'Swift', 'Dart', 'TypeScript', 'Firebase', 'RESTful API'
+  ],
+  DEVOPS_ENGINEER: [
+    'Docker', 'Kubernetes', 'CI/CD', 'AWS', 'Linux', 'Terraform', 'GitHub Actions', 'Prometheus', 'Grafana', 'Nginx'
+  ],
+  DATA_ENGINEER: [
+    'Python', 'SQL', 'Apache Spark', 'Kafka', 'Airflow', 'PostgreSQL', 'Hadoop', 'ETL', 'Data Warehouse', 'Snowflake'
+  ],
+  AI_ENGINEER: [
+    'Python', 'PyTorch', 'TensorFlow', 'Machine Learning', 'Deep Learning', 'NLP', 'LLM', 'Scikit-learn', 'Pandas', 'Computer Vision'
+  ],
+  QA_AUTOMATION: [
+    'Selenium', 'Cypress', 'Playwright', 'Postman', 'JUnit', 'API Testing', 'Java', 'Python', 'CI/CD', 'TestNG'
+  ],
+};
 
 export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
   position,
@@ -38,7 +62,9 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
   level,
   onLevelChange,
   techStack,
-  onTechStackChange
+  onTechStackChange,
+  jobDescription = '',
+  onJobDescriptionChange,
 }) => {
   const [tagInput, setTagInput] = useState('');
 
@@ -178,24 +204,50 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
           )}
         </div>
 
-        {/* Quick Suggestions */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-medium text-slate-600 dark:text-slate-400">Gợi ý từ khóa ATS:</span>
-          {POPULAR_TECHS.slice(0, 7).map((tech) => (
-            <button
-              key={tech}
-              type="button"
-              onClick={() => handleAddTag(tech)}
-              disabled={techStack.includes(tech)}
-              className={`px-2 py-0.5 rounded-md border text-xs transition ${techStack.includes(tech)
-                  ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800'
-                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400'
+        {/* Quick Suggestions - Chỉ hiển thị khi người dùng đã chọn vị trí ứng tuyển */}
+        {position ? (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-500 dark:text-slate-400 animate-fadeIn">
+            <span className="font-medium text-slate-600 dark:text-slate-400">
+              Gợi ý từ khóa ({POSITION_OPTIONS.find((p) => p.value === position)?.label.split('(')[0].trim()}):
+            </span>
+            {(POSITION_TECH_MAP[position as Position] || []).map((tech) => (
+              <button
+                key={tech}
+                type="button"
+                onClick={() => handleAddTag(tech)}
+                disabled={techStack.includes(tech)}
+                className={`px-2 py-0.5 rounded-md border text-xs transition cursor-pointer ${
+                  techStack.includes(tech)
+                    ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-600 dark:hover:text-brand-400'
                 }`}
-            >
-              +{tech}
-            </button>
-          ))}
-        </div>
+              >
+                +{tech}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="pt-1 text-xs text-slate-400 dark:text-slate-500 italic">
+            💡 Vui lòng chọn <span className="font-medium text-brand-600 dark:text-brand-400">Vị trí ứng tuyển</span> ở trên để xem các từ khóa gợi ý tương ứng.
+          </div>
+        )}
+      </div>
+
+      {/* Row 3: Nhập mô tả công việc - JD */}
+      <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+          Nhập mô tả công việc - JD (Nếu có)
+        </label>
+        <textarea
+          rows={4}
+          value={jobDescription}
+          onChange={(e) => onJobDescriptionChange?.(e.target.value)}
+          placeholder="Dán nội dung Job Description (JD), yêu cầu dự án hoặc tiêu chí tuyển dụng cụ thể tại đây..."
+          className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition resize-y shadow-xs leading-relaxed"
+        />
+        <p className="text-xs text-slate-500 dark:text-slate-400 italic">
+          💡 Mẹo: Cung cấp JD chi tiết giúp hệ thống đối soát độ tương đồng ngữ nghĩa (Cosine Similarity) và đánh giá độ phù hợp sát nhất với tin tuyển dụng thực tế!
+        </p>
       </div>
     </div>
   );

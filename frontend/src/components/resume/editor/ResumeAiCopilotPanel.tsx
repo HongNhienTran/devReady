@@ -8,7 +8,7 @@ interface Props {
   initialScore?: number;
   initialMissingSkillsCount?: number;
   onAddSkill: (skill: string) => void;
-  onApplyBulletRewrite: (rewriteText: string) => void;
+  onApplyBulletRewrite: (rewriteText: string, targetSection?: 'experience' | 'project') => void;
   onReEvaluate: () => void;
   isReEvaluating: boolean;
 }
@@ -122,30 +122,46 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
         {bulletRewrites.length > 0 && (
           <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-xs">
             <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-              Gợi ý viết lại theo Google XYZ
+              Bạn có thể tối ưu hóa mô tả theo công thức Google XYZ
             </h4>
 
             <div className="space-y-2.5">
-              {bulletRewrites.map((rewrite, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-2 text-xs"
-                >
-                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed italic">
-                    &ldquo;{rewrite}&rdquo;
-                  </p>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => onApplyBulletRewrite(rewrite)}
-                      className="px-3 py-1.5 rounded-lg font-semibold text-xs bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Áp dụng vào Dự án 1</span>
-                    </button>
+              {bulletRewrites.map((rewrite, idx) => {
+                const clean = rewrite.replace(/^•\s*/, '').replace(/\[Google XYZ[^\]]*\]:\s*/i, '').trim();
+                const match = clean.match(/(?:After\s*(?:\(Google XYZ\))?|Viết lại|Sau|hãy viết|write):\s*["'“](.*?)["'”]?$/i);
+                const afterText = match ? match[1].trim() : clean;
+
+                return (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-2 text-xs"
+                  >
+                    <p className="text-slate-700 dark:text-slate-200 leading-relaxed italic">
+                      &ldquo;{rewrite}&rdquo;
+                    </p>
+                    <div className="flex items-center justify-end gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onApplyBulletRewrite(afterText, 'experience')}
+                        className="px-2.5 py-1 rounded-lg font-semibold text-[11px] bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition flex items-center gap-1 cursor-pointer"
+                        title="Thêm câu này vào Kinh nghiệm làm việc"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Vào Kinh nghiệm</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onApplyBulletRewrite(afterText, 'project')}
+                        className="px-2.5 py-1 rounded-lg font-semibold text-[11px] bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition flex items-center gap-1 cursor-pointer"
+                        title="Thêm câu này vào Dự án thực tế"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Vào Dự án</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

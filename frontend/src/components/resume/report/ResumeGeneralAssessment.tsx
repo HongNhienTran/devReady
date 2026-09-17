@@ -1,6 +1,6 @@
 import React from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
-import { CheckCircle2, AlertTriangle, Info, Sparkles, Target, Award, ArrowUpRight } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Info, Sparkles, ArrowUpRight } from 'lucide-react';
 
 interface ResumeGeneralAssessmentProps {
   report: CvAnalysisResult;
@@ -10,7 +10,6 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   const overallScore = report.overallScore || 0;
   const targetPosition = report.targetPosition || 'Vị trí chuyên môn';
   const targetLevel = report.targetLevel || 'Fresher';
-  const suggestedJob = report.suggestedJob || targetPosition;
 
   // Đánh giá mức độ sẵn sàng ứng tuyển
   const getReadinessInfo = () => {
@@ -47,86 +46,43 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   const readiness = getReadinessInfo();
   const ReadinessIcon = readiness.icon;
 
-  const isPositionAligned = suggestedJob.toLowerCase().includes(targetPosition.toLowerCase()) || 
-                            targetPosition.toLowerCase().includes(suggestedJob.toLowerCase());
-
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40">
+          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Nhận Xét & Đánh Giá Tổng Quan Từ Hệ Thống ATS
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
               Phân tích chuyên sâu về tính cạnh tranh và mức độ sẵn sàng ứng tuyển thực tế
             </p>
           </div>
         </div>
 
         {/* Readiness Badge */}
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border self-start sm:self-auto ${readiness.badgeClass}`}>
-          <ReadinessIcon className="w-3.5 h-3.5" />
+        <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border self-start sm:self-auto ${readiness.badgeClass}`}>
+          <ReadinessIcon className="w-4 h-4" />
           <span>{readiness.badgeText}</span>
         </span>
       </div>
 
       {/* Main Commentary */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-3">
-        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
+      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+        <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed font-normal">
           {readiness.summary}
         </p>
 
-        <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-start gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-          <ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+        <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/80 flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300">
+          <ArrowUpRight className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-1" />
           <div>
-            <span className="font-semibold text-slate-800 dark:text-slate-200">Định hướng ưu tiên: </span>
-            <span>{readiness.actionAdvice}</span>
+            <span className="font-bold text-slate-900 dark:text-white">Định hướng ưu tiên: </span>
+            <span className="leading-relaxed">{readiness.actionAdvice}</span>
           </div>
-        </div>
-      </div>
-
-      {/* 3 Pillar Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-        {/* Pillar 1: Profile-Job Alignment */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <Target className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>Độ Phù Hợp Vị Trí</span>
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            {isPositionAligned ? (
-              <>Kỹ năng trong CV <span className="font-semibold text-emerald-600 dark:text-emerald-400">hoàn toàn đồng nhất</span> với hướng phát triển {targetPosition}.</>
-            ) : (
-              <>Kỹ năng trong CV đang thiên về <span className="font-semibold text-blue-600 dark:text-blue-400">{suggestedJob}</span> so với mục tiêu {targetPosition}.</>
-            )}
-          </p>
-        </div>
-
-        {/* Pillar 2: Technical Coverage */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <span>Độ Phủ Công Nghệ</span>
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Đạt <span className="font-bold text-indigo-600 dark:text-indigo-400">{Math.round(report.techMatchPercentage || 0)}%</span> từ khóa công nghệ yêu cầu ({report.matchedSkills?.length || 0} kỹ năng đã khớp).
-          </p>
-        </div>
-
-        {/* Pillar 3: Formatting & ATS Parsability */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            <span>Khả Năng Đọc Quét ATS</span>
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Điểm định dạng đạt <span className="font-bold text-teal-600 dark:text-teal-400">{Math.round(report.formatScore || 85)}/100</span>, cấu trúc phân mục phân tách rõ ràng và chuẩn mực.
-          </p>
         </div>
       </div>
     </div>

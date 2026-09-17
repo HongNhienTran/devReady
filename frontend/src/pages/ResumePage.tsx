@@ -19,6 +19,7 @@ export const ResumePage: React.FC = () => {
   const [position, setPosition] = useState<Position | ''>('');
   const [level, setLevel] = useState<CandidateLevel | ''>('');
   const [techStack, setTechStack] = useState<string[]>([]);
+  const [jobDescription, setJobDescription] = useState<string>('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string | null>(null);
@@ -151,6 +152,7 @@ export const ResumePage: React.FC = () => {
         targetPosition: position.replace('_', ' '),
         targetLevel: level,
         targetTechStack: techStack.join(', '),
+        jobDescriptionText: jobDescription.trim() || undefined,
       });
 
       if (evalRes.data) {
@@ -251,6 +253,8 @@ export const ResumePage: React.FC = () => {
                   onLevelChange={setLevel}
                   techStack={techStack}
                   onTechStackChange={setTechStack}
+                  jobDescription={jobDescription}
+                  onJobDescriptionChange={setJobDescription}
                 />
               </div>
             </div>

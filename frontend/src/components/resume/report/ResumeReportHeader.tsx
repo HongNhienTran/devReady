@@ -30,16 +30,16 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
         
         {/* Left: Title & Target Info */}
         <div className="space-y-1.5">
-          <div className="flex items-center flex-wrap gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+          <div className="flex items-center flex-wrap gap-3">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Báo Cáo Đánh Giá ATS: {report.targetPosition}
             </h1>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
+            <span className="px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
               {report.targetLevel}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Thời gian đánh giá: <span className="font-medium text-slate-700 dark:text-slate-300">{formattedDate}</span>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Thời gian đánh giá: <span className="font-semibold text-slate-800 dark:text-slate-200">{formattedDate}</span>
           </p>
         </div>
 

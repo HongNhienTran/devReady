@@ -109,7 +109,30 @@ export const ResumeEditorPage: React.FC = () => {
     }
   };
 
-  const handleApplyBulletRewrite = (rewriteText: string) => {
+  const handleApplyBulletRewrite = (rewriteText: string, targetSection: 'experience' | 'project' = 'project') => {
+    if (targetSection === 'experience') {
+      const experiences = structuredData.experience || [];
+      if (experiences.length === 0) {
+        const newExp = {
+          company: 'Doanh Nghiệp / Đơn vị thực tập',
+          position: currentAnalysis?.targetPosition || 'Lập trình viên',
+          duration: '2023 - Hiện tại',
+          location: 'Việt Nam',
+          descriptions: [rewriteText],
+        };
+        setStructuredData((prev) => ({ ...prev, experience: [newExp] }));
+      } else {
+        const clone = [...experiences];
+        const currentDescs = clone[0].descriptions || [];
+        clone[0].descriptions = [...currentDescs, rewriteText];
+        setStructuredData((prev) => ({ ...prev, experience: clone }));
+      }
+      setHasUnsavedChanges(true);
+      setSuccessToast('Đã thêm câu tối ưu Google XYZ vào Kinh nghiệm làm việc!');
+      setTimeout(() => setSuccessToast(null), 3000);
+      return;
+    }
+
     const projects = structuredData.projects || [];
     if (projects.length === 0) {
       const newProj = {
@@ -126,7 +149,7 @@ export const ResumeEditorPage: React.FC = () => {
       setStructuredData((prev) => ({ ...prev, projects: clone }));
     }
     setHasUnsavedChanges(true);
-    setSuccessToast('Đã áp dụng câu viết lại Google XYZ vào Dự án!');
+    setSuccessToast('Đã thêm câu tối ưu Google XYZ vào Dự án!');
     setTimeout(() => setSuccessToast(null), 3000);
   };
 
