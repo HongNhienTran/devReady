@@ -54,6 +54,40 @@ class InterviewAiEngineTest {
     }
 
     @Test
+    @DisplayName("Should generate position-adaptive situational and behavioral questions")
+    void testGenerateScenarioAndBehavioralQuestions() {
+        // Test Backend Developer
+        List<GeneratedQuestionDto> beQuestions = aiEngine.generateScenarioAndBehavioralQuestions(
+                "BACKEND_DEVELOPER",
+                "FRESHER",
+                List.of("Java", "Spring Boot", "PostgreSQL"),
+                List.of("Hệ thống Đặt vé Xem phim")
+        );
+
+        assertNotNull(beQuestions);
+        assertEquals(2, beQuestions.size());
+        assertEquals("SITUATIONAL", beQuestions.get(0).getQuestionType());
+        assertTrue(beQuestions.get(0).getContent().toLowerCase().contains("database") || beQuestions.get(0).getContent().toLowerCase().contains("connection pool"));
+        assertEquals("BEHAVIORAL", beQuestions.get(1).getQuestionType());
+        assertTrue(beQuestions.get(1).getContent().contains("STAR"));
+
+        // Test Frontend Developer
+        List<GeneratedQuestionDto> feQuestions = aiEngine.generateScenarioAndBehavioralQuestions(
+                "FRONTEND_DEVELOPER",
+                "FRESHER",
+                List.of("React", "TypeScript", "Next.js"),
+                List.of("Sàn Thương mại Điện tử")
+        );
+
+        assertNotNull(feQuestions);
+        assertEquals(2, feQuestions.size());
+        assertEquals("SITUATIONAL", feQuestions.get(0).getQuestionType());
+        assertTrue(feQuestions.get(0).getContent().toLowerCase().contains("giao diện") || feQuestions.get(0).getContent().toLowerCase().contains("render"));
+        assertEquals("BEHAVIORAL", feQuestions.get(1).getQuestionType());
+        assertTrue(feQuestions.get(1).getContent().contains("STAR"));
+    }
+
+    @Test
     @DisplayName("Should detect technical keywords and trigger Dynamic Follow-up (Hỏi xoáy)")
     void testEvaluateAnswerWithFollowUp() {
         String answerWithRedis = "Trong dự án trước, tôi sử dụng Redis để làm Distributed Cache và giải quyết vấn đề nghẽn database.";

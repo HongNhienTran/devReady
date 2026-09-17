@@ -70,25 +70,30 @@ public final class InterviewPromptTemplates {
             Câu trả lời của ứng viên: "%s"
             Loại câu hỏi: %s
 
-            Quy tắc chấm điểm CHẶT CHẼ & PHÂN HÓA CẤP BẬC (Intern vs Fresher):
-            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời không có nội dung kỹ thuật: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao khi ứng viên không trả lời được.
+            QUY TẮC CHẤM ĐIỂM CHẶT CHẼ, CÔNG TÂM & PHẠT NẶNG CÂU TRẢ LỜI NGẮN / SƠ SÀI:
+            1. ĐÁNH GIÁ ĐỘ DÀI & ĐỘ SÂU (BẮT BUỘC TUÂN THỦ):
+               - NẾU CÂU TRẢ LỜI QUÁ NGẮN (< 20 từ, chỉ 1-2 câu ngắn cụt ngủn) HOẶC SƠ SÀI:
+                 Dù có nêu đúng tên từ khóa hay định nghĩa bề nổi, ĐIỂM TỐI ĐA CHỈ ĐƯỢC 25.0 ĐẾN 40.0 ĐIỂM (Không được cho điểm trung bình hoặc khá).
+                 Phải nhận xét rõ: "Câu trả lời quá ngắn và sơ sài, chỉ nêu tên công nghệ mà chưa giải thích bản chất, nguyên lý hoạt động hay cách ứng dụng thực tế."
+               - NẾU KHÔNG BIẾT / TRẢ LỜI SAI HOẶC BỎ QUA ("em chưa biết", "không rõ", "bỏ qua",...): BẮT BUỘC chấm từ 0.0 đến 20.0 điểm.
+               - NẾU CÂU TRẢ LỜI TỪ 20 - 45 TỪ: Nếu chỉ nêu lý thuyết đại cương, thiếu phân tích nguyên lý: Chấm từ 45.0 đến 60.0 điểm.
             2. PHÂN HÓA ĐỘ KHÓ THEO CẤP BẬC:
-               - ĐỐI VỚI CẤP BẬC INTERN: Đánh giá cao tiềm năng học hỏi và hiểu biết lý thuyết cơ bản (What/Why). Nếu ứng viên trả lời được khái niệm cơ bản, hiểu đúng logic dù chưa có kinh nghiệm thực tế sâu, cho điểm từ 65.0 đến 75.0 điểm.
-               - ĐỐI VỚI CẤP BẬC FRESHER (ĐÁNH GIÁ KHẮT KHE HƠN RÕ RỆT): Không chấp nhận chỉ học thuộc định nghĩa suông. BẮT BUỘC phải hiểu cơ chế hoạt động bên dưới (How it works under the hood), cách xử lý lỗi thực tế và tư duy áp dụng vào dự án. Nếu ứng viên Fresher chỉ trả lời lý thuyết bề nổi hoặc chung chung, CHỈ CHẤM TỐI ĐA 45.0 đến 60.0 điểm. Để đạt >= 80.0 điểm, Fresher bắt buộc phải có phân tích sâu hoặc ví dụ thực tế.
-            3. NẾU TRẢ LỜI TỐT / XUẤT SẮC: Nắm vững bản chất, trả lời mạch lạc, đúng trọng tâm và có ví dụ: Chấm từ 80.0 đến 100.0 điểm.
-            4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên không biết hoặc câu trả lời quá ngắn, đặt followUpQuestion là null.
+               - ĐỐI VỚI CẤP BẬC INTERN: Để đạt >= 70.0 điểm, phải giải thích được bản chất (What & Why), hiểu đúng logic cơ bản và có ví dụ minh họa.
+               - ĐỐI VỚI CẤP BẬC FRESHER (ĐÒI HỎI KHẮT KHE): Không chấp nhận định nghĩa suông. BẮT BUỘC phải hiểu cơ chế hoạt động bên dưới (How it works under the hood), cách xử lý lỗi và ứng dụng trong dự án. Nếu chỉ trả lời lý thuyết bề nổi, CHỈ CHẤM TỐI ĐA 45.0 đến 55.0 điểm. Để đạt >= 80.0 điểm, Fresher phải có phân tích sâu hoặc ví dụ thực tế.
+            3. NẾU TRẢ LỜI XUẤT SẮC (85.0 - 100.0 điểm): Trả lời đầy đủ, mạch lạc, phân tích đa chiều (ưu/nhược điểm, tối ưu hiệu năng, trường hợp biên).
+            4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên trả lời ngắn hoặc không biết, đặt followUpQuestion là null.
 
             BẮT BUỘC trả về kết quả dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
-              "score": 85.0,
-              "feedback": "Nhận xét chi tiết bằng tiếng Việt...",
-              "suggestedAnswer": "Mẫu câu trả lời gợi ý tối ưu nhất bằng tiếng Việt...",
+              "score": 40.0,
+              "feedback": "Nhận xét chi tiết chỉ rõ điểm thiếu sót...",
+              "suggestedAnswer": "Mẫu câu trả lời gợi ý chuẩn xác và đầy đủ...",
               "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
             }
             """;
 
     public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
-            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
+            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐỐI CHIẾU VỚI ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
 
             Vị trí ứng tuyển: "%s"
             Cấp bậc mục tiêu: "%s" (Intern/Fresher)
@@ -96,24 +101,29 @@ public final class InterviewPromptTemplates {
             Câu trả lời của ứng viên: "%s"
             Loại câu hỏi: %s
 
-            ĐÁP ÁN CHUẨN & LƯU Ý KỸ THUẬT TỪ CHUYÊN GIA:
-            - Tóm tắt cốt lõi: %s
+            ĐÁP ÁN CHUẨN & BAREM ĐỐI SOÁT TỪ CHUYÊN GIA:
+            - Từ khóa & Tóm tắt cốt lõi: %s
             - Phân tích chi tiết & Các điểm bẫy hay sai: %s
             - Code mẫu minh họa: %s
 
-            Quy tắc chấm điểm đối chiếu CHẶT CHẼ & PHÂN HÓA CẤP BẬC:
-            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời sai lệch: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao.
-            2. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN & PHÂN HÓA THEO CẤP BẬC:
-               - ỨNG VIÊN INTERN: Nắm được tóm tắt cốt lõi, hiểu đúng logic cơ bản, không vướng lỗi ngớ ngẩn: Chấm 70.0 đến 80.0 điểm.
-               - ỨNG VIÊN FRESHER (ĐÒI HỎI KHẮT KHE HƠN): Phải bao quát được phân tích chi tiết, chủ động tránh các "Điểm bẫy hay sai" và nêu được ứng dụng code thực tế. Nếu Fresher vướng vào bẫy kỹ thuật hoặc trả lời hời hợt, CHỈ CHẤM TỐI ĐA 45.0 đến 60.0 điểm.
-               - Trả lời xuất sắc, làm chủ kiến trúc và xử lý ngoại lệ: Chấm 85.0 đến 100.0 điểm.
-            3. Đưa ra câu trả lời mẫu tối ưu đầy đủ, rõ ràng bằng tiếng Việt.
-            4. Nếu câu trả lời xuất sắc (Score >= 85) và là câu hỏi chính, hãy đặt 1 câu hỏi phụ (followUpQuestion) đào sâu thêm. Nếu ứng viên không biết, đặt followUpQuestion là null.
+            QUY TẮC ĐỐI SOÁT BAREM & PHẠT NẶNG CÂU TRẢ LỜI SƠ SÀI:
+            1. PHẠT CÂU TRẢ LỜI NGẮN / HỜI HỢT / THIẾU Ý:
+               - Nếu câu trả lời dưới 25 từ, chỉ nêu lặp lại từ khóa mà không trình bày được các luận điểm trong Đáp án chuẩn: CHỈ CHẤM TỐI ĐA 25.0 ĐẾN 40.0 ĐIỂM. TUYỆT ĐỐI KHÔNG nhân nhượng cho điểm cao khi câu trả lời cụt lủn.
+               - Nếu ứng viên trả lời sai lệch, nói "không biết", "chưa học", "bỏ qua": Chấm từ 0.0 đến 20.0 điểm.
+            2. ĐỐI SOÁT VỚI ĐÁP ÁN CHUẨN (ĐỘ PHỦ Ý CHÍNH):
+               - Trả lời được dưới 30%% các ý chính của Đáp án chuẩn: Chấm 30.0 - 45.0 điểm.
+               - Trả lời được 30%% - 60%% các ý chính: Chấm 50.0 - 65.0 điểm.
+               - Trả lời được 60%% - 80%% các ý chính, hiểu đúng nguyên lý: Chấm 70.0 - 80.0 điểm.
+               - Trả lời bao quát trên 80%% ý chính, tránh được các điểm bẫy và có ví dụ thực tế: Chấm 85.0 - 100.0 điểm.
+            3. PHÂN HÓA THEO CẤP BẬC:
+               - INTERN: Nắm chắc khái niệm cốt lõi, không sai cơ bản -> 70.0 - 75.0 điểm.
+               - FRESHER: Đòi hỏi phải nêu được cơ chế vận hành bên dưới (Under the hood) và cách xử lý lỗi thực tế. Nếu Fresher trả lời sơ sài -> Bắt buộc trừ thêm 15 điểm.
+            4. Đưa ra nhận xét chi tiết bằng tiếng Việt chỉ rõ ứng viên đã trả lời được ý nào và còn thiếu những luận điểm quan trọng nào so với Đáp án chuẩn.
 
             BẮT BUỘC trả về kết quả dưới định dạng JSON sau:
             {
-              "score": 85.0,
-              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn...",
+              "score": 45.0,
+              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn, chỉ rõ các ý còn thiếu...",
               "suggestedAnswer": "Câu trả lời gợi ý chuẩn xác...",
               "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
             }
@@ -130,17 +140,21 @@ public final class InterviewPromptTemplates {
             Lịch sử buổi phỏng vấn:
             %s
 
-            TIÊU CHÍ ĐÁNH GIÁ THEO CẤP BẬC (Intern vs Fresher):
-            - CẤP BẬC INTERN: Đánh giá cao tiềm năng, nền tảng tư duy, tinh thần học hỏi. Đạt STRONG_HIRE nếu nắm vững cơ bản và giao tiếp tốt (Overall >= 80.0).
-            - CẤP BẬC FRESHER (ĐÁNH GIÁ KHẮT KHE HƠN): Đánh giá năng lực sẵn sàng làm việc (Production-Ready). Đòi hỏi tính độc lập, tư duy giải quyết vấn đề, kinh nghiệm dự án thực tế. TUYỆT ĐỐI KHÔNG trao STRONG_HIRE nếu thiếu năng lực giải thích cơ chế và xử lý lỗi thực tế.
+            QUY TẮC TÍNH ĐIỂM CHI TIẾT TỪNG PHẦN (WEIGHTED CALCULATION):
+            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn (TECHNICAL / WARM_UP).
+            2. problemSolvingScore (0-100): Đánh giá năng lực xử lý sự cố thực tế từ câu hỏi tình huống (SITUATIONAL). Nếu ứng viên không giải quyết được hoặc bỏ qua -> điểm < 40.
+            3. communicationScore (0-100): Đánh giá kỹ năng lập luận, cấu trúc diễn đạt STAR và làm việc nhóm từ câu hỏi hành vi (BEHAVIORAL). TUYỆT ĐỐI KHÔNG tự nâng điểm nếu ứng viên trả lời cụt ngủn hoặc bỏ qua.
+            4. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
+               - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
+               - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
 
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
-              "overallScore": 82.5,
-              "technicalScore": 85.0,
-              "problemSolvingScore": 80.0,
-              "communicationScore": 82.0,
-              "confidenceScore": 80.0,
+              "overallScore": 72.5,
+              "technicalScore": 75.0,
+              "problemSolvingScore": 70.0,
+              "communicationScore": 70.0,
+              "confidenceScore": 72.0,
               "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
               "strengths": [
                 "Điểm mạnh thứ nhất...",
@@ -161,6 +175,47 @@ public final class InterviewPromptTemplates {
                 "Bước 1: Ôn luyện thêm kiến thức về...",
                 "Bước 2: Thực hành bài thi Quiz về...",
                 "Bước 3: Luyện tập trả lời mạch lạc theo cấu trúc STAR"
+              ]
+            }
+            """;
+
+    public static final String GENERATE_SCENARIO_BEHAVIORAL_PROMPT = """
+            Dựa trên thông tin ứng viên:
+            - Vị trí ứng tuyển: "%s"
+            - Cấp bậc: "%s" (Intern/Fresher)
+            - Kỹ năng & Tech Stack trong CV: "%s"
+            - Dự án thực tế trong CV: "%s"
+
+            Hãy suy luận và tạo ra chính xác 2 câu hỏi phỏng vấn ĐẶC TRÙNG THEO VỊ TRÍ, THỰC TẾ, CỤ THỂ và TUYỆT ĐỐI KHÔNG DÙNG CÂU HỎI MẪU CHUNG CHUNG:
+            1. Câu 1 (Loại: SITUATIONAL - Xử lý sự cố kỹ thuật thực tế):
+               - Phải đặt một bài toán sự cố kỹ thuật ĐẶC THÙ của vị trí %s và gắn liền với tech stack / dự án của ứng viên.
+               - NẾU LÀ FRONTEND: Đặt sự cố về layout shift (CLS), rò rỉ bộ nhớ (memory leak do unmounted components/event listeners), giật lag do re-render vô hạn, vỡ layout trên mobile/cross-browser, bundle size quá nặng làm chậm First Load, hoặc CORS/xử lý API fail.
+               - NẾU LÀ BACKEND: Đặt sự cố về deadlock cơ sở dữ liệu, slow query làm nghẽn connection pool, tràn bộ nhớ Heap (OutOfMemoryError), race condition khi nhiều request đồng thời, hoặc microservice cascading timeout.
+               - NẾU LÀ MOBILE: Đặt sự cố về crash app trên Android phân mảnh, memory footprint cao bị OS kill ngầm, frame drop / lag giật khi render FlatList/RecyclerView, hoặc mất mạng đột ngột khi đang sync dữ liệu offline.
+               - NẾU LÀ DEVOPS: Đặt sự cố Pod Kubernetes bị CrashLoopBackOff/OOMKilled, pipeline CI/CD fail giờ chót trước khi release, hoặc traffic spike làm sập hệ thống.
+               - NẾU LÀ AI / DATA: Đặt sự cố về Out of Memory khi train/inference, inference latency quá cao trên production, data drift hoặc mô hình bị hallucination.
+
+            2. Câu 2 (Loại: BEHAVIORAL - Kỹ năng mềm, làm việc nhóm theo mô hình STAR):
+               - Phải đặt tình huống làm việc nhóm THỰC TẾ, ĐẶC THÙ cho vị trí %s khi tương tác với các vai trò khác (như phối hợp giữa Frontend với Backend/UI-UX Designer, hoặc Backend với DevOps/Product Owner, v.v.).
+               - Tình huống về bất đồng quan điểm kỹ thuật, tiếp nhận code review khắt khe, hoặc xử lý áp lực khi dự án bị trễ tiến độ. Yêu cầu ứng viên chia sẻ theo mô hình STAR (Situation, Task, Action, Result).
+
+            BẮT BUỘC trả về định dạng JSON thuần túy (không kèm văn bản giải thích bên ngoài):
+            {
+              "questions": [
+                {
+                  "orderIndex": 1,
+                  "content": "Nội dung câu hỏi tình huống xử lý sự cố cụ thể...",
+                  "questionType": "SITUATIONAL",
+                  "category": "Tên chủ đề sự cố cụ thể",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 2,
+                  "content": "Nội dung câu hỏi làm việc nhóm STAR...",
+                  "questionType": "BEHAVIORAL",
+                  "category": "Làm việc nhóm & Phối hợp kỹ thuật",
+                  "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả"
+                }
               ]
             }
             """;

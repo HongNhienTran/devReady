@@ -17,21 +17,25 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
   const pillars = [
     {
       title: 'Kiến thức chuyên môn',
+      weight: isVideo ? '40%' : '45%',
       score: Math.round(report.technicalScore || 0),
       barColor: 'bg-blue-500',
     },
     {
       title: 'Giải quyết vấn đề',
+      weight: isVideo ? '20%' : '25%',
       score: Math.round(report.problemSolvingScore || 0),
       barColor: 'bg-indigo-500',
     },
     {
-      title: 'Lập luận & Trình bày STAR',
+      title: 'Lập luận STAR',
+      weight: isVideo ? '15%' : '15%',
       score: Math.round(report.communicationScore || 0),
       barColor: 'bg-emerald-500',
     },
     {
-      title: 'Độ tương thích hồ sơ CV',
+      title: 'Độ tương thích CV',
+      weight: isVideo ? '10%' : '15%',
       score: Math.round(report.cvScore || 80),
       barColor: 'bg-amber-500',
     },
@@ -41,11 +45,13 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
     pillars.push(
       {
         title: 'Độ tập trung',
+        weight: '7.5%',
         score: Math.round(report.focusScore || 0),
         barColor: 'bg-cyan-500',
       },
       {
         title: 'Tác phong phỏng vấn',
+        weight: '7.5%',
         score: Math.round(report.attireScore || 0),
         barColor: 'bg-purple-500',
       }
@@ -61,9 +67,14 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
             key={idx}
             className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2.5"
           >
-            <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 block truncate">
-              {pillar.title}
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 block truncate">
+                {pillar.title}
+              </span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                {pillar.weight}
+              </span>
+            </div>
             <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white">
               {pillar.score}%
             </div>

@@ -31,16 +31,18 @@ public class InterviewStateMachine {
             case GREETING -> InterviewStage.WARM_UP;
             case WARM_UP -> InterviewStage.TECHNICAL_CORE;
             case FOLLOW_UP_DEEP_DIVE -> {
-                if (currentQuestionIndex < 3) {
+                int technicalThreshold = Math.max(2, totalQuestions - 2);
+                if (currentQuestionIndex < technicalThreshold) {
                     yield InterviewStage.TECHNICAL_CORE;
-                } else if (currentQuestionIndex < 4) {
+                } else if (currentQuestionIndex < totalQuestions - 1) {
                     yield InterviewStage.SYSTEM_SCENARIO;
                 } else {
                     yield InterviewStage.BEHAVIORAL_STAR;
                 }
             }
             case TECHNICAL_CORE -> {
-                if (currentQuestionIndex >= 2) {
+                int technicalThreshold = Math.max(2, totalQuestions - 2);
+                if (currentQuestionIndex >= technicalThreshold) {
                     yield InterviewStage.SYSTEM_SCENARIO;
                 }
                 yield InterviewStage.TECHNICAL_CORE;

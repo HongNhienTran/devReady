@@ -80,13 +80,17 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                  {score !== undefined && (
+                  {score !== undefined && score !== null ? (
                     <span
                       className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-bold border ${getScoreBadgeClass(
                         score
                       )}`}
                     >
                       {score}/100
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                      Chưa trả lời
                     </span>
                   )}
                   {isExpanded ? (
@@ -116,45 +120,43 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                       <span className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
                         Câu trả lời của bạn:
                       </span>
-                      {score !== undefined && (
+                      {score !== undefined && score !== null ? (
                         <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                           Điểm đánh giá: <strong className="font-bold text-slate-900 dark:text-white">{score}/100</strong>
+                        </span>
+                      ) : (
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                          Chưa nhận được câu trả lời
                         </span>
                       )}
                     </div>
                     <p className="text-slate-800 dark:text-slate-200 font-medium text-sm sm:text-base italic leading-relaxed whitespace-pre-wrap">
-                      {q.answer?.transcriptText || 'Không có bản ghi câu trả lời.'}
+                      {q.answer?.transcriptText || 'Chưa nhận được câu trả lời từ ứng viên (Bỏ qua hoặc chưa trả lời).'}
                     </p>
                   </div>
 
                   {/* Feedback & Standard Answer */}
-                  {q.answer && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                      {/* Feedback */}
-                      {q.answer.feedback && (
-                        <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 space-y-2">
-                          <h4 className="font-bold text-xs sm:text-sm text-blue-900 dark:text-blue-200 uppercase tracking-wide">
-                            Nhận xét chuyên môn
-                          </h4>
-                          <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                            {q.answer.feedback}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Suggested Answer */}
-                      {q.answer.suggestedAnswer && (
-                        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2">
-                          <h4 className="font-bold text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
-                            Đáp án chuẩn & Lời giải mẫu
-                          </h4>
-                          <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                            {q.answer.suggestedAnswer}
-                          </p>
-                        </div>
-                      )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    {/* Feedback */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 space-y-2">
+                      <h4 className="font-bold text-xs sm:text-sm text-blue-900 dark:text-blue-200 uppercase tracking-wide">
+                        Nhận xét chuyên môn
+                      </h4>
+                      <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                        {q.answer?.feedback || 'Câu hỏi chưa có câu trả lời từ ứng viên để đưa ra nhận xét chi tiết.'}
+                      </p>
                     </div>
-                  )}
+
+                    {/* Suggested Answer */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2">
+                      <h4 className="font-bold text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
+                        Đáp án chuẩn & Lời giải mẫu
+                      </h4>
+                      <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                        {q.answer?.suggestedAnswer || 'Đang cập nhật đáp án chuẩn và lời giải mẫu cho câu hỏi này.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

@@ -42,12 +42,35 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
                 return 0;
             }
 
+            // Làm sạch toàn bộ dữ liệu câu hỏi cũ trong CSDL trước khi nạp lại để tránh trùng lặp
+            try {
+                log.info(">>> [QuestionBankSeeder] Đang làm sạch dữ liệu cũ trong bảng interview_question_bank...");
+                questionBankRepository.deleteAllInBatch();
+                log.info(">>> [QuestionBankSeeder] Đã xóa sạch dữ liệu câu hỏi cũ thành công, chuẩn bị nạp mới từ {} file JSON.", resources.length);
+            } catch (Exception ex) {
+                log.warn(">>> [QuestionBankSeeder] Cảnh báo khi làm sạch bảng câu hỏi cũ: {}", ex.getMessage());
+            }
+
             for (Resource res : resources) {
                 String filename = res.getFilename();
-                log.info(">>> [QuestionBankSeeder] Đang nạp file câu hỏi: {}", filename);
+                String uriStr = "";
+                try {
+                    uriStr = res.getURI().toString().replace('\\', '/').toUpperCase();
+                } catch (Exception ignored) {}
+
+                String folderPosition = "";
+                if (uriStr.contains("/BACKEND_DEVELOPER/")) {
+                    folderPosition = "BACKEND_DEVELOPER";
+                } else if (uriStr.contains("/FRONTEND_DEVELOPER/")) {
+                    folderPosition = "FRONTEND_DEVELOPER";
+                } else if (uriStr.contains("/MOBILE_DEVELOPER/")) {
+                    folderPosition = "MOBILE_DEVELOPER";
+                }
+
+                log.info(">>> [QuestionBankSeeder] Đang nạp file câu hỏi: {} (Vị trí thư mục: {})", filename, folderPosition);
                 try (InputStream is = res.getInputStream()) {
                     String jsonContent = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-                    int count = importQuestionsFromJson(jsonContent);
+                    int count = importQuestionsFromJson(jsonContent, folderPosition);
                     totalImported += count;
                     log.info(">>> [QuestionBankSeeder] Nạp thành công {} câu hỏi từ file {}", count, filename);
                 } catch (Exception e) {
@@ -66,6 +89,11 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     @Override
     @Transactional
     public int importQuestionsFromJson(String jsonContent) {
+        return importQuestionsFromJson(jsonContent, "");
+    }
+
+    @Transactional
+    public int importQuestionsFromJson(String jsonContent, String defaultPosition) {
         if (jsonContent == null || jsonContent.isBlank()) {
             return 0;
         }
@@ -75,19 +103,19 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             JsonNode root = objectMapper.readTree(jsonContent);
             if (root.isArray()) {
                 for (JsonNode node : root) {
-                    if (saveOrUpdateQuestionNode(node)) {
+                    if (saveOrUpdateQuestionNode(node, defaultPosition)) {
                         count++;
                     }
                 }
             } else if (root.isObject()) {
                 if (root.has("questions") && root.get("questions").isArray()) {
                     for (JsonNode node : root.get("questions")) {
-                        if (saveOrUpdateQuestionNode(node)) {
+                        if (saveOrUpdateQuestionNode(node, defaultPosition)) {
                             count++;
                         }
                     }
                 } else {
-                    if (saveOrUpdateQuestionNode(root)) {
+                    if (saveOrUpdateQuestionNode(root, defaultPosition)) {
                         count++;
                     }
                 }
@@ -99,7 +127,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         return count;
     }
 
-    private boolean saveOrUpdateQuestionNode(JsonNode node) {
+    private boolean saveOrUpdateQuestionNode(JsonNode node, String defaultPosition) {
         try {
                 String rawId = node.path("id").asText("");
                 String questionText = node.has("content")
@@ -153,7 +181,11 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
             String targetPositions = node.path("position").asText("");
             if (targetPositions.isBlank()) {
-                targetPositions = determineTargetPositions(detectedCategory, tags);
+                if (defaultPosition != null && !defaultPosition.isBlank()) {
+                    targetPositions = defaultPosition;
+                } else {
+                    targetPositions = determineTargetPositions(detectedCategory, tags);
+                }
             }
 
             // Tìm hoặc tạo mới bản ghi
@@ -228,30 +260,69 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             return String.format("%s_q_%03d", prefix, qNum);
         }
 
-        String stableKey = UUID.nameUUIDFromBytes((category + "\n" + questionText)
-            .getBytes(StandardCharsets.UTF_8)).toString().substring(0, 8);
+        String stableKey = UUID.nameUUIDFromBytes((category + "\n" + (questionText != null ? questionText.trim() : ""))
+            .getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
         return String.format("%s_q_%s", prefix, stableKey);
     }
 
     private String determineTargetPositions(String category, String tags) {
         String combined = (category + " " + tags).toLowerCase();
-        if (combined.contains("python") || combined.contains("fastapi") || combined.contains("django") || combined.contains("sql") || combined.contains("database")) {
-            return "BACKEND_DEVELOPER,AI_ENGINEER,FULLSTACK_DEVELOPER";
+        if (combined.contains("flutter") || combined.contains("react native") || combined.contains("android") ||
+            combined.contains("ios") || combined.contains("dart") || combined.contains("kotlin") || combined.contains("swift")) {
+            return "MOBILE_DEVELOPER";
         }
-        if (combined.contains("java") || combined.contains("spring") || combined.contains("node") || combined.contains("backend")) {
+        if (combined.contains("c#") || combined.contains(".net") || combined.contains("asp.net") || combined.contains("c++") ||
+            combined.contains("golang") || combined.contains("go ") || combined.contains("django") || combined.contains("fastapi") ||
+            combined.contains("python") || combined.contains("java") || combined.contains("spring") || combined.contains("nest") ||
+            combined.contains("node") || combined.contains("php") || combined.contains("sql") || combined.contains("database") ||
+            combined.contains("graphql") || combined.contains("backend") || combined.contains("microservice")) {
             return "BACKEND_DEVELOPER,FULLSTACK_DEVELOPER";
         }
         if (combined.contains("html") || combined.contains("css") || combined.contains("javascript") ||
-            combined.contains("typescript") || combined.contains("react") || combined.contains("next") || combined.contains("frontend")) {
+            combined.contains("typescript") || combined.contains("react") || combined.contains("next") ||
+            combined.contains("vue") || combined.contains("angular") || combined.contains("frontend") || combined.contains("seo") ||
+            combined.contains("performance")) {
             return "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
         }
         if (combined.contains("docker") || combined.contains("k8s") || combined.contains("devops") || combined.contains("ci/cd")) {
             return "DEVOPS_ENGINEER";
         }
-        if (combined.contains("ai") || combined.contains("rag") || combined.contains("machine learning")) {
+        if (combined.contains("ai") || combined.contains("rag") || combined.contains("machine learning") || combined.contains("pytorch") || combined.contains("llm")) {
             return "AI_ENGINEER";
         }
         return "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
+    }
+
+    public static String normalizePositionKey(String position) {
+        if (position == null || position.isBlank()) {
+            return "FRONTEND_DEVELOPER";
+        }
+        String p = position.toUpperCase().trim();
+        if (p.contains("FRONTEND") || p.contains("FRONT-END") || p.contains("FRONT END")) {
+            return "FRONTEND_DEVELOPER";
+        }
+        if (p.contains("BACKEND") || p.contains("BACK-END") || p.contains("BACK END")) {
+            return "BACKEND_DEVELOPER";
+        }
+        if (p.contains("FULLSTACK") || p.contains("FULL-STACK") || p.contains("FULL STACK")) {
+            return "FULLSTACK_DEVELOPER";
+        }
+        if (p.contains("MOBILE") || p.contains("IOS") || p.contains("ANDROID") || p.contains("FLUTTER")) {
+            return "MOBILE_DEVELOPER";
+        }
+        if (p.contains("DEVOPS") || p.contains("CLOUD")) {
+            return "DEVOPS_ENGINEER";
+        }
+        if (p.contains("DATA")) {
+            return "DATA_ENGINEER";
+        }
+        if (p.contains("AI") || p.contains("MACHINE LEARNING")) {
+            return "AI_ENGINEER";
+        }
+        if (p.contains("QA") || p.contains("TEST")) {
+            return "QA_AUTOMATION";
+        }
+        return p.replaceAll("[\\s\\-]+", "_");
     }
 
     @Override
@@ -298,14 +369,15 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(List<String> skills, String position, String level, int limit) {
+        String normalizedPos = normalizePositionKey(position);
         String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
         Set<UUID> addedIds = new HashSet<>();
         List<InterviewQuestionBank> result = new ArrayList<>();
 
-        // 1. Quét theo từng kỹ năng cốt lõi trong CV
+        // 1. Quét theo từng kỹ năng cốt lõi trong CV nhưng BẮT BUỘC lọc theo vị trí (target_positions)
         for (String skill : skills) {
             if (skill.length() < 2) continue;
-            List<InterviewQuestionBank> matched = questionBankRepository.findBySkillKeyword(lvl, skill);
+            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionAndSkillKeyword(normalizedPos, lvl, skill);
             Collections.shuffle(matched);
             for (InterviewQuestionBank q : matched) {
                 if (!addedIds.contains(q.getId())) {
@@ -317,9 +389,9 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             if (result.size() >= limit) break;
         }
 
-        // 2. Nếu chưa đủ limit, lấy thêm câu hỏi ngẫu nhiên phù hợp level
+        // 2. Nếu chưa đủ limit, lấy thêm câu hỏi ngẫu nhiên THEO ĐÚNG VỊ TRÍ ĐÓ (không bao giờ lấy chéo vị trí)
         if (result.size() < limit) {
-            List<InterviewQuestionBank> randoms = questionBankRepository.findRandomQuestions(limit * 2);
+            List<InterviewQuestionBank> randoms = questionBankRepository.findRandomQuestionsByPosition(normalizedPos, limit * 2);
             for (InterviewQuestionBank q : randoms) {
                 if (!addedIds.contains(q.getId())) {
                     addedIds.add(q.getId());
@@ -356,10 +428,20 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
 
         if (skillsSet.isEmpty()) {
-            if (position != null && position.toLowerCase().contains("backend")) {
-                skillsSet.addAll(List.of("Python", "FastAPI", "SQL", "Database"));
+            String norm = normalizePositionKey(position);
+            if ("BACKEND_DEVELOPER".equals(norm)) {
+                skillsSet.addAll(List.of("Java", "Spring Boot", "SQL", "Database", "REST API", "Node.js", "Python"));
+            } else if ("MOBILE_DEVELOPER".equals(norm)) {
+                skillsSet.addAll(List.of("Flutter", "React Native", "Dart", "Android", "iOS"));
+            } else if ("FULLSTACK_DEVELOPER".equals(norm)) {
+                skillsSet.addAll(List.of("React", "TypeScript", "Node.js", "Java", "SQL", "REST API"));
+            } else if ("DEVOPS_ENGINEER".equals(norm)) {
+                skillsSet.addAll(List.of("Docker", "Kubernetes", "CI/CD", "Linux", "AWS"));
+            } else if ("AI_ENGINEER".equals(norm)) {
+                skillsSet.addAll(List.of("Python", "Machine Learning", "PyTorch", "Deep Learning", "LLM"));
             } else {
-                skillsSet.addAll(List.of("CSS", "HTML", "JavaScript", "TypeScript", "Next.js"));
+                // Mặc định FRONTEND_DEVELOPER
+                skillsSet.addAll(List.of("React", "JavaScript", "TypeScript", "Next.js", "HTML", "CSS"));
             }
         }
 
