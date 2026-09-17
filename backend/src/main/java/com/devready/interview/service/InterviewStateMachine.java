@@ -31,7 +31,7 @@ public class InterviewStateMachine {
             case GREETING -> InterviewStage.WARM_UP;
             case WARM_UP -> InterviewStage.TECHNICAL_CORE;
             case FOLLOW_UP_DEEP_DIVE -> {
-                int technicalThreshold = Math.max(2, totalQuestions - 2);
+                int technicalThreshold = totalQuestions <= 5 ? 3 : Math.max(2, totalQuestions - 2);
                 if (currentQuestionIndex < technicalThreshold) {
                     yield InterviewStage.TECHNICAL_CORE;
                 } else if (currentQuestionIndex < totalQuestions - 1) {
@@ -41,7 +41,7 @@ public class InterviewStateMachine {
                 }
             }
             case TECHNICAL_CORE -> {
-                int technicalThreshold = Math.max(2, totalQuestions - 2);
+                int technicalThreshold = totalQuestions <= 5 ? 2 : Math.max(2, totalQuestions - 2);
                 if (currentQuestionIndex >= technicalThreshold) {
                     yield InterviewStage.SYSTEM_SCENARIO;
                 }
