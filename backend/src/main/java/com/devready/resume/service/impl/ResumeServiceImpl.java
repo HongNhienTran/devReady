@@ -260,7 +260,7 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId) {
         cvRepository.findByIdAndCandidateId(cvId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
@@ -268,7 +268,15 @@ public class ResumeServiceImpl implements ResumeService {
         CvData cvData = cvDataRepository.findByCvId(cvId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
 
-        return cvStructuredParser.parse(cvData);
+        CvStructuredContentDto parsed = cvStructuredParser.parse(cvData);
+        String json = cvStructuredParser.toJsonString(parsed);
+        if (json != null && !json.equals(cvData.getStructuredContent())) {
+            cvData.setStructuredContent(json);
+            cvDataRepository.save(cvData);
+            log.info(">>> [ResumeService] Đã cập nhật và lưu trữ structuredContent chuẩn xác cho CV ID: {}", cvId);
+        }
+
+        return parsed;
     }
 
     @Override
