@@ -39,13 +39,17 @@ export const InterviewReportPage: React.FC = () => {
         try {
           reportData = await interviewService.getInterviewReport(id);
         } catch (reportErr: any) {
-          // If report not yet generated, auto-finish session to synthesize STAR report
-          if (sessionData) {
+          // Chỉ tự động hoàn tất nếu phiên phỏng vấn đã được đánh dấu COMPLETED nhưng chưa tổng hợp báo cáo
+          if (sessionData && sessionData.status === 'COMPLETED') {
             const isText = sessionData.mode === 'TEXT_CHAT';
             reportData = await interviewService.finishInterview(
               id,
               isText ? { focusScore: 0, attireScore: 0 } : { focusScore: 94.0, attireScore: 96.0 }
             );
+          } else if (sessionData && sessionData.status !== 'COMPLETED') {
+            // Nếu phiên vẫn đang trong quá trình thực hiện, chuyển về phòng phỏng vấn
+            navigate(`/interview/room/${id}`, { replace: true });
+            return;
           }
         }
 

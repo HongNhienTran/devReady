@@ -40,6 +40,14 @@ export const InterviewRoomPage: React.FC = () => {
     maxViolations: 3,
   });
 
+  // Helper kiểm tra câu hỏi đã được ứng viên trả lời thực sự
+  const isQuestionAnswered = (q: InterviewQuestion) => {
+    if (!q.answer) return false;
+    if (q.answer.score !== null && q.answer.score !== undefined) return true;
+    if (q.answer.transcriptText && q.answer.transcriptText !== 'Chưa nhận được câu trả lời từ ứng viên.') return true;
+    return false;
+  };
+
   // 1. Fetch Initial Session Data
   const fetchSession = async (isInitial = false) => {
     if (!id) return;
@@ -57,15 +65,10 @@ export const InterviewRoomPage: React.FC = () => {
         return;
       }
 
-      // Pick first unanswered question or auto-redirect to report if all answered
+      // Chọn câu hỏi đầu tiên chưa trả lời để ứng viên thực hiện phỏng vấn
       if (data.questions && data.questions.length > 0) {
-        const unanswered = data.questions.find((q) => !q.answer);
-        if (!unanswered && data.questions.every((q) => Boolean(q.answer))) {
-          await exitFullscreen();
-          navigate(`/interview/report/${data.id}`, { replace: true });
-          return;
-        }
-        setCurrentQuestion(unanswered || data.questions[data.questions.length - 1]);
+        const unanswered = data.questions.find((q) => !isQuestionAnswered(q));
+        setCurrentQuestion(unanswered || data.questions[0]);
       }
     } catch (err: any) {
       if (isInitial) {
@@ -188,15 +191,24 @@ export const InterviewRoomPage: React.FC = () => {
       const updated = await interviewService.getInterviewSession(id);
       setSession(updated);
 
-      const unanswered = updated.questions?.find((q) => !q.answer);
-      if (!unanswered || updated.status === 'COMPLETED') {
-        // Đã hoàn thành toàn bộ câu hỏi -> Tự động thoát và hiển thị báo cáo
+      // Chỉ điều hướng sang trang báo cáo khi backend xác nhận phiên đã hoàn tất
+      if (updated.status === 'COMPLETED') {
         await exitFullscreen();
         navigate(`/interview/report/${id}`, { replace: true });
         return;
       }
 
-      setCurrentQuestion(unanswered);
+      // Tìm câu hỏi tiếp theo chưa hoàn thành để chuyển câu mượt mà tại chỗ
+      const nextUnanswered = updated.questions?.find((q) => !isQuestionAnswered(q));
+      if (nextUnanswered) {
+        setCurrentQuestion(nextUnanswered);
+        setStreamingText('');
+      } else if (updated.questions && updated.questions.length > 0) {
+        // Fallback theo index
+        const nextIdx = Math.min(updated.currentQuestionIndex, updated.questions.length - 1);
+        setCurrentQuestion(updated.questions[nextIdx]);
+        setStreamingText('');
+      }
     } catch (err: any) {
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
@@ -323,7 +335,7 @@ export const InterviewRoomPage: React.FC = () => {
         message={actionErrorMessage || ''}
       />
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 space-y-4 animate-fadeIn">
+      <div className="max-w-[1536px] 2xl:max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 space-y-5 animate-fadeIn">
         {session.mode === 'TEXT_CHAT' ? (
           <TextInterviewRoom
             session={session}
