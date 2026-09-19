@@ -25,22 +25,13 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Tổng Quan Điểm Đánh Giá ATS
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Điểm số đối soát dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
-          </p>
-        </div>
-
-        {report.suggestedJob && (
-          <div className="flex items-center gap-2 text-xs sm:text-sm bg-slate-100/80 dark:bg-slate-800 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-            <span className="text-slate-600 dark:text-slate-400">Vị trí phù hợp nhất:</span>
-            <span className="font-bold text-blue-600 dark:text-blue-400">{report.suggestedJob}</span>
-          </div>
-        )}
+      <div className="border-b border-slate-100 dark:border-slate-800 pb-5">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+          Tổng Quan Điểm Đánh Giá ATS
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Điểm số đối soát dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">

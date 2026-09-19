@@ -109,7 +109,86 @@ export const ResumeEditorPage: React.FC = () => {
     }
   };
 
-  const handleApplyBulletRewrite = (rewriteText: string, targetSection: 'experience' | 'project' = 'project') => {
+  const handleReplaceBullet = (
+    _beforeText: string,
+    afterText: string,
+    targetSection: 'experience' | 'project' = 'experience',
+    targetItemIndex?: number,
+    targetBulletIndex?: number
+  ): boolean => {
+    if (targetSection === 'experience') {
+      const experiences = structuredData.experience || [];
+      if (experiences.length === 0) {
+        setStructuredData((prev) => ({
+          ...prev,
+          experience: [
+            {
+              company: 'Doanh Nghiệp / Đơn vị thực tập',
+              position: currentAnalysis?.targetPosition || 'Lập trình viên',
+              duration: '2023 - Hiện tại',
+              location: 'Việt Nam',
+              descriptions: [afterText],
+            },
+          ],
+        }));
+      } else {
+        const clone = [...experiences];
+        const itemIdx = targetItemIndex !== undefined && targetItemIndex < clone.length ? targetItemIndex : 0;
+        const currentDescs = [...(clone[itemIdx].descriptions || [])];
+        const bulletIdx = targetBulletIndex !== undefined && targetBulletIndex < currentDescs.length ? targetBulletIndex : 0;
+        
+        if (currentDescs.length > 0) {
+          currentDescs[bulletIdx] = afterText;
+        } else {
+          currentDescs.push(afterText);
+        }
+        clone[itemIdx] = { ...clone[itemIdx], descriptions: currentDescs };
+        setStructuredData((prev) => ({ ...prev, experience: clone }));
+      }
+      setHasUnsavedChanges(true);
+      setSuccessToast('Đã thay thế mẫu câu gợi ý vào Kinh nghiệm làm việc!');
+      setTimeout(() => setSuccessToast(null), 3000);
+      return true;
+    }
+
+    const projects = structuredData.projects || [];
+    if (projects.length === 0) {
+      setStructuredData((prev) => ({
+        ...prev,
+        projects: [
+          {
+            name: 'Dự án chính',
+            role: 'Developer',
+            technologies: structuredData.skills?.slice(0, 3) || [],
+            bulletPoints: [afterText],
+          },
+        ],
+      }));
+    } else {
+      const clone = [...projects];
+      const itemIdx = targetItemIndex !== undefined && targetItemIndex < clone.length ? targetItemIndex : 0;
+      const currentBullets = [...(clone[itemIdx].bulletPoints || [])];
+      const bulletIdx = targetBulletIndex !== undefined && targetBulletIndex < currentBullets.length ? targetBulletIndex : 0;
+
+      if (currentBullets.length > 0) {
+        currentBullets[bulletIdx] = afterText;
+      } else {
+        currentBullets.push(afterText);
+      }
+      clone[itemIdx] = { ...clone[itemIdx], bulletPoints: currentBullets };
+      setStructuredData((prev) => ({ ...prev, projects: clone }));
+    }
+    setHasUnsavedChanges(true);
+    setSuccessToast('Đã thay thế mẫu câu gợi ý vào Dự án thực tế!');
+    setTimeout(() => setSuccessToast(null), 3000);
+    return true;
+  };
+
+  const handleAddBullet = (
+    afterText: string,
+    targetSection: 'experience' | 'project' = 'experience',
+    targetItemIndex: number = 0
+  ) => {
     if (targetSection === 'experience') {
       const experiences = structuredData.experience || [];
       if (experiences.length === 0) {
@@ -118,17 +197,18 @@ export const ResumeEditorPage: React.FC = () => {
           position: currentAnalysis?.targetPosition || 'Lập trình viên',
           duration: '2023 - Hiện tại',
           location: 'Việt Nam',
-          descriptions: [rewriteText],
+          descriptions: [afterText],
         };
         setStructuredData((prev) => ({ ...prev, experience: [newExp] }));
       } else {
         const clone = [...experiences];
-        const currentDescs = clone[0].descriptions || [];
-        clone[0].descriptions = [...currentDescs, rewriteText];
+        const itemIdx = targetItemIndex < clone.length ? targetItemIndex : 0;
+        const currentDescs = clone[itemIdx].descriptions || [];
+        clone[itemIdx] = { ...clone[itemIdx], descriptions: [...currentDescs, afterText] };
         setStructuredData((prev) => ({ ...prev, experience: clone }));
       }
       setHasUnsavedChanges(true);
-      setSuccessToast('Đã thêm câu tối ưu Google XYZ vào Kinh nghiệm làm việc!');
+      setSuccessToast('Đã thêm câu gợi ý vào Kinh nghiệm làm việc!');
       setTimeout(() => setSuccessToast(null), 3000);
       return;
     }
@@ -139,18 +219,23 @@ export const ResumeEditorPage: React.FC = () => {
         name: 'Dự án chính',
         role: 'Developer',
         technologies: structuredData.skills?.slice(0, 3) || [],
-        bulletPoints: [rewriteText],
+        bulletPoints: [afterText],
       };
       setStructuredData((prev) => ({ ...prev, projects: [newProj] }));
     } else {
       const clone = [...projects];
-      const currentBullets = clone[0].bulletPoints || [];
-      clone[0].bulletPoints = [...currentBullets, rewriteText];
+      const itemIdx = targetItemIndex < clone.length ? targetItemIndex : 0;
+      const currentBullets = clone[itemIdx].bulletPoints || [];
+      clone[itemIdx] = { ...clone[itemIdx], bulletPoints: [...currentBullets, afterText] };
       setStructuredData((prev) => ({ ...prev, projects: clone }));
     }
     setHasUnsavedChanges(true);
-    setSuccessToast('Đã thêm câu tối ưu Google XYZ vào Dự án!');
+    setSuccessToast('Đã thêm câu gợi ý vào Dự án thực tế!');
     setTimeout(() => setSuccessToast(null), 3000);
+  };
+
+  const handleApplyBulletRewrite = (rewriteText: string, targetSection: 'experience' | 'project' = 'project') => {
+    handleAddBullet(rewriteText, targetSection, 0);
   };
 
   const handleReEvaluate = async () => {
@@ -336,10 +421,13 @@ export const ResumeEditorPage: React.FC = () => {
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
               <ResumeAiCopilotPanel
                 analysis={currentAnalysis}
+                structuredData={structuredData}
                 initialScore={currentAnalysis?.overallScore ? Math.round(currentAnalysis.overallScore) : 75}
                 initialMissingSkillsCount={currentAnalysis?.missingSkills?.length || 0}
                 onAddSkill={handleAddSkillFromAi}
                 onApplyBulletRewrite={handleApplyBulletRewrite}
+                onReplaceBullet={handleReplaceBullet}
+                onAddBullet={handleAddBullet}
                 onReEvaluate={handleReEvaluate}
                 isReEvaluating={isReEvaluating}
               />
