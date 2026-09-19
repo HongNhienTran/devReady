@@ -149,13 +149,15 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
     if (cleanBefore) {
       const wordsBefore = new Set(cleanBefore.split(' ').filter((w) => w.length > 2));
 
-      experiences.forEach((exp, eIdx) => {
-        (exp.descriptions || []).forEach((desc, dIdx) => {
-          const words = clean(desc).split(' ').filter((w) => w.length > 2);
+      for (let eIdx = 0; eIdx < experiences.length; eIdx++) {
+        const exp = experiences[eIdx];
+        const descs = exp.descriptions || [];
+        for (let dIdx = 0; dIdx < descs.length; dIdx++) {
+          const words = clean(descs[dIdx]).split(' ').filter((w) => w.length > 2);
           let match = 0;
-          words.forEach((w) => {
-            if (wordsBefore.has(w)) match++;
-          });
+          for (let w = 0; w < words.length; w++) {
+            if (wordsBefore.has(words[w])) match++;
+          }
           const score = words.length > 0 ? match / words.length : 0;
           if (score > 0.3 && (!bestMatch || score > bestMatch.score)) {
             bestMatch = {
@@ -166,16 +168,18 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
               score,
             };
           }
-        });
-      });
+        }
+      }
 
-      projects.forEach((proj, pIdx) => {
-        (proj.bulletPoints || []).forEach((bp, bIdx) => {
-          const words = clean(bp).split(' ').filter((w) => w.length > 2);
+      for (let pIdx = 0; pIdx < projects.length; pIdx++) {
+        const proj = projects[pIdx];
+        const bullets = proj.bulletPoints || [];
+        for (let bIdx = 0; bIdx < bullets.length; bIdx++) {
+          const words = clean(bullets[bIdx]).split(' ').filter((w) => w.length > 2);
           let match = 0;
-          words.forEach((w) => {
-            if (wordsBefore.has(w)) match++;
-          });
+          for (let w = 0; w < words.length; w++) {
+            if (wordsBefore.has(words[w])) match++;
+          }
           const score = words.length > 0 ? match / words.length : 0;
           if (score > 0.3 && (!bestMatch || score > bestMatch.score)) {
             bestMatch = {
@@ -186,16 +190,22 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
               score,
             };
           }
-        });
-      });
+        }
+      }
     }
 
-    if (bestMatch) {
+    if (bestMatch !== null) {
+      const match: {
+        section: 'experience' | 'project';
+        itemIndex: number;
+        bulletIndex: number;
+        itemName: string;
+      } = bestMatch;
       return {
-        section: bestMatch.section,
-        itemIndex: bestMatch.itemIndex,
-        bulletIndex: bestMatch.bulletIndex,
-        itemName: bestMatch.itemName,
+        section: match.section,
+        itemIndex: match.itemIndex,
+        bulletIndex: match.bulletIndex,
+        itemName: match.itemName,
       };
     }
 
