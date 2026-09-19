@@ -740,16 +740,7 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // Bổ sung câu trả lời mẫu đối với các câu hỏi chưa nhận được câu trả lời
-        if (ansResponse == null) {
-            ansResponse = InterviewAnswerResponse.builder()
-                    .questionId(q.getId())
-                    .transcriptText("Chưa nhận được câu trả lời từ ứng viên.")
-                    .score(null)
-                    .feedback("Câu hỏi chưa được trả lời trong phiên phỏng vấn.")
-                    .suggestedAnswer(lookupSampleAnswer(q))
-                    .build();
-        } else if (ansResponse.getSuggestedAnswer() == null || ansResponse.getSuggestedAnswer().isBlank()) {
+        if (ansResponse != null && (ansResponse.getSuggestedAnswer() == null || ansResponse.getSuggestedAnswer().isBlank())) {
             ansResponse.setSuggestedAnswer(lookupSampleAnswer(q));
         }
 
