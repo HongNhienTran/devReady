@@ -244,32 +244,26 @@ export const InterviewPage: React.FC = () => {
             <div id="interview-step-1" className="relative group scroll-mt-24">
               {/* Connecting line từ Step 1 xuống Step 2 */}
               <div 
-                className={`absolute -left-[16px] sm:-left-[20px] top-8 -bottom-10 w-1 rounded-full transition-all duration-500 z-0 ${
+                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${
                   isStep1Done 
-                    ? 'bg-gradient-to-b from-blue-600 via-brand-600 to-indigo-600 shadow-[0_0_12px_rgba(37,99,235,0.45)]' 
+                    ? 'bg-brand-600 dark:bg-brand-500' 
                     : 'bg-slate-200 dark:bg-slate-800'
                 }`} 
               />
 
               {/* Step 1 Badge */}
               <div 
-                className={`absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center transition-all duration-300 z-10 ${
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
                   isStep1Done
-                    ? 'bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/35 ring-4 ring-blue-100 dark:ring-blue-950/70 scale-105'
-                    : 'bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-md ring-4 ring-brand-500/20'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600'
                 }`}
               >
-                {isStep1Done ? <Check className="w-4 h-4 stroke-[3]" /> : '1'}
+                {isStep1Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '1'}
               </div>
 
               {/* Step 1 Card Container */}
-              <div 
-                className={`p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900/95 transition-all duration-300 ${
-                  isStep1Done
-                    ? 'border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-[0_8px_30px_rgba(16,185,129,0.06)]'
-                    : 'border-2 border-slate-200/90 dark:border-slate-800 shadow-[0_10px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.09)]'
-                }`}
-              >
+              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-sm transition">
                 <Step1BasicInfo
                   position={position}
                   onPositionChange={setPosition}
@@ -287,36 +281,32 @@ export const InterviewPage: React.FC = () => {
             <div id="interview-step-2" className="relative group scroll-mt-24">
               {/* Connecting line từ Step 2 xuống Step 3 */}
               <div 
-                className={`absolute -left-[16px] sm:-left-[20px] top-8 -bottom-10 w-1 rounded-full transition-all duration-500 z-0 ${
+                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${
                   isStep2Done 
-                    ? 'bg-gradient-to-b from-indigo-600 via-brand-600 to-blue-600 shadow-[0_0_12px_rgba(99,102,241,0.45)]' 
+                    ? 'bg-brand-600 dark:bg-brand-500' 
                     : 'bg-slate-200 dark:bg-slate-800'
                 }`} 
               />
 
               {/* Step 2 Badge */}
               <div 
-                className={`absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center transition-all duration-300 z-10 ${
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
                   isStep2Done
-                    ? 'bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/35 ring-4 ring-blue-100 dark:ring-blue-950/70 scale-105'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : isStep1Done
-                    ? 'bg-white dark:bg-slate-900 border-2 border-blue-600 text-blue-600 dark:text-blue-400 shadow-lg shadow-blue-500/25 ring-4 ring-blue-500/30 animate-pulse scale-105'
-                    : 'bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 text-slate-400 shadow-xs ring-4 ring-slate-50 dark:ring-slate-950'
+                    ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
                 }`}
               >
-                {isStep2Done ? <Check className="w-4 h-4 stroke-[3]" /> : '2'}
+                {isStep2Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '2'}
               </div>
 
               {/* Step 2 Card Container */}
-              <div 
-                className={`p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900/95 transition-all duration-300 ${
-                  isStep2Done
-                    ? 'border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-[0_8px_30px_rgba(16,185,129,0.06)]'
-                    : isStep1Done
-                    ? 'border-2 border-blue-500/70 dark:border-blue-500/60 shadow-[0_12px_36px_rgba(37,99,235,0.12)] ring-4 ring-blue-500/10'
-                    : 'border-2 border-slate-200/80 dark:border-slate-800 shadow-[0_8px_24px_rgba(0,0,0,0.04)] opacity-95'
-                }`}
-              >
+              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${
+                isStep1Done && !isStep2Done
+                  ? 'border-brand-500/50 dark:border-brand-500/40'
+                  : 'border-slate-200/80 dark:border-slate-800'
+              }`}>
                 <Step2CvUpload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
@@ -334,27 +324,23 @@ export const InterviewPage: React.FC = () => {
             <div id="interview-step-3" className="relative group scroll-mt-24">
               {/* Step 3 Badge */}
               <div 
-                className={`absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center transition-all duration-300 z-10 ${
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
                   isStep3Done && isStep2Done
-                    ? 'bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/35 ring-4 ring-blue-100 dark:ring-blue-950/70 scale-105'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : isStep2Done
-                    ? 'bg-white dark:bg-slate-900 border-2 border-blue-600 text-blue-600 dark:text-blue-400 shadow-lg shadow-blue-500/25 ring-4 ring-blue-500/30 animate-pulse scale-105'
-                    : 'bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 text-slate-400 shadow-xs ring-4 ring-slate-50 dark:ring-slate-950'
+                    ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
                 }`}
               >
-                {isStep3Done && isStep2Done ? <Check className="w-4 h-4 stroke-[3]" /> : '3'}
+                {isStep3Done && isStep2Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '3'}
               </div>
 
               {/* Step 3 Card Container */}
-              <div 
-                className={`p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900/95 transition-all duration-300 ${
-                  isStep3Done && isStep2Done
-                    ? 'border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-[0_8px_30px_rgba(16,185,129,0.06)]'
-                    : isStep2Done
-                    ? 'border-2 border-blue-500/70 dark:border-blue-500/60 shadow-[0_12px_36px_rgba(37,99,235,0.12)] ring-4 ring-blue-500/10'
-                    : 'border-2 border-slate-200/80 dark:border-slate-800 shadow-[0_8px_24px_rgba(0,0,0,0.04)] opacity-95'
-                }`}
-              >
+              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${
+                isStep2Done && !isStep3Done
+                  ? 'border-brand-500/50 dark:border-brand-500/40'
+                  : 'border-slate-200/80 dark:border-slate-800'
+              }`}>
                 <Step3ModeConfig
                   interviewType={interviewType}
                   onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}
