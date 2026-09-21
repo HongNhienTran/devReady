@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
+import { FormattedInterviewContent } from '../FormattedInterviewContent';
 
 interface InterviewQuestionsTranscriptProps {
   questions?: InterviewQuestion[];
@@ -27,45 +28,6 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
       return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800';
     }
     return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800';
-  };
-
-  const renderFormattedAnswer = (text: string) => {
-    if (!text) return null;
-    const parts = text.split(/(```[\s\S]*?```)/g);
-    return (
-      <div className="space-y-2.5">
-        {parts.map((part, i) => {
-          if (part.startsWith('```') && part.endsWith('```')) {
-            const lines = part.slice(3, -3).trim().split('\n');
-            const firstLine = lines[0]?.trim() || '';
-            const hasLang = /^[a-zA-Z0-9_-]+$/.test(firstLine);
-            const lang = hasLang ? firstLine : '';
-            const code = hasLang ? lines.slice(1).join('\n') : lines.join('\n');
-            return (
-              <div
-                key={i}
-                className="my-3 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900 text-slate-100 text-xs font-mono shadow-sm"
-              >
-                {lang && (
-                  <div className="bg-slate-800/90 px-3.5 py-1.5 text-[11px] font-semibold text-slate-300 border-b border-slate-700/60 uppercase tracking-wider flex items-center justify-between">
-                    <span>{lang}</span>
-                    <span className="text-[10px] text-slate-400">Code Snippet</span>
-                  </div>
-                )}
-                <pre className="p-3.5 overflow-x-auto leading-relaxed">
-                  <code>{code}</code>
-                </pre>
-              </div>
-            );
-          }
-          return (
-            <p key={i} className="whitespace-pre-wrap leading-relaxed">
-              {part}
-            </p>
-          );
-        })}
-      </div>
-    );
   };
 
   return (
@@ -191,9 +153,11 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                             </span>
                           )}
                         </div>
-                        <p className="text-slate-800 dark:text-slate-200 font-medium text-sm sm:text-base italic leading-relaxed whitespace-pre-wrap">
-                          {q.answer?.transcriptText || 'Không ghi nhận được âm thanh / bản ghi.'}
-                        </p>
+                        <div className="text-slate-800 dark:text-slate-200 font-medium text-sm sm:text-base italic leading-relaxed">
+                          <FormattedInterviewContent
+                            content={q.answer?.transcriptText || 'Không ghi nhận được âm thanh / bản ghi.'}
+                          />
+                        </div>
                       </div>
 
                       {/* Feedback & Standard Answer Grid */}
@@ -215,7 +179,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                             Đáp án chuẩn & Lời giải mẫu
                           </h4>
                           <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
-                            {renderFormattedAnswer(sampleAnswerText)}
+                            <FormattedInterviewContent content={sampleAnswerText} />
                           </div>
                         </div>
                       </div>
@@ -247,7 +211,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         </div>
 
                         <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
-                          {renderFormattedAnswer(sampleAnswerText)}
+                          <FormattedInterviewContent content={sampleAnswerText} />
                         </div>
 
                         {q.expectedKeywords && (

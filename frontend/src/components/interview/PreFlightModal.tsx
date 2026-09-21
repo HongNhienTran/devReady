@@ -310,13 +310,15 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
             </div>
           </div>
 
-          {/* Tips Box */}
-          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-            <div className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed">
-              <strong>Mẹo từ Devie:</strong> Ngồi thẳng lưng, nhìn trực diện vào màn hình và trả lời rõ ràng theo cấu trúc <strong>STAR</strong> (Situation &rarr; Task &rarr; Action &rarr; Result) để đạt điểm đánh giá cao nhất.
+          {/* Tips Box: Chỉ hiển thị cho Video Call vì có Camera giám sát tư thế, ánh mắt và tác phong */}
+          {mode === 'VIDEO_CALL' && (
+            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <div className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed">
+                <strong>Mẹo từ Devie:</strong> Ngồi thẳng lưng, nhìn trực diện vào màn hình và trả lời rõ ràng theo cấu trúc <strong>STAR</strong> (Situation &rarr; Task &rarr; Action &rarr; Result) để đạt điểm đánh giá cao nhất.
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Modal Footer */}

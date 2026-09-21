@@ -18,6 +18,7 @@ import { InterviewQuestion, InterviewSession } from '@/types';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
 import { prepareITQuestionForSpeech } from '@/utils/itSpeechPhonetics';
+import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
 
 interface VideoInterviewRoomProps {
   session: InterviewSession;
@@ -86,6 +87,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const [isMicOn, setIsMicOn] = useState<boolean>(true);
   const [micVolume, setMicVolume] = useState<number>(0);
   const [transcriptText, setTranscriptText] = useState<string>('');
+  const [codeSnippet, setCodeSnippet] = useState<string>('');
+  const [codeLanguage, setCodeLanguage] = useState<string>('java');
+  const [showCodeInput, setShowCodeInput] = useState<boolean>(false);
   const [isRecognizing, setIsRecognizing] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
@@ -508,9 +512,15 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     window.speechSynthesis.cancel();
     isAiSpeakingRef.current = false;
     setIsAiSpeaking(false);
-    await onSubmitAnswer(transcriptText, questionDuration);
+
+    const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
+    if (!combinedAnswer.trim()) return;
+
+    await onSubmitAnswer(combinedAnswer, questionDuration);
     finalTranscriptRef.current = '';
     setTranscriptText('');
+    setCodeSnippet('');
+    setShowCodeInput(false);
   };
 
   const handleSkip = async () => {
@@ -521,10 +531,14 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     window.speechSynthesis.cancel();
     isAiSpeakingRef.current = false;
     setIsAiSpeaking(false);
-    const text = transcriptText.trim() ? transcriptText : 'Tôi xin phép chuyển sang câu hỏi tiếp theo.';
+
+    const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
+    const text = combinedAnswer.trim() ? combinedAnswer : 'Tôi xin phép chuyển sang câu hỏi tiếp theo.';
     await onSubmitAnswer(text, questionDuration);
     finalTranscriptRef.current = '';
     setTranscriptText('');
+    setCodeSnippet('');
+    setShowCodeInput(false);
   };
 
   const handleFinish = async () => {
@@ -546,16 +560,16 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5 w-full max-w-full overflow-x-hidden box-border">
       {/* Top Stage & Progress Header */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4 min-w-0">
         {/* Left: Current Stage Badge */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold">
+          <div className="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold shrink-0">
             <BrainCircuit className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 Giai đoạn phỏng vấn FSM
               </span>
@@ -570,14 +584,14 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
               {session.currentStageTitle || session.currentStage}
             </h2>
           </div>
         </div>
 
         {/* Right: Progress Meter, Timer & Finish Button */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
           {/* F11 Anti-Cheat Indicator */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Maximize className="w-3.5 h-3.5 text-brand-500" />
@@ -596,7 +610,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
           </div>
 
           <div className="hidden sm:flex items-center gap-2">
-            <div className="w-28 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div className="w-24 sm:w-28 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
                 style={{ width: `${session.progressPercentage}%` }}
@@ -621,9 +635,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       </div>
 
       {/* 1. DUAL VIDEO CALL STAGE (FULL WIDTH SIDE-BY-SIDE) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 w-full max-w-full min-w-0">
         {/* 1.1. AI Devie Avatar Video Feed Box */}
-        <div className="relative rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-brand-500/40 shadow-2xl overflow-hidden aspect-[16/10] sm:aspect-video min-h-[360px] sm:min-h-[420px] lg:min-h-[460px] xl:min-h-[500px] flex flex-col items-center justify-center p-6 group">
+        <div className="relative rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-brand-500/40 shadow-2xl overflow-hidden aspect-[16/10] sm:aspect-video min-h-[260px] sm:min-h-[300px] md:min-h-[320px] max-h-[420px] 2xl:max-h-[460px] w-full min-w-0 flex flex-col items-center justify-center p-6 group">
           {/* Glow Animation around Devie */}
           <div
             className={`absolute inset-0 bg-brand-500/10 transition-opacity duration-300 pointer-events-none ${
@@ -838,7 +852,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         </div>
 
         {/* 1.2. Candidate Webcam Feed Box */}
-        <div className="relative rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl overflow-hidden aspect-[16/10] sm:aspect-video min-h-[360px] sm:min-h-[420px] lg:min-h-[460px] xl:min-h-[500px] flex items-center justify-center">
+        <div className="relative rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl overflow-hidden aspect-[16/10] sm:aspect-video min-h-[260px] sm:min-h-[300px] md:min-h-[320px] max-h-[420px] 2xl:max-h-[460px] w-full min-w-0 flex items-center justify-center">
           <video
             ref={videoRef}
             autoPlay
@@ -871,9 +885,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       </div>
 
       {/* 2. BOTTOM DETAILS & INTERACTION SECTION */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch w-full max-w-full min-w-0">
         {/* 2.1. LEFT: QUESTION CARD & DETAILS (7 COLS) */}
-        <div className="lg:col-span-7 flex flex-col">
+        <div className="lg:col-span-7 flex flex-col min-w-0 w-full">
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-between space-y-4">
             <div className="space-y-4">
               {/* Header: Question Badge & Category */}
@@ -937,7 +951,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         </div>
 
         {/* 2.2. RIGHT: LIVE TRANSCRIPT & CONTROLS (5 COLS) */}
-        <div className="lg:col-span-5 flex flex-col">
+        <div className="lg:col-span-5 flex flex-col min-w-0 w-full">
           <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-between space-y-3">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -992,7 +1006,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               )}
 
               <textarea
-                rows={4}
+                rows={3}
                 value={transcriptText}
                 onChange={(e) => {
                   setTranscriptText(e.target.value);
@@ -1004,6 +1018,16 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                     : 'Nói vào Micro hoặc gõ câu trả lời của bạn vào đây...'
                 }
                 className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 resize-none transition"
+              />
+
+              {/* Code Snippet Input Component */}
+              <InterviewCodeSnippetInput
+                code={codeSnippet}
+                onChangeCode={setCodeSnippet}
+                language={codeLanguage}
+                onChangeLanguage={setCodeLanguage}
+                isOpen={showCodeInput}
+                onToggle={() => setShowCodeInput((prev) => !prev)}
               />
 
               <div className="flex items-center justify-between">
@@ -1044,7 +1068,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={isSubmitting || (!transcriptText.trim() && !isStreaming)}
+                disabled={isSubmitting || (!transcriptText.trim() && !codeSnippet.trim() && !isStreaming)}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 shadow-md shadow-brand-500/25 active:scale-98 transition disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
