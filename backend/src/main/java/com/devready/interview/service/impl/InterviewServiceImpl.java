@@ -137,12 +137,32 @@ public class InterviewServiceImpl implements InterviewService {
                     int maxTechQuestions = Math.min(6, blueprint.getPrioritizedQuestions().size());
                     for (int i = 0; i < maxTechQuestions; i++) {
                         InterviewQuestionBank b = blueprint.getPrioritizedQuestions().get(i);
+                        String bankSampleAnswer = b.getAnswerDetail();
+                        if (b.getCodeExamples() != null && !b.getCodeExamples().isBlank() && !b.getCodeExamples().equals("[]")) {
+                            try {
+                                JsonNode codeNode = objectMapper.readTree(b.getCodeExamples());
+                                if (codeNode.isArray() && codeNode.size() > 0) {
+                                    StringBuilder sb = new StringBuilder(bankSampleAnswer != null ? bankSampleAnswer.trim() : "");
+                                    for (JsonNode cn : codeNode) {
+                                        String lang = cn.path("language").asText("code");
+                                        String codeSnippet = cn.path("code").asText("");
+                                        if (!codeSnippet.isBlank()) {
+                                            sb.append("\n\n*Ví dụ mã nguồn minh họa (").append(lang).append("):*\n```")
+                                              .append(lang.toLowerCase()).append("\n").append(codeSnippet.trim()).append("\n```");
+                                        }
+                                    }
+                                    bankSampleAnswer = sb.toString();
+                                }
+                            } catch (Exception ignored) {}
+                        }
+
                         generated.add(GeneratedQuestionDto.builder()
                                 .orderIndex(idx)
                                 .content(b.getQuestion())
                                 .questionType("TECHNICAL")
                                 .category(b.getCategory())
                                 .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
+                                .sampleAnswer(bankSampleAnswer)
                                 .build());
                         idx++;
                     }
@@ -170,6 +190,7 @@ public class InterviewServiceImpl implements InterviewService {
                                     .questionType(sq.getQuestionType())
                                     .category(sq.getCategory())
                                     .expectedKeywords(sq.getExpectedKeywords())
+                                    .sampleAnswer(sq.getSampleAnswer())
                                     .build());
                             idx++;
                         }
@@ -208,7 +229,13 @@ public class InterviewServiceImpl implements InterviewService {
                     .orderIndex(safeOrder)
                     .isFollowUp(false)
                     .expectedKeywords(dto.getExpectedKeywords())
+                    .sampleAnswer(dto.getSampleAnswer())
                     .build();
+
+            if (q.getSampleAnswer() == null || q.getSampleAnswer().isBlank()) {
+                q.setSampleAnswer(lookupSampleAnswer(q));
+            }
+
             questions.add(q);
             defaultIdx++;
         }
@@ -740,8 +767,13 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        String sampleAnswer = q.getSampleAnswer();
+        if (sampleAnswer == null || sampleAnswer.isBlank()) {
+            sampleAnswer = lookupSampleAnswer(q);
+        }
+
         if (ansResponse != null && (ansResponse.getSuggestedAnswer() == null || ansResponse.getSuggestedAnswer().isBlank())) {
-            ansResponse.setSuggestedAnswer(lookupSampleAnswer(q));
+            ansResponse.setSuggestedAnswer(sampleAnswer);
         }
 
         return InterviewQuestionResponse.builder()
@@ -754,6 +786,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .isFollowUp(q.getIsFollowUp())
                 .parentQuestionId(q.getParentQuestionId())
                 .expectedKeywords(q.getExpectedKeywords())
+                .sampleAnswer(sampleAnswer)
                 .answer(ansResponse)
                 .createdAt(q.getCreatedAt())
                 .build();

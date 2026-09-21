@@ -11,8 +11,8 @@ export const MainLayout: React.FC = () => {
   // Khi đang ở trong phòng phỏng vấn, loại bỏ hoàn toàn Header, Footer và Mascot để giải phóng toàn bộ màn hình
   if (isInterviewRoom) {
     return (
-      <div className="min-h-screen w-full bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white">
-        <main className="w-full min-h-screen p-0 m-0">
+      <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white">
+        <main className="w-full min-h-screen p-0 m-0 overflow-x-hidden">
           <Outlet />
         </main>
       </div>

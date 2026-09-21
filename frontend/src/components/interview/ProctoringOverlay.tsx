@@ -28,12 +28,17 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
   fps = 10,
   isVisionReady = true,
 }) => {
+  const isAttireWarning = Boolean(
+    (attireScore !== undefined && attireScore < 75) ||
+    (attireLabel && attireLabel.toLowerCase().includes('chưa phù hợp'))
+  );
+
   return (
-    <div className="absolute inset-0 pointer-events-none p-3.5 flex flex-col justify-between">
+    <div className="absolute inset-0 pointer-events-none p-3.5 flex flex-col justify-between overflow-hidden">
       {/* Top Bar Indicators */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         {/* Left: AI Proctoring Active Badge & Fullscreen Badge */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-lg">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -58,7 +63,7 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
         </div>
 
         {/* Right: Dual Sensors Pill */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Eye Focus Meter */}
           <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
             isLookingAway ? 'border-amber-500/80 text-amber-300 bg-amber-950/40' : 'border-slate-800 text-slate-200'
@@ -71,29 +76,47 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
           </div>
 
           {/* Attire Score */}
-          <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-800 text-[11px] font-medium text-slate-200 backdrop-blur-md" title={attireLabel || 'Trang phục'}>
-            <Shirt className="w-3.5 h-3.5 text-indigo-400" />
+          <div
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
+              isAttireWarning ? 'border-rose-500/80 text-rose-300 bg-rose-950/40' : 'border-slate-800 text-slate-200'
+            }`}
+            title={attireLabel || 'Trang phục'}
+          >
+            <Shirt className={`w-3.5 h-3.5 ${isAttireWarning ? 'text-rose-400 animate-pulse' : 'text-indigo-400'}`} />
             <span>Trang phục:</span>
-            <span className="font-bold text-emerald-400">{Math.round(attireScore)}%</span>
+            <span className={`font-bold ${isAttireWarning ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {Math.round(attireScore)}%
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Cảnh báo nhìn lệch hướng mắt / quay đầu quá 3 giây */}
-      {isLookingAway && (
-        <div className="self-center px-4 py-2 rounded-2xl bg-amber-500/90 text-slate-950 text-xs font-bold flex items-center gap-2 shadow-2xl backdrop-blur-md animate-bounce">
-          <AlertTriangle className="w-4 h-4 text-slate-950" />
-          <span>Chú ý: Bạn đang nhìn ra ngoài màn hình hoặc quay đầu. Hãy nhìn vào camera!</span>
-        </div>
-      )}
+      {/* Cảnh báo nhắc nhở trang phục hoặc nhìn lệch hướng mắt */}
+      <div className="space-y-2 flex flex-col items-center">
+        {isLookingAway && (
+          <div className="px-4 py-2 rounded-2xl bg-amber-500/95 text-slate-950 text-xs font-bold flex items-center gap-2 shadow-2xl backdrop-blur-md animate-bounce border border-amber-300/60 max-w-[95%] text-center">
+            <AlertTriangle className="w-4 h-4 text-slate-950 shrink-0" />
+            <span>Chú ý: Bạn đang nhìn ra ngoài màn hình hoặc quay đầu. Hãy nhìn vào camera!</span>
+          </div>
+        )}
+
+        {isAttireWarning && (
+          <div className="px-4 py-2 rounded-2xl bg-rose-600/95 text-white text-xs font-bold flex items-center gap-2 shadow-2xl backdrop-blur-md animate-fadeIn border border-rose-400/50 max-w-[95%] text-center">
+            <Shirt className="w-4 h-4 text-rose-200 shrink-0" />
+            <span className="leading-snug">
+              Nhắc nhở: {attireLabel || 'Trang phục chưa phù hợp với phỏng vấn chuyên nghiệp'}. Bạn nên mặc áo có cổ / sơ mi lịch sự.
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Center Reticle / Focus Frame (Subtle) */}
-      <div className="self-center w-48 h-48 border border-white/10 rounded-full flex items-center justify-center opacity-40">
+      <div className="self-center w-40 h-40 sm:w-48 sm:h-48 border border-white/10 rounded-full flex items-center justify-center opacity-40">
         <div className="w-2 h-2 rounded-full bg-white/20" />
       </div>
 
       {/* Bottom Bar Audio Waveform Meter & MediaPipe Indicator */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-950/80 border border-slate-800/80 backdrop-blur-md text-xs text-slate-300">
           <Mic className={`w-3.5 h-3.5 ${isSpeaking ? 'text-brand-400 animate-bounce' : 'text-slate-500'}`} />
           <span>{isSpeaking ? 'Đang nói...' : 'Đang lắng nghe'}</span>
@@ -115,11 +138,22 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {attireLabel && (
-            <div className="hidden md:inline-flex items-center gap-1 text-[10px] text-slate-400 px-2 py-0.5 rounded-lg bg-slate-950/60 backdrop-blur-xs">
-              <Shirt className="w-2.5 h-2.5 text-indigo-400" />
-              <span className="truncate max-w-[150px]">{attireLabel}</span>
+            <div
+              className={`inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] px-2.5 py-1 rounded-xl backdrop-blur-md border shadow-xs max-w-[280px] sm:max-w-[360px] transition-all ${
+                isAttireWarning
+                  ? 'bg-rose-950/90 border-rose-700 text-rose-200 font-semibold'
+                  : 'bg-slate-950/75 border-slate-800 text-slate-300'
+              }`}
+              title={attireLabel}
+            >
+              <Shirt
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isAttireWarning ? 'text-rose-400' : 'text-indigo-400'
+                }`}
+              />
+              <span className="leading-tight truncate">{attireLabel}</span>
             </div>
           )}
 
