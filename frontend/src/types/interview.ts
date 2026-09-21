@@ -57,6 +57,7 @@ export interface InterviewQuestion {
   isFollowUp: boolean;
   parentQuestionId?: string;
   expectedKeywords?: string;
+  sampleAnswer?: string;
   answer?: InterviewAnswer;
   createdAt: string;
 }

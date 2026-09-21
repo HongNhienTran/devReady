@@ -51,6 +51,9 @@ public class InterviewQuestion {
     @Column(name = "expected_keywords", columnDefinition = "TEXT")
     private String expectedKeywords;
 
+    @Column(name = "sample_answer", columnDefinition = "TEXT")
+    private String sampleAnswer;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
