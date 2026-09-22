@@ -141,6 +141,9 @@ public class CvStructuredParser {
                  + duration: Thời gian thực hiện (ví dụ: "01/2024 - 05/2024").
                  + technologies: Mảng các công nghệ được sử dụng trong dự án đó.
                  + bulletPoints: Mảng các câu mô tả chức năng, trách nhiệm, kết quả đạt được trong dự án.
+               - [QUY TẮC PHÂN BIỆT BẮT BUỘC GIỮA DỰ ÁN VÀ GIẢI THƯỞNG/HỌC BỔNG]:
+                 + CHỈ đưa vào "projects" các sản phẩm phần mềm, website, app, hệ thống, đồ án có giải pháp công nghệ rõ ràng.
+                 + TUYỆT ĐỐI KHÔNG đưa học bổng điểm số, thành tích học tập (như "Học bổng khuyến khích học tập", "Sinh viên xuất sắc", "Top GPA") hoặc danh hiệu khen thưởng vào mục "projects". Toàn bộ thông tin này PHẢI đưa vào mục "awards".
             7. experience (Kinh nghiệm làm việc):
                - Trích xuất lịch sử công tác:
                  + company: Tên công ty / doanh nghiệp / tổ chức.
@@ -157,6 +160,10 @@ public class CvStructuredParser {
                  + gpa: Điểm GPA nếu có nêu trong CV.
             9. certifications (Chứng chỉ):
                - Trích xuất danh sách chứng chỉ nghề nghiệp nếu có.
+            10. awards (Giải thưởng, Học bổng, Thành tựu cuộc thi - Không bắt buộc):
+               - Trích xuất danh sách giải thưởng, học bổng, thành tích cuộc thi nếu có trong CV:
+                 + Ví dụ: "Học bổng khuyến khích học tập loại Xuất sắc", "Giải Nhất cuộc thi Hackathon 2024", "Top 10 Sinh viên tiêu biểu".
+                 + Nếu CV không có mục này, hãy trả về mảng rỗng [].
 
             BẮT BUỘC TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON HỢP LỆ VỚI CÁC TRƯỜNG:
             {
@@ -196,7 +203,8 @@ public class CvStructuredParser {
                   "gpa": "..."
                 }
               ],
-              "certifications": ["..."]
+              "certifications": ["..."],
+              "awards": ["..."]
             }
             """;
 
@@ -289,6 +297,20 @@ public class CvStructuredParser {
                 if (edu.getFieldOfStudy() != null) sb.append(" (").append(edu.getFieldOfStudy()).append(")");
                 if (edu.getGpa() != null) sb.append(" - GPA: ").append(edu.getGpa());
                 sb.append("\n");
+            }
+        }
+
+        if (dto.getCertifications() != null && !dto.getCertifications().isEmpty()) {
+            sb.append("\nCHỨNG CHỈ / CERTIFICATIONS:\n");
+            for (String cert : dto.getCertifications()) {
+                sb.append("- ").append(cert).append("\n");
+            }
+        }
+
+        if (dto.getAwards() != null && !dto.getAwards().isEmpty()) {
+            sb.append("\nGIẢI THƯỞNG & THÀNH TỰU / AWARDS:\n");
+            for (String award : dto.getAwards()) {
+                sb.append("- ").append(award).append("\n");
             }
         }
 
@@ -388,13 +410,18 @@ public class CvStructuredParser {
         }
         dto.setEducation(edus);
 
-        // 10. Trích xuất Dự án thực tế (tránh tạo mock template giả mạo)
+        // 10. Trích xuất Dự án thực tế (loại bỏ học bổng / thành tích học tập để không bị nhầm lẫn)
         Pattern projPattern = Pattern.compile("(?i)(?:dự án|project)[:\\s]+([^\\r\\n]+)");
         Matcher projMatcher = projPattern.matcher(rawText);
         List<CvProjectDto> extractedProjects = new ArrayList<>();
+        Set<String> academicBlacklist = Set.of("học bổng", "scholarship", "khuyến khích", "sinh viên 5 tốt", "sinh viên xuất sắc", "gpa");
+
         while (projMatcher.find()) {
             String pName = projMatcher.group(1).trim();
-            if (pName.length() > 2 && pName.length() < 60) {
+            String pLower = pName.toLowerCase();
+            boolean isAcademicHonor = academicBlacklist.stream().anyMatch(pLower::contains);
+
+            if (!isAcademicHonor && pName.length() > 2 && pName.length() < 60) {
                 extractedProjects.add(CvProjectDto.builder()
                         .name(pName)
                         .role(dto.getTitle() != null ? dto.getTitle() : "Developer")
@@ -404,6 +431,18 @@ public class CvStructuredParser {
             }
         }
         dto.setProjects(extractedProjects);
+
+        // 11. Trích xuất Giải thưởng & Thành tựu / Học bổng (Awards & Achievements)
+        Pattern awardPattern = Pattern.compile("(?i)(?:giải thưởng|thành tựu|awards|achievements|honors|khen thưởng|học bổng|scholarship)[:\\s]+([^\\r\\n]+)");
+        Matcher awardMatcher = awardPattern.matcher(rawText);
+        List<String> extractedAwards = new ArrayList<>();
+        while (awardMatcher.find() && extractedAwards.size() < 6) {
+            String aName = awardMatcher.group(1).trim();
+            if (aName.length() > 3 && aName.length() < 120 && !extractedAwards.contains(aName)) {
+                extractedAwards.add(aName);
+            }
+        }
+        dto.setAwards(extractedAwards);
 
         return dto;
     }
