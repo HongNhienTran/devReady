@@ -29,7 +29,7 @@ export const InterviewPage: React.FC = () => {
   const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(undefined);
 
-  const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('VIDEO_CALL');
+  const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
 

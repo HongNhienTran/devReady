@@ -43,7 +43,11 @@ public class CvStructuredContentDto {
     @Builder.Default
     private List<CvEducationDto> education = new ArrayList<>();
 
-    // 7. Certifications & Awards
+    // 7. Certifications
     @Builder.Default
     private List<String> certifications = new ArrayList<>();
+
+    // 8. Awards & Achievements (Optional - Học bổng, Giải thưởng cuộc thi)
+    @Builder.Default
+    private List<String> awards = new ArrayList<>();
 }

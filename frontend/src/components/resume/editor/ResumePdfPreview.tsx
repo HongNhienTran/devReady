@@ -278,6 +278,20 @@ export const ResumePdfPreview: React.FC<Props> = ({ data }) => {
             </ul>
           </div>
         )}
+
+        {/* 7. Awards & Achievements (Optional) */}
+        {data.awards && data.awards.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="text-xs font-black uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1">
+              {language === 'en' ? 'AWARDS & ACHIEVEMENTS' : 'GIẢI THƯỞNG & THÀNH TỰU'}
+            </h2>
+            <ul className="list-disc list-outside pl-4 space-y-0.5 text-xs text-slate-700 leading-relaxed">
+              {data.awards.map((award, idx) => (
+                <li key={idx}>{award}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
