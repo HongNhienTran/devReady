@@ -1,24 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
-import { Plus, RefreshCw, TrendingUp } from 'lucide-react';
+import { CvStructuredContentDto } from '@/types/resumeEditor';
+import { Briefcase, FolderGit2, Sparkles, Check, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import { ResumeBeforeAfterComparison } from './ResumeBeforeAfterComparison';
 
 interface Props {
   analysis: CvAnalysisResult | null;
+  structuredData?: CvStructuredContentDto;
   initialScore?: number;
   initialMissingSkillsCount?: number;
-  onAddSkill: (skill: string) => void;
-  onApplyBulletRewrite: (rewriteText: string) => void;
+  onAddSkill?: (skill: string) => void;
+  onApplyBulletRewrite?: (rewriteText: string, targetSection?: 'experience' | 'project') => void;
+  onReplaceBullet?: (
+    beforeText: string,
+    afterText: string,
+    targetSection?: 'experience' | 'project',
+    targetItemIndex?: number,
+    targetBulletIndex?: number
+  ) => boolean | void;
+  onAddBullet?: (afterText: string, targetSection: 'experience' | 'project', targetItemIndex?: number) => void;
   onReEvaluate: () => void;
   isReEvaluating: boolean;
 }
 
 export const ResumeAiCopilotPanel: React.FC<Props> = ({
   analysis,
+  structuredData,
   initialScore = 75,
   initialMissingSkillsCount = 0,
-  onAddSkill,
   onApplyBulletRewrite,
+  onReplaceBullet,
+  onAddBullet,
   onReEvaluate,
   isReEvaluating,
 }) => {
@@ -27,6 +39,9 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
 
   const [scoreDelta, setScoreDelta] = useState<number | null>(null);
   const prevScoreRef = useRef<number>(overallScore);
+
+  const [appliedStatus, setAppliedStatus] = useState<Record<number, 'replaced' | 'added'>>({});
+  const [sectionOverrides, setSectionOverrides] = useState<Record<number, 'experience' | 'project'>>({});
 
   useEffect(() => {
     if (prevScoreRef.current !== overallScore) {
@@ -42,13 +57,233 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
 
   const missingSkills = analysis?.missingSkills || [];
   const bulletRewrites = analysis?.bulletPointRewrites || [];
-  const weaknesses = analysis?.weaknesses || [];
-  const suggestions = analysis?.suggestions || [];
+
+  // Parse raw string "Before: '...' -> After (Google XYZ): '...'"
+  const parseRewrite = (raw: string) => {
+    let text = raw.trim();
+    if ((text.startsWith('“') && text.endsWith('”')) || (text.startsWith('"') && text.endsWith('"'))) {
+      text = text.slice(1, -1).trim();
+    }
+    text = text.replace(/^•\s*/, '').trim();
+
+    const splitMatch = text.match(/Before\s*:\s*['"“]?([\s\S]*?)['"”]?\s*(?:->|–|—|=>)\s*After(?:\s*\([^)]*\))?\s*:\s*['"“]?([\s\S]*?)['"”]?$/i);
+    if (splitMatch) {
+      const before = splitMatch[1].trim().replace(/^['"“]+|['"”]+$/g, '');
+      const after = splitMatch[2].trim().replace(/^['"“]+|['"”]+$/g, '');
+      return { beforeText: before, afterText: after };
+    }
+
+    const afterMatch = text.match(/(?:After\s*(?:\(Google XYZ\))?|Viết lại|Sau|hãy viết|write):\s*['"“]?([\s\S]*?)['"”]?$/i);
+    if (afterMatch) {
+      const after = afterMatch[1].trim().replace(/^['"“]+|['"”]+$/g, '');
+      const beforePart = text
+        .substring(0, afterMatch.index || 0)
+        .replace(/Before\s*:\s*/i, '')
+        .replace(/(?:->|–|—|:)\s*$/g, '')
+        .trim()
+        .replace(/^['"“]+|['"”]+$/g, '');
+      return { beforeText: beforePart, afterText: after };
+    }
+
+    return { beforeText: '', afterText: text };
+  };
+
+  // Xác định vị trí của câu Before trong structuredData
+  const locateBulletInCv = (beforeText: string) => {
+    if (!structuredData) return null;
+
+    const clean = (str: string) =>
+      str
+        .toLowerCase()
+        .replace(/[^a-z0-9\sàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const cleanBefore = clean(beforeText);
+
+    // 1. Tìm trong Experience
+    const experiences = structuredData.experience || [];
+    for (let eIdx = 0; eIdx < experiences.length; eIdx++) {
+      const exp = experiences[eIdx];
+      const descs = exp.descriptions || [];
+      for (let dIdx = 0; dIdx < descs.length; dIdx++) {
+        const cleanDesc = clean(descs[dIdx]);
+        if (cleanDesc && cleanBefore && (cleanDesc.includes(cleanBefore) || cleanBefore.includes(cleanDesc))) {
+          return {
+            section: 'experience' as const,
+            itemIndex: eIdx,
+            bulletIndex: dIdx,
+            itemName: exp.company || exp.position || `Kinh nghiệm #${eIdx + 1}`,
+          };
+        }
+      }
+    }
+
+    // 2. Tìm trong Projects
+    const projects = structuredData.projects || [];
+    for (let pIdx = 0; pIdx < projects.length; pIdx++) {
+      const proj = projects[pIdx];
+      const bullets = proj.bulletPoints || [];
+      for (let bIdx = 0; bIdx < bullets.length; bIdx++) {
+        const cleanBp = clean(bullets[bIdx]);
+        if (cleanBp && cleanBefore && (cleanBp.includes(cleanBefore) || cleanBefore.includes(cleanBp))) {
+          return {
+            section: 'project' as const,
+            itemIndex: pIdx,
+            bulletIndex: bIdx,
+            itemName: proj.name || `Dự án #${pIdx + 1}`,
+          };
+        }
+      }
+    }
+
+    // 3. So khớp từ khóa gần đúng
+    let bestMatch: {
+      section: 'experience' | 'project';
+      itemIndex: number;
+      bulletIndex: number;
+      itemName: string;
+      score: number;
+    } | null = null;
+
+    if (cleanBefore) {
+      const wordsBefore = new Set(cleanBefore.split(' ').filter((w) => w.length > 2));
+
+      for (let eIdx = 0; eIdx < experiences.length; eIdx++) {
+        const exp = experiences[eIdx];
+        const descs = exp.descriptions || [];
+        for (let dIdx = 0; dIdx < descs.length; dIdx++) {
+          const words = clean(descs[dIdx]).split(' ').filter((w) => w.length > 2);
+          let match = 0;
+          for (let w = 0; w < words.length; w++) {
+            if (wordsBefore.has(words[w])) match++;
+          }
+          const score = words.length > 0 ? match / words.length : 0;
+          if (score > 0.3 && (!bestMatch || score > bestMatch.score)) {
+            bestMatch = {
+              section: 'experience',
+              itemIndex: eIdx,
+              bulletIndex: dIdx,
+              itemName: exp.company || exp.position || `Kinh nghiệm #${eIdx + 1}`,
+              score,
+            };
+          }
+        }
+      }
+
+      for (let pIdx = 0; pIdx < projects.length; pIdx++) {
+        const proj = projects[pIdx];
+        const bullets = proj.bulletPoints || [];
+        for (let bIdx = 0; bIdx < bullets.length; bIdx++) {
+          const words = clean(bullets[bIdx]).split(' ').filter((w) => w.length > 2);
+          let match = 0;
+          for (let w = 0; w < words.length; w++) {
+            if (wordsBefore.has(words[w])) match++;
+          }
+          const score = words.length > 0 ? match / words.length : 0;
+          if (score > 0.3 && (!bestMatch || score > bestMatch.score)) {
+            bestMatch = {
+              section: 'project',
+              itemIndex: pIdx,
+              bulletIndex: bIdx,
+              itemName: proj.name || `Dự án #${pIdx + 1}`,
+              score,
+            };
+          }
+        }
+      }
+    }
+
+    if (bestMatch !== null) {
+      const match: {
+        section: 'experience' | 'project';
+        itemIndex: number;
+        bulletIndex: number;
+        itemName: string;
+      } = bestMatch;
+      return {
+        section: match.section,
+        itemIndex: match.itemIndex,
+        bulletIndex: match.bulletIndex,
+        itemName: match.itemName,
+      };
+    }
+
+    // 4. Đoán theo nội dung câu hoặc data sẵn có
+    const isProj = /project|dự án|app|website|frontend|clone|repo|github|figma/i.test(beforeText);
+    if (isProj && projects.length > 0) {
+      return {
+        section: 'project' as const,
+        itemIndex: 0,
+        bulletIndex: 0,
+        itemName: projects[0]?.name || 'Dự án thực tế',
+      };
+    }
+
+    if (experiences.length > 0) {
+      return {
+        section: 'experience' as const,
+        itemIndex: 0,
+        bulletIndex: 0,
+        itemName: experiences[0]?.company || experiences[0]?.position || 'Kinh nghiệm làm việc',
+      };
+    }
+
+    if (projects.length > 0) {
+      return {
+        section: 'project' as const,
+        itemIndex: 0,
+        bulletIndex: 0,
+        itemName: projects[0]?.name || 'Dự án thực tế',
+      };
+    }
+
+    return {
+      section: 'experience' as const,
+      itemIndex: 0,
+      bulletIndex: 0,
+      itemName: 'Kinh nghiệm làm việc',
+    };
+  };
+
+  const handleExecuteReplace = (
+    beforeText: string,
+    afterText: string,
+    section: 'experience' | 'project',
+    itemIndex?: number,
+    bulletIndex?: number,
+    idx?: number
+  ) => {
+    if (onReplaceBullet) {
+      onReplaceBullet(beforeText, afterText, section, itemIndex, bulletIndex);
+    } else if (onApplyBulletRewrite) {
+      onApplyBulletRewrite(afterText, section);
+    }
+    if (idx !== undefined) {
+      setAppliedStatus((prev) => ({ ...prev, [idx]: 'replaced' }));
+    }
+  };
+
+  const handleExecuteAdd = (
+    afterText: string,
+    section: 'experience' | 'project',
+    itemIndex?: number,
+    idx?: number
+  ) => {
+    if (onAddBullet) {
+      onAddBullet(afterText, section, itemIndex);
+    } else if (onApplyBulletRewrite) {
+      onApplyBulletRewrite(afterText, section);
+    }
+    if (idx !== undefined) {
+      setAppliedStatus((prev) => ({ ...prev, [idx]: 'added' }));
+    }
+  };
 
   return (
     <div className="h-full flex flex-col justify-between space-y-6">
       <div className="space-y-5">
-        {/* 1. Header & Live ATS Score Card (Sạch sẽ, thanh lịch, chuẩn SaaS) */}
+        {/* 1. Header & Live ATS Score Card */}
         <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 space-y-3.5 relative overflow-hidden shadow-2xs">
           {scoreDelta && scoreDelta > 0 && (
             <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center gap-1 border border-emerald-200 dark:border-emerald-800">
@@ -107,7 +342,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 1.5. Before vs After Comparison Card (if score differs from initial) */}
+        {/* 1.5. Before vs After Comparison Card */}
         {overallScore !== initialScore && (
           <ResumeBeforeAfterComparison
             initialScore={initialScore}
@@ -118,95 +353,135 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
           />
         )}
 
-        {/* 2. Google XYZ Rewrites (Cleaned design) */}
+        {/* 2. Google XYZ Rewrites với chỉ rõ vị trí và chức năng Thay thế / Thêm */}
         {bulletRewrites.length > 0 && (
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-xs">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-              Gợi ý viết lại theo Google XYZ
-            </h4>
-
-            <div className="space-y-2.5">
-              {bulletRewrites.map((rewrite, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-2 text-xs"
-                >
-                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed italic">
-                    &ldquo;{rewrite}&rdquo;
-                  </p>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => onApplyBulletRewrite(rewrite)}
-                      className="px-3 py-1.5 rounded-lg font-semibold text-xs bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Áp dụng vào Dự án 1</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 3. Missing Skills Quick Add */}
-        {missingSkills.length > 0 && (
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-xs">
-            <div className="flex items-center justify-between">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3.5 shadow-xs">
+            <div>
               <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-                Kỹ Năng Cốt Lõi Còn Thiếu
+                Gợi ý tối ưu mô tả theo công thức Google XYZ
               </h4>
-              <span className="text-[11px] text-slate-400">{missingSkills.length} kỹ năng</span>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Thay thế trực tiếp câu cũ trong CV hoặc thêm vào mục tương ứng
+              </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {missingSkills.map((skill, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => onAddSkill(skill)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-all cursor-pointer group"
-                  title="Nhấp để thêm kỹ năng này vào CV"
-                >
-                  <Plus className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform" />
-                  <span>{skill}</span>
-                </button>
-              ))}
+            <div className="space-y-3">
+              {bulletRewrites.map((rewrite, idx) => {
+                const { beforeText, afterText } = parseRewrite(rewrite);
+                const loc = locateBulletInCv(beforeText);
+
+                // Section xác định: ưu tiên ghi đè của user (nếu có click đổi), nếu không thì theo vị trí tìm thấy
+                const currentSection: 'experience' | 'project' =
+                  sectionOverrides[idx] || loc?.section || 'experience';
+
+                const status = appliedStatus[idx];
+
+                return (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5 text-xs shadow-2xs"
+                  >
+                    {/* Header: Chỉ rõ sửa tại đâu & Nút đổi nếu muốn */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {currentSection === 'experience' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            <Briefcase className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <span>Sửa tại: Kinh nghiệm {loc?.itemName ? `(${loc.itemName})` : 'làm việc'}</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            <FolderGit2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                            <span>Sửa tại: Dự án {loc?.itemName ? `(${loc.itemName})` : 'thực tế'}</span>
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSectionOverrides((prev) => ({
+                              ...prev,
+                              [idx]: currentSection === 'experience' ? 'project' : 'experience',
+                            }))
+                          }
+                          className="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer"
+                          title="Chuyển mục áp dụng câu này"
+                        >
+                          Đổi sang {currentSection === 'experience' ? 'Dự án' : 'Kinh nghiệm'}
+                        </button>
+                      </div>
+
+                      {status && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                          <Check className="w-3 h-3" />
+                          {status === 'replaced' ? 'Đã thay thế' : 'Đã thêm'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Nội dung chi tiết Before & After */}
+                    <div className="space-y-1.5">
+                      {beforeText && (
+                        <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-0.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                            Câu gốc trong CV:
+                          </span>
+                          <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed">
+                            &ldquo;{beforeText}&rdquo;
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/70 space-y-0.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3 text-emerald-600" />
+                          Mẫu câu gợi ý (Google XYZ):
+                        </span>
+                        <p className="text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
+                          &ldquo;{afterText}&rdquo;
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Thanh hành động: Thay thế & Thêm */}
+                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleExecuteReplace(
+                            beforeText,
+                            afterText,
+                            currentSection,
+                            loc?.itemIndex,
+                            loc?.bulletIndex,
+                            idx
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                        title={`Thay thế câu gốc bằng mẫu câu gợi ý mới trong ${
+                          currentSection === 'experience' ? 'Kinh nghiệm' : 'Dự án'
+                        }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Thay thế câu này</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleExecuteAdd(afterText, currentSection, loc?.itemIndex, idx)}
+                        className="px-2.5 py-1.5 rounded-xl font-semibold text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 cursor-pointer"
+                        title={`Thêm câu gợi ý này thành một dòng mới vào ${
+                          currentSection === 'experience' ? 'Kinh nghiệm' : 'Dự án'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Thêm câu này</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        )}
-
-        {/* 4. Actionable Suggestions & Weaknesses */}
-        {weaknesses.length > 0 && (
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5 shadow-xs">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-              Điểm Cần Khắc Phục
-            </h4>
-            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-              {weaknesses.map((w, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-amber-500 font-bold">•</span>
-                  <span className="leading-relaxed">{w}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {suggestions.length > 0 && (
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5 shadow-xs">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-              Lộ Trình Cải Thiện CV
-            </h4>
-            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-              {suggestions.map((sug, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-blue-500 font-bold">•</span>
-                  <span className="leading-relaxed">{sug}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         )}
       </div>

@@ -5,9 +5,7 @@ import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
-import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
-import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
-import { InterviewActionPlan } from '@/components/interview/report/InterviewActionPlan';
+import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
 export const InterviewReportPage: React.FC = () => {
@@ -41,13 +39,17 @@ export const InterviewReportPage: React.FC = () => {
         try {
           reportData = await interviewService.getInterviewReport(id);
         } catch (reportErr: any) {
-          // If report not yet generated, auto-finish session to synthesize STAR report
-          if (sessionData) {
+          // Chỉ tự động hoàn tất nếu phiên phỏng vấn đã được đánh dấu COMPLETED nhưng chưa tổng hợp báo cáo
+          if (sessionData && sessionData.status === 'COMPLETED') {
             const isText = sessionData.mode === 'TEXT_CHAT';
             reportData = await interviewService.finishInterview(
               id,
               isText ? { focusScore: 0, attireScore: 0 } : { focusScore: 94.0, attireScore: 96.0 }
             );
+          } else if (sessionData && sessionData.status !== 'COMPLETED') {
+            // Nếu phiên vẫn đang trong quá trình thực hiện, chuyển về phòng phỏng vấn
+            navigate(`/interview/room/${id}`, { replace: true });
+            return;
           }
         }
 
@@ -112,16 +114,10 @@ export const InterviewReportPage: React.FC = () => {
       {/* 2. Pillars Breakdown */}
       <InterviewPillarsBreakdown report={report} session={session} />
 
-      {/* 3. STAR Method Breakdown */}
-      <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
+      {/* 3. Overall General Assessment */}
+      <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 4. Strengths & Weaknesses */}
-      <InterviewStrengthsWeaknesses strengths={report.strengths} weaknesses={report.weaknesses} />
-
-      {/* 5. Personalized Action Plan */}
-      <InterviewActionPlan actionPlan={report.actionPlan} />
-
-      {/* 6. Question-by-Question Transcript */}
+      {/* 4. Question-by-Question Transcript */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

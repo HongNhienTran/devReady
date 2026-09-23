@@ -36,6 +36,7 @@ export interface CvStructuredContentDto {
   experience?: CvExperienceDto[];
   education?: CvEducationDto[];
   certifications?: string[];
+  awards?: string[];
 }
 
 export interface ReEvaluateCvRequest {

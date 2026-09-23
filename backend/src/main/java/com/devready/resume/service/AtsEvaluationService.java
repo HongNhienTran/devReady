@@ -154,9 +154,10 @@ public class AtsEvaluationService {
             - [BẮT BUỘC] weaknesses: Cung cấp từ 3 - 5 ĐIỂM YẾU / LỖ HỔNG CẦN KHẮC PHỤC (KHÔNG ĐƯỢC ĐỂ TRỐNG HOẶC QUÁ ÍT). Phân tích rõ các công nghệ còn thiếu so với chuẩn ngành, thiếu sót về số liệu định lượng đo lường, cấu trúc dự án hoặc độ sâu kinh nghiệm.
             - [BẮT BUỘC] suggestions: Cung cấp từ 3 - 4 GỢI Ý HÀNH ĐỘNG THỰC TẾ.
             - [BẮT BUỘC VỀ GOOGLE XYZ VÀ ĐỒNG BỘ NGÔN NGỮ]:
-              * NẾU CV LÀ TIẾNG ANH: Cả câu gốc và câu viết lại Google XYZ BẮT BUỘC PHẢI BẰNG TIẾNG ANH! TUYỆT ĐỐI KHÔNG DỊCH RA TIẾNG VIỆT!
-              * Trích xuất CHÍNH XÁC 2 - 3 câu mô tả công việc/dự án trong CV của ứng viên (câu chưa có số liệu đo lường hoặc động từ yếu) và viết lại:
-                "Before: '[Trích câu thực tế trong CV]' -> After (Google XYZ): '[Accomplished X as measured by Y, by doing Z - có số liệu %%/thời gian bằng công nghệ A, B]'"
+              * NẾU CV LÀ TIẾNG ANH: Cả câu gốc và câu viết lại Google XYZ BẮT BUỘC PHẢI BẰNG TIẾNG ANH! TUYỆT ĐỐI KHÔNG DỊCH RA TIẾNG VIỆT! NẾU CV LÀ TIẾNG VIỆT: Viết bằng tiếng Việt.
+              * RÀ SOÁT KINH NGHIỆM LÀM VIỆC (WORK EXPERIENCE / EMPLOYMENT HISTORY) VÀ DỰ ÁN (PROJECTS) TRONG CV:
+                Tìm và trích xuất TẤT CẢ các câu mô tả công việc, gạch đầu dòng dự án còn yếu, chung chung, thiếu số liệu định lượng (metrics) hoặc chưa rõ tác động (KHÔNG GIỚI HẠN Ở 2 - 3 CÂU, hãy viết lại bất kỳ câu nào có thể tối ưu được, thông thường từ 3 đến 6 câu tùy độ dài CV):
+                "Before: '[Trích nguyên văn câu thực tế trong CV]' -> After (Google XYZ): '[Accomplished X as measured by Y, by doing Z - bổ sung số liệu cụ thể %%/thời gian/quy mô và công nghệ áp dụng]'"
               * Tuyệt đối không dùng các từ như "Chuẩn 1", "Chuẩn 2".
             
             BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ:

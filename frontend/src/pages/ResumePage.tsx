@@ -10,7 +10,7 @@ import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeServic
 import { candidateService } from '@/services/candidateService';
 import { ResumeValidationModal, MissingFieldItem } from '@/components/resume/ResumeValidationModal';
 import { ResumeInvalidCvModal } from '@/components/resume/ResumeInvalidCvModal';
-import { FileSearch, AlertTriangle, X } from 'lucide-react';
+import { FileSearch, AlertTriangle, X, Check } from 'lucide-react';
 
 export const ResumePage: React.FC = () => {
   const navigate = useNavigate();
@@ -19,9 +19,14 @@ export const ResumePage: React.FC = () => {
   const [position, setPosition] = useState<Position | ''>('');
   const [level, setLevel] = useState<CandidateLevel | ''>('');
   const [techStack, setTechStack] = useState<string[]>([]);
+  const [jobDescription, setJobDescription] = useState<string>('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string | null>(null);
+
+  // Trạng thái hoàn thành từng bước để kết nối đường line và đánh dấu nhắc nhở
+  const isStep1Done = Boolean(position && level);
+  const isStep2Done = Boolean(selectedFile || selectedCvId);
 
   // Data State
   const [resumes, setResumes] = useState<CvItem[]>([]);
@@ -151,6 +156,7 @@ export const ResumePage: React.FC = () => {
         targetPosition: position.replace('_', ' '),
         targetLevel: level,
         targetTechStack: techStack.join(', '),
+        jobDescriptionText: jobDescription.trim() || undefined,
       });
 
       if (evalRes.data) {
@@ -232,18 +238,30 @@ export const ResumePage: React.FC = () => {
         <div className="lg:col-span-8 space-y-8">
           <div className="relative pl-6 sm:pl-10 space-y-10">
             
-            {/* Vertical Connecting Stepper Line */}
-            <div className="absolute left-[17px] sm:left-[21px] top-6 bottom-6 w-0.5 bg-slate-300 dark:bg-slate-700/80 -z-10" />
-
             {/* ================= STEP 1: TARGET INFO ================= */}
             <div id="resume-step-1" className="relative group scroll-mt-24">
-              {/* Step Circle Badge */}
-              <div className="absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 font-bold text-xs flex items-center justify-center shadow-md ring-4 ring-slate-50 dark:ring-slate-950">
-                1
+              {/* Connecting line từ Step 1 xuống Step 2 */}
+              <div 
+                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${
+                  isStep1Done 
+                    ? 'bg-brand-600 dark:bg-brand-500' 
+                    : 'bg-slate-200 dark:bg-slate-800'
+                }`} 
+              />
+
+              {/* Step 1 Badge */}
+              <div 
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
+                  isStep1Done
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600'
+                }`}
+              >
+                {isStep1Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '1'}
               </div>
 
-              {/* Step Card Content */}
-              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 shadow-sm transition hover:shadow-md">
+              {/* Step 1 Card Content */}
+              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-sm transition">
                 <ResumeStep1TargetInfo
                   position={position}
                   onPositionChange={setPosition}
@@ -251,19 +269,33 @@ export const ResumePage: React.FC = () => {
                   onLevelChange={setLevel}
                   techStack={techStack}
                   onTechStackChange={setTechStack}
+                  jobDescription={jobDescription}
+                  onJobDescriptionChange={setJobDescription}
                 />
               </div>
             </div>
 
             {/* ================= STEP 2: REAL UPLOAD CV ================= */}
             <div id="resume-step-2" className="relative group scroll-mt-24">
-              {/* Step Circle Badge */}
-              <div className="absolute -left-[30px] sm:-left-[34px] top-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-brand-500 text-brand-600 dark:text-brand-400 font-bold text-xs flex items-center justify-center shadow-md ring-4 ring-slate-50 dark:ring-slate-950">
-                2
+              {/* Step 2 Badge */}
+              <div 
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
+                  isStep2Done
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : isStep1Done
+                    ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
+                }`}
+              >
+                {isStep2Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '2'}
               </div>
 
-              {/* Step Card Content */}
-              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 shadow-sm transition hover:shadow-md">
+              {/* Step 2 Card Content */}
+              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${
+                isStep1Done && !isStep2Done
+                  ? 'border-brand-500/50 dark:border-brand-500/40'
+                  : 'border-slate-200/80 dark:border-slate-800'
+              }`}>
                 <ResumeStep2Upload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}

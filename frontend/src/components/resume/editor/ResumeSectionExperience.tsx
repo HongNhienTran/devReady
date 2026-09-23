@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CvExperienceDto, CvStructuredContentDto } from '@/types/resumeEditor';
-import { Briefcase, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, Plus, Trash2, Sparkles } from 'lucide-react';
+import { ResumeAiBulletGenerator } from './ResumeAiBulletGenerator';
 
 interface Props {
   data: CvStructuredContentDto;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export const ResumeSectionExperience: React.FC<Props> = ({ data, onChange }) => {
+  const [activeAiExpIdx, setActiveAiExpIdx] = useState<number | null>(null);
   const experiences = data.experience || [];
 
   const handleAddExperience = () => {
@@ -132,29 +134,39 @@ export const ResumeSectionExperience: React.FC<Props> = ({ data, onChange }) => 
 
               {/* Descriptions */}
               <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    Mô tả công việc & Trách nhiệm chính
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Câu mô tả kết quả & thành tựu (Chuẩn Google XYZ Formula)
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => handleAddDesc(eIdx)}
-                    className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Thêm mô tả</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveAiExpIdx(eIdx)}
+                      className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200/80 dark:border-amber-800 flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Sparkles className="w-3 h-3 text-amber-500" />
+                      <span>Mẫu câu AI</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddDesc(eIdx)}
+                      className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Thêm câu</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
                   {exp.descriptions?.map((desc, dIdx) => (
                     <div key={dIdx} className="flex items-start gap-2 group">
-                      <span className="text-slate-400 font-bold text-sm mt-1.5">•</span>
+                      <span className="text-brand-500 font-bold text-sm mt-1.5">•</span>
                       <textarea
                         rows={2}
                         value={desc}
                         onChange={(e) => handleUpdateDesc(eIdx, dIdx, e.target.value)}
-                        placeholder="Mô tả công việc..."
+                        placeholder="Đạt được [X] đo lường bởi [Y] bằng cách làm [Z]..."
                         className="flex-1 p-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 leading-relaxed"
                       />
                       <button
@@ -171,6 +183,20 @@ export const ResumeSectionExperience: React.FC<Props> = ({ data, onChange }) => 
             </div>
           ))}
         </div>
+      )}
+
+      {/* AI Bullet Generator Modal for Experience */}
+      {activeAiExpIdx !== null && (
+        <ResumeAiBulletGenerator
+          isOpen={true}
+          onClose={() => setActiveAiExpIdx(null)}
+          onSelectBullet={(bulletText) => {
+            const clone = [...experiences];
+            const currentDescs = clone[activeAiExpIdx]?.descriptions || [];
+            clone[activeAiExpIdx].descriptions = [...currentDescs, bulletText];
+            onChange({ experience: clone });
+          }}
+        />
       )}
     </div>
   );

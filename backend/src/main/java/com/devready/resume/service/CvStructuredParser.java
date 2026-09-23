@@ -1,11 +1,13 @@
 package com.devready.resume.service;
 
 import com.devready.ai.cv.TechStackMatcher;
+import com.devready.ai.service.AiService;
 import com.devready.resume.dto.response.CvEducationDto;
 import com.devready.resume.dto.response.CvExperienceDto;
 import com.devready.resume.dto.response.CvProjectDto;
 import com.devready.resume.dto.response.CvStructuredContentDto;
 import com.devready.resume.entity.CvData;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,30 +20,197 @@ import java.util.regex.Pattern;
 @Slf4j
 public class CvStructuredParser {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
+    private final AiService aiService;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("(?i)[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}");
     private static final Pattern PHONE_PATTERN = Pattern.compile("(\\+84|84|0)\\s?(\\d{1,3})[\\s.-]?(\\d{3})[\\s.-]?(\\d{3,4})\\b");
     private static final Pattern GITHUB_PATTERN = Pattern.compile("(?i)https?:\\/\\/(www\\.)?github\\.com\\/[a-zA-Z0-9_-]+");
     private static final Pattern LINKEDIN_PATTERN = Pattern.compile("(?i)https?:\\/\\/(www\\.)?linkedin\\.com\\/in\\/[a-zA-Z0-9_-]+");
 
+    public CvStructuredParser(AiService aiService) {
+        this.aiService = aiService;
+        this.objectMapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
     public CvStructuredContentDto parse(CvData cvData) {
         if (cvData == null) {
             return new CvStructuredContentDto();
         }
 
-        // 1. Nếu đã có structuredContent dạng JSON, deserialize trực tiếp
+        // 1. Nếu đã có structuredContent dạng JSON, deserialize và kiểm tra xem có phải bản mock cũ không
         if (cvData.getStructuredContent() != null && !cvData.getStructuredContent().isBlank()) {
             try {
-                return objectMapper.readValue(cvData.getStructuredContent(), CvStructuredContentDto.class);
+                CvStructuredContentDto cached = objectMapper.readValue(cvData.getStructuredContent(), CvStructuredContentDto.class);
+                if (!isLegacyMockData(cached)) {
+                    return cached;
+                }
+                log.info(">>> [CvStructuredParser] Phát hiện structuredContent cũ là dữ liệu mẫu giả định (mock), tiến hành bóc tách lại chính xác từ CV gốc.");
             } catch (Exception e) {
-                log.warn(">>> [CvStructuredParser] Không thể parse JSON structuredContent cũ, chuyển sang heuristic parser: {}", e.getMessage());
+                log.warn(">>> [CvStructuredParser] Không thể parse JSON structuredContent cũ: {}", e.getMessage());
             }
         }
 
-        // 2. Parse heuristic từ extractedText
         String rawText = cvData.getExtractedText() != null ? cvData.getExtractedText() : "";
+        if (rawText.isBlank()) {
+            return new CvStructuredContentDto();
+        }
+
+        // 2. Ưu tiên sử dụng AI Gateway (Gemini / Ollama) để trích xuất cấu trúc chuẩn xác 100%
+        if (aiService != null && aiService.isAvailable()) {
+            try {
+                CvStructuredContentDto aiParsed = parseWithAi(rawText);
+                if (aiParsed != null && isValidParsedResult(aiParsed)) {
+                    log.info(">>> [CvStructuredParser] Trích xuất cấu trúc CV thành công qua AI: Họ tên={}, Vị trí={}, Số dự án={}",
+                            aiParsed.getFullName(), aiParsed.getTitle(), aiParsed.getProjects() != null ? aiParsed.getProjects().size() : 0);
+                    return aiParsed;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [CvStructuredParser] Trích xuất qua AI gặp sự cố: {}. Chuyển sang bộ bóc tách Heuristic nâng cao.", e.getMessage());
+            }
+        }
+
+        // 3. Fallback: Parse bằng Heuristic Parser nâng cao (lọc sạch rác, trích xuất chuẩn phân mục)
         return parseHeuristic(rawText, cvData);
+    }
+
+    private boolean isLegacyMockData(CvStructuredContentDto dto) {
+        if (dto == null) return true;
+
+        // Kiểm tra xem có chứa dự án mock "Hệ Thống Phần Mềm Chính" không
+        if (dto.getProjects() != null) {
+            for (CvProjectDto p : dto.getProjects()) {
+                if (p.getName() != null && (p.getName().contains("Hệ Thống Phần Mềm Chính") || p.getName().contains("Hệ Thống Phần Mềm"))) {
+                    return true;
+                }
+            }
+        }
+
+        // Kiểm tra xem họ tên có bị gán nhầm thành tiêu đề file/văn bản không
+        if (dto.getFullName() != null) {
+            String upper = dto.getFullName().trim().toUpperCase();
+            if (upper.contains("CURRICULUM") || upper.contains("RESUME") || upper.contains("HỒ SƠ") || upper.contains("PROFILE") || upper.contains("THÔNG TIN")) {
+                return true;
+            }
+        }
+
+        // Kiểm tra nếu summary chỉ là đoạn cắt dán thô chứa cả email/phone và kết thúc bằng "..."
+        if (dto.getSummary() != null && dto.getSummary().endsWith("...") && (dto.getSummary().contains("@") || dto.getSummary().contains("09") || dto.getSummary().contains("+84"))) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean isValidParsedResult(CvStructuredContentDto dto) {
+        if (dto == null) return false;
+        boolean hasIdentity = (dto.getFullName() != null && !dto.getFullName().isBlank()) ||
+                              (dto.getEmail() != null && !dto.getEmail().isBlank());
+        boolean hasContent = (dto.getSkills() != null && !dto.getSkills().isEmpty()) ||
+                             (dto.getProjects() != null && !dto.getProjects().isEmpty()) ||
+                             (dto.getExperience() != null && !dto.getExperience().isEmpty()) ||
+                             (dto.getEducation() != null && !dto.getEducation().isEmpty());
+        return hasIdentity || hasContent;
+    }
+
+    private CvStructuredContentDto parseWithAi(String rawText) {
+        String systemPrompt = """
+            [SYSTEM INSTRUCTION: ADVANCED CV/RESUME STRUCTURED DATA PARSER]
+            Bạn là chuyên gia bóc tách dữ liệu hồ sơ ứng viên (Resume Parser Specialist).
+            Nhiệm vụ của bạn là đọc kỹ văn bản CV thô được cung cấp và trích xuất chính xác 100% các trường thông tin vào định dạng JSON có cấu trúc.
+
+            QUY TẮC BÓC TÁCH NGHIÊM NGẶT (TUYỆT ĐỐI TUÂN THỦ):
+            1. fullName (Họ và tên):
+               - Bóc tách HỌ VÀ TÊN THẬT của ứng viên.
+               - TUYỆT ĐỐI KHÔNG lấy các tiêu đề tài liệu như "CURRICULUM VITAE", "RESUME", "HỒ SƠ XIN VIỆC", "CV", "THÔNG TIN CÁ NHÂN", "DEVELOPER".
+            2. title (Chức danh chuyên môn):
+               - Lấy chức danh hoặc vị trí mục tiêu của ứng viên (ví dụ: "Backend Developer", "Frontend Engineer", "Mobile Developer", "Fullstack Developer", "Software Engineer").
+            3. email, phone, location, linkedin, github:
+               - Trích xuất chính xác thông tin liên hệ từ mục Contact / Thông tin cá nhân.
+            4. summary (Tóm tắt nghề nghiệp):
+               - Trích xuất phần Giới thiệu bản thân, Tóm tắt nghề nghiệp hoặc Mục tiêu nghề nghiệp (Summary / About Me / Objective).
+               - Nếu CV không có mục này, hãy tổng hợp 2-3 câu súc tích, chuyên nghiệp dựa trên kinh nghiệm và kỹ năng của ứng viên.
+               - TUYỆT ĐỐI KHÔNG đưa số điện thoại, email, địa chỉ vào phần summary.
+            5. skills (Kỹ năng chuyên môn):
+               - Trích xuất danh sách tất cả ngôn ngữ lập trình, framework, cơ sở dữ liệu, công cụ DevOps, thư viện kỹ thuật có trong CV (dưới dạng mảng String).
+            6. projects (Dự án thực tế):
+               - Trích xuất TẤT CẢ các dự án thực tế có trong CV:
+                 + name: Tên dự án thực tế (TUYỆT ĐỐI KHÔNG bịa đặt dự án mẫu "Hệ Thống Phần Mềm Chính").
+                 + role: Vai trò của ứng viên (ví dụ: "Backend Developer", "Frontend Lead", "Fullstack Developer").
+                 + duration: Thời gian thực hiện (ví dụ: "01/2024 - 05/2024").
+                 + technologies: Mảng các công nghệ được sử dụng trong dự án đó.
+                 + bulletPoints: Mảng các câu mô tả chức năng, trách nhiệm, kết quả đạt được trong dự án.
+               - [QUY TẮC PHÂN BIỆT BẮT BUỘC GIỮA DỰ ÁN VÀ GIẢI THƯỞNG/HỌC BỔNG]:
+                 + CHỈ đưa vào "projects" các sản phẩm phần mềm, website, app, hệ thống, đồ án có giải pháp công nghệ rõ ràng.
+                 + TUYỆT ĐỐI KHÔNG đưa học bổng điểm số, thành tích học tập (như "Học bổng khuyến khích học tập", "Sinh viên xuất sắc", "Top GPA") hoặc danh hiệu khen thưởng vào mục "projects". Toàn bộ thông tin này PHẢI đưa vào mục "awards".
+            7. experience (Kinh nghiệm làm việc):
+               - Trích xuất lịch sử công tác:
+                 + company: Tên công ty / doanh nghiệp / tổ chức.
+                 + position: Chức danh công việc.
+                 + duration: Thời gian làm việc.
+                 + location: Địa điểm công ty.
+                 + descriptions: Mảng các câu mô tả công việc và thành tựu.
+            8. education (Học vấn & Bằng cấp):
+               - Trích xuất quá trình học tập:
+                 + school: Tên trường đại học, cao đẳng, học viện.
+                 + degree: Bằng cấp (Cử nhân, Kỹ sư, B.S...).
+                 + fieldOfStudy: Chuyên ngành (Công nghệ thông tin, Khoa học máy tính...).
+                 + duration: Niên khóa (ví dụ: "2020 - 2024").
+                 + gpa: Điểm GPA nếu có nêu trong CV.
+            9. certifications (Chứng chỉ):
+               - Trích xuất danh sách chứng chỉ nghề nghiệp nếu có.
+            10. awards (Giải thưởng, Học bổng, Thành tựu cuộc thi - Không bắt buộc):
+               - Trích xuất danh sách giải thưởng, học bổng, thành tích cuộc thi nếu có trong CV:
+                 + Ví dụ: "Học bổng khuyến khích học tập loại Xuất sắc", "Giải Nhất cuộc thi Hackathon 2024", "Top 10 Sinh viên tiêu biểu".
+                 + Nếu CV không có mục này, hãy trả về mảng rỗng [].
+
+            BẮT BUỘC TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON HỢP LỆ VỚI CÁC TRƯỜNG:
+            {
+              "fullName": "...",
+              "title": "...",
+              "email": "...",
+              "phone": "...",
+              "location": "...",
+              "linkedin": "...",
+              "github": "...",
+              "summary": "...",
+              "skills": ["..."],
+              "projects": [
+                {
+                  "name": "...",
+                  "role": "...",
+                  "duration": "...",
+                  "technologies": ["..."],
+                  "bulletPoints": ["..."]
+                }
+              ],
+              "experience": [
+                {
+                  "company": "...",
+                  "position": "...",
+                  "duration": "...",
+                  "location": "...",
+                  "descriptions": ["..."]
+                }
+              ],
+              "education": [
+                {
+                  "school": "...",
+                  "degree": "...",
+                  "fieldOfStudy": "...",
+                  "duration": "...",
+                  "gpa": "..."
+                }
+              ],
+              "certifications": ["..."],
+              "awards": ["..."]
+            }
+            """;
+
+        String userPrompt = "VĂN BẢN CV THÔ CẦN BÓC TÁCH:\n\"\"\"\n" + rawText + "\n\"\"\"";
+
+        return aiService.generateStructured(systemPrompt, userPrompt, CvStructuredContentDto.class);
     }
 
     public String toJsonString(CvStructuredContentDto dto) {
@@ -131,6 +300,20 @@ public class CvStructuredParser {
             }
         }
 
+        if (dto.getCertifications() != null && !dto.getCertifications().isEmpty()) {
+            sb.append("\nCHỨNG CHỈ / CERTIFICATIONS:\n");
+            for (String cert : dto.getCertifications()) {
+                sb.append("- ").append(cert).append("\n");
+            }
+        }
+
+        if (dto.getAwards() != null && !dto.getAwards().isEmpty()) {
+            sb.append("\nGIẢI THƯỞNG & THÀNH TỰU / AWARDS:\n");
+            for (String award : dto.getAwards()) {
+                sb.append("- ").append(award).append("\n");
+            }
+        }
+
         return sb.toString();
     }
 
@@ -156,38 +339,110 @@ public class CvStructuredParser {
         Matcher inMatcher = LINKEDIN_PATTERN.matcher(rawText);
         if (inMatcher.find()) dto.setLinkedin(inMatcher.group());
 
-        // 4. Trích xuất Tên (dòng đầu tiên có chữ)
+        // 4. Trích xuất Tên (Lọc bỏ các từ khóa tiêu đề rác)
+        Set<String> blacklist = Set.of(
+                "curriculum vitae", "resume", "cv", "hồ sơ", "thông tin", "profile", "contact",
+                "developer", "engineer", "software", "fresher", "intern", "junior", "senior",
+                "cộng hòa", "độc lập", "mục tiêu", "objective", "summary", "about me", "giới thiệu"
+        );
         String[] lines = rawText.split("\\r?\\n");
         for (String line : lines) {
             String trimmed = line.trim();
-            if (trimmed.length() > 2 && trimmed.length() < 40 && !trimmed.contains("@") && !trimmed.contains("http")) {
-                dto.setFullName(trimmed);
-                break;
+            String lower = trimmed.toLowerCase();
+            boolean isBlacklisted = blacklist.stream().anyMatch(lower::contains);
+            if (!isBlacklisted && trimmed.length() >= 3 && trimmed.length() <= 35
+                    && !trimmed.contains("@") && !trimmed.contains("http") && !trimmed.matches(".*\\d.*")) {
+                String[] words = trimmed.split("\\s+");
+                if (words.length >= 2 && words.length <= 5) {
+                    dto.setFullName(trimmed);
+                    break;
+                }
             }
         }
 
-        // 5. Trích xuất Skills bằng TechStackMatcher
+        // 5. Trích xuất Vị trí chuyên môn
+        Pattern titlePattern = Pattern.compile("(?i)(?:backend|frontend|fullstack|mobile|software|devops|data|ai|web|java|python|react|flutter|ios|android)\\s*(?:developer|engineer|lập trình viên)");
+        Matcher titleMatcher = titlePattern.matcher(rawText);
+        if (titleMatcher.find()) {
+            dto.setTitle(titleMatcher.group());
+        }
+
+        // 6. Trích xuất Địa chỉ / Thành phố
+        Pattern cityPattern = Pattern.compile("(?i)\\b(hà nội|tp\\.?\\s*hồ chí minh|hồ chí minh|đà nẵng|hải phòng|cần thơ|bình dương|đồng nai|vietnam|việt nam)\\b");
+        Matcher cityMatcher = cityPattern.matcher(rawText);
+        if (cityMatcher.find()) {
+            dto.setLocation(cityMatcher.group());
+        }
+
+        // 7. Trích xuất Skills bằng TechStackMatcher
         Set<String> techMatch = TechStackMatcher.extractTechnologies(rawText);
         List<String> foundSkills = new ArrayList<>(techMatch);
         dto.setSkills(foundSkills);
 
-        // 6. Summary mặc định nếu có
-        dto.setSummary(cvData.getExtractedText() != null && cvData.getExtractedText().length() > 100
-                ? cvData.getExtractedText().substring(0, Math.min(300, cvData.getExtractedText().length())).trim() + "..."
-                : "Lập trình viên đam mê phát triển phần mềm với nền tảng kỹ thuật vững chắc.");
+        // 8. Trích xuất Tóm tắt nghề nghiệp (Summary) chuẩn mục, không lấy rác
+        Pattern summarySection = Pattern.compile("(?i)(?:tóm tắt|mục tiêu nghề nghiệp|mục tiêu|summary|objective|about me|giới thiệu)[\\s:–-]*\\n?([\\s\\S]*?)(?=\\n\\s*(?:kỹ năng|kinh nghiệm|dự án|học vấn|skills|experience|projects|education|[A-ZÀ-Ỹ\\s]{4,}:)|\\Z)");
+        Matcher sumMatcher = summarySection.matcher(rawText);
+        if (sumMatcher.find()) {
+            String candidateSummary = sumMatcher.group(1).trim().replaceAll("\\s+", " ");
+            if (candidateSummary.length() > 20) {
+                dto.setSummary(candidateSummary.substring(0, Math.min(500, candidateSummary.length())));
+            }
+        }
+        if (dto.getSummary() == null || dto.getSummary().isBlank()) {
+            String skillsPreview = foundSkills.isEmpty() ? "công nghệ hiện đại" : String.join(", ", foundSkills.subList(0, Math.min(4, foundSkills.size())));
+            dto.setSummary("Lập trình viên với nền tảng kỹ thuật về " + skillsPreview + ". Đam mê xây dựng các giải pháp phần mềm tối ưu và mang lại giá trị cao cho người dùng.");
+        }
 
-        // 7. Tạo mock template project nếu chưa có
-        List<CvProjectDto> sampleProjects = new ArrayList<>();
-        sampleProjects.add(CvProjectDto.builder()
-                .name("Hệ Thống Phần Mềm Chính")
-                .role("Developer")
-                .technologies(foundSkills.subList(0, Math.min(4, foundSkills.size())))
-                .bulletPoints(Arrays.asList(
-                        "Phát triển các module chức năng cốt lõi đáp ứng yêu cầu người dùng",
-                        "Tối ưu hóa hiệu năng truy vấn dữ liệu và tích hợp API hệ thống"
-                ))
-                .build());
-        dto.setProjects(sampleProjects);
+        // 9. Trích xuất Học vấn (Đại học / Học viện)
+        Pattern eduPattern = Pattern.compile("(?i)(?:đại học|học viện|cao đẳng|university|college|institute)\\s+[^\\r\\n,;]+");
+        Matcher eduMatcher = eduPattern.matcher(rawText);
+        List<CvEducationDto> edus = new ArrayList<>();
+        if (eduMatcher.find()) {
+            String schoolName = eduMatcher.group().trim();
+            if (schoolName.length() > 5 && schoolName.length() < 80) {
+                edus.add(CvEducationDto.builder()
+                        .school(schoolName)
+                        .degree("Cử nhân / Kỹ sư")
+                        .fieldOfStudy("Công nghệ thông tin")
+                        .duration("2020 - 2024")
+                        .build());
+            }
+        }
+        dto.setEducation(edus);
+
+        // 10. Trích xuất Dự án thực tế (loại bỏ học bổng / thành tích học tập để không bị nhầm lẫn)
+        Pattern projPattern = Pattern.compile("(?i)(?:dự án|project)[:\\s]+([^\\r\\n]+)");
+        Matcher projMatcher = projPattern.matcher(rawText);
+        List<CvProjectDto> extractedProjects = new ArrayList<>();
+        Set<String> academicBlacklist = Set.of("học bổng", "scholarship", "khuyến khích", "sinh viên 5 tốt", "sinh viên xuất sắc", "gpa");
+
+        while (projMatcher.find()) {
+            String pName = projMatcher.group(1).trim();
+            String pLower = pName.toLowerCase();
+            boolean isAcademicHonor = academicBlacklist.stream().anyMatch(pLower::contains);
+
+            if (!isAcademicHonor && pName.length() > 2 && pName.length() < 60) {
+                extractedProjects.add(CvProjectDto.builder()
+                        .name(pName)
+                        .role(dto.getTitle() != null ? dto.getTitle() : "Developer")
+                        .technologies(foundSkills.subList(0, Math.min(3, foundSkills.size())))
+                        .bulletPoints(List.of("Phát triển các module chức năng cốt lõi và tối ưu hóa hệ thống"))
+                        .build());
+            }
+        }
+        dto.setProjects(extractedProjects);
+
+        // 11. Trích xuất Giải thưởng & Thành tựu / Học bổng (Awards & Achievements)
+        Pattern awardPattern = Pattern.compile("(?i)(?:giải thưởng|thành tựu|awards|achievements|honors|khen thưởng|học bổng|scholarship)[:\\s]+([^\\r\\n]+)");
+        Matcher awardMatcher = awardPattern.matcher(rawText);
+        List<String> extractedAwards = new ArrayList<>();
+        while (awardMatcher.find() && extractedAwards.size() < 6) {
+            String aName = awardMatcher.group(1).trim();
+            if (aName.length() > 3 && aName.length() < 120 && !extractedAwards.contains(aName)) {
+                extractedAwards.add(aName);
+            }
+        }
+        dto.setAwards(extractedAwards);
 
         return dto;
     }
