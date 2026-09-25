@@ -10,13 +10,13 @@ interface CandidateDistributionChartProps {
 export const CandidateDistributionChart: React.FC<CandidateDistributionChartProps> = ({
   candidates,
 }) => {
-  // Aggregate career distribution
-  const careerCounts: Record<string, number> = {};
+  // Aggregate position distribution
+  const positionCounts: Record<string, number> = {};
   const statusCounts = { ACTIVE: 0, LOCKED: 0, INACTIVE: 0 };
 
   candidates.forEach((c) => {
-    const career = c.careerGoal || 'Khác / Chưa chọn';
-    careerCounts[career] = (careerCounts[career] || 0) + 1;
+    const position = c.positionGoal || 'Chưa thiết lập';
+    positionCounts[position] = (positionCounts[position] || 0) + 1;
 
     if (c.status === 'ACTIVE') statusCounts.ACTIVE += 1;
     else if (c.status === 'LOCKED') statusCounts.LOCKED += 1;
@@ -25,8 +25,8 @@ export const CandidateDistributionChart: React.FC<CandidateDistributionChartProp
 
   const total = candidates.length || 1;
 
-  // Format career list sorted descending
-  const sortedCareers = Object.entries(careerCounts)
+  // Format position list sorted descending
+  const sortedCareers = Object.entries(positionCounts)
     .map(([name, count]) => ({
       name,
       count,
@@ -46,7 +46,7 @@ export const CandidateDistributionChart: React.FC<CandidateDistributionChartProp
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Career Track Distribution */}
+      {/* Position Goal Distribution */}
       <Card className="lg:col-span-8 p-5 bg-white border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
@@ -55,10 +55,10 @@ export const CandidateDistributionChart: React.FC<CandidateDistributionChartProp
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                Phân bố Ứng viên theo Định hướng Nghề nghiệp (Career Track)
+                Phân bố Ứng viên theo Vị trí Mục tiêu (Target Position)
               </h3>
               <p className="text-xs text-slate-500">
-                Tỷ lệ phân bố mục tiêu phát triển chuyên môn của ứng viên
+                Tỷ lệ phân bố mục tiêu vị trí chuyên môn của ứng viên
               </p>
             </div>
           </div>

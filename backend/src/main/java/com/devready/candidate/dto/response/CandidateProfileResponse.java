@@ -1,6 +1,5 @@
 package com.devready.candidate.dto.response;
 
-import com.devready.common.enums.Career;
 import com.devready.common.enums.Position;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,7 +21,6 @@ public class CandidateProfileResponse {
     private String fullName;
     private String phone;
     private String avatar;
-    private Career careerGoal;
     private Position positionGoal;
     private String address;
     private String bio;

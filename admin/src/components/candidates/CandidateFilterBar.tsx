@@ -102,14 +102,18 @@ export const CandidateFilterBar: React.FC<CandidateFilterBarProps> = ({
             <select
               value={careerFilter}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onCareerChange(e.target.value)}
-              aria-label="Lọc theo nhóm ngành nghề"
+              aria-label="Lọc theo vị trí mục tiêu"
               className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
             >
-              <option value="ALL">Tất cả ngành nghề</option>
-              <option value="SOFTWARE_ENGINEERING">Software Engineering</option>
-              <option value="DATA_AI">Data & AI</option>
-              <option value="CLOUD_DEVOPS">Cloud & DevOps</option>
-              <option value="SECURITY">Cyber Security</option>
+              <option value="ALL">Tất cả vị trí</option>
+              <option value="BACKEND_DEVELOPER">Backend Developer</option>
+              <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
+              <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
+              <option value="MOBILE_DEVELOPER">Mobile Developer</option>
+              <option value="AI_ENGINEER">AI Engineer</option>
+              <option value="DATA_ENGINEER">Data Engineer</option>
+              <option value="DEVOPS_ENGINEER">DevOps Engineer</option>
+              <option value="QA_AUTOMATION">QA Automation</option>
             </select>
           </div>
         </div>

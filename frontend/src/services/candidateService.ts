@@ -1,5 +1,5 @@
 import { apiClient } from '@/config/axiosClient';
-import { ApiResponse, Career, Position } from '@/types';
+import { ApiResponse, Position } from '@/types';
 
 export interface CandidateProfile {
   id: string;
@@ -7,7 +7,6 @@ export interface CandidateProfile {
   fullName: string;
   phone?: string;
   avatar?: string;
-  careerGoal?: Career;
   positionGoal?: Position;
   address?: string;
   bio?: string;
@@ -27,7 +26,6 @@ export interface UpdateProfilePayload {
 
 export interface SetCareerGoalPayload {
   positionGoal: Position;
-  careerGoal?: Career;
 }
 
 export const candidateService = {

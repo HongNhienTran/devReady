@@ -10,7 +10,6 @@ import {
   ProfileTab,
   EducationItem,
   ExperienceItem,
-  POSITION_TO_CAREER_MAP,
 } from '@/types';
 import { ProfileSidebar } from '@/components/profile/ProfileSidebar';
 import { ProfileInfoTab } from '@/components/profile/ProfileInfoTab';
@@ -263,9 +262,7 @@ export const ProfilePage: React.FC = () => {
       });
 
       if (positionGoal) {
-        const mappedCareer = POSITION_TO_CAREER_MAP[positionGoal] || 'SOFTWARE_ENGINEERING';
         await candidateService.setCareerGoals({
-          careerGoal: mappedCareer,
           positionGoal,
         });
       }

@@ -16,7 +16,6 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Position } from '@/types';
-import { POSITION_TO_CAREER_MAP } from '@/types/profile';
 import { candidateService } from '@/services/candidateService';
 
 interface PositionOption {
@@ -120,10 +119,8 @@ export const OnboardingPage: React.FC = () => {
   const handleFinish = async () => {
     setIsLoading(true);
     try {
-      const mappedCareer = POSITION_TO_CAREER_MAP[selectedPosition] || 'SOFTWARE_ENGINEERING';
       await candidateService.setCareerGoals({
         positionGoal: selectedPosition,
-        careerGoal: mappedCareer,
       });
       navigate('/dashboard');
     } catch (err) {

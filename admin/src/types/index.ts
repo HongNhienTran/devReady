@@ -42,7 +42,6 @@ export interface CandidateItem {
   phone?: string;
   avatar?: string;
   status: AccountStatus;
-  careerGoal?: string;
   positionGoal?: string;
   education?: string;
   experience?: string;

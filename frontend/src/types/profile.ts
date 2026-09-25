@@ -1,4 +1,4 @@
-import { Career, Position } from './index';
+import { Position } from './index';
 
 export type ProfileTab = 'info' | 'cv' | 'history' | 'security';
 
@@ -48,17 +48,6 @@ export const POSITION_OPTIONS: { value: Position; label: string }[] = [
   { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },
   { value: 'QA_AUTOMATION', label: 'QA / Automation Tester' },
 ];
-
-export const POSITION_TO_CAREER_MAP: Record<string, Career> = {
-  FRONTEND_DEVELOPER: 'SOFTWARE_ENGINEERING',
-  BACKEND_DEVELOPER: 'SOFTWARE_ENGINEERING',
-  FULLSTACK_DEVELOPER: 'SOFTWARE_ENGINEERING',
-  MOBILE_DEVELOPER: 'SOFTWARE_ENGINEERING',
-  QA_AUTOMATION: 'SOFTWARE_ENGINEERING',
-  DEVOPS_ENGINEER: 'CLOUD_DEVOPS',
-  DATA_ENGINEER: 'DATA_AI',
-  AI_ENGINEER: 'DATA_AI',
-};
 
 export const VIETNAM_PROVINCES = [
   'TP. Hồ Chí Minh',

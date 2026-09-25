@@ -41,7 +41,6 @@ export interface Candidate {
   id: string;
   phone?: string;
   avatar?: string;
-  careerGoal?: Career;
   positionGoal?: Position;
 }
 

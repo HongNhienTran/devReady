@@ -10,7 +10,6 @@ import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.candidate.service.CandidateService;
-import com.devready.common.enums.Career;
 import com.devready.common.enums.Position;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
@@ -86,27 +85,13 @@ public class CandidateServiceImpl implements CandidateService {
                 .orElseGet(() -> Candidate.builder().id(candidateId).build());
 
         candidate.setPositionGoal(request.getPositionGoal());
-        if (request.getCareerGoal() != null) {
-            candidate.setCareerGoal(request.getCareerGoal());
-        } else if (request.getPositionGoal() != null) {
-            candidate.setCareerGoal(mapPositionToCareer(request.getPositionGoal()));
-        }
         Candidate savedCandidate = candidateRepository.save(candidate);
 
         CandidateProfile profile = candidateProfileRepository.findById(candidateId)
                 .orElseGet(() -> CandidateProfile.builder().candidateId(candidateId).build());
 
-        log.info("Set career goals for candidate ID: {}, Position: {}, Career: {}", candidateId, request.getPositionGoal(), candidate.getCareerGoal());
+        log.info("Set position goal for candidate ID: {}, Position: {}", candidateId, request.getPositionGoal());
         return mapToResponse(user, savedCandidate, profile);
-    }
-
-    private Career mapPositionToCareer(Position position) {
-        if (position == null) return null;
-        return switch (position) {
-            case BACKEND_DEVELOPER, FRONTEND_DEVELOPER, FULLSTACK_DEVELOPER, MOBILE_DEVELOPER, QA_AUTOMATION -> Career.SOFTWARE_ENGINEERING;
-            case DATA_ENGINEER, AI_ENGINEER -> Career.DATA_AI;
-            case DEVOPS_ENGINEER -> Career.CLOUD_DEVOPS;
-        };
     }
 
     private CandidateProfileResponse mapToResponse(User user, Candidate candidate, CandidateProfile profile) {
@@ -120,7 +105,6 @@ public class CandidateServiceImpl implements CandidateService {
                 .fullName(user.getFullName())
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(avatar)
-                .careerGoal(candidate != null ? candidate.getCareerGoal() : null)
                 .positionGoal(candidate != null ? candidate.getPositionGoal() : null)
                 .address(profile != null ? profile.getAddress() : null)
                 .bio(profile != null ? profile.getBio() : null)

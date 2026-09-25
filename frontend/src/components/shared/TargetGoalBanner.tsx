@@ -1,9 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Career, Position } from '@/types';
+import { Position } from '@/types';
 
 interface TargetGoalBannerProps {
-  careerGoal?: Career;
   positionGoal?: Position;
   customTitle?: string;
   customDescription?: string;
