@@ -26,8 +26,8 @@ export interface UpdateProfilePayload {
 }
 
 export interface SetCareerGoalPayload {
-  careerGoal: Career;
   positionGoal: Position;
+  careerGoal?: Career;
 }
 
 export const candidateService = {

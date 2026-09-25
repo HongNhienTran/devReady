@@ -16,7 +16,6 @@ import lombok.Setter;
 @AllArgsConstructor
 public class SetCareerGoalRequest {
 
-    @NotNull(message = "Chuyên ngành mục tiêu không được để trống")
     private Career careerGoal;
 
     @NotNull(message = "Vị trí mong muốn không được để trống")
