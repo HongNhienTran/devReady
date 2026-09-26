@@ -1,98 +1,36 @@
 package com.devready.ai.cv;
 
-import com.devready.ai.entity.BenchmarkJd;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.*;
 
 /**
  * Ngân hàng Mô tả công việc chuẩn hóa theo chuẩn công nghiệp (Benchmark JD Context Bank)
  * Cung cấp văn bản JD chuẩn mực 300 - 500 từ theo Vị trí, Cấp bậc và Tech Stack mục tiêu,
  * giải quyết triệt để vấn đề Ma trận thưa (Sparse Vector Problem) khi ứng viên không nhập JD chi tiết.
- * 
- * Hỗ trợ nạp động từ CSDL (Database) kết hợp bộ nhớ đệm In-Memory và cơ chế dự phòng tĩnh (Fallback).
  */
 public class BenchmarkJdBank {
 
-    private static volatile Map<String, BenchmarkJd> cachedTemplates = null;
-
-    /**
-     * Nạp dữ liệu bản mẫu JD từ CSDL vào bộ nhớ In-Memory (gọi bởi AiKnowledgeBaseService).
-     */
-    public static void setLoadedTemplates(Map<String, BenchmarkJd> templates) {
-        if (templates != null && !templates.isEmpty()) {
-            cachedTemplates = new ConcurrentHashMap<>(templates);
-        } else {
-            cachedTemplates = null;
-        }
-    }
-
-    /**
-     * Lấy mô tả công việc chuẩn hóa theo Vị trí, Cấp bậc và Tech stack.
-     */
     public static String getBenchmarkJd(String position, String level, String userTechStack) {
         String pos = (position == null ? "" : position).toLowerCase();
         String lvl = (level == null ? "Fresher" : level).trim();
         String tech = (userTechStack == null ? "" : userTechStack).trim();
 
-        String category = resolveCategory(pos);
-
-        // 1. Ưu tiên render từ bộ nhớ đệm In-Memory (nạp từ Database)
-        Map<String, BenchmarkJd> currentCache = cachedTemplates;
-        if (currentCache != null && currentCache.containsKey(category)) {
-            BenchmarkJd jd = currentCache.get(category);
-            return renderTemplate(jd, position, lvl, tech);
-        }
-
-        // 2. Fallback sang logic mặc định tĩnh trong code
-        return getFallbackJd(category, position, lvl, tech);
-    }
-
-    public static String resolveCategory(String posLower) {
-        if (posLower.contains("front") || posLower.contains("react") || posLower.contains("vue") || posLower.contains("angular") || posLower.contains("web client")) {
-            return "FRONTEND";
-        } else if (posLower.contains("back") || posLower.contains("java") || posLower.contains("spring") || posLower.contains("node") || posLower.contains("golang") || posLower.contains("c#") || posLower.contains(".net")) {
-            return "BACKEND";
-        } else if (posLower.contains("fullstack") || posLower.contains("full stack") || posLower.contains("toàn diện")) {
-            return "FULLSTACK";
-        } else if (posLower.contains("ai") || posLower.contains("python") || posLower.contains("data") || posLower.contains("machine learning") || posLower.contains("trí tuệ nhân tạo")) {
-            return "DATA_AI";
-        } else if (posLower.contains("mobile") || posLower.contains("flutter") || posLower.contains("android") || posLower.contains("ios") || posLower.contains("react native") || posLower.contains("di động")) {
-            return "MOBILE";
-        } else if (posLower.contains("devops") || posLower.contains("cloud") || posLower.contains("sysadmin") || posLower.contains("hạ tầng")) {
-            return "DEVOPS";
-        } else if (posLower.contains("test") || posLower.contains("qa") || posLower.contains("qc") || posLower.contains("kiểm thử")) {
-            return "QA_QC";
+        if (pos.contains("front") || pos.contains("react") || pos.contains("vue") || pos.contains("angular") || pos.contains("web client")) {
+            return buildFrontendJd(lvl, tech);
+        } else if (pos.contains("back") || pos.contains("java") || pos.contains("spring") || pos.contains("node") || pos.contains("golang") || pos.contains("c#") || pos.contains(".net")) {
+            return buildBackendJd(lvl, tech);
+        } else if (pos.contains("fullstack") || pos.contains("full stack") || pos.contains("toàn diện")) {
+            return buildFullstackJd(lvl, tech);
+        } else if (pos.contains("ai") || pos.contains("python") || pos.contains("data") || pos.contains("machine learning") || pos.contains("trí tuệ nhân tạo")) {
+            return buildDataAiJd(lvl, tech);
+        } else if (pos.contains("mobile") || pos.contains("flutter") || pos.contains("android") || pos.contains("ios") || pos.contains("react native") || pos.contains("di động")) {
+            return buildMobileJd(lvl, tech);
+        } else if (pos.contains("devops") || pos.contains("cloud") || pos.contains("sysadmin") || pos.contains("hạ tầng")) {
+            return buildDevOpsJd(lvl, tech);
+        } else if (pos.contains("test") || pos.contains("qa") || pos.contains("qc") || pos.contains("kiểm thử")) {
+            return buildQaTesterJd(lvl, tech);
         } else {
-            return "DEFAULT";
+            return buildDefaultSoftwareEngineerJd(position, lvl, tech);
         }
-    }
-
-    public static String renderTemplate(BenchmarkJd jd, String position, String level, String userTechStack) {
-        String lvl = (level == null ? "Fresher" : level).trim();
-        String tech = (userTechStack != null && !userTechStack.isBlank()) ? userTechStack.trim() : jd.getDefaultTechStack();
-        String pos = (position == null || position.isBlank()) ? "Software Engineer" : position.trim();
-
-        String content = jd.getTemplateContent();
-        return content
-            .replace("{{LEVEL_UPPER}}", lvl.toUpperCase())
-            .replace("{{LEVEL}}", lvl)
-            .replace("{{TECH_STACK}}", tech)
-            .replace("{{POSITION}}", pos)
-            .replace("{{POSITION_UPPER}}", pos.toUpperCase());
-    }
-
-    private static String getFallbackJd(String category, String position, String lvl, String tech) {
-        return switch (category) {
-            case "FRONTEND" -> buildFrontendJd(lvl, tech);
-            case "BACKEND" -> buildBackendJd(lvl, tech);
-            case "FULLSTACK" -> buildFullstackJd(lvl, tech);
-            case "DATA_AI" -> buildDataAiJd(lvl, tech);
-            case "MOBILE" -> buildMobileJd(lvl, tech);
-            case "DEVOPS" -> buildDevOpsJd(lvl, tech);
-            case "QA_QC" -> buildQaTesterJd(lvl, tech);
-            default -> buildDefaultSoftwareEngineerJd(position, lvl, tech);
-        };
     }
 
     private static String buildBackendJd(String level, String customTech) {
