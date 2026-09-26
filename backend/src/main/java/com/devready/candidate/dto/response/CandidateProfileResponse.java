@@ -22,6 +22,7 @@ public class CandidateProfileResponse {
     private String phone;
     private String avatar;
     private Position positionGoal;
+    private Integer matchScore;
     private String address;
     private String bio;
     private String education;
