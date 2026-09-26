@@ -24,7 +24,7 @@ export const DashboardPage: React.FC = () => {
       {/* 1. Target Goal Hero Banner */}
       <TargetGoalBanner
         positionGoal={profile?.positionGoal}
-        matchScore={profile?.positionGoal ? 85 : undefined}
+        matchScore={profile?.matchScore}
         onGoalChange={() => navigate('/onboarding')}
       />
 

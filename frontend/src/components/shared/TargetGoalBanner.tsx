@@ -6,7 +6,7 @@ interface TargetGoalBannerProps {
   positionGoal?: Position;
   customTitle?: string;
   customDescription?: string;
-  matchScore?: number;
+  matchScore?: number | null;
   onGoalChange?: () => void;
 }
 
@@ -49,7 +49,7 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
   positionGoal,
   customTitle,
   customDescription,
-  matchScore = 85,
+  matchScore,
   onGoalChange,
 }) => {
   const navigate = useNavigate();
@@ -66,6 +66,57 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
     } else {
       navigate('/onboarding');
     }
+  };
+
+  const renderMatchScore = () => {
+    if (!isGoalSet) {
+      return (
+        <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+          Thiết lập mục tiêu để kích hoạt đánh giá
+        </span>
+      );
+    }
+
+    if (matchScore === undefined || matchScore === null) {
+      return (
+        <div className="inline-flex items-center gap-2">
+          <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+            Chưa đủ dữ liệu đánh giá
+          </span>
+          <span className="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline">
+            (Nộp CV hoặc phỏng vấn để mở khóa)
+          </span>
+        </div>
+      );
+    }
+
+    let badgeStyle = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+    let badgeLabel = 'Rất phù hợp';
+
+    if (matchScore >= 80) {
+      badgeStyle = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+      badgeLabel = 'Rất phù hợp';
+    } else if (matchScore >= 65) {
+      badgeStyle = 'bg-blue-50 text-brand-700 dark:bg-blue-950/50 dark:text-brand-300 border-blue-200 dark:border-blue-800';
+      badgeLabel = 'Khá phù hợp';
+    } else if (matchScore >= 50) {
+      badgeStyle = 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+      badgeLabel = 'Cần rèn luyện thêm';
+    } else {
+      badgeStyle = 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+      badgeLabel = 'Cần bổ sung kiến thức';
+    }
+
+    return (
+      <div className="inline-flex items-center gap-2">
+        <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+          {matchScore}/100
+        </span>
+        <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${badgeStyle}`}>
+          {badgeLabel}
+        </span>
+      </div>
+    );
   };
 
   return (
@@ -92,9 +143,7 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
           <div className="pt-1 flex items-center justify-center lg:justify-start gap-3">
             <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-xs backdrop-blur-sm">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Đánh giá độ phù hợp:</span>
-              <span className={`text-sm font-extrabold ${isGoalSet ? 'text-brand-600 dark:text-brand-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                {isGoalSet ? `${matchScore}/100` : 'Hãy thiết lập để có thể đánh giá'}
-              </span>
+              {renderMatchScore()}
             </div>
           </div>
 
