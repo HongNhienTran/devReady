@@ -42,6 +42,7 @@ export interface Candidate {
   phone?: string;
   avatar?: string;
   positionGoal?: Position;
+  matchScore?: number | null;
 }
 
 export interface ApiResponse<T> {

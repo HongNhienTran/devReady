@@ -8,6 +8,7 @@ export interface CandidateProfile {
   phone?: string;
   avatar?: string;
   positionGoal?: Position;
+  matchScore?: number | null;
   address?: string;
   bio?: string;
   education?: string;
