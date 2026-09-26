@@ -46,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -632,7 +633,69 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional(readOnly = true)
     public List<InterviewSessionResponse> getCandidateInterviewHistory(UUID candidateId) {
         List<InterviewSession> sessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
-        return sessions.stream().map(this::mapToSessionResponse).toList();
+        if (sessions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<UUID> sessionIds = sessions.stream().map(InterviewSession::getId).toList();
+
+        // 1. Batch query: Lấy điểm overallScore từ interview_reports trong 1 câu SQL gom
+        Map<UUID, Float> scoreMap = new HashMap<>();
+        try {
+            scoreMap = reportRepository.findBySessionIdIn(sessionIds).stream()
+                    .filter(r -> r.getSession() != null && r.getOverallScore() != null)
+                    .collect(Collectors.toMap(
+                            r -> r.getSession().getId(),
+                            InterviewReport::getOverallScore,
+                            (existing, replacement) -> existing
+                    ));
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi khi lấy điểm tổng thể lịch sử phỏng vấn: {}", e.getMessage());
+        }
+
+        // 2. Batch query: Đếm số câu hỏi của từng phiên trong 1 câu SQL gom
+        Map<UUID, Integer> questionCountMap = new HashMap<>();
+        try {
+            List<Object[]> counts = questionRepository.countQuestionsBySessionIds(sessionIds);
+            for (Object[] row : counts) {
+                if (row != null && row.length >= 2 && row[0] instanceof UUID sId && row[1] instanceof Number cnt) {
+                    questionCountMap.put(sId, cnt.intValue());
+                }
+            }
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi khi đếm câu hỏi lịch sử phỏng vấn: {}", e.getMessage());
+        }
+
+        // 3. Map nhanh các phiên phỏng vấn với độ trễ 0ms (không kéo chi tiết câu hỏi/câu trả lời)
+        Map<UUID, Float> finalScoreMap = scoreMap;
+        return sessions.stream().map(s -> {
+            int total = questionCountMap.getOrDefault(s.getId(), 0);
+            int progress = stateMachine.calculateProgressPercentage(s.getCurrentStage(), s.getCurrentQuestionIndex(), total);
+            String stageTitle = stateMachine.getStageTitle(s.getCurrentStage());
+            Float overallScore = finalScoreMap.get(s.getId());
+
+            return InterviewSessionResponse.builder()
+                    .id(s.getId())
+                    .candidateId(s.getCandidateId())
+                    .cvId(s.getCvId())
+                    .mode(s.getMode())
+                    .type(s.getType())
+                    .status(s.getStatus())
+                    .position(s.getPosition())
+                    .level(s.getLevel())
+                    .topic(s.getTopic())
+                    .currentStage(s.getCurrentStage())
+                    .currentStageTitle(stageTitle)
+                    .currentQuestionIndex(s.getCurrentQuestionIndex())
+                    .totalQuestions(total)
+                    .progressPercentage(progress)
+                    .overallScore(overallScore)
+                    .startedAt(s.getStartedAt())
+                    .endedAt(s.getEndedAt())
+                    .createdAt(s.getCreatedAt())
+                    .questions(Collections.emptyList())
+                    .build();
+        }).toList();
     }
 
     private String extractCvSkills(UUID cvId, String position) {
@@ -817,12 +880,10 @@ public class InterviewServiceImpl implements InterviewService {
         if (q == null) return null;
         String qText = q.getContent() != null ? q.getContent().trim() : "";
 
-        // 1. Tra cứu trực tiếp từ Ngân hàng câu hỏi (interview_question_bank)
+        // 1. Tra cứu trực tiếp từ Ngân hàng câu hỏi (interview_question_bank) qua index
         if (questionBankRepository != null && !qText.isBlank()) {
             try {
-                Optional<InterviewQuestionBank> bankOpt = questionBankRepository.findAll().stream()
-                        .filter(b -> b.getQuestion() != null && b.getQuestion().trim().equalsIgnoreCase(qText))
-                        .findFirst();
+                Optional<InterviewQuestionBank> bankOpt = questionBankRepository.findFirstByQuestionTrimmed(qText);
 
                 if (bankOpt.isPresent()) {
                     InterviewQuestionBank b = bankOpt.get();
