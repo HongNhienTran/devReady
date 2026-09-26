@@ -1,11 +1,9 @@
 package com.devready.ai.ml;
 
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Tập dữ liệu mẫu huấn luyện cho bộ phân loại vị trí nghề nghiệp IT (KNN Classifier).
- * Hỗ trợ nạp động từ CSDL (Database) kết hợp bộ nhớ đệm In-Memory và cơ chế dự phòng tĩnh (Fallback).
+ * Tập dữ liệu mẫu huấn luyện cho bộ phân loại vị trí nghề nghiệp IT (KNN Classifier)
  */
 public class TrainingData {
 
@@ -27,12 +25,11 @@ public class TrainingData {
         }
     }
 
-    private static final List<Sample> DEFAULT_SAMPLES = new ArrayList<>();
-    private static volatile List<Sample> loadedSamples = null;
+    private static final List<Sample> SAMPLES = new ArrayList<>();
 
     static {
         // 1. Java Backend Developer
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "Java Backend Developer",
             Arrays.asList(
                 "java", "spring boot", "spring mvc", "hibernate", "jpa", "mysql", "postgresql", 
@@ -43,7 +40,7 @@ public class TrainingData {
         ));
 
         // 2. Frontend Developer (React/Vue/Angular)
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "Frontend Developer",
             Arrays.asList(
                 "javascript", "typescript", "html", "css", "html5", "css3", "react js", "react",
@@ -54,7 +51,7 @@ public class TrainingData {
         ));
 
         // 3. Python / AI / Machine Learning / Data Analyst
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "Python / AI / Data Engineer",
             Arrays.asList(
                 "python", "machine learning", "deep learning", "pandas", "numpy", "matplotlib",
@@ -65,7 +62,7 @@ public class TrainingData {
         ));
 
         // 4. QA / QC / Software Tester
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "QA/QC / Software Tester",
             Arrays.asList(
                 "testing", "tester", "qa", "qc", "manual test", "automation test", "selenium", 
@@ -76,7 +73,7 @@ public class TrainingData {
         ));
 
         // 5. Mobile App Developer (Android/iOS/Flutter)
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "Mobile App Developer",
             Arrays.asList(
                 "dart", "flutter", "kotlin", "java", "swift", "objective c", "react native",
@@ -86,7 +83,7 @@ public class TrainingData {
         ));
 
         // 6. DevOps & Cloud Engineer
-        DEFAULT_SAMPLES.add(new Sample(
+        SAMPLES.add(new Sample(
             "DevOps / Cloud Engineer",
             Arrays.asList(
                 "docker", "kubernetes", "k8s", "ci/cd", "jenkins", "github actions", "gitlab ci",
@@ -96,22 +93,7 @@ public class TrainingData {
         ));
     }
 
-    /**
-     * Nạp dữ liệu mẫu từ CSDL vào bộ nhớ In-Memory (gọi bởi AiKnowledgeBaseService).
-     */
-    public static void setLoadedSamples(List<Sample> samples) {
-        if (samples != null && !samples.isEmpty()) {
-            loadedSamples = new CopyOnWriteArrayList<>(samples);
-        } else {
-            loadedSamples = null;
-        }
-    }
-
-    /**
-     * Lấy danh sách mẫu huấn luyện (Ưu tiên bộ nhớ đệm In-Memory từ CSDL, fallback sang mẫu mặc định).
-     */
     public static List<Sample> getSamples() {
-        List<Sample> current = loadedSamples;
-        return (current != null && !current.isEmpty()) ? current : Collections.unmodifiableList(DEFAULT_SAMPLES);
+        return SAMPLES;
     }
 }
