@@ -80,7 +80,7 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .map(this::mapToCandidateResponse)
                 .filter(res -> {
                     if (career != null && !career.isBlank() && !"ALL".equalsIgnoreCase(career)) {
-                        return career.equalsIgnoreCase(res.getCareerGoal());
+                        return career.equalsIgnoreCase(res.getPositionGoal());
                     }
                     return true;
                 })
@@ -141,7 +141,6 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(candidate != null ? candidate.getAvatar() : null)
                 .status(user.getStatus().name())
-                .careerGoal(candidate != null && candidate.getCareerGoal() != null ? candidate.getCareerGoal().name() : null)
                 .positionGoal(candidate != null && candidate.getPositionGoal() != null ? candidate.getPositionGoal().name() : null)
                 .education(profile != null ? profile.getEducation() : null)
                 .experience(profile != null ? profile.getExperience() : null)
@@ -187,7 +186,6 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .phone(c != null ? c.getPhone() : null)
                 .avatar(c != null ? c.getAvatar() : null)
                 .status(user.getStatus().name())
-                .careerGoal(c != null && c.getCareerGoal() != null ? c.getCareerGoal().name() : null)
                 .positionGoal(c != null && c.getPositionGoal() != null ? c.getPositionGoal().name() : null)
                 .education(p != null ? p.getEducation() : null)
                 .experience(p != null ? p.getExperience() : null)

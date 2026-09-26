@@ -93,7 +93,7 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
                         <Briefcase className="w-3.5 h-3.5 text-blue-600" />
-                        {cand.positionGoal || cand.careerGoal || 'Chưa thiết lập mục tiêu'}
+                        {cand.positionGoal || 'Chưa thiết lập mục tiêu'}
                       </span>
                       <p className="text-xs text-slate-500 mt-0.5">
                         {cand.education || 'Chưa cập nhật học vấn'}

@@ -236,12 +236,8 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
         }
 
         String targetPosition = "Chưa cập nhật";
-        if (candidate != null) {
-            if (candidate.getPositionGoal() != null) {
-                targetPosition = formatPosition(candidate.getPositionGoal().name());
-            } else if (candidate.getCareerGoal() != null) {
-                targetPosition = formatPosition(candidate.getCareerGoal().name());
-            }
+        if (candidate != null && candidate.getPositionGoal() != null) {
+            targetPosition = formatPosition(candidate.getPositionGoal().name());
         }
 
         return AdminLearnerDetailResponse.builder()
@@ -294,12 +290,8 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
         }
 
         String targetPosition = "Chưa cập nhật";
-        if (candidate != null) {
-            if (candidate.getPositionGoal() != null) {
-                targetPosition = formatPosition(candidate.getPositionGoal().name());
-            } else if (candidate.getCareerGoal() != null) {
-                targetPosition = formatPosition(candidate.getCareerGoal().name());
-            }
+        if (candidate != null && candidate.getPositionGoal() != null) {
+            targetPosition = formatPosition(candidate.getPositionGoal().name());
         }
 
         return AdminLearnerProgressResponse.builder()

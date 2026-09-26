@@ -23,7 +23,6 @@ public class AdminCandidateDetailResponse {
     private String phone;
     private String avatar;
     private String status;
-    private String careerGoal;
     private String positionGoal;
     private String education;
     private String experience;

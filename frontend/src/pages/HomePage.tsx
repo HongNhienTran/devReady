@@ -65,7 +65,6 @@ export const HomePage: React.FC = () => {
           <section className="max-w-6xl mx-auto px-4">
             <TargetGoalBanner
               positionGoal={profile?.positionGoal}
-              careerGoal={profile?.careerGoal}
               matchScore={profile?.positionGoal ? 85 : undefined}
               onGoalChange={() => navigate('/onboarding')}
             />

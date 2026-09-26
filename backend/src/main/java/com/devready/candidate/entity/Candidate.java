@@ -1,6 +1,5 @@
 package com.devready.candidate.entity;
 
-import com.devready.common.enums.Career;
 import com.devready.common.enums.Position;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,10 +24,6 @@ public class Candidate {
 
     @Column(name = "avatar")
     private String avatar;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "career_goal")
-    private Career careerGoal;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "position_goal")

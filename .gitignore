@@ -41,6 +41,7 @@ backend/logs/
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
+frontend/.vite/
 frontend/*.local
 frontend/.env.local
 frontend/.env.*.local
@@ -55,6 +56,7 @@ frontend/pnpm-debug.log*
 admin/node_modules/
 admin/dist/
 admin/dist-ssr/
+admin/.vite/
 admin/*.local
 admin/.env.local
 admin/.env.*.local

@@ -10,8 +10,10 @@ import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.candidate.service.CandidateService;
+import com.devready.common.enums.Position;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.candidate.repository.CandidateReadinessRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,7 @@ public class CandidateServiceImpl implements CandidateService {
 
     private final CandidateRepository candidateRepository;
     private final CandidateProfileRepository candidateProfileRepository;
+    private final CandidateReadinessRepository candidateReadinessRepository;
     private final UserRepository userRepository;
 
     @Override
@@ -83,15 +86,87 @@ public class CandidateServiceImpl implements CandidateService {
         Candidate candidate = candidateRepository.findById(candidateId)
                 .orElseGet(() -> Candidate.builder().id(candidateId).build());
 
-        candidate.setCareerGoal(request.getCareerGoal());
         candidate.setPositionGoal(request.getPositionGoal());
         Candidate savedCandidate = candidateRepository.save(candidate);
 
         CandidateProfile profile = candidateProfileRepository.findById(candidateId)
                 .orElseGet(() -> CandidateProfile.builder().candidateId(candidateId).build());
 
-        log.info("Set career goals for candidate ID: {}, Career: {}, Position: {}", candidateId, request.getCareerGoal(), request.getPositionGoal());
+        log.info("Set position goal for candidate ID: {}, Position: {}", candidateId, request.getPositionGoal());
         return mapToResponse(user, savedCandidate, profile);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Integer calculateMatchScore(UUID candidateId, Position positionGoal) {
+        if (candidateId == null || positionGoal == null) {
+            return null;
+        }
+
+        String positionName = positionGoal.name();
+        String positionPattern = "%" + positionName.replace("_", "%") + "%";
+
+        // 1. Điểm CV gần nhất (S_CV)
+        Float cvScore = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionPattern);
+        if (cvScore == null) {
+            cvScore = candidateReadinessRepository.findLatestCvScore(candidateId);
+        }
+
+        // 2. Điểm phỏng vấn trung bình (S_Interview)
+        Double interviewScore = candidateReadinessRepository.findAverageInterviewScoreByPosition(candidateId, positionName);
+        if (interviewScore == null) {
+            interviewScore = candidateReadinessRepository.findAverageInterviewScore(candidateId);
+        }
+
+        // 3. Điểm học tập rèn luyện (S_Learning: Quiz + Flashcards)
+        Double quizScore = candidateReadinessRepository.findAverageQuizScore(candidateId);
+        Double flashcardMastery = candidateReadinessRepository.findFlashcardMasteryRate(candidateId);
+        Double learningScore = null;
+        if (quizScore != null && flashcardMastery != null) {
+            learningScore = 0.6 * quizScore + 0.4 * flashcardMastery;
+        } else if (quizScore != null) {
+            learningScore = quizScore;
+        } else if (flashcardMastery != null) {
+            learningScore = flashcardMastery;
+        }
+
+        boolean hasCv = cvScore != null;
+        boolean hasInterview = interviewScore != null;
+        boolean hasLearning = learningScore != null;
+
+        if (!hasCv && !hasInterview && !hasLearning) {
+            return null;
+        }
+
+        double finalScore;
+
+        if (hasCv && hasInterview && hasLearning) {
+            // Đủ 3 nguồn: 35% CV + 45% Phỏng vấn + 20% Rèn luyện
+            double raw = 0.35 * cvScore + 0.45 * interviewScore + 0.20 * learningScore;
+            double realityGap = Math.abs(cvScore - interviewScore);
+            double penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
+            finalScore = Math.max(10.0, raw - penalty);
+        } else if (hasCv && hasInterview) {
+            // 45% CV + 55% Phỏng vấn
+            double raw = 0.45 * cvScore + 0.55 * interviewScore;
+            double realityGap = Math.abs(cvScore - interviewScore);
+            double penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
+            finalScore = Math.max(10.0, raw - penalty);
+        } else if (hasCv && hasLearning) {
+            // 70% CV + 30% Rèn luyện
+            finalScore = 0.70 * cvScore + 0.30 * learningScore;
+        } else if (hasInterview && hasLearning) {
+            // 70% Phỏng vấn + 30% Rèn luyện
+            finalScore = 0.70 * interviewScore + 0.30 * learningScore;
+        } else if (hasCv) {
+            finalScore = cvScore;
+        } else if (hasInterview) {
+            finalScore = interviewScore;
+        } else {
+            finalScore = learningScore;
+        }
+
+        return (int) Math.round(Math.min(100.0, Math.max(0.0, finalScore)));
     }
 
     private CandidateProfileResponse mapToResponse(User user, Candidate candidate, CandidateProfile profile) {
@@ -99,14 +174,17 @@ public class CandidateServiceImpl implements CandidateService {
                 ? candidate.getAvatar()
                 : "/devie.svg";
 
+        Position positionGoal = candidate != null ? candidate.getPositionGoal() : null;
+        Integer matchScore = calculateMatchScore(user.getId(), positionGoal);
+
         return CandidateProfileResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(avatar)
-                .careerGoal(candidate != null ? candidate.getCareerGoal() : null)
-                .positionGoal(candidate != null ? candidate.getPositionGoal() : null)
+                .positionGoal(positionGoal)
+                .matchScore(matchScore)
                 .address(profile != null ? profile.getAddress() : null)
                 .bio(profile != null ? profile.getBio() : null)
                 .education(profile != null ? profile.getEducation() : null)

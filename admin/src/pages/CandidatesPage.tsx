@@ -84,8 +84,7 @@ export const CandidatesPage: React.FC = () => {
     { header: 'Email', key: 'email' },
     { header: 'Số điện thoại', key: 'phone', formatter: (r) => r.phone || 'N/A' },
     { header: 'Trạng thái', key: 'status', formatter: (r) => (r.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa') },
-    { header: 'Định hướng nghề nghiệp', key: 'careerGoal', formatter: (r) => r.careerGoal || 'N/A' },
-    { header: 'Vị trí mong muốn', key: 'positionGoal', formatter: (r) => r.positionGoal || 'N/A' },
+    { header: 'Vị trí mục tiêu', key: 'positionGoal', formatter: (r) => r.positionGoal || 'N/A' },
     {
       header: 'Học vấn',
       key: 'education',

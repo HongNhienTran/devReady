@@ -187,7 +187,7 @@ export const CandidateDetailPage: React.FC = () => {
               Mục tiêu vị trí & nghề nghiệp
             </span>
             <p className="text-sm font-bold text-white">
-              {candidate.positionGoal || candidate.careerGoal || 'Chưa thiết lập'}
+              {candidate.positionGoal || 'Chưa thiết lập'}
             </p>
           </div>
 
