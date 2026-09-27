@@ -34,7 +34,7 @@ public class CandidateController {
     }
 
     @PutMapping("/profile")
-    @PreAuthorize("hasRole('CANDIDATE')")
+    @PreAuthorize("hasRole('CANDIDATE') or hasRole('ADMIN')")
     @Operation(summary = "Cập nhật thông tin cá nhân, tiểu sử, học vấn, kinh nghiệm của ứng viên")
     public ResponseEntity<ApiResponse<CandidateProfileResponse>> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
@@ -43,7 +43,7 @@ public class CandidateController {
     }
 
     @PutMapping("/career-goals")
-    @PreAuthorize("hasRole('CANDIDATE')")
+    @PreAuthorize("hasRole('CANDIDATE') or hasRole('ADMIN')")
     @Operation(summary = "Thiết lập hoặc cập nhật mục tiêu nghề nghiệp (Chuyên ngành & Vị trí ứng tuyển)")
     public ResponseEntity<ApiResponse<CandidateProfileResponse>> setCareerGoals(@Valid @RequestBody SetCareerGoalRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();

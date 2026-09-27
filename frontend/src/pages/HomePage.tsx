@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { TargetGoalBanner } from '@/components/shared/TargetGoalBanner';
@@ -10,8 +10,20 @@ import { candidateService, CandidateProfile } from '@/services/candidateService'
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuthStore();
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [profile, setProfile] = useState<CandidateProfile | null>(() => {
+    const updatedGoal = (location.state as any)?.updatedGoal;
+    if (updatedGoal) {
+      return {
+        id: '',
+        email: '',
+        fullName: '',
+        positionGoal: updatedGoal,
+      };
+    }
+    return null;
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -66,7 +78,8 @@ export const HomePage: React.FC = () => {
             <TargetGoalBanner
               positionGoal={profile?.positionGoal}
               matchScore={profile?.matchScore}
-              onGoalChange={() => navigate('/onboarding')}
+              matchScoreBreakdown={profile?.matchScoreBreakdown}
+              onGoalChange={() => navigate('/onboarding', { state: { from: '/' } })}
             />
           </section>
 

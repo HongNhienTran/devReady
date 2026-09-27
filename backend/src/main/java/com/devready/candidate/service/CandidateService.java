@@ -17,4 +17,6 @@ public interface CandidateService {
     CandidateProfileResponse setCareerGoals(UUID candidateId, SetCareerGoalRequest request);
 
     Integer calculateMatchScore(UUID candidateId, Position positionGoal);
+
+    com.devready.candidate.dto.response.MatchScoreBreakdownResponse calculateMatchScoreBreakdown(UUID candidateId, Position positionGoal);
 }

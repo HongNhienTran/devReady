@@ -130,4 +130,52 @@ class CandidateServiceTest {
         Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
         assertThat(score).isEqualTo(72);
     }
+
+    @Test
+    @DisplayName("getProfile successfully returns response when candidate entity does not exist yet")
+    void getProfile_WhenCandidateDoesNotExist_ReturnsProfile() {
+        User user = User.builder()
+                .email("test@example.com")
+                .fullName("Test User")
+                .build();
+        user.setId(candidateId);
+
+        when(userRepository.findById(candidateId)).thenReturn(Optional.of(user));
+        when(candidateRepository.findById(candidateId)).thenReturn(Optional.empty());
+        when(candidateProfileRepository.findById(candidateId)).thenReturn(Optional.empty());
+
+        var response = candidateService.getProfile(candidateId);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getId()).isEqualTo(candidateId);
+        assertThat(response.getEmail()).isEqualTo("test@example.com");
+        assertThat(response.getPositionGoal()).isNull();
+        assertThat(response.getAvatar()).isEqualTo("/devie.svg");
+    }
+
+    @Test
+    @DisplayName("setCareerGoals updates and persists positionGoal for candidate")
+    void setCareerGoals_UpdatesAndPersistsPositionGoal() {
+        User user = User.builder()
+                .email("test@example.com")
+                .fullName("Test User")
+                .build();
+        user.setId(candidateId);
+
+        Candidate candidate = Candidate.builder().id(candidateId).build();
+
+        when(userRepository.findById(candidateId)).thenReturn(Optional.of(user));
+        when(candidateRepository.findById(candidateId)).thenReturn(Optional.of(candidate));
+        when(candidateRepository.save(any(Candidate.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(candidateProfileRepository.findById(candidateId)).thenReturn(Optional.empty());
+
+        var request = com.devready.candidate.dto.request.SetCareerGoalRequest.builder()
+                .positionGoal(Position.FRONTEND_DEVELOPER)
+                .build();
+
+        var response = candidateService.setCareerGoals(candidateId, request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getPositionGoal()).isEqualTo(Position.FRONTEND_DEVELOPER);
+    }
 }

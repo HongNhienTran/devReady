@@ -63,7 +63,7 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
         SELECT 
             CASE 
                 WHEN COUNT(fai.id) = 0 THEN NULL
-                ELSE (COUNT(CASE WHEN fai.is_mastered = true THEN 1 END) * 100.0) / COUNT(fai.id)
+                ELSE (COUNT(CASE WHEN fai.is_difficult = false THEN 1 END) * 100.0) / COUNT(fai.id)
             END
         FROM flashcard_attempt_items fai
         JOIN flashcard_attempts fa ON fai.attempt_id = fa.id

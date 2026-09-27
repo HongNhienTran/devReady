@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Position } from '@/types';
+import { MatchScoreBreakdown } from '@/services/candidateService';
+import { MatchScoreDetailModal } from '@/components/shared/MatchScoreDetailModal';
 
 interface TargetGoalBannerProps {
   positionGoal?: Position;
   customTitle?: string;
   customDescription?: string;
   matchScore?: number | null;
+  matchScoreBreakdown?: MatchScoreBreakdown | null;
   onGoalChange?: () => void;
 }
 
@@ -50,9 +53,11 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
   customTitle,
   customDescription,
   matchScore,
+  matchScoreBreakdown,
   onGoalChange,
 }) => {
   const navigate = useNavigate();
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   const isGoalSet = Boolean(positionGoal || customTitle);
   const info = positionGoal ? POSITION_INFO_MAP[positionGoal] : null;
@@ -80,41 +85,37 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
     if (matchScore === undefined || matchScore === null) {
       return (
         <div className="inline-flex items-center gap-2">
-          <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+          <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
             Chưa đủ dữ liệu đánh giá
           </span>
-          <span className="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline">
-            (Nộp CV hoặc phỏng vấn để mở khóa)
-          </span>
+          <button
+            type="button"
+            onClick={() => setIsDetailModalOpen(true)}
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+            title="Xem cách tính điểm phù hợp"
+          >
+            <span>Cách tính</span>
+          </button>
         </div>
       );
     }
 
-    let badgeStyle = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-    let badgeLabel = 'Rất phù hợp';
-
-    if (matchScore >= 80) {
-      badgeStyle = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-      badgeLabel = 'Rất phù hợp';
-    } else if (matchScore >= 65) {
-      badgeStyle = 'bg-blue-50 text-brand-700 dark:bg-blue-950/50 dark:text-brand-300 border-blue-200 dark:border-blue-800';
-      badgeLabel = 'Khá phù hợp';
-    } else if (matchScore >= 50) {
-      badgeStyle = 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800';
-      badgeLabel = 'Cần rèn luyện thêm';
-    } else {
-      badgeStyle = 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800';
-      badgeLabel = 'Cần bổ sung kiến thức';
-    }
-
     return (
       <div className="inline-flex items-center gap-2">
-        <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-          {matchScore}/100
-        </span>
-        <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${badgeStyle}`}>
-          {badgeLabel}
-        </span>
+        <button
+          type="button"
+          onClick={() => setIsDetailModalOpen(true)}
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold text-slate-800 dark:text-slate-100 hover:text-brand-600 dark:hover:text-brand-400 bg-slate-100/90 hover:bg-brand-50/80 dark:bg-slate-800 dark:hover:bg-slate-750 border border-slate-200/90 dark:border-slate-700 transition cursor-pointer group"
+          title="Xem chi tiết cách tính điểm và nhận định từ Devie"
+        >
+          <span className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
+            {matchScore}/100
+          </span>
+          <span className="text-slate-300 dark:text-slate-600">|</span>
+          <span className="font-semibold text-slate-600 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 underline decoration-slate-300 underline-offset-2">
+            Xem chi tiết
+          </span>
+        </button>
       </div>
     );
   };
@@ -171,6 +172,15 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
         </div>
 
       </div>
+
+      {/* Modal Chi Tiết Đánh Giá Độ Phù Hợp */}
+      <MatchScoreDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        breakdown={matchScoreBreakdown}
+        overallScore={matchScore}
+        positionTitle={displayTitle}
+      />
     </div>
   );
 };

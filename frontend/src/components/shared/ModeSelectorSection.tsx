@@ -93,10 +93,14 @@ export const ModeSelectorSection: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
 
         {/* Nút Chế độ 1: Phỏng vấn chuyên sâu */}
-        <div className="space-y-3">
+        <div 
+          className="space-y-3"
+          onMouseEnter={() => setActiveMode('interview')}
+        >
           <button
             type="button"
             onClick={() => setActiveMode('interview')}
+            onMouseEnter={() => setActiveMode('interview')}
             className={`w-full bg-white dark:bg-slate-900 border rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/60 ${activeMode === 'interview'
               ? 'border-brand-600 dark:border-brand-400 ring-4 ring-brand-500/15 shadow-brand-500/10 scale-[1.02]'
               : 'border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100'
@@ -129,10 +133,14 @@ export const ModeSelectorSection: React.FC = () => {
         </div>
 
         {/* Nút Chế độ 2: Rèn luyện kỹ năng */}
-        <div className="space-y-3">
+        <div 
+          className="space-y-3"
+          onMouseEnter={() => setActiveMode('practice')}
+        >
           <button
             type="button"
             onClick={() => setActiveMode('practice')}
+            onMouseEnter={() => setActiveMode('practice')}
             className={`w-full bg-white dark:bg-slate-900 border rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/60 ${activeMode === 'practice'
               ? 'border-brand-600 dark:border-brand-400 ring-4 ring-brand-500/15 shadow-brand-500/10 scale-[1.02]'
               : 'border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100'
