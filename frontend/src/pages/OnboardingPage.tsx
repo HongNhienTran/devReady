@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   Server, 
   Layout, 
@@ -11,7 +11,8 @@ import {
   CheckCircle2, 
   Check, 
   ArrowLeft,
-  Target
+  Target,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -96,9 +97,14 @@ const POSITION_LIST: PositionOption[] = [
 
 export const OnboardingPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnPath = (location.state as any)?.from || '/dashboard';
+
   const [selectedPosition, setSelectedPosition] = useState<Position>('BACKEND_DEVELOPER');
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingInitial, setIsFetchingInitial] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
 
   // Nạp vị trí mục tiêu hiện tại của ứng viên nếu đã từng thiết lập
   useEffect(() => {
@@ -118,14 +124,25 @@ export const OnboardingPage: React.FC = () => {
 
   const handleFinish = async () => {
     setIsLoading(true);
+    setErrorMessage(null);
     try {
-      await candidateService.setCareerGoals({
+      const res = await candidateService.setCareerGoals({
         positionGoal: selectedPosition,
       });
-      navigate('/dashboard');
-    } catch (err) {
+
+      if (res.success) {
+        setSuccessToast('Đã thiết lập mục tiêu nghề nghiệp thành công!');
+        setTimeout(() => {
+          navigate(returnPath, { state: { updatedGoal: selectedPosition } });
+        }, 500);
+      } else {
+        setErrorMessage(res.message || 'Không thể lưu mục tiêu nghề nghiệp. Vui lòng thử lại.');
+      }
+    } catch (err: any) {
       console.error('>>> Lỗi khi lưu mục tiêu:', err);
-      navigate('/dashboard');
+      setErrorMessage(
+        err?.message || err?.response?.data?.message || 'Có lỗi xảy ra khi lưu mục tiêu nghề nghiệp. Vui lòng thử lại.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -231,16 +248,32 @@ export const OnboardingPage: React.FC = () => {
         })}
       </div>
 
+      {/* Toast Alert */}
+      {successToast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-5 py-3 rounded-xl bg-emerald-600 text-white shadow-xl animate-fadeIn">
+          <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
+          <span className="text-sm font-semibold">{successToast}</span>
+        </div>
+      )}
+
+      {/* Error Message */}
+      {errorMessage && (
+        <div className="flex items-center gap-2.5 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-medium animate-fadeIn">
+          <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
       {/* Footer Navigation */}
       <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200 dark:border-slate-800">
         <Button
           variant="outline"
           size="md"
-          onClick={() => navigate('/dashboard')}
+          onClick={() => navigate(returnPath)}
           leftIcon={<ArrowLeft className="w-4 h-4" />}
           className="w-full sm:w-auto"
         >
-          Quay lại Bảng điều khiển
+          {returnPath === '/' ? 'Quay lại Trang chủ' : 'Quay lại Bảng điều khiển'}
         </Button>
 
         <Button

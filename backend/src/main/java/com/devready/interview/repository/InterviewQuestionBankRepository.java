@@ -20,6 +20,9 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
 
     List<InterviewQuestionBank> findByCategoryIgnoreCase(String category);
 
+    @Query("SELECT q FROM InterviewQuestionBank q WHERE LOWER(TRIM(q.question)) = LOWER(TRIM(:question))")
+    Optional<InterviewQuestionBank> findFirstByQuestionTrimmed(@Param("question") String question);
+
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
            "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
            "(:category IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :category, '%')))")

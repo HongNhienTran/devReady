@@ -261,13 +261,17 @@ export const ProfilePage: React.FC = () => {
         experience: experiencePayload,
       });
 
+      let latestProfile = updatedRes.data;
       if (positionGoal) {
-        await candidateService.setCareerGoals({
+        const goalRes = await candidateService.setCareerGoals({
           positionGoal,
         });
+        if (goalRes.data) {
+          latestProfile = goalRes.data;
+        }
       }
 
-      setProfile(updatedRes.data);
+      setProfile(latestProfile);
       setSuccessMessage('Hồ sơ cá nhân và mục tiêu nghề nghiệp đã được lưu thành công!');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {

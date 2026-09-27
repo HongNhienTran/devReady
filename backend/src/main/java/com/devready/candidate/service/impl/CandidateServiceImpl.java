@@ -38,7 +38,7 @@ public class CandidateServiceImpl implements CandidateService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         Candidate candidate = candidateRepository.findById(candidateId)
-                .orElseGet(() -> candidateRepository.save(Candidate.builder().id(candidateId).build()));
+                .orElseGet(() -> Candidate.builder().id(candidateId).build());
 
         CandidateProfile profile = candidateProfileRepository.findById(candidateId)
                 .orElseGet(() -> CandidateProfile.builder().candidateId(candidateId).build());
@@ -99,6 +99,13 @@ public class CandidateServiceImpl implements CandidateService {
     @Override
     @Transactional(readOnly = true)
     public Integer calculateMatchScore(UUID candidateId, Position positionGoal) {
+        com.devready.candidate.dto.response.MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(candidateId, positionGoal);
+        return breakdown != null ? breakdown.getOverallScore() : null;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.devready.candidate.dto.response.MatchScoreBreakdownResponse calculateMatchScoreBreakdown(UUID candidateId, Position positionGoal) {
         if (candidateId == null || positionGoal == null) {
             return null;
         }
@@ -139,34 +146,73 @@ public class CandidateServiceImpl implements CandidateService {
         }
 
         double finalScore;
+        Double realityGap = null;
+        Double penalty = null;
+        String formulaDescription;
 
         if (hasCv && hasInterview && hasLearning) {
-            // Đủ 3 nguồn: 35% CV + 45% Phỏng vấn + 20% Rèn luyện
             double raw = 0.35 * cvScore + 0.45 * interviewScore + 0.20 * learningScore;
-            double realityGap = Math.abs(cvScore - interviewScore);
-            double penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
+            realityGap = (double) Math.abs(cvScore - interviewScore);
+            penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
             finalScore = Math.max(10.0, raw - penalty);
+            formulaDescription = "35% CV + 45% Phỏng vấn + 20% Rèn luyện" + (penalty > 0 ? " (Trừ " + Math.round(penalty) + "đ độ lệch thực tế)" : "");
         } else if (hasCv && hasInterview) {
-            // 45% CV + 55% Phỏng vấn
             double raw = 0.45 * cvScore + 0.55 * interviewScore;
-            double realityGap = Math.abs(cvScore - interviewScore);
-            double penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
+            realityGap = (double) Math.abs(cvScore - interviewScore);
+            penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
             finalScore = Math.max(10.0, raw - penalty);
+            formulaDescription = "45% CV + 55% Phỏng vấn" + (penalty > 0 ? " (Trừ " + Math.round(penalty) + "đ độ lệch thực tế)" : "");
         } else if (hasCv && hasLearning) {
-            // 70% CV + 30% Rèn luyện
             finalScore = 0.70 * cvScore + 0.30 * learningScore;
+            formulaDescription = "70% CV + 30% Rèn luyện (Chưa có dữ liệu Phỏng vấn)";
         } else if (hasInterview && hasLearning) {
-            // 70% Phỏng vấn + 30% Rèn luyện
             finalScore = 0.70 * interviewScore + 0.30 * learningScore;
+            formulaDescription = "70% Phỏng vấn + 30% Rèn luyện (Chưa có dữ liệu CV)";
         } else if (hasCv) {
             finalScore = cvScore;
+            formulaDescription = "100% Điểm CV (Cần làm Quiz/Flashcard hoặc Phỏng vấn để tăng độ tin cậy)";
         } else if (hasInterview) {
             finalScore = interviewScore;
+            formulaDescription = "100% Điểm Phỏng vấn (Cần nộp CV và rèn luyện Quiz/Flashcard)";
         } else {
             finalScore = learningScore;
+            formulaDescription = "100% Điểm Rèn luyện Quiz & Flashcard (Cần nộp CV và phỏng vấn thử)";
         }
 
-        return (int) Math.round(Math.min(100.0, Math.max(0.0, finalScore)));
+        int scoreRounded = (int) Math.round(Math.min(100.0, Math.max(0.0, finalScore)));
+
+        String ratingLabel;
+        String evaluationSummary;
+        if (scoreRounded >= 80) {
+            ratingLabel = "Rất phù hợp";
+            evaluationSummary = "Năng lực của bạn đang đáp ứng xuất sắc yêu cầu của vị trí này. Hãy tiếp tục duy trì phong độ!";
+        } else if (scoreRounded >= 65) {
+            ratingLabel = "Khá phù hợp";
+            evaluationSummary = "Bạn đã có nền tảng tốt. Luyện tập thêm một vài câu hỏi tình huống thực tế để bứt phá lên mức xuất sắc.";
+        } else if (scoreRounded >= 50) {
+            ratingLabel = "Cần rèn luyện thêm";
+            evaluationSummary = "Bạn có tiềm năng nhưng điểm số kỹ năng hoặc phỏng vấn còn cần cải thiện. Hãy rèn luyện thêm Flashcard và thử thách mock interview.";
+        } else {
+            ratingLabel = "Cần bổ sung kiến thức";
+            evaluationSummary = "Khoảng cách giữa kỹ năng hiện tại và chuẩn vị trí còn khá lớn. Hãy bắt đầu ôn tập các bộ Flashcard & Quiz trọng tâm và tối ưu lại CV theo chuẩn ATS.";
+        }
+
+        return com.devready.candidate.dto.response.MatchScoreBreakdownResponse.builder()
+                .overallScore(scoreRounded)
+                .cvScore(cvScore != null ? Math.round(cvScore * 10.0f) / 10.0f : null)
+                .interviewScore(interviewScore != null ? Math.round(interviewScore * 10.0) / 10.0 : null)
+                .quizScore(quizScore != null ? Math.round(quizScore * 10.0) / 10.0 : null)
+                .flashcardMastery(flashcardMastery != null ? Math.round(flashcardMastery * 10.0) / 10.0 : null)
+                .learningScore(learningScore != null ? Math.round(learningScore * 10.0) / 10.0 : null)
+                .realityGap(realityGap != null ? Math.round(realityGap * 10.0) / 10.0 : null)
+                .penalty(penalty != null ? Math.round(penalty * 10.0) / 10.0 : null)
+                .formulaDescription(formulaDescription)
+                .hasCv(hasCv)
+                .hasInterview(hasInterview)
+                .hasLearning(hasLearning)
+                .ratingLabel(ratingLabel)
+                .evaluationSummary(evaluationSummary)
+                .build();
     }
 
     private CandidateProfileResponse mapToResponse(User user, Candidate candidate, CandidateProfile profile) {
@@ -175,7 +221,8 @@ public class CandidateServiceImpl implements CandidateService {
                 : "/devie.svg";
 
         Position positionGoal = candidate != null ? candidate.getPositionGoal() : null;
-        Integer matchScore = calculateMatchScore(user.getId(), positionGoal);
+        com.devready.candidate.dto.response.MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(user.getId(), positionGoal);
+        Integer matchScore = breakdown != null ? breakdown.getOverallScore() : null;
 
         return CandidateProfileResponse.builder()
                 .id(user.getId())
@@ -185,6 +232,7 @@ public class CandidateServiceImpl implements CandidateService {
                 .avatar(avatar)
                 .positionGoal(positionGoal)
                 .matchScore(matchScore)
+                .matchScoreBreakdown(breakdown)
                 .address(profile != null ? profile.getAddress() : null)
                 .bio(profile != null ? profile.getBio() : null)
                 .education(profile != null ? profile.getEducation() : null)
