@@ -201,19 +201,13 @@ public class AiServiceImpl implements AiService {
     }
 
     private String callGeminiApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
-        String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim() : "gemini-3.5-flash-lite";
+        String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim() : "gemini-3.8-flash";
 
-        // Danh sách các mô hình ổn định, hạn ngạch cao để tự động thử khi gặp 503 / 429
+        // Danh sách các mô hình ổn định để thử nhanh (tối đa 2 mô hình)
         List<String> modelsToTry = new ArrayList<>();
         modelsToTry.add(primaryModel);
-        if (!modelsToTry.contains("gemini-3.5-flash-lite")) {
-            modelsToTry.add("gemini-3.5-flash-lite");
-        }
-        if (!modelsToTry.contains("gemini-3.5-flash")) {
-            modelsToTry.add("gemini-3.5-flash");
-        }
-        if (!modelsToTry.contains("gemini-3.1-flash-lite")) {
-            modelsToTry.add("gemini-3.1-flash-lite");
+        if (!modelsToTry.contains("gemini-flash-latest")) {
+            modelsToTry.add("gemini-flash-latest");
         }
 
         Exception lastException = null;
@@ -272,7 +266,7 @@ public class AiServiceImpl implements AiService {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("Content-Type", "application/json")
-                .timeout(Duration.ofSeconds(25))
+                .timeout(Duration.ofSeconds(6))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                 .build();
 
@@ -315,7 +309,7 @@ public class AiServiceImpl implements AiService {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("Content-Type", "application/json")
-                .timeout(Duration.ofSeconds(60))
+                .timeout(Duration.ofSeconds(15))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                 .build();
 
