@@ -17,7 +17,7 @@ const POSITION_OPTIONS: { value: Position; label: string }[] = [
   { value: 'FRONTEND_DEVELOPER', label: 'Frontend Developer' },
   { value: 'BACKEND_DEVELOPER', label: 'Backend Developer' },
   { value: 'FULLSTACK_DEVELOPER', label: 'Fullstack Developer' },
-  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer (React Native / Flutter / iOS / Android)' },
+  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer' },
   { value: 'DEVOPS_ENGINEER', label: 'DevOps / Cloud Engineer' },
   { value: 'DATA_ENGINEER', label: 'Data Engineer' },
   { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },

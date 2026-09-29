@@ -23,6 +23,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
   if (!isOpen) return null;
 
   const score = breakdown?.overallScore ?? overallScore ?? 0;
+  const cleanPositionTitle = (positionTitle || 'Vị trí mục tiêu').replace(/\s*\([^)]*\)/g, '').trim();
 
   const handleAction = (path: string) => {
     onClose();
@@ -80,7 +81,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
   // Lời thoại nhận định tự nhiên từ Devie
   const getDevieQuote = (): string => {
     if (!breakdown || (!breakdown.hasCv && !breakdown.hasInterview && !breakdown.hasLearning)) {
-      return `Chào bạn! Mình là Devie. Hiện tại hệ thống chưa ghi nhận đủ dữ liệu kiểm tra cho mục tiêu ${positionTitle}. Hãy tải lên CV hoặc làm một vài câu Quiz để mình đối soát năng lực và vẽ lộ trình cải thiện cho bạn nhé!`;
+      return `Chào bạn! Mình là Devie. Hiện tại hệ thống chưa ghi nhận đủ dữ liệu kiểm tra cho mục tiêu ${cleanPositionTitle}. Hãy tải lên CV hoặc làm một vài câu Quiz để mình đối soát năng lực và vẽ lộ trình cải thiện cho bạn nhé!`;
     }
 
     const { cvScore, interviewScore, realityGap, penalty, hasCv, hasInterview } = breakdown;
@@ -91,7 +92,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
     }
 
     if (score >= 80) {
-      return `“Hồ sơ và năng lực của bạn rất sáng giá cho vị trí ${positionTitle}! ${
+      return `“Hồ sơ và năng lực của bạn rất sáng giá cho vị trí ${cleanPositionTitle}! ${
         hasInterview 
           ? 'Phong thái và câu trả lời phỏng vấn của bạn đã tạo được độ tin cậy cao.' 
           : 'Tuy nhiên bạn chưa tham gia phỏng vấn thử nhiều; hãy thử 1 phiên mock interview để chắc chắn 100% khi gặp nhà tuyển dụng.'
@@ -105,7 +106,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
       else if ((interviewScore || 0) < (cvScore || 0)) advice = 'Lý thuyết trong CV bạn viết khá tốt, chỉ cần tự tin hơn khi đối thoại trực tiếp.';
       else advice = 'Hãy hoàn thiện thêm một số câu Flashcard và Quiz chuyên sâu để nâng điểm tổng thể.';
 
-      return `“Bạn đã có nền móng rất tốt cho vị trí ${positionTitle}. ${advice}${gapSentence} Chỉ cần tập trung rèn luyện thêm một chút nữa là bạn sẽ tự tin bước vào vòng phỏng vấn chính thức!”`;
+      return `“Bạn đã có nền móng rất tốt cho vị trí ${cleanPositionTitle}. ${advice}${gapSentence} Chỉ cần tập trung rèn luyện thêm một chút nữa là bạn sẽ tự tin bước vào vòng phỏng vấn chính thức!”`;
     }
 
     if (score >= 50) {
@@ -114,10 +115,10 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
       else if (!hasCv) focus = 'Hãy bổ sung CV để mình kiểm tra mức độ khớp kỹ năng.';
       else focus = 'Hãy dành 15-20 phút mỗi ngày ôn lại các câu hỏi kỹ năng trọng tâm.';
 
-      return `“Tiềm năng của bạn đối với vị trí ${positionTitle} là rất rõ ràng, nhưng một số tiêu chí then chốt vẫn cần được mài giũa thêm. ${focus}${gapSentence} Mình sẽ luôn đồng hành hỗ trợ bạn!”`;
+      return `“Tiềm năng của bạn đối với vị trí ${cleanPositionTitle} là rất rõ ràng, nhưng một số tiêu chí then chốt vẫn cần được mài giũa thêm. ${focus}${gapSentence} Mình sẽ luôn đồng hành hỗ trợ bạn!”`;
     }
 
-    return `“Đừng nản lòng nhé! Vị trí ${positionTitle} có yêu cầu chuyên môn cao, và chúng ta hoàn toàn có thể chinh phục từng nấc một. Hãy bắt đầu từ việc chuẩn hóa lại CV và làm các bộ Quiz kiến thức căn bản trước nhé!”`;
+    return `“Đừng nản lòng nhé! Vị trí ${cleanPositionTitle} có yêu cầu chuyên môn cao, và chúng ta hoàn toàn có thể chinh phục từng nấc một. Hãy bắt đầu từ việc chuẩn hóa lại CV và làm các bộ Quiz kiến thức căn bản trước nhé!”`;
   };
 
   // Thông số vẽ SVG Circular Progress Ring
@@ -152,7 +153,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
               Báo Cáo Đánh Giá Độ Phù Hợp Mục Tiêu
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Vị trí ứng tuyển: <span className="font-semibold text-slate-800 dark:text-slate-200">{positionTitle}</span>
+              Vị trí ứng tuyển: <span className="font-semibold text-slate-800 dark:text-slate-200">{cleanPositionTitle}</span>
             </p>
           </div>
           <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
