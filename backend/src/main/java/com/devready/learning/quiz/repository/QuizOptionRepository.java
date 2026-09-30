@@ -4,8 +4,9 @@ import com.devready.learning.quiz.entity.QuizOption;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
-import java.util.UUID;
 
-public interface QuizOptionRepository extends JpaRepository<QuizOption, UUID> {
-    List<QuizOption> findByQuestionIdOrderByOrderIndexAsc(UUID questionId);
+public interface QuizOptionRepository extends JpaRepository<QuizOption, Long> {
+    List<QuizOption> findByQuestionIdOrderByOrderIndexAsc(Long questionId);
+
+    List<QuizOption> findByQuestionIdInOrderByOrderIndexAsc(List<Long> questionIds);
 }

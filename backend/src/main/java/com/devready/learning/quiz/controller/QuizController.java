@@ -1,5 +1,6 @@
 package com.devready.learning.quiz.controller;
 
+import com.devready.common.enums.Position;
 import com.devready.common.response.ApiResponse;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/quizzes")
@@ -38,12 +38,16 @@ public class QuizController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lấy danh sách Quiz")
+    @Operation(summary = "Lấy danh sách Quiz với bộ lọc theo Vị trí, Topic, Level và Từ khóa")
     public ResponseEntity<ApiResponse<Page<QuizResponse>>> getQuizzes(
+            @RequestParam(required = false) Position targetPosition,
+            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(targetPosition, topic, level, search, pageable)));
     }
 
     @GetMapping("/topics")
@@ -56,23 +60,26 @@ public class QuizController {
     @GetMapping("/{quizId}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy chi tiết Quiz")
-    public ResponseEntity<ApiResponse<QuizResponse>> getQuiz(@PathVariable UUID quizId) {
+    public ResponseEntity<ApiResponse<QuizResponse>> getQuiz(@PathVariable Long quizId) {
         return ResponseEntity.ok(ApiResponse.ok(quizService.getQuiz(quizId)));
     }
 
     @PostMapping
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Tạo Quiz")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Tạo Quiz mới (Admin)")
     public ResponseEntity<ApiResponse<QuizResponse>> createQuiz(@Valid @RequestBody CreateQuizRequest request) {
+        QuizResponse response = quizService.createQuiz(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created(quizService.createQuiz(request), "Tạo Quiz thành công"));
+                .body(ApiResponse.created(response, "Tạo bài trắc nghiệm thành công"));
     }
 
     @PutMapping("/{quizId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Cập nhật Quiz")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Cập nhật thông tin Quiz (Admin)")
     public ResponseEntity<ApiResponse<QuizResponse>> updateQuiz(
-            @PathVariable UUID quizId, @Valid @RequestBody UpdateQuizRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(quizService.updateQuiz(quizId, request), "Cập nhật Quiz thành công"));
+            @PathVariable Long quizId,
+            @Valid @RequestBody UpdateQuizRequest request) {
+        QuizResponse response = quizService.updateQuiz(quizId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật bài trắc nghiệm thành công"));
     }
 }

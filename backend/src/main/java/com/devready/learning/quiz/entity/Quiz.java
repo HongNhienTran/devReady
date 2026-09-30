@@ -1,7 +1,10 @@
 package com.devready.learning.quiz.entity;
 
+import com.devready.common.enums.Position;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -10,20 +13,21 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Getter
+@Setter
 @Entity
 @Table(name = "quizzes")
 @NoArgsConstructor
 public class Quiz {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "title", nullable = false)
     private String title;
@@ -31,8 +35,21 @@ public class Quiz {
     @Column(name = "topic")
     private String topic;
 
-    @Column(name = "duration", nullable = false)
-    private Integer duration;
+    @Column(name = "level", length = 50)
+    private String level;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_position", length = 50)
+    private Position targetPosition;
+
+    @Column(name = "duration_minutes", nullable = false)
+    private Integer durationMinutes;
+
+    @Column(name = "total_questions", nullable = false)
+    private Integer totalQuestions = 0;
+
+    @Column(name = "is_active", nullable = false)
+    private Boolean isActive = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -40,47 +57,16 @@ public class Quiz {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Quiz(UUID id, String title, String topic, Integer duration, Instant createdAt, Instant updatedAt) {
+    public Quiz(Long id, String title, String topic, String level, Position targetPosition,
+                Integer durationMinutes, Integer totalQuestions, Boolean isActive) {
         this.id = id;
-        setTitle(title);
-        setTopic(topic);
-        setDuration(duration);
-        setCreatedAt(createdAt);
-        setUpdatedAt(updatedAt);
-    }
-
-    public void setTitle(String title) {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Tiêu đề quiz không được rỗng");
-        }
         this.title = title;
-    }
-
-    public void setTopic(String topic) {
         this.topic = topic;
-    }
-
-    public void setDuration(Integer duration) {
-        if (duration == null || duration <= 0) {
-            throw new IllegalArgumentException("Thời gian làm quiz phải lớn hơn 0");
-        }
-        this.duration = duration;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        if (createdAt == null) {
-            throw new IllegalArgumentException("Thời điểm tạo quiz không được null");
-        }
-        this.createdAt = createdAt;
-        validateTimestampOrder();
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        if (updatedAt == null) {
-            throw new IllegalArgumentException("Thời điểm cập nhật quiz không được null");
-        }
-        this.updatedAt = updatedAt;
-        validateTimestampOrder();
+        this.level = level;
+        this.targetPosition = targetPosition;
+        this.durationMinutes = durationMinutes != null ? durationMinutes : 15;
+        this.totalQuestions = totalQuestions != null ? totalQuestions : 0;
+        this.isActive = isActive != null ? isActive : true;
     }
 
     @PrePersist
@@ -92,42 +78,19 @@ public class Quiz {
         if (updatedAt == null) {
             updatedAt = createdAt;
         }
-        validate();
+        if (durationMinutes == null || durationMinutes <= 0) {
+            durationMinutes = 15;
+        }
+        if (totalQuestions == null) {
+            totalQuestions = 0;
+        }
+        if (isActive == null) {
+            isActive = true;
+        }
     }
 
     @PreUpdate
     void onUpdate() {
         updatedAt = Instant.now();
-        validate();
-    }
-
-    private void validate() {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Tiêu đề quiz không được rỗng");
-        }
-        if (duration == null || duration <= 0) {
-            throw new IllegalArgumentException("Thời gian làm quiz phải lớn hơn 0");
-        }
-        if (createdAt == null || updatedAt == null || updatedAt.isBefore(createdAt)) {
-            throw new IllegalArgumentException("Thời gian cập nhật quiz không hợp lệ");
-        }
-    }
-
-    private void validateTimestampOrder() {
-        if (createdAt != null && updatedAt != null && updatedAt.isBefore(createdAt)) {
-            throw new IllegalArgumentException("Thời gian cập nhật quiz không hợp lệ");
-        }
-    }
-
-    @Override
-    public String toString() {
-        return "Quiz{" +
-                "id=" + id +
-                ", title='" + title + '\'' +
-                ", topic='" + topic + '\'' +
-                ", duration=" + duration +
-                ", createdAt=" + createdAt +
-                ", updatedAt=" + updatedAt +
-                '}';
     }
 }
