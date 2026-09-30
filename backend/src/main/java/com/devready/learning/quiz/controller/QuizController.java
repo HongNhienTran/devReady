@@ -35,9 +35,9 @@ import java.util.List;
 public class QuizController {
 
     private final QuizService quizService;
+    private final com.devready.learning.quiz.loader.QuizDataLoader quizDataLoader;
 
     @GetMapping
-    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy danh sách Quiz với bộ lọc theo Vị trí, Topic, Level và Từ khóa")
     public ResponseEntity<ApiResponse<Page<QuizResponse>>> getQuizzes(
             @RequestParam(required = false) Position targetPosition,
@@ -51,17 +51,22 @@ public class QuizController {
     }
 
     @GetMapping("/topics")
-    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy danh sách các chủ đề (topics) của Quiz từ Database")
     public ResponseEntity<ApiResponse<List<String>>> getDistinctTopics() {
         return ResponseEntity.ok(ApiResponse.ok(quizService.getDistinctTopics()));
     }
 
     @GetMapping("/{quizId}")
-    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy chi tiết Quiz")
     public ResponseEntity<ApiResponse<QuizResponse>> getQuiz(@PathVariable Long quizId) {
         return ResponseEntity.ok(ApiResponse.ok(quizService.getQuiz(quizId)));
+    }
+
+    @PostMapping("/sync")
+    @Operation(summary = "Đồng bộ nạp lại toàn bộ câu hỏi trắc nghiệm từ JSON vào Database")
+    public ResponseEntity<ApiResponse<Integer>> syncQuizData() {
+        int total = quizDataLoader.seedQuizzesFromResources();
+        return ResponseEntity.ok(ApiResponse.ok(total, "Đồng bộ nạp " + total + " câu hỏi trắc nghiệm thành công"));
     }
 
     @PostMapping

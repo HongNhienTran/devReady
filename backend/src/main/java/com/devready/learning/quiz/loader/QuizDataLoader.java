@@ -11,36 +11,50 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
+@Order(15)
 @RequiredArgsConstructor
-public class QuizDataLoader {
+public class QuizDataLoader implements ApplicationRunner {
 
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository questionRepository;
     private final QuizOptionRepository optionRepository;
+    private final com.devready.learning.quiz.repository.QuizAttemptRepository attemptRepository;
+    private final com.devready.learning.quiz.repository.QuizAttemptAnswerRepository attemptAnswerRepository;
     private final ObjectMapper objectMapper;
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void onApplicationReady() {
-        if (quizRepository.count() == 0) {
-            log.info(">>> [QuizDataLoader] Bảng quizzes đang trống. Tiến hành nạp 375 câu hỏi trắc nghiệm từ JSON...");
+    @Override
+    public void run(ApplicationArguments args) {
+        long questionCount = questionRepository.count();
+        long quizCount = quizRepository.count();
+
+        if (quizCount < 10 || questionCount < 375) {
+            log.info(">>> [QuizDataLoader] Bắt đầu nạp/đồng bộ 375 câu hỏi trắc nghiệm từ các file JSON (Hiện có: {} bộ đề, {} câu hỏi)...",
+                    quizCount, questionCount);
             seedQuizzesFromResources();
         } else {
-            log.info(">>> [QuizDataLoader] Đã có {} bộ đề Quiz trong cơ sở dữ liệu. Bỏ qua bước nạp khởi tạo.", quizRepository.count());
+            log.info(">>> [QuizDataLoader] Đã có đầy đủ {} bộ đề với {} câu hỏi trong CSDL. Bỏ qua bước nạp khởi tạo.",
+                    quizCount, questionCount);
         }
     }
 
@@ -48,20 +62,77 @@ public class QuizDataLoader {
     public int seedQuizzesFromResources() {
         int totalQuestionsImported = 0;
         try {
-            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-            Resource[] resources = resolver.getResources("classpath*:data/quiz_questions/**/*.json");
+            List<Resource> resourceList = new ArrayList<>();
 
-            if (resources.length == 0) {
-                log.warn(">>> [QuizDataLoader] Không tìm thấy file JSON nào trong classpath:data/quiz_questions/");
+            // 1. Thử quét qua Classpath Pattern Resolver
+            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+            try {
+                Resource[] cpResources = resolver.getResources("classpath*:data/quiz_questions/**/*.json");
+                if (cpResources.length > 0) {
+                    for (Resource r : cpResources) {
+                        if (r.exists() && r.isReadable()) {
+                            resourceList.add(r);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn(">>> [QuizDataLoader] Quét classpath gặp cảnh báo: {}", e.getMessage());
+            }
+
+            // 2. Fallback quét trực tiếp từ FileSystem nếu classpath chưa kịp copy
+            if (resourceList.isEmpty()) {
+                String[] candidateDirs = {
+                        "src/main/resources/data/quiz_questions",
+                        "backend/src/main/resources/data/quiz_questions",
+                        "./src/main/resources/data/quiz_questions",
+                        "../backend/src/main/resources/data/quiz_questions"
+                };
+
+                for (String dirPath : candidateDirs) {
+                    Path p = Paths.get(dirPath);
+                    if (Files.exists(p) && Files.isDirectory(p)) {
+                        try (Stream<Path> walk = Files.walk(p)) {
+                            List<Path> jsonFiles = walk.filter(f -> f.toString().endsWith(".json")).toList();
+                            for (Path jf : jsonFiles) {
+                                resourceList.add(new FileSystemResource(jf.toFile()));
+                            }
+                        }
+                        if (!resourceList.isEmpty()) {
+                            log.info(">>> [QuizDataLoader] Đã tìm thấy {} file JSON từ FileSystem tại đường dẫn: {}",
+                                    resourceList.size(), dirPath);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (resourceList.isEmpty()) {
+                log.warn(">>> [QuizDataLoader] Không tìm thấy file JSON nào trong classpath hoặc thư mục data/quiz_questions/");
                 return 0;
             }
 
-            for (Resource res : resources) {
+            // Xóa sạch dữ liệu quiz cũ nếu đang ở trạng thái không đồng bộ
+            try {
+                log.info(">>> [QuizDataLoader] Làm sạch các đề thi cũ trước khi nạp mới...");
+                attemptAnswerRepository.deleteAllInBatch();
+                attemptRepository.deleteAllInBatch();
+                optionRepository.deleteAllInBatch();
+                questionRepository.deleteAllInBatch();
+                quizRepository.deleteAllInBatch();
+            } catch (Exception ex) {
+                log.warn(">>> [QuizDataLoader] Cảnh báo khi làm sạch bảng quiz cũ: {}", ex.getMessage());
+            }
+
+            for (Resource res : resourceList) {
                 String filename = res.getFilename();
                 String uriStr = "";
                 try {
                     uriStr = res.getURI().toString().replace('\\', '/').toUpperCase();
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                    try {
+                        uriStr = res.getFile().getAbsolutePath().replace('\\', '/').toUpperCase();
+                    } catch (Exception ignored2) {}
+                }
 
                 Position position = Position.FRONTEND_DEVELOPER;
                 if (uriStr.contains("/BACKEND_DEVELOPER/")) {
@@ -190,7 +261,7 @@ public class QuizDataLoader {
     private String extractTopicFromFilename(String filename) {
         if (filename == null) return "Chung";
         String name = filename.replace(".json", "");
-        if (name.equalsIgnoreCase("HTML&CSS")) return "HTML & CSS";
+        if (name.equalsIgnoreCase("HTML&CSS") || name.equalsIgnoreCase("HTML_CSS")) return "HTML & CSS";
         if (name.equalsIgnoreCase("JavaScript")) return "JavaScript";
         if (name.equalsIgnoreCase("TypeScript")) return "TypeScript";
         if (name.equalsIgnoreCase("React")) return "React";

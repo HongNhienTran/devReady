@@ -1,8 +1,12 @@
 import React from 'react';
-import { CandidateLevel } from '@/types';
 import { Search, ArrowUpDown, X, RotateCcw, Plus, Check } from 'lucide-react';
 
 export interface FilterSortOption {
+  value: string;
+  label: string;
+}
+
+export interface FilterLevelOption {
   value: string;
   label: string;
 }
@@ -19,9 +23,11 @@ export interface FlashcardFilterBarProps {
   selectedCareers: string[];
   onCareersChange: (careers: string[]) => void;
 
-  // Cấp bậc
-  level?: CandidateLevel | '';
-  onLevelChange?: (lvl: CandidateLevel | '') => void;
+  // Cấp bậc / Mức độ
+  level?: string;
+  onLevelChange?: (lvl: any) => void;
+  levelLabel?: string;
+  levelOptions?: FilterLevelOption[];
 
   // Sắp xếp
   sortBy?: string;
@@ -36,7 +42,7 @@ export interface FlashcardFilterBarProps {
   onReset?: () => void;
 }
 
-const LEVEL_OPTIONS: { value: CandidateLevel | ''; label: string }[] = [
+const DEFAULT_LEVEL_OPTIONS: FilterLevelOption[] = [
   { value: '', label: 'Tất cả cấp bậc' },
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
@@ -63,6 +69,8 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   onCareersChange,
   level = '',
   onLevelChange,
+  levelLabel = 'Cấp bậc mong muốn',
+  levelOptions,
   sortBy,
   onSortChange,
   sortOptions = [],
@@ -70,6 +78,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   careerOptions,
   onReset,
 }) => {
+  const activeLevelOptions = levelOptions || DEFAULT_LEVEL_OPTIONS;
   // Chỉ lấy các tag công nghệ thực tế đang có từ Database
   const dbTechs = (techOptions ?? []).filter(Boolean);
 
@@ -193,14 +202,14 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           </div>
         </div>
 
-        {/* Cấp bậc mong muốn */}
+        {/* Cấp bậc mong muốn / Mức độ */}
         {onLevelChange && (
           <div className="md:col-span-6 space-y-2 md:pl-8 lg:pl-14">
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-              Cấp bậc mong muốn
+              {levelLabel}
             </label>
             <div className="flex items-center flex-wrap gap-2 pt-0.5">
-              {LEVEL_OPTIONS.map((opt) => {
+              {activeLevelOptions.map((opt) => {
                 const isSelected = (level || '') === opt.value;
                 return (
                   <label
@@ -216,7 +225,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                       name="filter_candidate_level"
                       value={opt.value}
                       checked={isSelected}
-                      onChange={() => onLevelChange(opt.value as CandidateLevel | '')}
+                      onChange={() => onLevelChange(opt.value)}
                       className="sr-only"
                     />
                     <span

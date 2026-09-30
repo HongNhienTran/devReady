@@ -39,11 +39,34 @@ public class QuizServiceImpl implements QuizService {
     @Override
     @Transactional(readOnly = true)
     public Page<QuizResponse> getQuizzes(Position targetPosition, String topic, String level, String search, Pageable pageable) {
-        String trimmedTopic = (topic != null && !topic.isBlank()) ? topic.trim() : null;
-        String trimmedLevel = (level != null && !level.isBlank()) ? level.trim() : null;
-        String trimmedSearch = (search != null && !search.isBlank()) ? search.trim() : null;
+        org.springframework.data.jpa.domain.Specification<Quiz> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
 
-        return quizRepository.filterQuizzes(targetPosition, trimmedTopic, trimmedLevel, trimmedSearch, pageable)
+            predicates.add(cb.isTrue(root.get("isActive")));
+
+            if (targetPosition != null) {
+                predicates.add(cb.equal(root.get("targetPosition"), targetPosition));
+            }
+
+            if (topic != null && !topic.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("topic")), topic.trim().toLowerCase()));
+            }
+
+            if (level != null && !level.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("level")), level.trim().toLowerCase()));
+            }
+
+            if (search != null && !search.isBlank()) {
+                String searchPattern = "%" + search.trim().toLowerCase() + "%";
+                jakarta.persistence.criteria.Predicate titleLike = cb.like(cb.lower(root.get("title")), searchPattern);
+                jakarta.persistence.criteria.Predicate topicLike = cb.like(cb.lower(root.get("topic")), searchPattern);
+                predicates.add(cb.or(titleLike, topicLike));
+            }
+
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        return quizRepository.findAll(spec, pageable)
                 .map(this::toResponseWithoutQuestions);
     }
 

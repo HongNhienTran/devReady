@@ -1,24 +1,33 @@
 import { apiClient } from '@/config/axiosClient';
 
 export interface QuizOptionItem {
-  id: string;
+  id: number;
   content: string;
+  isCorrect?: boolean;
   orderIndex: number;
+  explanation?: string;
 }
 
 export interface QuizQuestionItem {
-  id: string;
+  id: number;
   content: string;
+  codeSnippet?: string;
+  shortAnswer?: string;
+  referencesUrl?: string;
   explanation?: string;
   orderIndex: number;
   options: QuizOptionItem[];
 }
 
 export interface QuizItem {
-  id: string;
+  id: number;
   title: string;
   topic?: string;
-  duration: number; // Thời gian làm bài (phút)
+  level?: string;
+  targetPosition?: string;
+  durationMinutes: number;
+  totalQuestions: number;
+  isActive?: boolean;
   createdAt: string;
   updatedAt?: string;
   questions?: QuizQuestionItem[];
@@ -34,55 +43,112 @@ export interface QuizPageResponse {
   last: boolean;
 }
 
-export interface QuizAttemptResponse {
-  id: string;
-  quizId: string;
-  startedAt: string;
-  completedAt?: string | null;
-  score?: number | null;
-  totalQuestions?: number;
-  correctAnswers?: number;
+export interface SavedAnswerItem {
+  questionId: number;
+  selectedOptionId?: number;
+  isMarkedForReview?: boolean;
+  isCorrect?: boolean;
 }
 
-export interface SubmitQuizAnswerItem {
-  questionId: string;
-  selectedOptionId: string;
+export interface QuizAttemptResponse {
+  id: number;
+  quizId: number;
+  quizTitle: string;
+  topic?: string;
+  mode: 'PRACTICE' | 'EXAM';
+  durationMinutes: number;
+  startedAt: string;
+  status: string;
+  currentQuestionIndex: number;
+  totalQuestions: number;
+  questions: QuizQuestionItem[];
+  savedAnswers: SavedAnswerItem[];
+}
+
+export interface QuizAnswerRequest {
+  questionId: number;
+  selectedOptionId?: number;
+  isMarkedForReview?: boolean;
+  currentQuestionIndex?: number;
 }
 
 export interface SubmitQuizRequest {
-  answers: SubmitQuizAnswerItem[];
-  durationSeconds?: number;
+  answers?: QuizAnswerRequest[];
+  timeSpentSeconds?: number;
+}
+
+export interface QuestionReviewItem {
+  questionId: number;
+  content: string;
+  codeSnippet?: string;
+  shortAnswer?: string;
+  referencesUrl?: string;
+  explanation?: string;
+  orderIndex: number;
+  selectedOptionId?: number;
+  correctOptionId?: number;
+  isCorrect: boolean;
+  isMarkedForReview: boolean;
+  options: QuizOptionItem[];
 }
 
 export interface QuizResultResponse {
-  attemptId: string;
+  attemptId: number;
+  quizId: number;
+  quizTitle: string;
+  topic?: string;
+  mode: 'PRACTICE' | 'EXAM';
   score: number;
   totalQuestions: number;
-  correctAnswers: number;
-  completedAt: string;
+  totalCorrect: number;
+  timeSpentSeconds: number;
+  startedAt: string;
+  submittedAt: string;
+  status: string;
+  questionReviews: QuestionReviewItem[];
 }
 
 export interface QuizAttemptHistoryItem {
-  id: string;
-  quizId: string;
+  id: number;
+  quizId: number;
   quizTitle: string;
   topic?: string;
+  mode: 'PRACTICE' | 'EXAM';
   score?: number | null;
   totalQuestions: number;
-  correctAnswers: number;
+  totalCorrect: number;
   durationMinutes?: number;
+  timeSpentSeconds?: number;
   status: string;
   startedAt: string;
   submittedAt?: string | null;
 }
 
+export interface QuizFilterParams {
+  targetPosition?: string;
+  topic?: string;
+  level?: string;
+  search?: string;
+  page?: number;
+  size?: number;
+}
+
 export const quizService = {
   /**
-   * Lấy danh sách bài Quiz phân trang từ Database
+   * Lấy danh sách bài Quiz phân trang từ Database kèm bộ lọc
    */
-  getQuizzes: async (page = 0, size = 9): Promise<QuizPageResponse> => {
+  getQuizzes: async (params?: QuizFilterParams): Promise<QuizPageResponse> => {
+    const page = params?.page ?? 0;
+    const size = params?.size ?? 9;
     const res: any = await apiClient.get('/quizzes', {
-      params: { page, size },
+      params: {
+        page,
+        size,
+        targetPosition: params?.targetPosition || undefined,
+        topic: params?.topic || undefined,
+        level: params?.level || undefined,
+        search: params?.search || undefined,
+      },
     });
     const payload = res?.data ?? res;
     return {
@@ -99,24 +165,42 @@ export const quizService = {
   /**
    * Lấy thông tin chi tiết một bài Quiz và danh sách câu hỏi
    */
-  getQuiz: async (quizId: string): Promise<QuizItem> => {
+  getQuiz: async (quizId: number | string): Promise<QuizItem> => {
     const res: any = await apiClient.get(`/quizzes/${quizId}`);
     return res?.data ?? res;
   },
 
   /**
-   * Bắt đầu một lượt làm bài Quiz
+   * Bắt đầu một lượt làm bài Quiz theo chế độ (PRACTICE hoặc EXAM)
    */
-  startAttempt: async (quizId: string): Promise<QuizAttemptResponse> => {
-    const res: any = await apiClient.post(`/quiz-attempts/${quizId}/start`);
+  startAttempt: async (quizId: number | string, mode: 'PRACTICE' | 'EXAM' = 'EXAM'): Promise<QuizAttemptResponse> => {
+    const res: any = await apiClient.post(`/quiz-attempts/${quizId}/start`, null, {
+      params: { mode },
+    });
+    return res?.data ?? res;
+  },
+
+  /**
+   * Lưu đáp án cho một câu hỏi trong lượt thi
+   */
+  saveAnswer: async (attemptId: number | string, payload: QuizAnswerRequest): Promise<SavedAnswerItem> => {
+    const res: any = await apiClient.put(`/quiz-attempts/${attemptId}/answers`, payload);
     return res?.data ?? res;
   },
 
   /**
    * Nộp bài Quiz và nhận kết quả chấm điểm
    */
-  submitAttempt: async (attemptId: string, payload: SubmitQuizRequest): Promise<QuizResultResponse> => {
-    const res: any = await apiClient.post(`/quiz-attempts/${attemptId}/submit`, payload);
+  submitAttempt: async (attemptId: number | string, payload?: SubmitQuizRequest): Promise<QuizResultResponse> => {
+    const res: any = await apiClient.post(`/quiz-attempts/${attemptId}/submit`, payload || {});
+    return res?.data ?? res;
+  },
+
+  /**
+   * Lấy kết quả bài thi đã hoàn thành để xem lại
+   */
+  getAttemptResult: async (attemptId: number | string): Promise<QuizResultResponse> => {
+    const res: any = await apiClient.get(`/quiz-attempts/${attemptId}/result`);
     return res?.data ?? res;
   },
 
