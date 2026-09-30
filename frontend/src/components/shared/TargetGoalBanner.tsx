@@ -15,36 +15,36 @@ interface TargetGoalBannerProps {
 
 const POSITION_INFO_MAP: Record<Position, { title: string; desc: string }> = {
   MOBILE_DEVELOPER: {
-    title: 'Mobile Application Developer (React Native)',
-    desc: 'Lập trình viên React Native chịu trách nhiệm phát triển và tối ưu ứng dụng di động đa nền tảng (iOS & Android)',
+    title: 'Mobile Developer',
+    desc: 'Phát triển và tối ưu ứng dụng di động mượt mà, nâng cao trải nghiệm người dùng trên các nền tảng di động',
   },
   BACKEND_DEVELOPER: {
-    title: 'Backend Developer (Java / Spring Boot)',
-    desc: 'Kỹ sư phát triển hệ thống Backend hiệu năng cao, cơ sở dữ liệu PostgreSQL và kiến trúc Microservices / Modulith',
+    title: 'Backend Developer',
+    desc: 'Phát triển hệ thống máy chủ, xử lý nghiệp vụ, quản trị cơ sở dữ liệu và tối ưu hiệu năng các dịch vụ API',
   },
   FRONTEND_DEVELOPER: {
-    title: 'Frontend Developer (React / TypeScript)',
-    desc: 'Kỹ sư chuyên sâu phát triển giao diện Web tương tác cao, tối ưu trải nghiệm người dùng và responsive đa thiết bị',
+    title: 'Frontend Developer',
+    desc: 'Chuyên sâu xây dựng giao diện tương tác trực quan, tối ưu trải nghiệm người dùng và tính tương thích trên mọi thiết bị',
   },
   FULLSTACK_DEVELOPER: {
-    title: 'Fullstack Developer (Java + React)',
-    desc: 'Kỹ sư toàn diện phụ trách cả giao diện Frontend hiện đại và hệ thống Backend / API vững chắc',
+    title: 'Fullstack Developer',
+    desc: 'Làm chủ toàn diện từ giao diện người dùng đến hệ thống xử lý phía máy chủ và tích hợp cơ sở dữ liệu',
   },
   DATA_ENGINEER: {
-    title: 'Data Engineer (Python / SQL / ETL)',
-    desc: 'Kỹ sư thiết kế kiến trúc luồng dữ liệu lớn, xử lý ETL và xây dựng Data Warehouse cho doanh nghiệp',
+    title: 'Data Engineer',
+    desc: 'Thiết kế kiến trúc luồng dữ liệu, xử lý và tích hợp dữ liệu quy mô lớn phục vụ phân tích và kinh doanh',
   },
   AI_ENGINEER: {
-    title: 'AI / LLM Engineer (Spring AI / Ollama)',
-    desc: 'Kỹ sư tích hợp mô hình ngôn ngữ lớn LLM, RAG và phát triển các tác vụ AI thông minh',
+    title: 'AI Engineer',
+    desc: 'Nghiên cứu, tích hợp các mô hình trí tuệ nhân tạo, tối ưu thuật toán và triển khai ứng dụng thông minh',
   },
   DEVOPS_ENGINEER: {
-    title: 'DevOps / Cloud Engineer (Docker / K8s)',
-    desc: 'Kỹ sư quản lý hạ tầng đám mây, tự động hóa quy trình CI/CD và đảm bảo tính sẵn sàng cao của hệ thống',
+    title: 'DevOps Engineer',
+    desc: 'Quản trị hạ tầng vận hành, tự động hóa chu trình triển khai phần mềm và đảm bảo tính liên tục của hệ thống',
   },
   QA_AUTOMATION: {
-    title: 'QA / Automation Tester (Selenium / JUnit)',
-    desc: 'Kỹ sư đảm bảo chất lượng phần mềm thông qua kiểm thử tự động, tích hợp liên tục và tối ưu độ tin cậy',
+    title: 'QA Automation Tester',
+    desc: 'Đảm bảo chất lượng sản phẩm phần mềm thông qua các quy trình kiểm thử tự động và tiêu chuẩn kiểm định độ tin cậy',
   },
 };
 
@@ -62,7 +62,9 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
   const isGoalSet = Boolean(positionGoal || customTitle);
   const info = positionGoal ? POSITION_INFO_MAP[positionGoal] : null;
 
-  const displayTitle = customTitle || info?.title || 'Chưa thiết lập mục tiêu nghề nghiệp';
+  // Loại bỏ hoàn toàn dấu ngoặc đơn và nội dung bên trong nếu có (VD: "Frontend Developer (React / TypeScript)" -> "Frontend Developer")
+  const rawTitle = customTitle || info?.title || 'Chưa thiết lập mục tiêu nghề nghiệp';
+  const displayTitle = rawTitle.replace(/\s*\([^)]*\)/g, '').trim();
   const displayDesc = customDescription || info?.desc || 'Hãy thiết lập mục tiêu nghề nghiệp và vị trí ứng tuyển để AI Devie có thể đánh giá mức độ phù hợp và đề xuất lộ trình luyện tập chuẩn xác nhất cho bạn.';
 
   const handleChangeGoal = () => {

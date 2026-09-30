@@ -6,7 +6,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 60000, // 60 giây cho các tác vụ AI & phân tích hồ sơ
 });
 
 // Request Interceptor: Tự động đính kèm JWT Bearer Token & xử lý Multipart FormData

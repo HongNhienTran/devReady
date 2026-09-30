@@ -20,6 +20,8 @@ import { ResumeEditorPage } from '@/pages/ResumeEditorPage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
+import { QuizTakePage } from '@/pages/QuizTakePage';
+import { QuizResultPage } from '@/pages/QuizResultPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useAuthStore } from '@/store/authStore';
@@ -72,6 +74,8 @@ export const App: React.FC = () => {
             <Route path="flashcards/challenge/:id" element={<FlashcardStudyPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
+            <Route path="quizzes/:id/take" element={<QuizTakePage />} />
+            <Route path="quizzes/attempts/:attemptId/result" element={<QuizResultPage />} />
             <Route path="challenges" element={<FlashcardsPage />} />
             <Route path="admin" element={<DashboardPage />} />
             <Route path="admin/questions" element={<DashboardPage />} />

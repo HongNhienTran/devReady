@@ -1,5 +1,7 @@
 package com.devready.learning.quiz.service;
 
+import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.dto.request.QuizAnswerRequest;
 import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;
 import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
@@ -9,9 +11,13 @@ import java.util.List;
 import java.util.UUID;
 
 public interface QuizAttemptService {
-    QuizAttemptResponse startAttempt(UUID candidateId, UUID quizId);
+    QuizAttemptResponse startAttempt(UUID candidateId, Long quizId, QuizMode mode);
 
-    QuizResultResponse submitAttempt(UUID candidateId, UUID attemptId, SubmitQuizRequest request);
+    QuizAttemptResponse.SavedAnswerItem saveAnswer(UUID candidateId, Long attemptId, QuizAnswerRequest request);
+
+    QuizResultResponse submitAttempt(UUID candidateId, Long attemptId, SubmitQuizRequest request);
+
+    QuizResultResponse getAttemptResult(UUID candidateId, Long attemptId);
 
     List<QuizAttemptHistoryResponse> getMyHistory(UUID candidateId);
 }

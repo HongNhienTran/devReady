@@ -1,0 +1,2422 @@
+{
+  "beginner": [
+    {
+      "stem": "Sự khác nhau cốt lõi giữa `==` và `===` trong JavaScript là gì?",
+      "options": [
+        {
+          "text": "`==` so sánh có ép kiểu, `===` so sánh cả giá trị lẫn kiểu",
+          "correct": true,
+          "rationale": "`==` chuyển hai toán hạng về cùng kiểu trước khi so sánh; `===` yêu cầu cùng kiểu và cùng giá trị, không ép kiểu. Vì vậy `'1' == 1` cho true còn `'1' === 1` cho false."
+        },
+        {
+          "text": "`==` so sánh tham chiếu, `===` so sánh giá trị",
+          "correct": false,
+          "rationale": "Cả hai đều so sánh giá trị với primitive và tham chiếu với object; điểm khác biệt là ép kiểu, không phải reference vs value."
+        },
+        {
+          "text": "`===` nhanh hơn nên luôn cho kết quả khác `==`",
+          "correct": false,
+          "rationale": "Tốc độ không phải khác biệt ngữ nghĩa; với hai toán hạng cùng kiểu, `==` và `===` cho cùng kết quả."
+        },
+        {
+          "text": "Không có khác biệt, chỉ là hai cách viết của cùng một phép toán",
+          "correct": false,
+          "rationale": "`0 == \"\"` là `true` nhưng `0 === \"\"` là `false` — chúng khác nhau rõ rệt."
+        }
+      ],
+      "shortAnswer": "`==` ép kiểu hai toán hạng về cùng kiểu rồi mới so sánh (`0 == \"\"` → true), còn `===` so sánh nghiêm ngặt cả giá trị lẫn kiểu, không ép kiểu (`0 === \"\"` → false). Thực hành phổ biến là ưu tiên `===` để tránh kết quả bất ngờ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness",
+          "label": "MDN — Equality comparisons and sameness"
+        }
+      ]
+    },
+    {
+      "stem": "Sự khác nhau giữa `Array.prototype.map()` và `Array.prototype.forEach()` là gì?",
+      "options": [
+        {
+          "text": "`map()` trả về một mảng mới gồm các giá trị được biến đổi",
+          "correct": true,
+          "rationale": "`forEach()` trả về `undefined` và chỉ dùng để duyệt/gây side-effect. `map` là phương thức biến đổi trả mảng mới; `forEach` không trả gì hữu ích, chỉ chạy callback trên từng phần tử."
+        },
+        {
+          "text": "Cả hai đều trả về mảng mới, không có gì khác biệt",
+          "correct": false,
+          "rationale": "`forEach` luôn trả `undefined`; chỉ `map` trả mảng mới."
+        },
+        {
+          "text": "`forEach()` biến đổi mảng gốc tại chỗ, còn `map()` thì không",
+          "correct": false,
+          "rationale": "Cả hai đều không tự sửa mảng gốc; `map` tạo mảng mới, còn side-effect trong `forEach` là do callback của bạn tự làm."
+        },
+        {
+          "text": "`map()` không thể truy cập index, `forEach()` thì có",
+          "correct": false,
+          "rationale": "Cả hai callback đều nhận `(value, index, array)`; cả hai đều truy cập index được."
+        }
+      ],
+      "shortAnswer": "`map()` biến đổi từng phần tử và **trả về mảng mới** cùng độ dài — dùng khi bạn cần kết quả. `forEach()` chạy callback trên từng phần tử nhưng **trả về `undefined`** — dùng cho side-effect (log, ghi DB...). Nếu bạn định gán kết quả của `forEach`, đó là dấu hiệu nên dùng `map`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+          "label": "MDN — Array.prototype.map()"
+        }
+      ]
+    },
+    {
+      "stem": "Giá trị nào sau đây KHÔNG phải là falsy trong JavaScript?",
+      "options": [
+        {
+          "text": "`[]` (mảng rỗng)",
+          "correct": true,
+          "rationale": "Mọi object — kể cả mảng/object rỗng — đều truthy; chỉ khi ép sang chuỗi/số mới ra \"\" hoặc 0, nhưng bản thân `[]` là truthy."
+        },
+        {
+          "text": "`0` (số không)",
+          "correct": false,
+          "rationale": "Số 0 (và `-0`) là falsy."
+        },
+        {
+          "text": "`\"\"` (chuỗi rỗng)",
+          "correct": false,
+          "rationale": "Chuỗi rỗng là falsy."
+        },
+        {
+          "text": "`NaN` (không phải số)",
+          "correct": false,
+          "rationale": "`NaN` là một trong các giá trị falsy."
+        }
+      ],
+      "shortAnswer": "`[]` (mảng rỗng) là **truthy** — mọi object trong JS đều truthy, kể cả mảng và object rỗng. Chỉ có đúng 8 giá trị falsy: `false`, `0`, `-0`, `0n`, `\"\"`, `null`, `undefined`, `NaN`. Vì thế `if ([])` luôn vào nhánh true, còn `[] == false` lại là true (do ép kiểu) — hai chuyện khác nhau.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/Falsy",
+          "label": "MDN — Falsy"
+        }
+      ]
+    },
+    {
+      "stem": "Điều gì xảy ra khi gán lại giá trị cho một biến đã khai báo bằng `const`?",
+      "options": [
+        {
+          "text": "Chương trình ném `TypeError` khi chạy — `const` không cho phép gán lại biến",
+          "correct": true,
+          "rationale": "`const a = 1; a = 2` ném `TypeError: Assignment to constant variable` — binding của `const` không thể gán lại."
+        },
+        {
+          "text": "Biến nhận giá trị mới bình thường, `const` chỉ là quy ước đặt tên",
+          "correct": false,
+          "rationale": "`const` là ràng buộc thật của ngôn ngữ, không phải quy ước; gán lại luôn ném lỗi khi chạy."
+        },
+        {
+          "text": "Phép gán bị bỏ qua trong im lặng, biến giữ giá trị cũ",
+          "correct": false,
+          "rationale": "JS không bỏ qua trong im lặng: phép gán lại `const` ném `TypeError`, dừng luồng thực thi hiện tại."
+        },
+        {
+          "text": "Chỉ báo lỗi nếu giá trị mới khác kiểu với giá trị cũ",
+          "correct": false,
+          "rationale": "JS không kiểm tra kiểu khi gán; lỗi xảy ra vì gán lại binding `const`, bất kể kiểu giá trị mới là gì."
+        }
+      ],
+      "shortAnswer": "Gán lại biến `const` ném `TypeError: Assignment to constant variable` khi chạy. `const` khoá **binding** (không cho gán lại), còn `let` cho phép gán lại. Lưu ý: `const` không đóng băng giá trị — object/array mà nó trỏ tới vẫn sửa nội dung được. Quy tắc thực hành: mặc định `const`, chỉ dùng `let` khi cần gán lại.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const",
+          "label": "MDN — const"
+        }
+      ]
+    },
+    {
+      "stem": "Template literal (chuỗi trong dấu backtick `` ` ``) khác chuỗi trong dấu nháy thường ở điểm nào?",
+      "options": [
+        {
+          "text": "Cho phép nhúng biểu thức bằng `${...}` và viết chuỗi nhiều dòng trực tiếp",
+          "correct": true,
+          "rationale": "Đúng hai tính năng chính: interpolation `${expression}` và xuống dòng ngay trong chuỗi mà không cần `\\n` hay nối chuỗi."
+        },
+        {
+          "text": "Chỉ là cách viết khác của dấu nháy đơn, không có tính năng gì thêm",
+          "correct": false,
+          "rationale": "Backtick thêm hẳn tính năng mới: `${}` được đánh giá như biểu thức JS, còn chuỗi nháy thường in nguyên văn `${name}`."
+        },
+        {
+          "text": "`${...}` hoạt động trong mọi loại chuỗi, kể cả nháy đơn và nháy kép",
+          "correct": false,
+          "rationale": "Trong nháy đơn/kép, `'Hello ${name}'` in ra nguyên văn chuỗi `${name}`; chỉ template literal mới đánh giá biểu thức bên trong."
+        },
+        {
+          "text": "Template literal chạy nhanh hơn nên luôn phải thay thế chuỗi nháy thường",
+          "correct": false,
+          "rationale": "Khác biệt là tính năng cú pháp, không phải hiệu năng; chuỗi tĩnh không cần nội suy vẫn dùng nháy thường bình thường."
+        }
+      ],
+      "shortAnswer": "Template literal dùng backtick `` ` `` và có hai tính năng chính: **nội suy biểu thức** `${expression}` (ví dụ `` `Hello ${name}, 1+1=${1+1}` ``) và **chuỗi nhiều dòng** viết trực tiếp không cần `\\n`. Chuỗi nháy đơn/kép in nguyên văn `${name}` chứ không đánh giá. Ngoài ra còn tagged template cho trường hợp nâng cao.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals",
+          "label": "MDN — Template literals"
+        }
+      ]
+    },
+    {
+      "stem": "`Array.prototype.filter()` làm gì với mảng gốc và trả về gì?",
+      "options": [
+        {
+          "text": "Trả về một mảng MỚI gồm các phần tử mà callback trả về truthy; mảng gốc giữ nguyên",
+          "correct": true,
+          "rationale": "`[1,2,3,4].filter(n => n % 2 === 0)` trả `[2, 4]` và mảng gốc vẫn là `[1,2,3,4]` — filter không mutate."
+        },
+        {
+          "text": "Xoá tại chỗ các phần tử không thoả điều kiện khỏi mảng gốc",
+          "correct": false,
+          "rationale": "filter không sửa mảng gốc; muốn xoá tại chỗ phải dùng `splice` hoặc gán lại biến bằng kết quả filter."
+        },
+        {
+          "text": "Trả về phần tử ĐẦU TIÊN thoả điều kiện, hoặc `undefined` nếu không có",
+          "correct": false,
+          "rationale": "Đó là `find`; filter trả về mảng chứa TẤT CẢ phần tử thoả điều kiện (có thể rỗng)."
+        },
+        {
+          "text": "Trả về `true`/`false` cho biết có phần tử nào thoả điều kiện hay không",
+          "correct": false,
+          "rationale": "Đó là `some`; filter trả về một mảng, không phải boolean."
+        }
+      ],
+      "shortAnswer": "`filter()` chạy callback trên từng phần tử và trả về **mảng mới** chứa các phần tử mà callback trả truthy — mảng gốc **không đổi**. Ví dụ `[1,2,3,4].filter(n => n % 2 === 0)` cho `[2, 4]`. Không có phần tử nào thoả thì trả mảng rỗng `[]`. Cần một phần tử đầu tiên thì dùng `find`, cần boolean thì dùng `some`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter",
+          "label": "MDN — Array.prototype.filter()"
+        }
+      ]
+    },
+    {
+      "stem": "Sự khác nhau giữa `undefined` và `null` trong JavaScript là gì?",
+      "options": [
+        {
+          "text": "`undefined` là giá trị mặc định khi biến/thuộc tính chưa được gán",
+          "correct": true,
+          "rationale": "`null` là giá trị được lập trình viên gán chủ động để biểu thị \"cố ý không có giá trị\". Engine tự sinh `undefined` (biến chưa gán, thuộc tính không tồn tại, hàm không return); `null` chỉ xuất hiện khi code gán nó một cách có chủ đích."
+        },
+        {
+          "text": "Chúng giống hệt nhau, dùng thay thế cho nhau ở mọi chỗ",
+          "correct": false,
+          "rationale": "Chúng là hai giá trị khác nhau, hai kiểu khác nhau: `null === undefined` là `false` và `typeof` trả kết quả khác nhau."
+        },
+        {
+          "text": "`null` nghĩa là biến chưa được khai báo trong chương trình",
+          "correct": false,
+          "rationale": "Biến chưa khai báo khi truy cập ném `ReferenceError`, không phải `null`; còn biến đã khai báo nhưng chưa gán mang giá trị `undefined`."
+        },
+        {
+          "text": "`undefined` chỉ xuất hiện khi code ném lỗi",
+          "correct": false,
+          "rationale": "`undefined` là giá trị bình thường, không liên quan tới lỗi: đọc thuộc tính không tồn tại hay hàm không `return` đều cho `undefined` mà không ném gì."
+        }
+      ],
+      "shortAnswer": "`undefined` = \"chưa có giá trị\" do engine tự sinh: biến khai báo chưa gán, thuộc tính không tồn tại, hàm không `return`, tham số không truyền. `null` = \"cố ý không có giá trị\" do lập trình viên gán chủ động. Chúng khác kiểu (`typeof undefined` → \"undefined\", `typeof null` → \"object\"), nên `null == undefined` là true nhưng `null === undefined` là false.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/null",
+          "label": "MDN — null"
+        },
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/undefined",
+          "label": "MDN — undefined"
+        }
+      ]
+    },
+    {
+      "stem": "Destructuring với default và rest — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "1 5 []\n7 9",
+          "correct": true,
+          "rationale": "`a` lấy phần tử đầu (1); `b` thiếu phần tử → dùng default 5; `...rest` gom phần còn lại → `[]`. Object: `p: renamed` đổi tên p→renamed (7); `q` không có key → default 9."
+        },
+        {
+          "text": "1 undefined []\n7 9",
+          "correct": false,
+          "rationale": "Sai `b`: khi vị trí tương ứng là `undefined` (mảng chỉ có 1 phần tử), default value kích hoạt nên `b` = 5, không phải undefined."
+        },
+        {
+          "text": "1 5 undefined\n7 9",
+          "correct": false,
+          "rationale": "Sai `rest`: rest element luôn gom về một mảng (rỗng nếu hết phần tử), là `[]` chứ không phải undefined."
+        },
+        {
+          "text": "1 5 []\nundefined 9",
+          "correct": false,
+          "rationale": "Sai `renamed`: cú pháp `{ p: renamed }` lấy giá trị của key `p` rồi gán vào biến `renamed`, nên `renamed` = 7 (không phải tìm key tên \"renamed\")."
+        }
+      ],
+      "shortAnswer": "In `1 5 []` rồi `7 9`. Array destructuring: `a`=1, `b` thiếu phần tử nên nhận default 5, `...rest` gom phần dư thành `[]`. Object destructuring: `{ p: renamed }` đổi tên key `p` sang biến `renamed` (7), còn `q` không tồn tại nên nhận default 9. Default chỉ kích hoạt khi giá trị là `undefined`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring",
+          "label": "MDN — Destructuring assignment"
+        }
+      ]
+    },
+    {
+      "stem": "Khi nào `a ?? b` (nullish coalescing) cho kết quả KHÁC `a || b`?",
+      "options": [
+        {
+          "text": "Khi `a` là falsy nhưng KHÔNG phải `null`/`undefined`",
+          "correct": true,
+          "rationale": "`??` chỉ fallback với null/undefined nên `0 ?? 5` → 0; `||` fallback với mọi falsy nên `0 || 5` → 5. Đây chính là điểm khác biệt. Ví dụ `0 ?? 9` cho 0 còn `0 || 9` cho 9."
+        },
+        {
+          "text": "Chúng luôn cho cùng kết quả, chỉ khác cách viết",
+          "correct": false,
+          "rationale": "Sai: với các falsy hợp lệ như `0` hay `\"\"`, hai toán tử cho kết quả khác nhau — đó là lý do `??` ra đời."
+        },
+        {
+          "text": "Khi `a` là `null` hoặc `undefined`",
+          "correct": false,
+          "rationale": "Trong trường hợp này cả hai đều fallback về `b` (giống nhau); khác biệt chỉ xuất hiện với falsy khác null/undefined."
+        },
+        {
+          "text": "`??` fallback với mọi giá trị falsy, còn `||` chỉ fallback với `null`/`undefined`",
+          "correct": false,
+          "rationale": "Bị đảo ngược: `||` fallback với mọi falsy, `??` chỉ fallback với null/undefined."
+        }
+      ],
+      "shortAnswer": "Khác nhau khi `a` là falsy nhưng không phải `null`/`undefined` — tức `0`, `\"\"`, `false`. `??` chỉ fallback với `null`/`undefined` nên `0 ?? 5` → `0`; còn `||` fallback với mọi falsy nên `0 || 5` → `5`. Dùng `??` khi `0`/chuỗi rỗng là giá trị hợp lệ (số lượng, cờ, volume); dùng `||` khi muốn coi cả rỗng là \"thiếu\".",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing",
+          "label": "MDN — Nullish coalescing operator (??)"
+        }
+      ]
+    },
+    {
+      "stem": "Toán tử `+` và `-` với chuỗi số — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "52\n3",
+          "correct": true,
+          "rationale": "`+` khi có một toán hạng là chuỗi thì nối chuỗi → \"5\"+2=\"52\"; `-` chỉ có nghĩa số nên ép \"5\" về 5 → 5-2=3."
+        },
+        {
+          "text": "7\n3",
+          "correct": false,
+          "rationale": "Sai dòng đầu: `+` với chuỗi là nối chuỗi (\"52\"), không cộng số."
+        },
+        {
+          "text": "52\n52",
+          "correct": false,
+          "rationale": "Sai dòng hai: `-` không nối chuỗi, luôn ép về số → 3."
+        },
+        {
+          "text": "7\n7",
+          "correct": false,
+          "rationale": "Sai cả hai: chỉ `-` ép về số, còn `+` với chuỗi thì nối."
+        }
+      ],
+      "shortAnswer": "In `52` rồi `3`. Toán tử `+` bị overload: nếu bất kỳ toán hạng nào là chuỗi, nó nối chuỗi nên `\"5\" + 2` cho `\"52\"`. Còn `-` chỉ có nghĩa số học, buộc ép `\"5\"` về số `5`, nên `\"5\" - 2` cho `3`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition",
+          "label": "MDN — Addition (+)"
+        }
+      ]
+    },
+    {
+      "stem": "`parseInt` với chuỗi lẫn ký tự — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "8\n12\nNaN",
+          "correct": true,
+          "rationale": "\"08\" → 8 (radix mặc định 10, không còn coi 0 đầu là octal); \"12px\" → 12 (đọc số tới ký tự không hợp lệ); \"px12\" → NaN (ký tự đầu đã không phải số)."
+        },
+        {
+          "text": "0\n12\nNaN",
+          "correct": false,
+          "rationale": "Sai dòng đầu: \"08\" không bị coi là octal trong JS hiện đại; parseInt trả 8."
+        },
+        {
+          "text": "8\nNaN\nNaN",
+          "correct": false,
+          "rationale": "Sai dòng hai: parseInt đọc tiền tố số hợp lệ \"12\" rồi dừng ở \"px\" → 12."
+        },
+        {
+          "text": "8\n12\n0",
+          "correct": false,
+          "rationale": "Sai dòng ba: chuỗi bắt đầu bằng ký tự không phải số cho NaN, không phải 0."
+        }
+      ],
+      "shortAnswer": "In `8`, `12`, `NaN`. `parseInt` đọc từ trái, lấy phần số hợp lệ tới khi gặp ký tự không hợp lệ rồi dừng: \"08\" → 8 (radix mặc định là 10, không còn hiểu 0 đầu là octal), \"12px\" → 12, còn \"px12\" thất bại ngay ký tự đầu → NaN.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt",
+          "label": "MDN — parseInt()"
+        }
+      ]
+    },
+    {
+      "stem": "`typeof` lồng nhau — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "string",
+          "correct": true,
+          "rationale": "`typeof 1` cho chuỗi \"number\"; áp `typeof` lần nữa lên một chuỗi cho \"string\"."
+        },
+        {
+          "text": "number",
+          "correct": false,
+          "rationale": "`typeof` luôn trả một chuỗi, nên `typeof` lồng nhau không thể ra \"number\"."
+        },
+        {
+          "text": "object",
+          "correct": false,
+          "rationale": "Không có object nào ở đây; kết quả của `typeof` là chuỗi tên kiểu."
+        },
+        {
+          "text": "undefined",
+          "correct": false,
+          "rationale": "`1` là number hợp lệ, `typeof` của nó là \"number\" (chuỗi), không undefined."
+        }
+      ],
+      "shortAnswer": "In `string`. `typeof` **luôn trả về một chuỗi** là tên kiểu. Nên `typeof 1` cho `\"number\"`, và áp `typeof` lần nữa lên chuỗi `\"number\"` sẽ cho `\"string\"`. Bất kỳ `typeof typeof x` nào cũng luôn là `\"string\"`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+          "label": "MDN — typeof"
+        }
+      ]
+    },
+    {
+      "stem": "Gán `length` cho mảng — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "[1, 2]\nundefined",
+          "correct": true,
+          "rationale": "`length` là thuộc tính ghi được: gán nhỏ hơn số phần tử sẽ cắt bỏ phần đuôi vĩnh viễn, nên `arr[3]` không còn tồn tại → undefined."
+        },
+        {
+          "text": "[1, 2, 3, 4, 5]\n4",
+          "correct": false,
+          "rationale": "Sai — `length` không phải thuộc tính chỉ đọc; phép gán có hiệu lực và cắt mảng thật sự."
+        },
+        {
+          "text": "[1, 2]\n4",
+          "correct": false,
+          "rationale": "Sai dòng hai: thu nhỏ `length` xóa hẳn các phần tử vượt quá, không chỉ \"ẩn\" chúng — `arr[3]` đã bị xóa."
+        },
+        {
+          "text": "TypeError",
+          "correct": false,
+          "rationale": "Sai — `const` chỉ khóa phép gán lại biến `arr`, không ngăn thay đổi nội dung mảng; và `length` vốn ghi được."
+        }
+      ],
+      "shortAnswer": "In `[1, 2]` rồi `undefined`. `thuộc tính length của mảng` là thuộc tính **ghi được**: gán `length = 2` cắt bỏ mọi phần tử từ index 2 trở đi, và việc xóa là thật — `arr[3]` sau đó trả `undefined`. `const` không ngăn được vì nó chỉ khóa binding, không khóa nội dung object.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/length",
+          "label": "MDN — Array.prototype.length"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `typeof null` trả về `\"object\"`?",
+      "options": [
+        {
+          "text": "Đây là lỗi từ bản JavaScript đầu tiên, giữ lại vì sửa sẽ phá mã cũ",
+          "correct": true,
+          "rationale": "Giá trị null được biểu diễn bằng con trỏ rỗng, mà cách kiểm tra kiểu lúc đó đọc nhầm nó thành object; đề xuất sửa từng bị từ chối."
+        },
+        {
+          "text": "Vì null là một object rỗng đặc biệt do runtime tạo sẵn",
+          "correct": false,
+          "rationale": "null là một giá trị primitive, không phải object; nó không có thuộc tính và không truy cập được như object."
+        },
+        {
+          "text": "Vì null kế thừa từ Object.prototype giống mọi object khác",
+          "correct": false,
+          "rationale": "null nằm ở gốc của chuỗi prototype chứ không kế thừa từ đâu; truy cập thuộc tính trên null còn gây lỗi."
+        },
+        {
+          "text": "Vì typeof luôn trả về \"object\" cho mọi giá trị không phải số hay chuỗi",
+          "correct": false,
+          "rationale": "typeof phân biệt được nhiều kiểu khác: boolean, undefined, function, symbol và bigint đều có kết quả riêng."
+        }
+      ],
+      "shortAnswer": "Đây là một lỗi lịch sử từ bản JavaScript đầu tiên năm 1995. Giá trị được lưu kèm một thẻ kiểu, và null biểu diễn bằng con trỏ rỗng nên bị đọc nhầm thành thẻ của object. Đề xuất sửa đã bị từ chối vì sẽ phá vỡ rất nhiều mã đang chạy trên web.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+          "label": "MDN — typeof"
+        }
+      ]
+    },
+    {
+      "stem": "`[10, 9, 100].sort()` trả về kết quả nào?",
+      "options": [
+        {
+          "text": "[10, 100, 9] vì mặc định các phần tử được so sánh dưới dạng chuỗi",
+          "correct": true,
+          "rationale": "Không truyền hàm so sánh thì mỗi phần tử được chuyển thành chuỗi rồi sắp theo thứ tự mã ký tự, nên \"10\" đứng trước \"9\"."
+        },
+        {
+          "text": "[9, 10, 100] vì phương thức nhận ra đây là mảng số và sắp theo giá trị",
+          "correct": false,
+          "rationale": "Phương thức không kiểm tra kiểu phần tử; muốn sắp theo giá trị số phải tự truyền hàm so sánh."
+        },
+        {
+          "text": "[100, 10, 9] vì thứ tự mặc định là giảm dần theo độ lớn giá trị",
+          "correct": false,
+          "rationale": "Thứ tự mặc định là tăng dần chứ không giảm dần, và việc so sánh dựa trên chuỗi chứ không trên độ lớn."
+        },
+        {
+          "text": "[10, 9, 100] vì mảng số nguyên được giữ nguyên thứ tự ban đầu",
+          "correct": false,
+          "rationale": "Phương thức luôn sắp xếp lại; nó không có trường hợp nào bỏ qua và giữ nguyên thứ tự đầu vào."
+        }
+      ],
+      "shortAnswer": "`[10, 100, 9]`. Không có hàm so sánh, `sort()` chuyển mỗi phần tử thành chuỗi rồi sắp theo thứ tự mã ký tự UTF-16. Chuỗi \"10\" nhỏ hơn \"9\" vì ký tự \"1\" đứng trước \"9\". Muốn sắp theo giá trị số phải viết `nums.sort((a, b) => a - b)`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort",
+          "label": "MDN — Array.prototype.sort"
+        }
+      ]
+    },
+    {
+      "stem": "`find()` và `filter()` khác nhau ở chỗ nào?",
+      "options": [
+        {
+          "text": "`find` trả về phần tử đầu tiên khớp; `filter` trả về mảng mọi phần tử khớp",
+          "correct": true,
+          "rationale": "`find` dừng ngay khi gặp phần tử đầu tiên thoả điều kiện, còn `filter` luôn duyệt hết mảng để gom đủ kết quả."
+        },
+        {
+          "text": "`find` trả về chỉ số của phần tử còn `filter` trả về chính phần tử đó",
+          "correct": false,
+          "rationale": "`find` trả về phần tử; phương thức trả về chỉ số là `findIndex`, một phương thức khác."
+        },
+        {
+          "text": "`find` thay đổi mảng gốc còn `filter` tạo ra một mảng hoàn toàn mới",
+          "correct": false,
+          "rationale": "Cả hai đều không thay đổi mảng gốc; chúng chỉ đọc và trả về kết quả mới."
+        },
+        {
+          "text": "`find` chỉ dùng được với mảng số còn `filter` dùng được với mọi kiểu",
+          "correct": false,
+          "rationale": "Cả hai đều hoạt động với mọi kiểu phần tử; không có ràng buộc nào về kiểu dữ liệu."
+        }
+      ],
+      "shortAnswer": "`find` trả về **phần tử đầu tiên** thoả điều kiện, hoặc `undefined` nếu không có, và dừng duyệt ngay khi tìm thấy. `filter` luôn duyệt hết mảng và trả về **mảng** chứa mọi phần tử thoả điều kiện, hoặc mảng rỗng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find",
+          "label": "MDN — Array.prototype.find()"
+        }
+      ]
+    },
+    {
+      "stem": "Toán tử `?.` (optional chaining) làm gì khi giá trị bên trái là `null` hoặc `undefined`?",
+      "options": [
+        {
+          "text": "Dừng lại và trả về `undefined` thay vì ném lỗi",
+          "correct": true,
+          "rationale": "Toàn bộ biểu thức phía sau bị bỏ qua, nên không xảy ra việc truy cập thuộc tính trên giá trị rỗng."
+        },
+        {
+          "text": "Trả về `null` để giữ nguyên kiểu của giá trị bên trái toán tử",
+          "correct": false,
+          "rationale": "Kết quả luôn là `undefined` bất kể bên trái là `null` hay `undefined`, không có việc giữ nguyên kiểu."
+        },
+        {
+          "text": "Tự động tạo một object rỗng để biểu thức tiếp tục chạy được",
+          "correct": false,
+          "rationale": "Không có object nào được tạo; toán tử chỉ ngắt biểu thức chứ không sinh ra giá trị thay thế."
+        },
+        {
+          "text": "Ném ra lỗi nhưng kèm message mô tả rõ ràng hơn lỗi thông thường",
+          "correct": false,
+          "rationale": "Mục đích của toán tử chính là không ném lỗi; nếu vẫn ném thì nó không giải quyết được vấn đề gì."
+        }
+      ],
+      "shortAnswer": "Nó ngắt biểu thức và trả về `undefined` thay vì ném `TypeError`. `user?.address?.city` cho `undefined` nếu `user` hoặc `address` là null/undefined, thay vì lỗi \"Cannot read property of undefined\". Toán tử cũng dùng được cho lời gọi hàm `fn?.()` và truy cập theo chỉ số `arr?.[0]`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
+          "label": "MDN — Optional chaining (?.)"
+        }
+      ]
+    },
+    {
+      "stem": "Tham số mặc định trong `function f(a = 1)` được áp dụng khi nào?",
+      "options": [
+        {
+          "text": "Khi đối số truyền vào là `undefined` hoặc không truyền gì cả",
+          "correct": true,
+          "rationale": "Chỉ `undefined` mới kích hoạt giá trị mặc định; các giá trị falsy khác như 0, chuỗi rỗng hay null vẫn được giữ nguyên."
+        },
+        {
+          "text": "Khi đối số truyền vào là bất kỳ giá trị falsy nào",
+          "correct": false,
+          "rationale": "Truyền `0` hay chuỗi rỗng thì tham số nhận đúng giá trị đó; đây là điểm khác với cách viết cũ dùng toán tử hoặc."
+        },
+        {
+          "text": "Khi đối số truyền vào là `null` hoặc `undefined`",
+          "correct": false,
+          "rationale": "Truyền `null` thì tham số nhận `null`; chỉ `undefined` mới làm giá trị mặc định được áp dụng."
+        },
+        {
+          "text": "Khi số lượng đối số truyền vào ít hơn số tham số đã khai báo",
+          "correct": false,
+          "rationale": "Gần đúng nhưng chưa đủ: truyền đủ số lượng nhưng một đối số là `undefined` thì mặc định vẫn được áp dụng."
+        }
+      ],
+      "shortAnswer": "Chỉ khi đối số là `undefined` — bao gồm cả trường hợp không truyền gì. Truyền `null`, `0`, `\"\"` hay `false` thì tham số nhận đúng giá trị đó. Đây là điểm khác biệt quan trọng so với cách viết cũ `a = a || 1`, vốn ghi đè cả các giá trị falsy hợp lệ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters",
+          "label": "MDN — Default parameters"
+        }
+      ]
+    },
+    {
+      "stem": "Một Promise có thể ở những trạng thái nào?",
+      "options": [
+        {
+          "text": "pending, fulfilled, rejected — và chỉ chuyển trạng thái đúng một lần",
+          "correct": true,
+          "rationale": "Từ pending chuyển sang fulfilled hoặc rejected là dứt khoát; sau đó mọi lời gọi resolve hay reject đều bị bỏ qua."
+        },
+        {
+          "text": "pending, running, done — theo vòng đời của tác vụ bất đồng bộ",
+          "correct": false,
+          "rationale": "Promise không theo dõi tiến trình chạy của tác vụ; nó chỉ đại diện cho kết quả tương lai của tác vụ đó."
+        },
+        {
+          "text": "open, closed, cancelled — tương ứng với việc huỷ tác vụ giữa chừng",
+          "correct": false,
+          "rationale": "Promise chuẩn không có trạng thái huỷ; muốn huỷ tác vụ phải dùng cơ chế riêng như AbortController."
+        },
+        {
+          "text": "waiting, resolved, failed — với khả năng quay lại trạng thái pending",
+          "correct": false,
+          "rationale": "Không có việc quay lại trạng thái pending; chuyển trạng thái của Promise là một chiều và vĩnh viễn."
+        }
+      ],
+      "shortAnswer": "Ba trạng thái: pending (chưa có kết quả), fulfilled (có giá trị), rejected (có lý do thất bại). Chuyển trạng thái chỉ xảy ra một lần và không đảo ngược — sau khi đã fulfilled hay rejected thì mọi lời gọi resolve hoặc reject tiếp theo đều bị bỏ qua lặng lẽ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+          "label": "MDN — Promise"
+        }
+      ]
+    },
+    {
+      "stem": "Dữ liệu lưu trong `sessionStorage` tồn tại tới khi nào?",
+      "options": [
+        {
+          "text": "Tới khi đóng tab đang mở",
+          "correct": true,
+          "rationale": "Phạm vi của nó là từng tab: mở cùng trang ở tab khác sẽ có vùng lưu trữ riêng, không thấy dữ liệu của tab này."
+        },
+        {
+          "text": "Tới khi người dùng đăng xuất khỏi tài khoản trên trang web",
+          "correct": false,
+          "rationale": "Trình duyệt không biết gì về việc đăng nhập hay đăng xuất; vòng đời của nó chỉ gắn với tab."
+        },
+        {
+          "text": "Tới ngày hết hạn được đặt kèm lúc ghi dữ liệu vào",
+          "correct": false,
+          "rationale": "Không có cơ chế đặt hạn dùng; ngày hết hạn là đặc điểm của cookie chứ không phải của bộ nhớ này."
+        },
+        {
+          "text": "Vĩnh viễn cho tới khi mã gọi lệnh xoá tường minh",
+          "correct": false,
+          "rationale": "Đó là hành vi của `localStorage`; hai kho lưu trữ này khác nhau đúng ở điểm vòng đời."
+        }
+      ],
+      "shortAnswer": "Tới khi đóng tab. `sessionStorage` có phạm vi từng tab — mở cùng trang ở tab khác thì đó là vùng lưu trữ riêng biệt. `localStorage` thì tồn tại vô thời hạn cho tới khi bị xoá và dùng chung giữa mọi tab cùng origin.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage",
+          "label": "MDN — Window.sessionStorage"
+        }
+      ]
+    },
+    {
+      "stem": "Sau `let s = \"abc\"; s.toUpperCase()`, giá trị của `s` là gì?",
+      "options": [
+        {
+          "text": "\"abc\", vì chuỗi là bất biến nên phương thức trả về chuỗi mới",
+          "correct": true,
+          "rationale": "Mọi phương thức chuỗi đều trả về chuỗi mới thay vì sửa tại chỗ; không gán lại thì kết quả bị bỏ đi."
+        },
+        {
+          "text": "\"ABC\", vì phương thức chuyển đổi trực tiếp trên biến đang giữ chuỗi",
+          "correct": false,
+          "rationale": "Không có phương thức chuỗi nào sửa được giá trị tại chỗ; muốn đổi thì phải gán kết quả trở lại biến."
+        },
+        {
+          "text": "undefined, vì kết quả không được gán vào biến nào cả",
+          "correct": false,
+          "rationale": "Biến `s` vẫn giữ nguyên giá trị ban đầu; việc bỏ qua kết quả không làm nó mất giá trị."
+        },
+        {
+          "text": "Lỗi lúc chạy, vì gọi phương thức mà không dùng kết quả trả về",
+          "correct": false,
+          "rationale": "Bỏ qua giá trị trả về của một biểu thức là hợp lệ trong JavaScript và không gây lỗi nào."
+        }
+      ],
+      "shortAnswer": "`\"abc\"` — không đổi. Chuỗi trong JavaScript là bất biến, nên các phương thức biến đổi như `toUpperCase`, `trim`, `replace`, `slice` đều trả về chuỗi mới và để nguyên chuỗi gốc. Muốn thay đổi phải gán lại: `s = s.toUpperCase()`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String",
+          "label": "MDN — String (immutability)"
+        }
+      ]
+    },
+    {
+      "stem": "`(1.005).toFixed(2)` trả về kiểu dữ liệu gì?",
+      "options": [
+        {
+          "text": "Chuỗi ký tự",
+          "correct": true,
+          "rationale": "Phương thức này định dạng số để hiển thị nên trả về chuỗi; đem kết quả đi cộng sẽ thành phép nối chuỗi."
+        },
+        {
+          "text": "Số thực đã được làm tròn tới hai chữ số thập phân",
+          "correct": false,
+          "rationale": "Kết quả không phải kiểu số; muốn có số phải chuyển đổi lại bằng `Number` hoặc toán tử cộng một ngôi."
+        },
+        {
+          "text": "Số nguyên, vì phần thập phân đã bị cắt bỏ khi định dạng",
+          "correct": false,
+          "rationale": "Phần thập phân vẫn được giữ theo số chữ số yêu cầu, và kết quả cũng không phải kiểu số."
+        },
+        {
+          "text": "Object đại diện cho số đã định dạng theo vùng miền",
+          "correct": false,
+          "rationale": "Không có object nào được tạo; định dạng theo vùng miền là việc của các API quốc tế hoá khác."
+        }
+      ],
+      "shortAnswer": "Chuỗi. `toFixed` dùng để định dạng số cho việc hiển thị nên luôn trả về chuỗi. Dùng kết quả trong phép cộng sẽ thành nối chuỗi: `(1.5).toFixed(1) + 1` cho `\"1.51\"` chứ không phải `2.5`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed",
+          "label": "MDN — Number.prototype.toFixed()"
+        }
+      ]
+    },
+    {
+      "stem": "Trước ES6, IIFE (hàm gọi ngay) chủ yếu dùng để làm gì?",
+      "options": [
+        {
+          "text": "Tạo phạm vi riêng để biến không lọt ra ngoài toàn cục",
+          "correct": true,
+          "rationale": "Chỉ có hàm mới tạo phạm vi mới vì `var` không theo khối, nên bọc mã trong hàm gọi ngay là cách cô lập biến duy nhất."
+        },
+        {
+          "text": "Tăng tốc thực thi bằng cách gợi ý cho engine tối ưu đoạn mã đó",
+          "correct": false,
+          "rationale": "Không có tối ưu nào được kích hoạt bởi cách viết này; mục đích hoàn toàn nằm ở việc kiểm soát phạm vi."
+        },
+        {
+          "text": "Cho phép dùng `await` ở cấp ngoài cùng của file mã nguồn",
+          "correct": false,
+          "rationale": "Đây là cách dùng xuất hiện muộn hơn nhiều và chỉ liên quan tới hàm bất đồng bộ, không phải mục đích ban đầu."
+        },
+        {
+          "text": "Bảo đảm đoạn mã bên trong chỉ được thực thi đúng một lần duy nhất",
+          "correct": false,
+          "rationale": "Mã ở cấp ngoài cùng vốn đã chỉ chạy một lần; cách viết này không thêm bảo đảm nào về số lần chạy."
+        }
+      ],
+      "shortAnswer": "Để tạo một phạm vi riêng. Trước ES6 chỉ có `var`, mà `var` theo phạm vi hàm chứ không theo khối, nên cách duy nhất để biến không lọt ra toàn cục là bọc mã trong một hàm rồi gọi ngay. Từ khi có `let`, `const` và ES Module thì nhu cầu này gần như không còn.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/IIFE",
+          "label": "MDN — IIFE"
+        }
+      ]
+    }
+  ],
+  "intermediate": [
+    {
+      "stem": "Closure trong JavaScript là gì?",
+      "options": [
+        {
+          "text": "Hàm vẫn truy cập được các biến ở scope nơi nó được định nghĩa",
+          "correct": true,
+          "rationale": "Đây chính là định nghĩa closure: hàm giữ liên kết tới lexical environment nơi nó được tạo, không phải nơi được gọi. Điều đó đúng cả sau khi hàm ngoài đã kết thúc — biến không bị thu hồi."
+        },
+        {
+          "text": "Là một object được đóng băng bằng `Object.freeze()`",
+          "correct": false,
+          "rationale": "`Object.freeze` chỉ khoá thay đổi thuộc tính, không liên quan đến việc hàm giữ scope."
+        },
+        {
+          "text": "Là cách gọi một hàm ngay sau khi khai báo (IIFE)",
+          "correct": false,
+          "rationale": "IIFE là một pattern có thể tạo closure, nhưng bản thân IIFE không phải là định nghĩa của closure."
+        },
+        {
+          "text": "Là hàm không có tham số nào",
+          "correct": false,
+          "rationale": "Số lượng tham số không liên quan gì đến closure."
+        }
+      ],
+      "shortAnswer": "Closure là hàm \"nhớ\" được các biến ở lexical scope nơi nó được định nghĩa và vẫn truy cập được chúng sau khi hàm cha đã return. Cơ chế này cho phép giữ state riêng tư, tạo factory function, và là nền tảng của nhiều pattern như module hay currying.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+          "label": "MDN — Closures"
+        }
+      ]
+    },
+    {
+      "stem": "Microtask so với `setTimeout` — đoạn code sau in ra thứ tự nào?",
+      "options": [
+        {
+          "text": "A D C B",
+          "correct": true,
+          "rationale": "Code đồng bộ chạy trước (A, D). Microtask (Promise `.then` → C) chạy hết trước khi tới macrotask (setTimeout → B)."
+        },
+        {
+          "text": "A B C D",
+          "correct": false,
+          "rationale": "Sai vì `console.log` đồng bộ chạy trước mọi callback bất đồng bộ; B và C không chạy giữa A và D."
+        },
+        {
+          "text": "A D B C",
+          "correct": false,
+          "rationale": "Sai thứ tự B/C: microtask (C) luôn được xử lý trước macrotask (B) ở cuối mỗi lượt của event loop."
+        },
+        {
+          "text": "A C D B",
+          "correct": false,
+          "rationale": "Sai: `.then` là bất đồng bộ nên C không thể chạy trước D (đồng bộ)."
+        }
+      ],
+      "shortAnswer": "In ra `A D C B`. Hai lệnh log đồng bộ chạy trước (A, D). Sau đó event loop dọn hết **microtask** (Promise callback → C) rồi mới lấy **macrotask** (setTimeout → B). Microtask luôn ưu tiên hơn macrotask.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop",
+          "label": "MDN — The event loop"
+        }
+      ]
+    },
+    {
+      "stem": "Giá trị của `this` bên trong một arrow function được xác định như thế nào?",
+      "options": [
+        {
+          "text": "Không có `this` riêng — kế thừa `this` từ lexical scope bao quanh",
+          "correct": true,
+          "rationale": "Arrow function lấy `this` theo lexical (nơi nó được viết), không theo cách gọi; `call/apply/bind` không đổi được `this` của nó. `this` được chốt tại nơi hàm được định nghĩa, không phụ thuộc cách gọi."
+        },
+        {
+          "text": "`this` luôn trỏ tới object gọi hàm, giống hàm thường",
+          "correct": false,
+          "rationale": "Đó là quy tắc của hàm thường; arrow function bỏ qua object gọi và dùng `this` của scope cha."
+        },
+        {
+          "text": "`this` luôn là `window`/`globalThis` bên trong arrow function",
+          "correct": false,
+          "rationale": "Chỉ đúng khi scope cha là global; nếu arrow nằm trong method có `this` là object thì nó kế thừa `this` đó."
+        },
+        {
+          "text": "Có thể đổi `this` của arrow function bằng `.bind()`",
+          "correct": false,
+          "rationale": "`bind/call/apply` không ảnh hưởng `this` của arrow function; nó đã cố định theo lexical scope."
+        }
+      ],
+      "shortAnswer": "Arrow function không tạo `this` của riêng nó; `this` được lấy từ lexical scope bao quanh nơi nó được viết. Vì thế `call`, `apply`, `bind` không đổi được `this` của arrow. Điều này giúp callback (vd trong `setTimeout`, `map`) giữ đúng `this` của method chứa nó.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+          "label": "MDN — Arrow function expressions"
+        }
+      ]
+    },
+    {
+      "stem": "Hoisting với `var` — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "undefined\n5",
+          "correct": true,
+          "rationale": "Khai báo `var x` được hoist lên đầu scope và khởi tạo `undefined`; phép gán `= 5` vẫn ở nguyên vị trí nên log đầu là undefined."
+        },
+        {
+          "text": "ReferenceError",
+          "correct": false,
+          "rationale": "`var` không rơi vào TDZ; nó được hoist và gán `undefined` nên không ném ReferenceError (khác với `let`/`const`)."
+        },
+        {
+          "text": "5\n5",
+          "correct": false,
+          "rationale": "Chỉ phần khai báo được hoist, không phải phép gán; tại lần log đầu `x` chưa nhận giá trị 5."
+        },
+        {
+          "text": "null\n5",
+          "correct": false,
+          "rationale": "Biến `var` chưa gán có giá trị `undefined`, không phải `null`."
+        }
+      ],
+      "shortAnswer": "In ra `undefined` rồi `5`. Khai báo `var x` được hoist lên đầu function/global scope và tự khởi tạo `undefined`, còn phép gán `x = 5` ở nguyên chỗ. Nên log đầu tiên (trước gán) là `undefined`, log sau là `5`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting",
+          "label": "MDN — Hoisting"
+        }
+      ]
+    },
+    {
+      "stem": "Đâu là những khác biệt đúng giữa `var`, `let` và `const`? (chọn tất cả đáp án đúng)",
+      "options": [
+        {
+          "text": "`var` có function scope, còn `let`/`const` có block scope",
+          "correct": true,
+          "rationale": "`var` chỉ giới hạn trong function gần nhất (bỏ qua block `{}`), trong khi `let`/`const` bị giới hạn trong block."
+        },
+        {
+          "text": "`let` và `const` nằm trong Temporal Dead Zone cho tới khi được khai báo",
+          "correct": true,
+          "rationale": "Truy cập `let`/`const` trước dòng khai báo ném ReferenceError do TDZ; `var` thì trả `undefined`."
+        },
+        {
+          "text": "`const` ngăn không cho gán lại biến, nhưng object/array mà nó trỏ tới vẫn có thể bị mutate",
+          "correct": true,
+          "rationale": "`const` chỉ khoá binding (không reassign); nội dung object/array vẫn thay đổi được (dùng `Object.freeze` nếu cần bất biến nông)."
+        },
+        {
+          "text": "`var` không thể khai báo trùng tên trong cùng scope",
+          "correct": false,
+          "rationale": "Ngược lại: `var` cho phép re-declare cùng tên trong cùng scope mà không lỗi; `let`/`const` mới cấm re-declare."
+        }
+      ],
+      "shortAnswer": "`var` là function-scoped, `let`/`const` là block-scoped và có TDZ; `const` khoá việc gán lại nhưng không đóng băng nội dung object. Ngược lại, `var` cho phép khai báo trùng tên trong cùng scope — chính `let`/`const` mới cấm điều đó.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+          "label": "MDN — let"
+        }
+      ]
+    },
+    {
+      "stem": "Closure trong vòng lặp `var` — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "3 3 3",
+          "correct": true,
+          "rationale": "`var i` có một binding duy nhất chia sẻ cho cả 3 closure; sau vòng lặp `i` bằng 3 nên cả ba hàm đọc ra 3."
+        },
+        {
+          "text": "0 1 2",
+          "correct": false,
+          "rationale": "Sẽ đúng nếu dùng `let i` (mỗi vòng có binding riêng); với `var` thì cả ba chia sẻ cùng một `i`."
+        },
+        {
+          "text": "0 0 0",
+          "correct": false,
+          "rationale": "Closure đọc giá trị `i` tại thời điểm gọi, không phải lúc tạo; lúc gọi `i` đã là 3."
+        },
+        {
+          "text": "undefined undefined undefined",
+          "correct": false,
+          "rationale": "`i` đã được gán trong vòng lặp nên không phải undefined; nó giữ giá trị cuối là 3."
+        }
+      ],
+      "shortAnswer": "In ra `3 3 3`. Với `var`, cả ba closure chia sẻ **một** biến `i` duy nhất (function-scoped). Vòng lặp kết thúc khi `i === 3`, nên khi gọi các hàm sau đó tất cả đều đọc ra 3. Đổi `var` thành `let` sẽ cho `0 1 2` vì mỗi vòng lặp có binding `i` riêng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures#creating_closures_in_loops_a_common_mistake",
+          "label": "MDN — Closures: Creating closures in loops"
+        }
+      ]
+    },
+    {
+      "stem": "Điểm khác biệt chính giữa `async/await` và chuỗi `.then()` của Promise là gì?",
+      "options": [
+        {
+          "text": "Là lớp cú pháp trên Promise, viết bất đồng bộ theo mạch tuần tự",
+          "correct": true,
+          "rationale": "`await` tạm dừng hàm async cho tới khi Promise settle; bản chất vẫn là Promise nên có thể trộn lẫn hai cách. Bên dưới vẫn là Promise, nên await một hàm async không hề chặn luồng chính."
+        },
+        {
+          "text": "`async/await` chạy đồng bộ, chặn luồng chính cho tới khi xong",
+          "correct": false,
+          "rationale": "`await` không chặn luồng — nó nhường quyền điều khiển lại event loop, chỉ tạm dừng phần thân hàm async đó."
+        },
+        {
+          "text": "`async/await` không thể bắt lỗi, phải luôn dùng `.catch()`",
+          "correct": false,
+          "rationale": "`await` bắt lỗi bằng `try/catch` thông thường; đây là một ưu điểm về khả năng đọc so với `.catch`."
+        },
+        {
+          "text": "Chỉ `async/await` mới chạy được nhiều tác vụ song song",
+          "correct": false,
+          "rationale": "Song song đạt được bằng `Promise.all` với cả hai phong cách; `await` tuần tự thực ra dễ vô tình làm mất song song."
+        }
+      ],
+      "shortAnswer": "`async/await` là lớp cú pháp trên Promise: `await` tạm dừng thân hàm async (không chặn luồng chính) cho tới khi Promise settle, giúp viết code bất đồng bộ theo lối tuần tự dễ đọc và bắt lỗi bằng `try/catch`. Bản chất vẫn là Promise nên hai phong cách trộn lẫn được.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+          "label": "MDN — async function"
+        }
+      ]
+    },
+    {
+      "stem": "`typeof null`, `NaN` và số thực — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "object\nnumber\nfalse",
+          "correct": true,
+          "rationale": "`typeof null` là \"object\" (bug lịch sử), `NaN` thuộc kiểu number, và `0.1 + 0.2` ≈ 0.30000000000000004 nên khác 0.3."
+        },
+        {
+          "text": "null\nNaN\ntrue",
+          "correct": false,
+          "rationale": "`typeof` trả về chuỗi tên kiểu chứ không phải chính giá trị; và phép cộng float không bằng đúng 0.3."
+        },
+        {
+          "text": "object\nNaN\nfalse",
+          "correct": false,
+          "rationale": "`typeof NaN` là \"number\" chứ không phải \"NaN\"; NaN là một giá trị đặc biệt thuộc kiểu number."
+        },
+        {
+          "text": "object\nnumber\ntrue",
+          "correct": false,
+          "rationale": "Sai dòng cuối: do sai số dấu chấm động IEEE-754, `0.1 + 0.2` cho 0.30000000000000004 nên so sánh ra false."
+        }
+      ],
+      "shortAnswer": "Kết quả: `object`, `number`, `false`. `typeof null` trả \"object\" (một bug lịch sử được giữ lại vì tương thích ngược). `NaN` là giá trị đặc biệt thuộc kiểu `number`. `0.1 + 0.2` cho 0.30000000000000004 do biểu diễn dấu chấm động IEEE-754, nên `=== 0.3` là false.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+          "label": "MDN — typeof"
+        }
+      ]
+    },
+    {
+      "stem": "Toán tử `+` với hai mảng — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "1,2,34,5,6",
+          "correct": true,
+          "rationale": "Toán tử `+` với mảng ép cả hai về primitive (chuỗi): `\"1,2,3\"` + `\"4,5,6\"` = `\"1,2,34,5,6\"`."
+        },
+        {
+          "text": "[1,2,3,4,5,6]",
+          "correct": false,
+          "rationale": "`+` không nối mảng thành mảng mới; muốn nối cần `concat` hoặc spread `[...a, ...b]`."
+        },
+        {
+          "text": "1,2,3,4,5,6",
+          "correct": false,
+          "rationale": "Không có phép cộng số nào ở đây; các phần tử không được cộng lại thành tổng."
+        },
+        {
+          "text": "NaN",
+          "correct": false,
+          "rationale": "Vì cả hai toán hạng chuyển thành chuỗi rồi ghép, kết quả là một chuỗi hợp lệ chứ không phải NaN."
+        }
+      ],
+      "shortAnswer": "In ra `1,2,34,5,6`. Toán tử `+` khi gặp mảng sẽ gọi `ToPrimitive`, biến mỗi mảng thành chuỗi qua `Array.prototype.join(\",\")`: `\"1,2,3\"` và `\"4,5,6\"`. Vì có toán hạng chuỗi, `+` thực hiện nối chuỗi → `\"1,2,34,5,6\"`. Muốn nối mảng thật, dùng `concat` hoặc `[...a, ...b]`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition",
+          "label": "MDN — Addition (+)"
+        }
+      ]
+    },
+    {
+      "stem": "Về shallow copy và deep copy của object, hãy chọn các phát biểu ĐÚNG. (chọn tất cả đáp án đúng)",
+      "options": [
+        {
+          "text": "Shallow copy chỉ sao chép cấp một; các thuộc tính lồng nhau (object/array con) vẫn chia sẻ tham chiếu với bản gốc",
+          "correct": true,
+          "rationale": "Đúng: shallow copy chỉ tách rời cấp một, còn object con bên trong vẫn dùng chung tham chiếu với bản gốc."
+        },
+        {
+          "text": "Spread `{...obj}` và `Object.assign({}, obj)` đều tạo shallow copy, không phải deep copy",
+          "correct": true,
+          "rationale": "Cả hai chỉ sao chép cấp một; giá trị lồng nhau vẫn là cùng tham chiếu — muốn tách hẳn phải deep copy."
+        },
+        {
+          "text": "`structuredClone(obj)` là cách deep copy chuẩn hiện đại, xử lý được cả Date/Map/Set và tham chiếu vòng (circular)",
+          "correct": true,
+          "rationale": "`structuredClone` nhân bản đệ quy và hỗ trợ nhiều kiểu dựng sẵn cùng circular reference — khác với `JSON.parse(JSON.stringify())`."
+        },
+        {
+          "text": "`JSON.parse(JSON.stringify(obj))` là cách deep copy an toàn cho mọi kiểu dữ liệu",
+          "correct": false,
+          "rationale": "Sai: cách này mất function, `undefined`, biến Date thành chuỗi, không xử lý Map/Set, và ném lỗi với circular reference."
+        }
+      ],
+      "shortAnswer": "**Shallow copy** (spread `{...obj}`, `Object.assign`) chỉ sao chép cấp một; object/array lồng bên trong vẫn **dùng chung tham chiếu**. **Deep copy** (ưu tiên `structuredClone`) nhân bản đệ quy nên độc lập hoàn toàn. Lưu ý `JSON.parse(JSON.stringify())` mất function/undefined/Date/Map và hỏng với circular reference.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone",
+          "label": "MDN — structuredClone()"
+        }
+      ]
+    },
+    {
+      "stem": "`Array.prototype.reduce()` dùng để làm gì và tham số của callback gồm những gì?",
+      "options": [
+        {
+          "text": "Gộp (fold) mảng thành một giá trị duy nhất",
+          "correct": true,
+          "rationale": "Callback nhận `(accumulator, currentValue, index, array)` và giá trị trả về mỗi bước trở thành accumulator của bước sau. Đúng: reduce tích luỹ kết quả qua từng phần tử; giá trị return của callback là accumulator cho lần lặp kế tiếp."
+        },
+        {
+          "text": "Lọc bỏ các phần tử không thoả điều kiện và trả về mảng ngắn hơn",
+          "correct": false,
+          "rationale": "Đó là `filter`; `reduce` gộp về một giá trị (dù giá trị đó có thể là mảng hay object)."
+        },
+        {
+          "text": "Sắp xếp mảng tại chỗ theo comparator",
+          "correct": false,
+          "rationale": "Đó là `sort`; `reduce` không sắp xếp mà tích luỹ."
+        },
+        {
+          "text": "Biến đổi từng phần tử và trả về mảng mới cùng độ dài",
+          "correct": false,
+          "rationale": "Đó là `map`; `reduce` gộp nhiều phần tử về một kết quả tổng hợp."
+        }
+      ],
+      "shortAnswer": "`reduce` gộp cả mảng về **một giá trị** bằng cách chạy callback `(accumulator, currentValue, index, array)` trên từng phần tử; giá trị `return` mỗi bước trở thành `accumulator` của bước tiếp theo. Nên truyền `initialValue` làm tham số thứ hai để tránh lỗi với mảng rỗng và xác định rõ kiểu accumulator.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+          "label": "MDN — Array.prototype.reduce()"
+        }
+      ]
+    },
+    {
+      "stem": "Về toán tử `...` dùng làm spread và rest, hãy chọn các phát biểu ĐÚNG. (chọn tất cả đáp án đúng)",
+      "options": [
+        {
+          "text": "Spread ở call/array literal trải iterable; object literal copy own enumerable props; rest gom phần còn lại",
+          "correct": true,
+          "rationale": "Đúng: spread ở call/array literal dùng iterable protocol để trải giá trị; spread ở object literal chỉ copy own enumerable properties; rest gom các phần còn lại thành một Array thật trong tham số hàm hoặc vế trái destructuring."
+        },
+        {
+          "text": "Rest parameter bắt buộc là tham số CUỐI cùng — `function f(a, ...rest, b) {}` là SyntaxError",
+          "correct": true,
+          "rationale": "Đúng: rest phải đứng cuối vì nó gom toàn bộ đối số còn lại; đặt trước tham số khác là lỗi cú pháp."
+        },
+        {
+          "text": "Spread object `{ ...obj }` chỉ tạo shallow copy các own enumerable property (không copy prototype); object/array lồng bên trong vẫn chia sẻ tham chiếu",
+          "correct": true,
+          "rationale": "Đúng: spread cấp một là shallow copy, giá trị lồng nhau vẫn dùng chung tham chiếu với bản gốc."
+        },
+        {
+          "text": "Spread trên object và trên mảng dùng chung cơ chế: cả hai đều duyệt qua `Symbol.iterator`",
+          "correct": false,
+          "rationale": "Sai: spread mảng/lời gọi hàm dùng iterator protocol (`Symbol.iterator`), nhưng spread object `{ ...obj }` copy own enumerable property, KHÔNG dùng iterator — nên `{ ...5 }` hợp lệ còn `[...5]` ném lỗi."
+        }
+      ],
+      "shortAnswer": "Cùng ký hiệu `...` nhưng ngược nhau: **spread** trải iterable thành phần tử rời (lời gọi hàm, `[...a]`, `{ ...o }`), **rest** gom phần còn lại thành một Array (tham số `(...args)` hoặc destructuring). Rest phải đứng cuối. Spread chỉ shallow copy. Lưu ý spread mảng dùng iterator protocol, còn spread object copy own enumerable property nên hai cơ chế khác nhau.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+          "label": "MDN — Spread syntax (...)"
+        },
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters",
+          "label": "MDN — Rest parameters"
+        }
+      ]
+    },
+    {
+      "stem": "Phát biểu nào ĐÚNG về ES Modules (`import`/`export`)?",
+      "options": [
+        {
+          "text": "Biến được import là một \"live binding\"",
+          "correct": true,
+          "rationale": "Tham chiếu tới giá trị export, luôn thấy giá trị mới nhất nếu module nguồn thay đổi nó; khác `require` của CommonJS vốn copy giá trị tại thời điểm require. Đúng: ES module import là live binding (read-only reference), phản ánh thay đổi ở module nguồn; CommonJS copy giá trị lúc require nên không thấy cập nhật sau đó."
+        },
+        {
+          "text": "Mỗi file chỉ được có tối đa một câu lệnh `export`",
+          "correct": false,
+          "rationale": "Sai: một module có thể có nhiều **named export** và tối đa một **default export**; số lượng named export không bị giới hạn."
+        },
+        {
+          "text": "Default export và named export chỉ khác cú pháp; có thể import default bằng cú pháp ngoặc `{ }`",
+          "correct": false,
+          "rationale": "Sai: default import không dùng ngoặc (`import X from ...`), named import bắt buộc ngoặc (`import { y } from ...`); default import có thể đặt tên tùy ý, named phải khớp tên (hoặc `as`)."
+        },
+        {
+          "text": "`import` có thể đặt ở bất kỳ đâu và chạy động lúc runtime như một lời gọi hàm thường",
+          "correct": false,
+          "rationale": "Sai: câu lệnh `import` tĩnh, được hoist và phân tích lúc parse (phải ở top-level); muốn nạp động theo điều kiện phải dùng hàm `import()` trả về Promise."
+        }
+      ],
+      "shortAnswer": "Biến import là **live binding** — tham chiếu (read-only) tới giá trị export nên luôn thấy giá trị mới nhất khi module nguồn cập nhật, khác `require` của CommonJS copy giá trị lúc require. Ngoài ra: một module có nhiều named export + tối đa một default export; `import` là tĩnh (hoist, phân tích lúc parse), muốn nạp động dùng `import()`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+          "label": "MDN — JavaScript modules"
+        }
+      ]
+    },
+    {
+      "stem": "Event delegation là gì và nó dựa trên cơ chế nào?",
+      "options": [
+        {
+          "text": "Gắn MỘT listener ở phần tử cha và dựa vào event bubbling để bắt sự kiện từ con",
+          "correct": true,
+          "rationale": "Đúng: delegation tận dụng bubbling — sự kiện nổi từ target lên cha, một handler ở cha xử lý cho nhiều con, phân biệt bằng `event.target`. Trong handler dùng `event.target` để xác định phần tử thực sự bị tác động."
+        },
+        {
+          "text": "Gắn một listener riêng cho từng phần tử con để mỗi con tự xử lý sự kiện độc lập",
+          "correct": false,
+          "rationale": "Đó là cách làm ngược lại (không delegation); delegation ra đời để tránh gắn nhiều listener và xử lý được cả phần tử thêm động sau này."
+        },
+        {
+          "text": "`event.target` và `event.currentTarget` luôn trỏ tới cùng một phần tử",
+          "correct": false,
+          "rationale": "Sai: `target` là phần tử phát sinh sự kiện (con), `currentTarget` là phần tử đang gắn listener (cha) — trong delegation chúng thường khác nhau."
+        },
+        {
+          "text": "Delegation dựa trên event capturing (pha đi xuống), là pha mặc định của trình duyệt",
+          "correct": false,
+          "rationale": "Sai: pha mặc định của `addEventListener` là **bubbling** (đi lên); capturing chỉ chạy khi truyền `{ capture: true }`. Delegation dựa trên bubbling."
+        }
+      ],
+      "shortAnswer": "Event delegation gắn **một** listener lên phần tử cha thay vì nhiều listener trên từng con, tận dụng **event bubbling**: sự kiện nổi từ phần tử phát sinh (`event.target`) lên cha, nơi handler xử lý tập trung. Ưu điểm: ít listener, tự động áp cho cả phần tử thêm động về sau. Phân biệt `event.target` (con bị tác động) với `event.currentTarget` (cha đang gắn listener).",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Building_blocks/Events#event_bubbling",
+          "label": "MDN — Event bubbling and capture"
+        }
+      ]
+    },
+    {
+      "stem": "Về `Map`/`Set` so với object/array, hãy chọn các phát biểu ĐÚNG. (chọn tất cả đáp án đúng)",
+      "options": [
+        {
+          "text": "`Map` cho phép key thuộc bất kỳ kiểu nào, kể cả object",
+          "correct": true,
+          "rationale": "Đúng: `map.set(objKey, v)` giữ nguyên object làm key; `obj[objKey]` lại ép key thành chuỗi \"[object Object]\" nên các key object khác nhau đè lên nhau. Key của plain object luôn bị ép về string hoặc symbol."
+        },
+        {
+          "text": "`Map` giữ thứ tự chèn, có `.size` và iterable trực tiếp",
+          "correct": true,
+          "rationale": "Đúng: Map thiết kế cho collection động — có size, duyệt trực tiếp; object cần chuyển qua `Object.keys/entries` và thứ tự key số bị xử lý riêng. Đếm số cặp của object phải qua `Object.keys(obj).length`."
+        },
+        {
+          "text": "`WeakMap`/`WeakSet` chỉ nhận object và giữ weak reference",
+          "correct": true,
+          "rationale": "Đúng: weak collection dùng để gắn dữ liệu phụ vào object mà không ngăn garbage collection, tránh memory leak. Key bị thu hồi thì entry tự mất; chúng không iterable và không có size."
+        },
+        {
+          "text": "`Set` cho phép chứa phần tử trùng lặp giống array, chỉ khác ở tốc độ truy cập",
+          "correct": false,
+          "rationale": "Sai: `Set` chỉ chứa giá trị **duy nhất** (theo SameValueZero) — thêm phần tử trùng sẽ bị bỏ qua; đó là công dụng chính để khử trùng lặp."
+        }
+      ],
+      "shortAnswer": "`Map` cho key bất kỳ kiểu (object/function), giữ thứ tự chèn, có `.size` và iterable trực tiếp; plain object ép key về string/symbol và phải đếm qua `Object.keys`. `Set` chứa giá trị **duy nhất** (khử trùng lặp), không cho trùng như array. `WeakMap`/`WeakSet` chỉ nhận object, giữ weak reference (bị GC thì entry tự mất), không iterable — hợp gắn metadata mà không rò rỉ bộ nhớ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+          "label": "MDN — Map"
+        },
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+          "label": "MDN — WeakMap"
+        }
+      ]
+    },
+    {
+      "stem": "`map(parseInt)` và tham số index — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "[1, NaN, NaN]",
+          "correct": true,
+          "rationale": "map truyền (value, index): parseInt(1, 0)=1 (radix 0 → mặc định 10), parseInt(2, 1)=NaN (radix 1 không hợp lệ), parseInt(3, 2)=NaN (3 không phải chữ số hợp lệ ở hệ nhị phân)."
+        },
+        {
+          "text": "[1, 2, 3]",
+          "correct": false,
+          "rationale": "Sai — parseInt nhận index làm radix nên không map thẳng giá trị."
+        },
+        {
+          "text": "[1, 2, NaN]",
+          "correct": false,
+          "rationale": "Sai ở phần tử thứ hai: parseInt(2, 1) là NaN vì radix 1 vô hiệu."
+        },
+        {
+          "text": "[NaN, NaN, NaN]",
+          "correct": false,
+          "rationale": "Sai — phần tử đầu parseInt(1, 0)=1 vì radix 0 rơi về mặc định 10."
+        }
+      ],
+      "shortAnswer": "In `[1, NaN, NaN]`. `map` truyền cả index làm tham số thứ hai, mà `parseInt(string, radix)` hiểu tham số đó là radix: parseInt(1, 0)=1, parseInt(2, 1)=NaN, parseInt(3, 2)=NaN. Muốn map thẳng, hãy bọc lại: `.map(Number)` hoặc `.map((x) => parseInt(x, 10))`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt",
+          "label": "MDN — parseInt()"
+        }
+      ]
+    },
+    {
+      "stem": "`sort()` không có comparator — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "[1, 10, 2, 21]",
+          "correct": true,
+          "rationale": "`sort()` mặc định chuyển mỗi phần tử thành chuỗi rồi so sánh theo thứ tự mã ký tự (lexicographic): \"1\" < \"10\" < \"2\" < \"21\"."
+        },
+        {
+          "text": "[1, 2, 10, 21]",
+          "correct": false,
+          "rationale": "Đó là sort số; cần comparator `(a, b) => a - b` mới ra kết quả này."
+        },
+        {
+          "text": "[10, 1, 2, 21]",
+          "correct": false,
+          "rationale": "Sai — `sort()` có thay đổi thứ tự, không giữ nguyên mảng gốc."
+        },
+        {
+          "text": "[21, 10, 2, 1]",
+          "correct": false,
+          "rationale": "Sai — không có đảo ngược; mặc định sắp tăng dần theo chuỗi."
+        }
+      ],
+      "shortAnswer": "In `[1, 10, 2, 21]`. `Array.prototype.sort()` không có comparator sẽ **chuyển mỗi phần tử thành chuỗi** rồi so sánh theo thứ tự mã UTF-16 (lexicographic): \"1\" < \"10\" < \"2\" < \"21\". Muốn sắp số đúng, truyền comparator: `.sort((a, b) => a - b)`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort",
+          "label": "MDN — Array.prototype.sort()"
+        }
+      ]
+    },
+    {
+      "stem": "`typeof arguments` trong hàm thường — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "object",
+          "correct": true,
+          "rationale": "`arguments` là một object array-like (có `length` và index nhưng không phải Array thật), nên `typeof` cho \"object\"."
+        },
+        {
+          "text": "array",
+          "correct": false,
+          "rationale": "JS không có `typeof` trả \"array\"; ngay cả mảng thật cũng cho \"object\"."
+        },
+        {
+          "text": "arguments",
+          "correct": false,
+          "rationale": "`typeof` trả tên kiểu dạng chuỗi, không phải tên biến."
+        },
+        {
+          "text": "undefined",
+          "correct": false,
+          "rationale": "`arguments` tồn tại trong mọi hàm thường (không phải arrow), nên không undefined."
+        }
+      ],
+      "shortAnswer": "In `object`. Trong một hàm thường, `arguments` là một **object array-like**: nó có `length` và truy cập theo index, nhưng không phải Array thật (không có `map`, `forEach`...). `typeof` với mọi object đều cho \"object\" — JS không hề có kết quả \"array\".",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/arguments",
+          "label": "MDN — The arguments object"
+        }
+      ]
+    },
+    {
+      "stem": "Chuỗi toán tử so sánh `>` — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "false",
+          "correct": true,
+          "rationale": "`>` kết hợp trái: `3 > 2` → true; rồi `true > 1` ép true về 1 → `1 > 1` → false."
+        },
+        {
+          "text": "true",
+          "correct": false,
+          "rationale": "Sai — JS không so như toán học 3>2>1; nó tính từng bước và true bị ép về 1."
+        },
+        {
+          "text": "1",
+          "correct": false,
+          "rationale": "Sai — kết quả của `>` là boolean, không phải số."
+        },
+        {
+          "text": "ReferenceError",
+          "correct": false,
+          "rationale": "Sai — biểu thức hợp lệ, không có biến/lỗi cú pháp nào."
+        }
+      ],
+      "shortAnswer": "In `false`. Toán tử `>` kết hợp trái nên tính `3 > 2` trước → `true`. Sau đó `true > 1`: `true` bị ép về số `1`, nên thành `1 > 1` → `false`. JS không đọc `3 > 2 > 1` như bất đẳng thức kép trong toán học.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Greater_than",
+          "label": "MDN — Greater than (>)"
+        }
+      ]
+    },
+    {
+      "stem": "`Math.max()` và `Math.min()` không đối số — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "-Infinity\nInfinity",
+          "correct": true,
+          "rationale": "Không có đối số, `Math.max` trả -Infinity (phần tử trung tính của phép lấy max), `Math.min` trả Infinity."
+        },
+        {
+          "text": "Infinity\n-Infinity",
+          "correct": false,
+          "rationale": "Bị đảo: `Math.max()` rỗng là -Infinity, `Math.min()` rỗng là Infinity."
+        },
+        {
+          "text": "undefined\nundefined",
+          "correct": false,
+          "rationale": "Sai — gọi không đối số không cho 0."
+        },
+        {
+          "text": "NaN\nNaN",
+          "correct": false,
+          "rationale": "NaN chỉ xuất hiện khi có đối số không ép được về số, không phải khi gọi rỗng."
+        }
+      ],
+      "shortAnswer": "In `-Infinity` rồi `Infinity`. Khi gọi **không đối số**, `Math.max()` trả `-Infinity` và `Math.min()` trả `Infinity`. Đó là \"phần tử trung tính\" (identity) của mỗi phép: bất kỳ số thực nào cũng lớn hơn -Infinity và nhỏ hơn Infinity, nên kết quả nhất quán khi thêm phần tử.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/max",
+          "label": "MDN — Math.max()"
+        }
+      ]
+    },
+    {
+      "stem": "Unary `+` ép mảng và object về số — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "0\n1\nNaN\nNaN",
+          "correct": true,
+          "rationale": "Unary `+` ép về số qua ToPrimitive→ToNumber: []→\"\"→0; [1]→\"1\"→1; [1,2]→\"1,2\"→NaN; {}→\"[object Object]\"→NaN."
+        },
+        {
+          "text": "0\n1\n2\nNaN",
+          "correct": false,
+          "rationale": "Sai dòng ba: [1, 2] thành chuỗi \"1,2\", mà Number(\"1,2\") là NaN."
+        },
+        {
+          "text": "NaN\nNaN\nNaN\nNaN",
+          "correct": false,
+          "rationale": "Sai hai dòng đầu: [] → 0 và [1] → 1 vì chúng thành chuỗi rỗng và \"1\"."
+        },
+        {
+          "text": "0\n1\n3\n0",
+          "correct": false,
+          "rationale": "Sai — `+` không cộng phần tử mảng, và {} cho NaN chứ không phải 0."
+        }
+      ],
+      "shortAnswer": "In `0`, `1`, `NaN`, `NaN`. Unary `+` ép toán hạng về số qua `ToPrimitive`→`ToNumber`. Mảng chuyển thành chuỗi bằng `join(\",\")`: `[]`→\"\"→0, `[1]`→\"1\"→1, `[1, 2]`→\"1,2\"→NaN (dấu phẩy không hợp lệ), `{}`→\"[object Object]\"→NaN.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Unary_plus",
+          "label": "MDN — Unary plus (+)"
+        }
+      ]
+    },
+    {
+      "stem": "Default parameter gặp `undefined` và `null` — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "[1, null]\n[1, 2]",
+          "correct": true,
+          "rationale": "Default value chỉ kích hoạt khi giá trị là `undefined`: `a: undefined` → nhận default 1, `b: null` → giữ nguyên null. `pick()` destructure `{}` nên cả hai dùng default."
+        },
+        {
+          "text": "[1, 2]\n[1, 2]",
+          "correct": false,
+          "rationale": "Sai dòng đầu: `null` là giá trị hợp lệ, KHÔNG kích hoạt default — chỉ `undefined` mới kích hoạt."
+        },
+        {
+          "text": "[undefined, null]\n[1, 2]",
+          "correct": false,
+          "rationale": "Sai dòng đầu: default áp dụng cả khi key tồn tại nhưng mang giá trị `undefined` tường minh, không chỉ khi thiếu key."
+        },
+        {
+          "text": "[1, null]\nTypeError",
+          "correct": false,
+          "rationale": "Sai dòng hai: tham số có default `= {}` nên gọi `pick()` destructure object rỗng thay vì destructure `undefined` (mới ném lỗi)."
+        }
+      ],
+      "shortAnswer": "In `[1, null]` rồi `[1, 2]`. Default trong destructuring chỉ kích hoạt khi giá trị là `undefined` — kể cả `undefined` gán tường minh. `null` là giá trị \"có chủ đích\" nên được giữ nguyên: `b` nhận `null`. Gọi `pick()` không đối số thì default `= {}` đỡ cho cả tham số, rồi `a`, `b` đều rơi về default riêng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value",
+          "label": "MDN — Destructuring assignment (default values)"
+        }
+      ]
+    },
+    {
+      "stem": "`?.` và `??` so với `||` — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "undefined\nguest\n0\n18",
+          "correct": true,
+          "rationale": "`?.` gặp null dừng lại trả undefined (không ném lỗi); `??` chỉ fallback với null/undefined nên giữ 0; `||` fallback với mọi giá trị falsy nên 0 bị thay bằng 18."
+        },
+        {
+          "text": "TypeError\nguest\n0\n18",
+          "correct": false,
+          "rationale": "Sai dòng đầu: chính mục đích của `?.` là chặn lỗi — gặp null/undefined nó short-circuit và trả undefined thay vì ném TypeError."
+        },
+        {
+          "text": "undefined\nguest\n18\n18",
+          "correct": false,
+          "rationale": "Sai dòng ba: `??` chỉ coi null/undefined là \"thiếu giá trị\"; 0 là giá trị hợp lệ nên được giữ nguyên — khác với `||`."
+        },
+        {
+          "text": "null\nguest\n0\n18",
+          "correct": false,
+          "rationale": "Sai dòng đầu: optional chaining luôn trả `undefined` khi short-circuit, kể cả khi giá trị chặn nó là `null`."
+        }
+      ],
+      "shortAnswer": "In `undefined`, `guest`, `0`, `18`. `?.` gặp `null`/`undefined` thì short-circuit và trả `undefined` (luôn là undefined, không phải null). `??` chỉ fallback khi vế trái là `null`/`undefined` nên `0 ?? 18` giữ `0`. Còn `||` fallback với **mọi** giá trị falsy (`0`, `\"\"`, `false`...) nên `0 || 18` cho `18` — khác biệt then chốt giữa hai toán tử.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing",
+          "label": "MDN — Nullish coalescing operator (??)"
+        },
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
+          "label": "MDN — Optional chaining (?.)"
+        }
+      ]
+    },
+    {
+      "stem": "Getter và setter trong object literal — đoạn code sau in ra gì?",
+      "options": [
+        {
+          "text": "5\n10\n12",
+          "correct": true,
+          "rationale": "Gán `double = 10` chạy setter → count = 5; đọc `double` chạy getter → 5×2 = 10; sau `count++` (6), getter tính lại → 12."
+        },
+        {
+          "text": "10\n20\n22",
+          "correct": false,
+          "rationale": "Sai — phép gán `counter.double = 10` không ghi thẳng vào count; nó gọi setter, và setter chia đôi trước khi lưu."
+        },
+        {
+          "text": "5\n10\n10",
+          "correct": false,
+          "rationale": "Sai dòng cuối: getter không cache kết quả — mỗi lần đọc đều thực thi lại hàm và thấy count đã tăng lên 6."
+        },
+        {
+          "text": "0\n10\n12",
+          "correct": false,
+          "rationale": "Sai dòng đầu: setter chạy ngay tại thời điểm gán (trước console.log), nên count đã là 5 chứ không còn 0."
+        }
+      ],
+      "shortAnswer": "In `5`, `10`, `12`. `double` là accessor property: gán `counter.double = 10` gọi **setter** → `count = 10/2 = 5`. Đọc `counter.double` gọi **getter** → `5 × 2 = 10`. Getter không cache — sau `count++` (thành 6), lần đọc tiếp theo tính lại → `12`. Cú pháp dùng như thuộc tính thường nhưng mỗi lần đọc/ghi là một lần gọi hàm.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/get",
+          "label": "MDN — getter"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `NaN === NaN` cho `false`, và cách kiểm tra một giá trị có phải NaN là gì?",
+      "options": [
+        {
+          "text": "Vì chuẩn IEEE-754 quy định NaN không bằng chính nó; dùng `Number.isNaN()`",
+          "correct": true,
+          "rationale": "NaN đại diện cho kết quả không xác định nên hai giá trị không xác định không thể khẳng định là bằng nhau."
+        },
+        {
+          "text": "Vì mỗi lần tính ra NaN, JavaScript tạo một object NaN riêng biệt",
+          "correct": false,
+          "rationale": "NaN là giá trị primitive kiểu number chứ không phải object, và không có việc tạo thực thể mới mỗi lần."
+        },
+        {
+          "text": "Vì toán tử `===` không so sánh được các giá trị đặc biệt của kiểu số",
+          "correct": false,
+          "rationale": "Toán tử này so sánh bình thường với Infinity và -0; NaN là ngoại lệ duy nhất, và do chuẩn số thực quy định."
+        },
+        {
+          "text": "Vì NaN được lưu kèm dấu vết lỗi nên hai NaN có nội dung khác nhau",
+          "correct": false,
+          "rationale": "Không có dấu vết nào được lưu kèm; kết quả false là do quy tắc so sánh của chuẩn chứ không do nội dung khác nhau."
+        }
+      ],
+      "shortAnswer": "Vì chuẩn IEEE-754 quy định NaN không bằng bất kỳ giá trị nào kể cả chính nó — nó biểu thị \"không phải một số xác định\", nên khẳng định hai giá trị không xác định bằng nhau là vô nghĩa. Kiểm tra đúng bằng `Number.isNaN(x)`, hoặc `Object.is(x, NaN)`. Tránh `isNaN()` toàn cục vì nó ép kiểu trước.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/NaN",
+          "label": "MDN — NaN"
+        }
+      ]
+    },
+    {
+      "stem": "Symbol trong JavaScript dùng để làm gì?",
+      "options": [
+        {
+          "text": "Tạo khoá thuộc tính duy nhất, không đụng với khoá do người khác đặt",
+          "correct": true,
+          "rationale": "Mỗi Symbol là một giá trị duy nhất kể cả khi mô tả giống nhau, nên gắn thuộc tính vào object dùng chung mà không sợ ghi đè."
+        },
+        {
+          "text": "Tạo hằng số không thể thay đổi giá trị sau khi đã khởi tạo",
+          "correct": false,
+          "rationale": "Việc không cho gán lại là vai trò của `const`; Symbol nói về tính duy nhất của giá trị chứ không về khả năng gán lại."
+        },
+        {
+          "text": "Đại diện cho ký tự đặc biệt không biểu diễn được bằng chuỗi thường",
+          "correct": false,
+          "rationale": "Mọi ký tự Unicode đều biểu diễn được bằng chuỗi; Symbol không liên quan gì tới việc biểu diễn ký tự."
+        },
+        {
+          "text": "Đánh dấu thuộc tính là riêng tư để bên ngoài không truy cập được",
+          "correct": false,
+          "rationale": "Thuộc tính khoá Symbol vẫn lấy ra được bằng `Object.getOwnPropertySymbols`; nó khó gặp tình cờ chứ không thật sự riêng tư."
+        }
+      ],
+      "shortAnswer": "Để tạo khoá thuộc tính duy nhất. Mỗi lần gọi `Symbol(\"mô tả\")` cho ra một giá trị hoàn toàn mới, kể cả khi mô tả trùng nhau, nên thêm thuộc tính vào một object dùng chung mà chắc chắn không ghi đè khoá của ai. Ngoài ra Symbol còn dùng cho các điểm mở rộng có sẵn của ngôn ngữ như `Symbol.iterator`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol",
+          "label": "MDN — Symbol"
+        }
+      ]
+    },
+    {
+      "stem": "`slice()` và `splice()` khác nhau ở điểm nào?",
+      "options": [
+        {
+          "text": "`slice` trả về mảng mới và giữ nguyên mảng gốc; `splice` sửa trực tiếp mảng gốc",
+          "correct": true,
+          "rationale": "Một bên là thao tác đọc thuần tuý, một bên là thao tác ghi — đây là khác biệt quyết định khi chọn dùng cái nào."
+        },
+        {
+          "text": "`slice` chỉ cắt được từ đầu mảng còn `splice` cắt được ở vị trí bất kỳ",
+          "correct": false,
+          "rationale": "Cả hai đều nhận chỉ số bắt đầu tuỳ ý; điểm khác biệt nằm ở việc có thay đổi mảng gốc hay không."
+        },
+        {
+          "text": "`slice` dùng cho mảng còn `splice` dùng được cho cả chuỗi ký tự",
+          "correct": false,
+          "rationale": "Ngược lại: chuỗi có `slice` chứ không có `splice`, vì chuỗi trong JavaScript là bất biến."
+        },
+        {
+          "text": "`slice` trả về phần tử đã xoá còn `splice` trả về phần tử còn lại",
+          "correct": false,
+          "rationale": "`slice` trả về phần được cắt ra, còn `splice` trả về đúng những phần tử bị xoá khỏi mảng gốc."
+        }
+      ],
+      "shortAnswer": "`slice(start, end)` trả về một mảng mới chứa phần đã cắt và không đụng vào mảng gốc. `splice(start, deleteCount, ...items)` sửa trực tiếp mảng gốc — xoá và chèn tại chỗ — rồi trả về mảng chứa các phần tử vừa bị xoá.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/splice",
+          "label": "MDN — Array.prototype.splice()"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `[NaN].indexOf(NaN)` cho `-1` còn `[NaN].includes(NaN)` cho `true`?",
+      "options": [
+        {
+          "text": "Vì hai phương thức dùng hai thuật toán so sánh khác nhau",
+          "correct": true,
+          "rationale": "`indexOf` so sánh nghiêm ngặt nên NaN không khớp chính nó, còn `includes` dùng SameValueZero coi NaN bằng NaN."
+        },
+        {
+          "text": "Vì `includes` chuyển các phần tử sang chuỗi trước khi đem ra so sánh",
+          "correct": false,
+          "rationale": "Không có bước chuyển sang chuỗi nào; nếu có thì `[1].includes(\"1\")` đã cho true, trong khi thực tế là false."
+        },
+        {
+          "text": "Vì `indexOf` chỉ hoạt động đúng với các giá trị primitive thông thường",
+          "correct": false,
+          "rationale": "`indexOf` xử lý mọi giá trị primitive; NaN là ngoại lệ vì bản thân nó không bằng chính nó khi so sánh nghiêm ngặt."
+        },
+        {
+          "text": "Vì `includes` duyệt ngược từ cuối mảng nên gặp NaN theo cách khác",
+          "correct": false,
+          "rationale": "Cả hai đều duyệt từ đầu mảng; hướng duyệt không ảnh hưởng gì tới việc NaN có khớp hay không."
+        }
+      ],
+      "shortAnswer": "Vì thuật toán so sánh khác nhau. `indexOf` dùng so sánh nghiêm ngặt (`===`), mà `NaN === NaN` là false nên không bao giờ tìm thấy. `includes` dùng SameValueZero — giống so sánh nghiêm ngặt nhưng coi NaN bằng chính nó — nên tìm được.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes",
+          "label": "MDN — Array.prototype.includes()"
+        }
+      ]
+    },
+    {
+      "stem": "`flatMap()` tương đương với tổ hợp nào?",
+      "options": [
+        {
+          "text": "`map()` rồi `flat()` với độ sâu 1",
+          "correct": true,
+          "rationale": "Nó ánh xạ từng phần tử rồi làm phẳng đúng một cấp, nên callback trả về mảng thì các phần tử được rải ra kết quả."
+        },
+        {
+          "text": "`flat()` rồi `map()` trên mảng đã được làm phẳng hoàn toàn",
+          "correct": false,
+          "rationale": "Thứ tự ngược lại cho kết quả khác: làm phẳng trước thì callback nhận phần tử con chứ không nhận phần tử gốc."
+        },
+        {
+          "text": "`filter()` rồi `map()` để loại phần tử rỗng trước khi biến đổi",
+          "correct": false,
+          "rationale": "Đây là tổ hợp khác; điểm giống duy nhất là trả về mảng trống từ callback có tác dụng như loại bỏ phần tử."
+        },
+        {
+          "text": "`map()` rồi `flat()` với độ sâu vô hạn cho mọi cấp lồng nhau",
+          "correct": false,
+          "rationale": "Chỉ làm phẳng đúng một cấp; mảng lồng sâu hơn vẫn giữ nguyên cấu trúc bên trong sau khi xử lý."
+        }
+      ],
+      "shortAnswer": "`arr.flatMap(fn)` tương đương `arr.map(fn).flat(1)` — ánh xạ từng phần tử rồi làm phẳng đúng một cấp. Hữu ích khi mỗi phần tử đầu vào sinh ra không hoặc nhiều phần tử đầu ra: trả về `[]` từ callback là loại bỏ phần tử đó khỏi kết quả.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap",
+          "label": "MDN — Array.prototype.flatMap()"
+        }
+      ]
+    },
+    {
+      "stem": "Sau `Object.freeze(obj)`, thao tác nào vẫn thực hiện được?",
+      "options": [
+        {
+          "text": "Thay đổi thuộc tính của một object lồng bên trong obj",
+          "correct": true,
+          "rationale": "Phương thức chỉ đóng băng một cấp; các object được tham chiếu bên trong vẫn thay đổi bình thường."
+        },
+        {
+          "text": "Gán lại giá trị mới cho một thuộc tính ở cấp ngoài cùng",
+          "correct": false,
+          "rationale": "Đây chính là thao tác bị chặn: gán lặng lẽ thất bại ở chế độ thường và ném lỗi ở chế độ nghiêm ngặt."
+        },
+        {
+          "text": "Thêm một thuộc tính hoàn toàn mới vào object đã đóng băng",
+          "correct": false,
+          "rationale": "Object đã đóng băng không còn mở rộng được, nên việc thêm thuộc tính không có tác dụng."
+        },
+        {
+          "text": "Xoá một thuộc tính đang tồn tại bằng toán tử delete",
+          "correct": false,
+          "rationale": "Các thuộc tính trở thành không cấu hình được, nên xoá cũng bị chặn giống như thêm và sửa."
+        }
+      ],
+      "shortAnswer": "Thay đổi object lồng bên trong. `Object.freeze` chỉ đóng băng một cấp: nó chặn thêm, sửa, xoá thuộc tính ở cấp ngoài cùng, nhưng nếu một thuộc tính trỏ tới object khác thì object đó vẫn sửa được bình thường. Muốn đóng băng sâu phải tự đệ quy.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze",
+          "label": "MDN — Object.freeze()"
+        }
+      ]
+    },
+    {
+      "stem": "Getter được khai báo bằng `get` trong object literal hoạt động thế nào?",
+      "options": [
+        {
+          "text": "Truy cập như một thuộc tính thường nhưng thực chất gọi hàm mỗi lần đọc",
+          "correct": true,
+          "rationale": "Cú pháp đọc không có dấu ngoặc nên nhìn như thuộc tính, nhưng giá trị được tính lại ở mỗi lần truy cập chứ không lưu sẵn."
+        },
+        {
+          "text": "Tính giá trị đúng một lần lúc khởi tạo rồi lưu lại để dùng cho các lần sau",
+          "correct": false,
+          "rationale": "Không có việc lưu kết quả; muốn chỉ tính một lần phải tự viết cơ chế ghi nhớ bên trong."
+        },
+        {
+          "text": "Chỉ có tác dụng khi object được truy cập từ bên trong chính nó",
+          "correct": false,
+          "rationale": "Getter hoạt động với mọi nơi truy cập, cả bên trong lẫn bên ngoài object."
+        },
+        {
+          "text": "Buộc phải khai báo kèm một setter tương ứng thì mới hợp lệ",
+          "correct": false,
+          "rationale": "Getter đứng một mình hoàn toàn hợp lệ; khi đó thuộc tính trở thành chỉ đọc."
+        }
+      ],
+      "shortAnswer": "Nó tạo ra một thuộc tính truy cập: đọc `obj.x` trông như đọc thuộc tính thường nhưng thực chất gọi hàm getter và trả về kết quả. Giá trị được tính lại ở mỗi lần đọc, không lưu sẵn. Getter đứng một mình thì thuộc tính là chỉ đọc; thêm setter mới ghi được.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/get",
+          "label": "MDN — getter (get)"
+        }
+      ]
+    },
+    {
+      "stem": "Truyền `obj.method` làm callback rồi gọi lại thì `this` bên trong bị mất. Vì sao?",
+      "options": [
+        {
+          "text": "Vì `this` được xác định bởi cách hàm được gọi, không phải nơi nó được định nghĩa",
+          "correct": true,
+          "rationale": "Truyền tham chiếu hàm đi làm mất ngữ cảnh của lời gọi dạng chấm, nên khi được gọi thì không còn object nào đứng trước."
+        },
+        {
+          "text": "Vì hàm được sao chép sang một object khác khi truyền làm tham số",
+          "correct": false,
+          "rationale": "Không có bản sao nào được tạo; chỉ tham chiếu tới cùng một hàm được truyền đi."
+        },
+        {
+          "text": "Vì callback luôn được gọi ở chế độ nghiêm ngặt nên `this` bị xoá đi",
+          "correct": false,
+          "rationale": "Chế độ nghiêm ngặt quyết định `this` là `undefined` hay đối tượng toàn cục, nhưng nguyên nhân mất ngữ cảnh nằm ở cách gọi."
+        },
+        {
+          "text": "Vì phương thức của object không được kế thừa qua chuỗi prototype",
+          "correct": false,
+          "rationale": "Kế thừa vẫn hoạt động bình thường; giá trị của `this` không liên quan tới việc phương thức nằm ở đâu trong chuỗi prototype."
+        }
+      ],
+      "shortAnswer": "Vì trong JavaScript, `this` được quyết định tại thời điểm gọi chứ không phải nơi định nghĩa. `counter.increment()` có `this` là `counter` nhờ cú pháp chấm. Truyền `counter.increment` đi là truyền tham chiếu hàm trần; khi nó được gọi thì không có object nào đứng trước nên `this` là `undefined` hoặc đối tượng toàn cục.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind",
+          "label": "MDN — Function.prototype.bind()"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao phải gọi `super()` trước khi dùng `this` trong constructor của lớp con?",
+      "options": [
+        {
+          "text": "Vì object của lớp con chỉ được khởi tạo sau khi lớp cha chạy xong constructor",
+          "correct": true,
+          "rationale": "Trong lớp dẫn xuất, `this` chưa tồn tại cho tới khi lời gọi lên lớp cha hoàn tất việc tạo và trả về object."
+        },
+        {
+          "text": "Vì đây là quy ước phong cách giúp mã dễ đọc hơn chứ không bắt buộc",
+          "correct": false,
+          "rationale": "Đây là ràng buộc của ngôn ngữ: dùng `this` trước khi gọi sẽ ném `ReferenceError` lúc chạy."
+        },
+        {
+          "text": "Vì lời gọi này sao chép các thuộc tính của lớp cha sang lớp con",
+          "correct": false,
+          "rationale": "Không có việc sao chép thuộc tính; lớp cha khởi tạo trực tiếp trên chính object đang được tạo."
+        },
+        {
+          "text": "Vì nếu không gọi thì các phương thức của lớp cha sẽ không kế thừa được",
+          "correct": false,
+          "rationale": "Kế thừa phương thức đến từ chuỗi prototype được thiết lập bởi `extends`, không phụ thuộc lời gọi trong constructor."
+        }
+      ],
+      "shortAnswer": "Vì trong lớp dẫn xuất, `this` chưa tồn tại cho tới khi `super()` chạy xong. Lớp cha là bên tạo ra object thật; lớp con nhận lại object đó rồi mới bổ sung phần của mình. Dùng `this` trước khi gọi sẽ ném `ReferenceError`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/super",
+          "label": "MDN — super"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao arrow function không dùng được đối tượng `arguments`?",
+      "options": [
+        {
+          "text": "Vì nó không có ràng buộc riêng, mà lấy từ hàm bao ngoài giống như `this`",
+          "correct": true,
+          "rationale": "Arrow function cố tình không tạo các ràng buộc riêng cho `this`, `arguments`, `super` và `new.target`."
+        },
+        {
+          "text": "Vì đối tượng này đã bị loại bỏ hoàn toàn khỏi các phiên bản JavaScript mới",
+          "correct": false,
+          "rationale": "Hàm khai báo bằng `function` vẫn có đối tượng này bình thường; nó không bị loại bỏ khỏi ngôn ngữ."
+        },
+        {
+          "text": "Vì arrow function chỉ nhận được tối đa một tham số duy nhất",
+          "correct": false,
+          "rationale": "Arrow function nhận bao nhiêu tham số cũng được; giới hạn về số tham số không tồn tại."
+        },
+        {
+          "text": "Vì arrow function luôn chạy ở chế độ nghiêm ngặt nên đối tượng đó bị cấm",
+          "correct": false,
+          "rationale": "Chế độ nghiêm ngặt chỉ hạn chế vài hành vi của đối tượng này chứ không loại bỏ nó khỏi hàm thường."
+        }
+      ],
+      "shortAnswer": "Vì arrow function không tạo ràng buộc riêng cho `arguments`, giống như nó không tạo ràng buộc riêng cho `this`. Tham chiếu tới `arguments` bên trong arrow sẽ lấy của hàm thường bao ngoài, hoặc gây `ReferenceError` nếu không có hàm nào bao ngoài. Cách thay thế đúng là dùng tham số rest `(...args)`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+          "label": "MDN — Arrow function expressions"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao khối `try/catch` bọc quanh `setTimeout` không bắt được lỗi ném ra trong callback?",
+      "options": [
+        {
+          "text": "Vì callback chạy ở lượt sau, khi khối try đã kết thúc từ lâu",
+          "correct": true,
+          "rationale": "Khối try chỉ bao phủ call stack hiện tại; callback được đưa vào hàng đợi và chạy trên một stack hoàn toàn khác."
+        },
+        {
+          "text": "Vì hàm hẹn giờ tự động nuốt mọi lỗi phát sinh bên trong callback",
+          "correct": false,
+          "rationale": "Lỗi không bị nuốt: nó lan lên và trở thành lỗi chưa bắt ở cấp cao nhất, hiện ra trong console."
+        },
+        {
+          "text": "Vì callback chạy trong một luồng riêng nên lỗi không truyền về được",
+          "correct": false,
+          "rationale": "JavaScript trong trình duyệt chạy một luồng; callback vẫn ở cùng luồng, chỉ khác thời điểm thực thi."
+        },
+        {
+          "text": "Vì phải dùng `catch` của Promise mới bắt được lỗi bất đồng bộ",
+          "correct": false,
+          "rationale": "setTimeout không trả về Promise nên không có `catch` nào để dùng; vấn đề nằm ở ranh giới call stack."
+        }
+      ],
+      "shortAnswer": "Vì `try/catch` chỉ bảo vệ những gì chạy trong cùng call stack. `setTimeout` đăng ký callback rồi trả về ngay, khối try kết thúc. Khi event loop lấy callback ra chạy, nó bắt đầu một stack mới hoàn toàn — khối try lúc đó không còn tồn tại.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+          "label": "MDN — setTimeout()"
+        }
+      ]
+    },
+    {
+      "stem": "`for await (const x of arr)` khác `arr.forEach(async x => ...)` ở điểm nào?",
+      "options": [
+        {
+          "text": "Vòng lặp chờ từng phần tử xong mới sang phần tử tiếp; `forEach` không chờ gì cả",
+          "correct": true,
+          "rationale": "`forEach` bỏ qua giá trị trả về của callback nên các Promise chạy song song và hàm bao ngoài kết thúc trước khi chúng xong."
+        },
+        {
+          "text": "Cả hai đều chờ tuần tự, chỉ khác nhau về cú pháp viết ra",
+          "correct": false,
+          "rationale": "`forEach` không hề chờ; nó gọi callback lần lượt rồi trả về ngay mà không quan tâm tới Promise nhận được."
+        },
+        {
+          "text": "Vòng lặp chạy song song còn `forEach` chạy tuần tự từng phần tử một",
+          "correct": false,
+          "rationale": "Đúng chiều ngược lại: vòng lặp mới là bên chờ tuần tự, còn `forEach` là bên khiến mọi thứ chạy chồng lấn."
+        },
+        {
+          "text": "Vòng lặp chỉ dùng được với mảng còn `forEach` dùng được với mọi iterable",
+          "correct": false,
+          "rationale": "Ngược lại: `forEach` chỉ có trên mảng, còn vòng lặp dùng được với mọi async iterable kể cả luồng dữ liệu."
+        }
+      ],
+      "shortAnswer": "`for await` chờ mỗi Promise ngã ngũ rồi mới sang vòng tiếp — tuần tự, và lỗi bắt được bằng `try/catch`. `forEach` bỏ qua giá trị callback trả về, nên các hàm async chạy chồng lấn, hàm bao ngoài kết thúc trước khi chúng xong, và lỗi trong callback trở thành unhandled rejection.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of",
+          "label": "MDN — for await...of"
+        }
+      ]
+    },
+    {
+      "stem": "`setTimeout(fn, 0)` khiến hàm chạy khi nào?",
+      "options": [
+        {
+          "text": "Sau khi mã đồng bộ hiện tại và mọi microtask đang chờ chạy xong",
+          "correct": true,
+          "rationale": "Callback vào hàng đợi macrotask, mà event loop luôn xả sạch hàng đợi microtask trước khi lấy macrotask tiếp theo."
+        },
+        {
+          "text": "Ngay lập tức, vì thời gian chờ được đặt bằng không mili giây",
+          "correct": false,
+          "rationale": "Số 0 chỉ nghĩa là không chờ thêm; callback vẫn phải xếp hàng và đợi stack hiện tại rỗng."
+        },
+        {
+          "text": "Trước các Promise đang chờ vì hàng đợi hẹn giờ có ưu tiên cao hơn",
+          "correct": false,
+          "rationale": "Ngược lại: microtask của Promise luôn được xử lý trước macrotask của timer."
+        },
+        {
+          "text": "Sau đúng 0 mili giây kể từ lúc gọi, bất kể mã đồng bộ còn đang chạy",
+          "correct": false,
+          "rationale": "JavaScript chạy một luồng nên không có gì chen ngang được mã đồng bộ đang chạy dở."
+        }
+      ],
+      "shortAnswer": "Sau khi toàn bộ mã đồng bộ hiện tại chạy xong **và** hàng đợi microtask đã được xả sạch. Số 0 chỉ nghĩa là \"không chờ thêm\", không phải \"chạy ngay\". Ngoài ra trình duyệt còn ép mức tối thiểu khoảng 4 mili giây với các timer lồng nhau từ cấp 5 trở đi.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+          "label": "MDN — setTimeout(): reasons for delays"
+        }
+      ]
+    },
+    {
+      "stem": "`AbortController` dùng để làm gì?",
+      "options": [
+        {
+          "text": "Huỷ một request hoặc tác vụ bất đồng bộ đang chạy dở",
+          "correct": true,
+          "rationale": "Nó cung cấp một tín hiệu truyền vào `fetch` hay listener; khi gọi abort, request bị huỷ và Promise reject với `AbortError`."
+        },
+        {
+          "text": "Chặn lỗi phát sinh trong Promise để chương trình không bị dừng",
+          "correct": false,
+          "rationale": "Việc bắt lỗi là của `catch`; controller này chỉ phát tín hiệu huỷ chứ không xử lý lỗi nào."
+        },
+        {
+          "text": "Giới hạn số request được gửi đồng thời tới cùng một server đích",
+          "correct": false,
+          "rationale": "Giới hạn đồng thời phải tự hiện thực hoặc dùng thư viện; controller này không đếm hay xếp hàng request."
+        },
+        {
+          "text": "Tự động thử lại request đã thất bại theo một chính sách định sẵn",
+          "correct": false,
+          "rationale": "Không có cơ chế thử lại nào; nó chỉ làm đúng một việc là phát tín hiệu dừng cho bên đang lắng nghe."
+        }
+      ],
+      "shortAnswer": "Để huỷ tác vụ bất đồng bộ đang chạy. Tạo `const c = new AbortController()`, truyền `c.signal` vào `fetch` (hoặc `addEventListener`), rồi gọi `c.abort()` khi cần dừng. Request bị huỷ và Promise reject với lỗi tên `AbortError`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+          "label": "MDN — AbortController"
+        }
+      ]
+    },
+    {
+      "stem": "Hàm dưới đây trả về giá trị nào?",
+      "options": [
+        {
+          "text": "2, vì `return` trong `finally` ghi đè giá trị của khối `try`",
+          "correct": true,
+          "rationale": "Khối finally luôn chạy trước khi hàm kết thúc, và một lệnh return trong đó thay thế hoàn toàn kết quả đã chuẩn bị."
+        },
+        {
+          "text": "1, vì `return` trong `try` được thực hiện trước nên thắng",
+          "correct": false,
+          "rationale": "Giá trị của try được ghi nhận nhưng chưa trả ra ngay; khối finally chạy sau và có quyền thay thế nó."
+        },
+        {
+          "text": "undefined, vì hai lệnh `return` xung đột nên hàm không trả gì cả",
+          "correct": false,
+          "rationale": "Không có xung đột nào ở đây; quy tắc rất rõ ràng là lệnh trong finally được ưu tiên."
+        },
+        {
+          "text": "Lỗi cú pháp, vì không được đặt `return` bên trong khối `finally`",
+          "correct": false,
+          "rationale": "Cú pháp hoàn toàn hợp lệ; đây là mã chạy được và chính vì vậy nó mới nguy hiểm."
+        }
+      ],
+      "shortAnswer": "`2`. Khối `finally` luôn chạy trước khi hàm thực sự trả về, và nếu nó chứa `return` thì giá trị đó thay thế giá trị đã chuẩn bị trong `try`. Đây là lý do không nên đặt `return` trong `finally` — nó âm thầm nuốt cả giá trị lẫn ngoại lệ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch",
+          "label": "MDN — try...catch"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao nên tạo lớp lỗi riêng kế thừa `Error` thay vì ném một object thường?",
+      "options": [
+        {
+          "text": "Để giữ được dấu vết stack và phân loại lỗi bằng `instanceof`",
+          "correct": true,
+          "rationale": "Object thường không có dấu vết stack, nên mất hẳn thông tin về nơi lỗi phát sinh khi chẩn đoán."
+        },
+        {
+          "text": "Để lỗi tự động được ghi vào log của hệ thống giám sát đang chạy",
+          "correct": false,
+          "rationale": "Việc ghi log do công cụ giám sát đảm nhiệm; kế thừa lớp lỗi không tự kích hoạt cơ chế nào."
+        },
+        {
+          "text": "Để `try/catch` bắt được, vì object thường không bị bắt bởi khối catch",
+          "correct": false,
+          "rationale": "JavaScript ném và bắt được mọi giá trị kể cả chuỗi hay số; vấn đề là thông tin đi kèm chứ không phải khả năng bắt."
+        },
+        {
+          "text": "Để lỗi tự chuyển thành phản hồi HTTP có mã trạng thái tương ứng",
+          "correct": false,
+          "rationale": "Ánh xạ sang mã HTTP là việc của tầng xử lý lỗi trong ứng dụng, phải tự viết chứ không có sẵn."
+        }
+      ],
+      "shortAnswer": "Để giữ dấu vết stack và phân loại được lỗi. Object thường không có `stack` nên mất thông tin về nơi phát sinh. Lớp riêng cho phép viết `if (e instanceof ValidationError)` để xử lý từng loại khác nhau, và mang thêm trường riêng như mã lỗi hay danh sách trường sai.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error",
+          "label": "MDN — Error"
+        }
+      ]
+    },
+    {
+      "stem": "`import()` dạng hàm khác `import` ở đầu file như thế nào?",
+      "options": [
+        {
+          "text": "Nó nạp module lúc chạy và trả về Promise nên gọi được có điều kiện",
+          "correct": true,
+          "rationale": "Dạng khai báo được phân tích tĩnh và luôn nạp; dạng hàm cho phép chỉ nạp khi thật sự cần, tách thành gói riêng."
+        },
+        {
+          "text": "Nó nạp module nhanh hơn vì bỏ qua bước phân giải phụ thuộc",
+          "correct": false,
+          "rationale": "Việc phân giải vẫn diễn ra đầy đủ; điểm khác là thời điểm nạp chứ không phải tốc độ của quá trình nạp."
+        },
+        {
+          "text": "Nó chỉ dùng được cho module CommonJS chứ không dùng cho ES Module",
+          "correct": false,
+          "rationale": "Đây là cú pháp của ES Module và dùng được với cả hai định dạng tuỳ môi trường và cấu hình."
+        },
+        {
+          "text": "Nó nạp module vào phạm vi toàn cục thay vì phạm vi của file gọi",
+          "correct": false,
+          "rationale": "Module vẫn nằm trong phạm vi nơi nhận kết quả; không có gì được đưa ra phạm vi toàn cục."
+        }
+      ],
+      "shortAnswer": "`import()` là biểu thức chạy lúc runtime và trả về Promise, nên đặt được trong hàm, trong nhánh `if`, hoặc gọi khi người dùng thực hiện thao tác nào đó. `import` ở đầu file được phân tích tĩnh, luôn nạp, và bắt buộc nằm ở cấp ngoài cùng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import",
+          "label": "MDN — import() (dynamic import)"
+        }
+      ]
+    },
+    {
+      "stem": "Sự kiện DOM đi theo thứ tự nào từ lúc phát sinh?",
+      "options": [
+        {
+          "text": "Từ gốc xuống phần tử đích, rồi từ đích nổi ngược lên gốc",
+          "correct": true,
+          "rationale": "Ba pha lần lượt là capture đi xuống, target tại phần tử phát sinh, và bubble đi ngược lên tài liệu."
+        },
+        {
+          "text": "Từ phần tử đích nổi thẳng lên gốc, không có chiều đi xuống",
+          "correct": false,
+          "rationale": "Pha capture đi xuống luôn tồn tại, chỉ là listener mặc định đăng ký ở pha bubble nên ít người để ý."
+        },
+        {
+          "text": "Chỉ chạy tại đúng phần tử đích, không lan sang phần tử nào khác",
+          "correct": false,
+          "rationale": "Nếu không lan thì event delegation đã không hoạt động, mà đây là kỹ thuật được dùng rất rộng rãi."
+        },
+        {
+          "text": "Từ gốc xuống đích rồi dừng lại, không có chiều quay ngược lên",
+          "correct": false,
+          "rationale": "Pha bubble luôn diễn ra sau pha target, trừ khi bị dừng tường minh hoặc sự kiện không hỗ trợ bubble."
+        }
+      ],
+      "shortAnswer": "Ba pha: capture đi từ `window` xuống dần tới phần tử đích, target tại chính phần tử phát sinh, rồi bubble nổi ngược lên. `addEventListener` mặc định đăng ký ở pha bubble; truyền `{ capture: true }` để bắt ở pha đi xuống.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/eventPhase",
+          "label": "MDN — Event.eventPhase"
+        }
+      ]
+    },
+    {
+      "stem": "`preventDefault()` và `stopPropagation()` khác nhau ở điểm nào?",
+      "options": [
+        {
+          "text": "Một bên chặn hành vi mặc định, một bên chặn sự kiện lan tiếp",
+          "correct": true,
+          "rationale": "Hai việc hoàn toàn độc lập: chặn hành vi mặc định không ngăn sự kiện nổi lên, và ngược lại."
+        },
+        {
+          "text": "Một bên chặn sự kiện ở pha bubble, một bên chặn ở pha capture",
+          "correct": false,
+          "rationale": "Cả hai đều gọi được ở bất kỳ pha nào; chúng không phân chia theo pha của sự kiện."
+        },
+        {
+          "text": "Một bên dùng cho sự kiện chuột, một bên dùng cho sự kiện bàn phím",
+          "correct": false,
+          "rationale": "Không có phân chia theo loại thiết bị nhập; cả hai áp dụng cho mọi loại sự kiện phù hợp."
+        },
+        {
+          "text": "Một bên huỷ sự kiện hoàn toàn, một bên chỉ tạm hoãn việc xử lý",
+          "correct": false,
+          "rationale": "Không có cơ chế tạm hoãn nào; các listener đã đăng ký ở cùng phần tử vẫn chạy trong cả hai trường hợp."
+        }
+      ],
+      "shortAnswer": "`preventDefault()` chặn hành vi mặc định của trình duyệt — link không điều hướng, form không gửi đi — nhưng sự kiện vẫn tiếp tục lan. `stopPropagation()` chặn sự kiện đi tiếp tới các phần tử cha nhưng hành vi mặc định vẫn xảy ra. Hai việc độc lập, cần cả hai thì gọi cả hai.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/stopPropagation",
+          "label": "MDN — Event.stopPropagation()"
+        }
+      ]
+    },
+    {
+      "stem": "Sự kiện `DOMContentLoaded` kích hoạt sớm hơn `load` vì lý do gì?",
+      "options": [
+        {
+          "text": "Vì nó chỉ chờ HTML phân tích xong, không chờ ảnh và tài nguyên phụ",
+          "correct": true,
+          "rationale": "Sự kiện load chờ mọi tài nguyên gồm ảnh, iframe và stylesheet tải hết, nên thường tới muộn hơn đáng kể."
+        },
+        {
+          "text": "Vì nó chỉ chờ phần đầu tài liệu chứ chưa chờ phần thân được dựng xong",
+          "correct": false,
+          "rationale": "Nó kích hoạt khi toàn bộ cây DOM đã dựng xong, bao gồm cả phần thân chứ không riêng phần đầu."
+        },
+        {
+          "text": "Vì nó bỏ qua các thẻ script nên không phải chờ mã tải và chạy",
+          "correct": false,
+          "rationale": "Script đồng bộ vẫn chặn việc phân tích và phải chạy xong trước; chỉ script có thuộc tính hoãn hoặc bất đồng bộ mới không chặn."
+        },
+        {
+          "text": "Vì nó được kích hoạt ngay khi server trả về byte đầu tiên của tài liệu",
+          "correct": false,
+          "rationale": "Không có sự kiện nào kích hoạt tại thời điểm đó; việc phân tích phải hoàn tất trước đã."
+        }
+      ],
+      "shortAnswer": "Vì `DOMContentLoaded` chỉ chờ HTML được phân tích xong và cây DOM dựng đầy đủ. `load` còn chờ mọi tài nguyên phụ tải xong — ảnh, iframe, stylesheet, font — nên thường tới muộn hơn hàng trăm mili giây tới vài giây.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/DOMContentLoaded_event",
+          "label": "MDN — DOMContentLoaded event"
+        }
+      ]
+    },
+    {
+      "stem": "`structuredClone()` khắc phục hạn chế nào của `JSON.parse(JSON.stringify(obj))`?",
+      "options": [
+        {
+          "text": "Giữ được `Date`, `Map`, `Set` và xử lý được tham chiếu vòng",
+          "correct": true,
+          "rationale": "Cách cũ biến Date thành chuỗi, làm mất Map và Set, và ném lỗi ngay khi gặp tham chiếu vòng."
+        },
+        {
+          "text": "Sao chép được cả hàm và phương thức của object nguồn",
+          "correct": false,
+          "rationale": "Hàm không sao chép được bằng thuật toán này; gặp hàm là nó ném lỗi chứ không bỏ qua như cách cũ."
+        },
+        {
+          "text": "Sao chép nhanh hơn nhiều lần nhờ không phải qua bước chuyển chuỗi",
+          "correct": false,
+          "rationale": "Tốc độ có cải thiện trong nhiều trường hợp nhưng đó là lợi ích phụ; giá trị chính nằm ở tính đúng đắn."
+        },
+        {
+          "text": "Giữ nguyên chuỗi prototype nên object sao chép cùng lớp với bản gốc",
+          "correct": false,
+          "rationale": "Prototype không được giữ: sao chép một thực thể của class sẽ ra một object thường mất hết phương thức."
+        }
+      ],
+      "shortAnswer": "Nó giữ đúng `Date`, `Map`, `Set`, `RegExp`, `ArrayBuffer` và xử lý được tham chiếu vòng. Cách cũ biến `Date` thành chuỗi, làm mất `Map`/`Set`, bỏ qua `undefined` và hàm, và ném lỗi khi gặp tham chiếu vòng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone",
+          "label": "MDN — structuredClone()"
+        }
+      ]
+    },
+    {
+      "stem": "`\"a-b-c\".replace(\"-\", \"+\")` cho kết quả gì?",
+      "options": [
+        {
+          "text": "\"a+b-c\", vì chuỗi tìm kiếm chỉ thay thế lần xuất hiện đầu tiên",
+          "correct": true,
+          "rationale": "Truyền chuỗi thì phương thức chỉ thay một lần; muốn thay hết phải dùng biểu thức chính quy có cờ toàn cục hoặc phương thức thay-tất-cả."
+        },
+        {
+          "text": "\"a+b+c\", vì phương thức mặc định thay thế mọi lần xuất hiện",
+          "correct": false,
+          "rationale": "Đây là hành vi của `replaceAll`, hoặc của `replace` khi truyền biểu thức chính quy kèm cờ toàn cục."
+        },
+        {
+          "text": "\"a-b-c\", vì chuỗi bất biến nên phương thức không thay đổi được gì",
+          "correct": false,
+          "rationale": "Chuỗi gốc đúng là không đổi, nhưng phương thức vẫn trả về một chuỗi mới đã được thay thế."
+        },
+        {
+          "text": "Lỗi, vì tham số thứ nhất phải là một biểu thức chính quy hợp lệ",
+          "correct": false,
+          "rationale": "Truyền chuỗi làm mẫu tìm kiếm hoàn toàn hợp lệ; nó chỉ khác ở chỗ tìm khớp đúng một lần."
+        }
+      ],
+      "shortAnswer": "`\"a+b-c\"`. Khi tham số thứ nhất là chuỗi, `replace` chỉ thay lần xuất hiện **đầu tiên**. Muốn thay hết, dùng `replaceAll(\"-\", \"+\")` hoặc biểu thức chính quy có cờ toàn cục: `replace(/-/g, \"+\")`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace",
+          "label": "MDN — String.prototype.replace()"
+        }
+      ]
+    },
+    {
+      "stem": "`parseInt(\"12px\")` và `Number(\"12px\")` cho kết quả gì?",
+      "options": [
+        {
+          "text": "12 và NaN",
+          "correct": true,
+          "rationale": "Hàm thứ nhất đọc dần từ đầu và dừng ở ký tự không hợp lệ, còn hàm thứ hai đòi toàn bộ chuỗi phải là số hợp lệ."
+        },
+        {
+          "text": "12 và 12, vì cả hai đều bỏ qua phần hậu tố không phải số",
+          "correct": false,
+          "rationale": "Hàm chuyển đổi kiểu không bỏ qua phần thừa; chỉ cần một ký tự lạ là toàn bộ chuỗi bị coi là không hợp lệ."
+        },
+        {
+          "text": "NaN và NaN, vì chuỗi chứa ký tự chữ nên không chuyển được",
+          "correct": false,
+          "rationale": "Hàm phân tích đọc được phần số ở đầu chuỗi và trả về 12 trước khi gặp ký tự không hợp lệ."
+        },
+        {
+          "text": "NaN và 12, vì hàm chuyển đổi kiểu linh hoạt hơn hàm phân tích",
+          "correct": false,
+          "rationale": "Đúng chiều ngược lại: hàm phân tích mới là bên dễ dãi, còn hàm chuyển đổi kiểu thì nghiêm ngặt."
+        }
+      ],
+      "shortAnswer": "`parseInt(\"12px\")` cho `12`, còn `Number(\"12px\")` cho `NaN`. `parseInt` đọc từ đầu chuỗi và dừng ở ký tự không hợp lệ đầu tiên, trả về phần đã đọc được. `Number` yêu cầu toàn bộ chuỗi phải là một số hợp lệ, chỉ cần một ký tự lạ là trả về `NaN`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt",
+          "label": "MDN — parseInt()"
+        }
+      ]
+    },
+    {
+      "stem": "Vùng chết tạm thời (temporal dead zone) của `let` và `const` là gì?",
+      "options": [
+        {
+          "text": "Khoảng từ đầu khối tới dòng khai báo, truy cập sẽ ném lỗi",
+          "correct": true,
+          "rationale": "Biến vẫn được hoisting lên đầu khối nhưng chưa khởi tạo, nên truy cập sớm gây `ReferenceError` thay vì cho `undefined`."
+        },
+        {
+          "text": "Khoảng thời gian sau khi hàm kết thúc mà biến chưa được thu hồi",
+          "correct": false,
+          "rationale": "Việc thu hồi bộ nhớ do garbage collector quyết định và không liên quan gì tới khái niệm này."
+        },
+        {
+          "text": "Vùng mã mà biến bị che khuất bởi một biến trùng tên ở khối trong",
+          "correct": false,
+          "rationale": "Đó là hiện tượng che biến (shadowing), một khái niệm khác về phạm vi chứ không phải về thời điểm khởi tạo."
+        },
+        {
+          "text": "Vùng mà biến đã ra khỏi phạm vi nhưng closure vẫn giữ tham chiếu",
+          "correct": false,
+          "rationale": "Closure giữ biến sống là hành vi bình thường và hợp lệ, không phải một vùng gây lỗi."
+        }
+      ],
+      "shortAnswer": "Khoảng từ đầu khối chứa khai báo cho tới chính dòng khai báo. Trong khoảng này biến đã tồn tại (đã được hoisting) nhưng chưa khởi tạo, nên truy cập nó ném `ReferenceError`. Khác với `var`, vốn được khởi tạo sẵn bằng `undefined` nên truy cập sớm không báo lỗi.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+          "label": "MDN — let: temporal dead zone"
+        }
+      ]
+    },
+    {
+      "stem": "`a ??= b` thực hiện phép gán trong trường hợp nào?",
+      "options": [
+        {
+          "text": "Khi `a` là `null` hoặc `undefined`",
+          "correct": true,
+          "rationale": "Toán tử này chỉ gán khi giá trị hiện tại là rỗng, nên các giá trị falsy hợp lệ như 0 hay chuỗi rỗng được giữ nguyên."
+        },
+        {
+          "text": "Khi `a` mang bất kỳ giá trị falsy nào kể cả 0 và chuỗi rỗng",
+          "correct": false,
+          "rationale": "Đó là hành vi của `||=`; điểm khác biệt giữa hai toán tử nằm đúng ở cách xử lý các giá trị falsy này."
+        },
+        {
+          "text": "Khi `a` chưa từng được khai báo ở bất kỳ phạm vi nào",
+          "correct": false,
+          "rationale": "Biến chưa khai báo sẽ gây `ReferenceError` ngay khi đọc, nên không có phép gán nào xảy ra."
+        },
+        {
+          "text": "Luôn luôn gán, chỉ khác về cách xử lý khi `b` là giá trị rỗng",
+          "correct": false,
+          "rationale": "Toán tử ngắn mạch: nếu `a` đã có giá trị thì `b` thậm chí không được đánh giá."
+        }
+      ],
+      "shortAnswer": "Chỉ khi `a` là `null` hoặc `undefined`. Đây là dạng gán logic của nullish coalescing: chỉ đánh giá vế phải và chỉ thực hiện phép gán khi giá trị hiện tại là `null` hoặc `undefined`. Khác với `||=`, nó giữ nguyên các giá trị falsy hợp lệ như `0`, `\"\"` và `false`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing_assignment",
+          "label": "MDN — Nullish coalescing assignment (??=)"
+        }
+      ]
+    },
+    {
+      "stem": "Hiển thị số tiền theo định dạng Việt Nam nên dùng cách nào?",
+      "options": [
+        {
+          "text": "API định dạng theo vùng có sẵn của ngôn ngữ",
+          "correct": true,
+          "rationale": "Nó xử lý sẵn dấu phân nhóm, vị trí ký hiệu tiền tệ và số chữ số thập phân theo đúng quy ước của từng vùng."
+        },
+        {
+          "text": "Tự chèn dấu chấm phân nhóm bằng biểu thức chính quy",
+          "correct": false,
+          "rationale": "Cách này chỉ đúng cho một vùng và bỏ sót nhiều quy ước khác."
+        },
+        {
+          "text": "Một thư viện định dạng ngày giờ và số riêng biệt",
+          "correct": false,
+          "rationale": "Thư viện ngoài thêm dung lượng cho việc mà ngôn ngữ đã hỗ trợ."
+        },
+        {
+          "text": "Nhân chia rồi làm tròn thủ công trước khi hiển thị",
+          "correct": false,
+          "rationale": "Cách này không tạo ra định dạng hiển thị đầy đủ."
+        }
+      ],
+      "shortAnswer": "Dùng **API định dạng theo vùng có sẵn của ngôn ngữ**. Nó xử lý sẵn dấu phân nhóm, vị trí ký hiệu tiền tệ và số chữ số thập phân theo quy ước từng vùng, và không cần thêm thư viện nào.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl",
+          "label": "MDN — Intl"
+        }
+      ]
+    },
+    {
+      "stem": "Cần đổi mọi giá trị của một object thành chữ hoa mà giữ nguyên khoá. Cách nào gọn?",
+      "options": [
+        {
+          "text": "Chuyển thành mảng cặp, biến đổi, rồi dựng lại object",
+          "correct": true,
+          "rationale": "Hai hàm chuyển đổi qua lại giữa object và mảng cặp cho phép dùng mọi phương thức mảng ở giữa mà không phải viết vòng lặp."
+        },
+        {
+          "text": "Duyệt bằng vòng lặp và gán vào một object rỗng",
+          "correct": false,
+          "rationale": "Cách này chạy được nhưng dài hơn và dễ quên khởi tạo object đích."
+        },
+        {
+          "text": "Gọi phương thức ánh xạ trực tiếp trên object",
+          "correct": false,
+          "rationale": "Object không có phương thức ánh xạ như mảng."
+        },
+        {
+          "text": "Chuyển sang chuỗi JSON rồi thay thế bằng biểu thức chính quy",
+          "correct": false,
+          "rationale": "Cách này rất dễ hỏng với dữ liệu chứa ký tự đặc biệt."
+        }
+      ],
+      "shortAnswer": "**Chuyển thành mảng các cặp khoá giá trị, biến đổi, rồi dựng lại object**. Hai hàm chuyển đổi qua lại cho phép dùng mọi phương thức mảng ở giữa mà không phải viết vòng lặp thủ công.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries",
+          "label": "MDN — Object.fromEntries"
+        }
+      ]
+    },
+    {
+      "stem": "Tìm phần tử khớp điều kiện tính từ cuối mảng nên dùng gì?",
+      "options": [
+        {
+          "text": "Phương thức tìm kiếm duyệt ngược từ cuối mảng",
+          "correct": true,
+          "rationale": "Nó dừng ngay khi gặp phần tử đầu tiên khớp tính từ cuối, nên không phải đảo ngược mảng và không tạo bản sao nào."
+        },
+        {
+          "text": "Đảo ngược mảng rồi dùng phương thức tìm thông thường",
+          "correct": false,
+          "rationale": "Phương thức đảo ngược sửa trực tiếp mảng gốc nên gây tác dụng phụ."
+        },
+        {
+          "text": "Lọc toàn bộ rồi lấy phần tử cuối của kết quả",
+          "correct": false,
+          "rationale": "Cách này duyệt hết mảng và tạo thêm một mảng trung gian."
+        },
+        {
+          "text": "Dùng vòng lặp giảm dần từ chỉ số cuối cùng",
+          "correct": false,
+          "rationale": "Cách này đúng nhưng dài hơn khi đã có phương thức sẵn."
+        }
+      ],
+      "shortAnswer": "Dùng **phương thức tìm kiếm duyệt ngược từ cuối mảng**. Nó dừng ngay khi gặp phần tử khớp đầu tiên tính từ cuối, nên không phải đảo ngược mảng và không tạo bản sao trung gian nào.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast",
+          "label": "MDN — Array.prototype.findLast"
+        }
+      ]
+    }
+  ]
+}

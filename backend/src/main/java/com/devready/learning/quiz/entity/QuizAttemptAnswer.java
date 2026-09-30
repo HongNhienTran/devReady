@@ -8,87 +8,48 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Getter
+@Setter
 @Entity
 @Table(name = "quiz_attempt_answers")
 @NoArgsConstructor
 public class QuizAttemptAnswer {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    private Long id;
 
     @Column(name = "attempt_id", nullable = false)
-    private UUID attemptId;
+    private Long attemptId;
 
     @Column(name = "question_id", nullable = false)
-    private UUID questionId;
+    private Long questionId;
 
-    @Column(name = "selected_option_id", nullable = false)
-    private UUID selectedOptionId;
+    @Column(name = "selected_option_id")
+    private Long selectedOptionId;
 
     @Column(name = "answered_at")
     private Instant answeredAt;
 
-    @Column(name = "is_correct", nullable = false)
+    @Column(name = "is_correct")
     private Boolean isCorrect;
 
-    public QuizAttemptAnswer(UUID id, UUID attemptId, UUID questionId, UUID selectedOptionId,
-                             Instant answeredAt, Boolean isCorrect) {
+    @Column(name = "is_marked_for_review", nullable = false)
+    private Boolean isMarkedForReview = false;
+
+    public QuizAttemptAnswer(Long id, Long attemptId, Long questionId, Long selectedOptionId,
+                             Instant answeredAt, Boolean isCorrect, Boolean isMarkedForReview) {
         this.id = id;
-        setAttemptId(attemptId);
-        setQuestionId(questionId);
-        setSelectedOptionId(selectedOptionId);
-        setAnsweredAt(answeredAt);
-        setIsCorrect(isCorrect);
-    }
-
-    public void setAttemptId(UUID attemptId) {
-        if (attemptId == null) {
-            throw new IllegalArgumentException("Bài làm không tồn tại");
-        }
         this.attemptId = attemptId;
-    }
-
-    public void setQuestionId(UUID questionId) {
-        if (questionId == null) {
-            throw new IllegalArgumentException("Câu hỏi không tồn tại");
-        }
         this.questionId = questionId;
-    }
-
-    public void setSelectedOptionId(UUID selectedOptionId) {
-        if (selectedOptionId == null) {
-            throw new IllegalArgumentException("Lựa chọn không thuộc câu hỏi");
-        }
         this.selectedOptionId = selectedOptionId;
-    }
-
-    public void setAnsweredAt(Instant answeredAt) {
-        this.answeredAt = answeredAt;
-    }
-
-    public void setIsCorrect(Boolean isCorrect) {
-        if (isCorrect == null) {
-            throw new IllegalArgumentException("Trạng thái đáp án không hợp lệ");
-        }
+        this.answeredAt = answeredAt != null ? answeredAt : Instant.now();
         this.isCorrect = isCorrect;
-    }
-
-    @Override
-    public String toString() {
-        return "QuizAttemptAnswer{" +
-                "id=" + id +
-                ", attemptId=" + attemptId +
-                ", questionId=" + questionId +
-                ", selectedOptionId=" + selectedOptionId +
-                ", answeredAt=" + answeredAt +
-                ", isCorrect=" + isCorrect +
-                '}';
+        this.isMarkedForReview = isMarkedForReview != null ? isMarkedForReview : false;
     }
 }

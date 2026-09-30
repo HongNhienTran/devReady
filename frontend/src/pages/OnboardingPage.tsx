@@ -24,7 +24,6 @@ interface PositionOption {
   title: string;
   category: string;
   desc: string;
-  tags: string[];
   icon: React.ElementType;
 }
 
@@ -33,64 +32,56 @@ const POSITION_LIST: PositionOption[] = [
     id: 'BACKEND_DEVELOPER',
     title: 'Backend Developer',
     category: 'Hệ thống & Dữ liệu',
-    desc: 'Phát triển dịch vụ API hiệu năng cao, cơ sở dữ liệu PostgreSQL/Redis và kiến trúc Microservices / Modulith.',
-    tags: ['Java / Spring Boot', 'PostgreSQL', 'Microservices', 'RESTful API'],
+    desc: 'Phát triển dịch vụ API hiệu năng cao, tối ưu cơ sở dữ liệu và xây dựng kiến trúc hệ thống máy chủ vững chắc.',
     icon: Server,
   },
   {
     id: 'FRONTEND_DEVELOPER',
     title: 'Frontend Developer',
     category: 'Giao diện & Trải nghiệm',
-    desc: 'Xây dựng giao diện Web hiện đại, tối ưu trải nghiệm người dùng, hiệu năng render và responsive đa nền tảng.',
-    tags: ['React', 'TypeScript', 'Tailwind CSS', 'Next.js'],
+    desc: 'Xây dựng giao diện ứng dụng trực quan, tối ưu trải nghiệm người dùng, tốc độ tải và tính tương thích đa nền tảng.',
     icon: Layout,
   },
   {
     id: 'FULLSTACK_DEVELOPER',
     title: 'Fullstack Developer',
     category: 'Toàn diện FE & BE',
-    desc: 'Làm chủ toàn diện từ giao diện người dùng đến hệ thống Backend, cơ sở dữ liệu và triển khai dịch vụ End-to-End.',
-    tags: ['Java + React', 'Node.js', 'API & UI', 'Full Lifecycle'],
+    desc: 'Làm chủ toàn diện từ giao diện người dùng đến hệ thống xử lý máy chủ, cơ sở dữ liệu và quy trình tích hợp liên tục.',
     icon: Layers,
   },
   {
     id: 'MOBILE_DEVELOPER',
     title: 'Mobile Developer',
     category: 'Ứng dụng Di động',
-    desc: 'Phát triển ứng dụng di động đa nền tảng tối ưu mượt mà cho hệ sinh thái iOS và Android.',
-    tags: ['React Native', 'Flutter', 'iOS & Android', 'Mobile SDK'],
+    desc: 'Phát triển và tối ưu ứng dụng di động mượt mà, tiện ích và nâng cao trải nghiệm người dùng trên thiết bị di động.',
     icon: Smartphone,
   },
   {
     id: 'AI_ENGINEER',
-    title: 'AI / LLM Engineer',
+    title: 'AI Engineer',
     category: 'Trí tuệ Nhân tạo',
-    desc: 'Tích hợp các mô hình ngôn ngữ lớn LLM, hệ thống RAG, Prompt Engineering và ứng dụng AI thông minh.',
-    tags: ['Spring AI', 'Ollama / LLM', 'RAG Engine', 'PyTorch / Python'],
+    desc: 'Nghiên cứu, huấn luyện và tích hợp các mô hình trí tuệ nhân tạo, tối ưu thuật toán và phát triển ứng dụng thông minh.',
     icon: Sparkles,
   },
   {
     id: 'DATA_ENGINEER',
     title: 'Data Engineer',
     category: 'Dữ liệu Lớn',
-    desc: 'Thiết kế kiến trúc luồng dữ liệu lớn, xử lý pipeline ETL và quản trị Data Warehouse cho doanh nghiệp.',
-    tags: ['Python / SQL', 'ETL Pipeline', 'Data Warehouse', 'Big Data'],
+    desc: 'Thiết kế kiến trúc luồng dữ liệu, xử lý pipeline dữ liệu lớn và quản trị kho dữ liệu phục vụ phân tích kinh doanh.',
     icon: Database,
   },
   {
     id: 'DEVOPS_ENGINEER',
-    title: 'DevOps / Cloud Engineer',
+    title: 'DevOps Engineer',
     category: 'Hạ tầng & Đám mây',
-    desc: 'Tự động hóa chu trình CI/CD, đóng gói container Docker, điều phối Kubernetes và hạ tầng đám mây.',
-    tags: ['Docker', 'Kubernetes', 'CI/CD Pipeline', 'AWS / Linux'],
+    desc: 'Quản trị hạ tầng vận hành, tự động hóa chu trình phát hành phần mềm và đảm bảo tính sẵn sàng cao của hệ thống.',
     icon: Cloud,
   },
   {
     id: 'QA_AUTOMATION',
-    title: 'QA / Automation Tester',
+    title: 'QA Automation Tester',
     category: 'Kiểm thử Tự động',
-    desc: 'Đảm bảo chất lượng phần mềm thông qua kiểm thử tự động, tích hợp liên tục và tối ưu độ tin cậy hệ thống.',
-    tags: ['Selenium', 'JUnit / TestNG', 'API Testing', 'Automation CI'],
+    desc: 'Đảm bảo chất lượng sản phẩm phần mềm thông qua các giải pháp kiểm thử tự động và kiểm soát tiêu chuẩn phát hành.',
     icon: CheckCircle2,
   },
 ];
@@ -226,21 +217,7 @@ export const OnboardingPage: React.FC = () => {
                     {pos.desc}
                   </p>
 
-                  {/* Tech Stack Chips */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {pos.tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-md transition-colors ${
-                          isSelected
-                            ? 'bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+
                 </div>
               </div>
             </Card>

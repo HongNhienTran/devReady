@@ -1,0 +1,453 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { quizService, QuizResultResponse } from '@/services/quizService';
+import {
+  CheckCircle2,
+  XCircle,
+  Clock,
+  RotateCcw,
+  BookOpen,
+  ArrowLeft,
+  ExternalLink,
+  Flag,
+  RefreshCw,
+  AlertCircle,
+} from 'lucide-react';
+
+export const QuizResultPage: React.FC = () => {
+  const { attemptId } = useParams<{ attemptId: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [result, setResult] = useState<QuizResultResponse | null>(
+    (location.state as any)?.result || null
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(!result);
+  const [error, setError] = useState<string | null>(null);
+
+  // Bộ lọc xem lại: 'ALL' | 'CORRECT' | 'WRONG' | 'FLAGGED'
+  const [filterType, setFilterType] = useState<'ALL' | 'CORRECT' | 'WRONG' | 'FLAGGED'>('ALL');
+
+  useEffect(() => {
+    if (result || !attemptId) return;
+
+    setIsLoading(true);
+    setError(null);
+    quizService.getAttemptResult(attemptId)
+      .then((res) => {
+        setResult(res);
+      })
+      .catch((err) => {
+        console.error('>>> Lỗi tải kết quả Quiz:', err);
+        setError('Không thể tải kết quả bài trắc nghiệm. Vui lòng thử lại!');
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [attemptId, result]);
+
+  const score = result?.score || 0;
+  const totalQuestions = result?.totalQuestions || 0;
+  const totalCorrect = result?.totalCorrect || 0;
+  const totalWrong = totalQuestions - totalCorrect;
+  const timeSpent = result?.timeSpentSeconds || 0;
+
+  // Format MM:SS
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m} phút ${s > 0 ? `${s} giây` : ''}`;
+  };
+
+  // Đánh giá từ Devie
+  const getDevieAssessment = (val: number) => {
+    if (val >= 85) {
+      return {
+        badge: 'Xuất sắc',
+        badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        title: 'Nền tảng kiến thức rất vững chắc!',
+        desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và tiến tới các chủ đề chuyên sâu tiếp theo!',
+      };
+    }
+    if (val >= 65) {
+      return {
+        badge: 'Đạt yêu cầu',
+        badgeColor: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300',
+        title: 'Khá tốt! Bạn đã nắm chắc phần lớn kiến thức trọng tâm.',
+        desc: 'Một số câu hỏi nâng cao hoặc trường hợp biên cần được rà soát lại. Hãy xem kỹ phần giải thích chi tiết bên dưới để bổ sung lỗ hổng nhé!',
+      };
+    }
+    return {
+      badge: 'Cần củng cố',
+      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+      title: 'Hãy dành thêm thời gian ôn luyện lý thuyết.',
+      desc: 'Chủ đề này có nhiều khái niệm cốt lõi cần nhớ. Bạn có thể chuyển sang chế độ "Luyện tập từng câu" để đọc kỹ giải thích sau mỗi đáp án nhé!',
+    };
+  };
+
+  const assessment = getDevieAssessment(score);
+
+  // Lọc câu hỏi theo tab
+  const filteredQuestions = useMemo(() => {
+    if (!result?.questionReviews) return [];
+    if (filterType === 'CORRECT') {
+      return result.questionReviews.filter((q) => q.isCorrect);
+    }
+    if (filterType === 'WRONG') {
+      return result.questionReviews.filter((q) => !q.isCorrect);
+    }
+    if (filterType === 'FLAGGED') {
+      return result.questionReviews.filter((q) => q.isMarkedForReview);
+    }
+    return result.questionReviews;
+  }, [result, filterType]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center space-y-4">
+        <RefreshCw className="w-10 h-10 text-brand-600 animate-spin" />
+        <p className="text-base font-semibold text-slate-700 dark:text-slate-300">
+          Đang nạp kết quả chấm điểm bài trắc nghiệm...
+        </p>
+      </div>
+    );
+  }
+
+  if (error || !result) {
+    return (
+      <div className="max-w-xl mx-auto my-16 p-8 text-center rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl space-y-4">
+        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Không tìm thấy kết quả</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{error || 'Lượt làm bài không tồn tại.'}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/quizzes')}
+          className="px-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition cursor-pointer"
+        >
+          Về danh sách Quiz
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+      
+      {/* 1. Header & Navigation Back */}
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => navigate('/quizzes')}
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Về danh sách đề thi</span>
+        </button>
+        <span className="text-xs font-semibold text-slate-400">
+          Lượt thi hoàn thành lúc {new Date(result.submittedAt).toLocaleTimeString('vi-VN')} {new Date(result.submittedAt).toLocaleDateString('vi-VN')}
+        </span>
+      </div>
+
+      {/* 2. Hero Card: Điểm số & Nhận định từ Devie */}
+      <div className="relative rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-10 shadow-lg overflow-hidden">
+        {/* Soft background aura */}
+        <div className="absolute -top-16 -right-16 w-80 h-80 bg-brand-200/40 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          
+          {/* Cột trái (4/12): Điểm số hình tròn */}
+          <div className="md:col-span-4 flex flex-col items-center justify-center text-center p-6 rounded-3xl bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-750">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+              Điểm tổng kết
+            </span>
+            <div className="text-5xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight">
+              {Math.round(score)}
+              <span className="text-2xl text-slate-400 font-normal">/100</span>
+            </div>
+            <span className={`mt-4 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${assessment.badgeColor}`}>
+              {assessment.badge}
+            </span>
+          </div>
+
+          {/* Cột phải (8/12): Nhận định & Thống kê nhanh */}
+          <div className="md:col-span-8 space-y-5">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400 block mb-1">
+                {result.quizTitle}
+              </span>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
+                {assessment.title}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+                {assessment.desc}
+              </p>
+            </div>
+
+            {/* Bảng thông số 3 ô */}
+            <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50">
+                <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Đúng</span>
+                </div>
+                <p className="text-lg font-black text-emerald-900 dark:text-emerald-200 mt-1">
+                  {totalCorrect} <span className="text-xs font-normal opacity-70">/ {totalQuestions} câu</span>
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50">
+                <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-xs font-bold">
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>Sai / Bỏ qua</span>
+                </div>
+                <p className="text-lg font-black text-rose-900 dark:text-rose-200 mt-1">
+                  {totalWrong} <span className="text-xs font-normal opacity-70">câu</span>
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 text-xs font-bold">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>Thời gian</span>
+                </div>
+                <p className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1.5">
+                  {formatTime(timeSpent)}
+                </p>
+              </div>
+            </div>
+
+            {/* Nút hành động */}
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate(`/quizzes/${result.quizId}/take?mode=EXAM`)}
+                className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Thi lại đề này</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate(`/quizzes/${result.quizId}/take?mode=PRACTICE`)}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm border border-slate-200 dark:border-slate-700 transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+              >
+                <BookOpen className="w-4 h-4 text-brand-600" />
+                <span>Luyện tập từng câu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Filter Tabs xem lại */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-brand-600" />
+            <span>Đối soát chi tiết toàn bộ câu hỏi</span>
+          </h2>
+
+          {/* Filter Pills */}
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setFilterType('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                filterType === 'ALL'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+            >
+              Tất cả ({totalQuestions})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterType('CORRECT')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                filterType === 'CORRECT'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900'
+              }`}
+            >
+              Câu đúng ({totalCorrect})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterType('WRONG')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                filterType === 'WRONG'
+                  ? 'bg-rose-600 text-white shadow-2xs'
+                  : 'text-rose-600 dark:text-rose-400 hover:text-rose-800'
+              }`}
+            >
+              Câu sai ({totalWrong})
+            </button>
+            {result.questionReviews?.some((q) => q.isMarkedForReview) && (
+              <button
+                type="button"
+                onClick={() => setFilterType('FLAGGED')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  filterType === 'FLAGGED'
+                    ? 'bg-amber-500 text-white shadow-2xs'
+                    : 'text-amber-700 dark:text-amber-400 hover:text-amber-900'
+                }`}
+              >
+                Gắn cờ
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4. Question Review Cards */}
+        <div className="space-y-5">
+          {filteredQuestions.map((q, idx) => {
+            let referencesList: { url: string; label: string }[] = [];
+            if (q.referencesUrl) {
+              try {
+                referencesList = JSON.parse(q.referencesUrl);
+              } catch {
+                referencesList = [];
+              }
+            }
+
+            return (
+              <div
+                key={q.questionId}
+                className={`rounded-3xl border p-6 sm:p-7 shadow-xs space-y-5 bg-white dark:bg-slate-900 transition ${
+                  q.isCorrect
+                    ? 'border-slate-200/90 dark:border-slate-800'
+                    : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/10 dark:bg-rose-950/10'
+                }`}
+              >
+                {/* Top: Status Badge + Index */}
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`w-7 h-7 rounded-xl font-black text-xs flex items-center justify-center ${
+                      q.isCorrect
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                    }`}>
+                      {q.orderIndex || idx + 1}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">
+                      Câu {q.orderIndex || idx + 1}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {q.isMarkedForReview && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <Flag className="w-3 h-3 fill-amber-500" />
+                        <span>Đã gắn cờ</span>
+                      </span>
+                    )}
+
+                    <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black ${
+                      q.isCorrect
+                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 dark:bg-emerald-950/70 dark:border-emerald-800 dark:text-emerald-300'
+                        : 'bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/70 dark:border-rose-800 dark:text-rose-300'
+                    }`}>
+                      {q.isCorrect ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                      <span>{q.isCorrect ? 'Chính xác' : 'Chưa đúng'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Content & Code */}
+                <div className="space-y-3">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
+                    {q.content}
+                  </h3>
+                  {q.codeSnippet && (
+                    <div className="rounded-2xl bg-slate-950 text-slate-100 p-4 font-mono text-xs overflow-x-auto border border-slate-800">
+                      <pre><code>{q.codeSnippet.replace(/```/g, '')}</code></pre>
+                    </div>
+                  )}
+                </div>
+
+                {/* Options List with Review indicators */}
+                <div className="space-y-2.5">
+                  {q.options.map((opt, optIdx) => {
+                    const letter = String.fromCharCode(65 + optIdx);
+                    const isCandidateChoice = q.selectedOptionId === opt.id;
+                    const isRightOption = opt.isCorrect;
+
+                    let optStyle = 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-slate-700 dark:text-slate-300';
+                    let badgeStyle = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+
+                    if (isRightOption) {
+                      optStyle = 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold';
+                      badgeStyle = 'bg-emerald-600 text-white font-bold';
+                    } else if (isCandidateChoice && !q.isCorrect) {
+                      optStyle = 'border-rose-400 bg-rose-50/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 line-through';
+                      badgeStyle = 'bg-rose-600 text-white font-bold';
+                    }
+
+                    return (
+                      <div
+                        key={opt.id}
+                        className={`p-3.5 rounded-2xl border text-xs sm:text-sm flex items-start gap-3 transition ${optStyle}`}
+                      >
+                        <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${badgeStyle}`}>
+                          {letter}
+                        </span>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="leading-relaxed">{opt.content}</span>
+                            {isCandidateChoice && (
+                              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 shrink-0">
+                                Bạn chọn
+                              </span>
+                            )}
+                          </div>
+                          {opt.explanation && (
+                            <p className="text-[11px] font-normal opacity-85 text-slate-600 dark:text-slate-400 pt-0.5">
+                              {opt.explanation}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Short Answer & References */}
+                {(q.shortAnswer || referencesList.length > 0) && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    {q.shortAnswer && (
+                      <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-xs text-amber-950 dark:text-amber-200">
+                        <strong className="text-amber-900 dark:text-amber-300 font-bold block mb-0.5">
+                          💡 Tóm tắt kiến thức cốt lõi:
+                        </strong>
+                        <p className="leading-relaxed">{q.shortAnswer}</p>
+                      </div>
+                    )}
+
+                    {referencesList.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
+                        <span className="text-slate-400 font-medium">Tài liệu tham khảo:</span>
+                        {referencesList.map((ref, rIdx) => (
+                          <a
+                            key={rIdx}
+                            href={ref.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-brand-600 dark:text-brand-400 hover:underline font-semibold"
+                          >
+                            <span>{ref.label || ref.url}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};

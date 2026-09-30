@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.*;
 
 @Slf4j
 @Service
@@ -74,7 +75,10 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
         try {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_INITIAL_QUESTIONS_PROMPT, pos, lvl, top, skills);
-            String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
+            CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
+                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+            );
+            String rawResponse = future.get(5, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null && root.has("questions") && root.get("questions").isArray()) {
                 List<GeneratedQuestionDto> result = new ArrayList<>();
@@ -91,6 +95,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     return result;
                 }
             }
+        } catch (TimeoutException te) {
+            log.info(">>> [InterviewAiEngine] LLM quá 5s khi tạo câu hỏi ban đầu, tự động dùng Expert Blueprint.");
         } catch (Exception e) {
             log.warn(">>> [InterviewAiEngine] LLM generateInitialQuestions gặp sự cố, chuyển sang Expert Fallback: {}", e.getMessage());
         }
@@ -232,7 +238,10 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         try {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_SCENARIO_BEHAVIORAL_PROMPT,
                     pos, lvl, techStr, projStr, pos, pos);
-            String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
+            CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
+                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+            );
+            String rawResponse = future.get(5, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null && root.has("questions") && root.get("questions").isArray()) {
                 List<GeneratedQuestionDto> result = new ArrayList<>();
@@ -249,6 +258,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     return result;
                 }
             }
+        } catch (TimeoutException te) {
+            log.info(">>> [InterviewAiEngine] LLM quá 5s khi tạo câu hỏi tình huống, tự động dùng Expert Blueprint.");
         } catch (Exception e) {
             log.warn(">>> [InterviewAiEngine] LLM generateScenarioAndBehavioralQuestions gặp sự cố, chuyển sang Expert Fallback: {}", e.getMessage());
         }
