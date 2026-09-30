@@ -37,7 +37,9 @@ public class SecurityConfig {
             "/auth/forgot-password",
             "/auth/reset-password",
             "/auth/refresh-token",
-            "/public/**"
+            "/public/**",
+            "/quizzes",
+            "/quizzes/**"
     };
 
     @Bean

@@ -1,23 +1,32 @@
 package com.devready.learning.quiz.dto.response;
 
+import com.devready.learning.enums.AttemptStatus;
+import com.devready.learning.enums.QuizMode;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Getter
+@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class QuizAttemptHistoryResponse {
-    private UUID id;
-    private UUID quizId;
+    private Long id;
+    private Long quizId;
     private String quizTitle;
     private String topic;
+    private QuizMode mode;
     private Float score;
     private Integer totalQuestions;
-    private Integer correctAnswers;
+    private Integer totalCorrect;
     private Integer durationMinutes;
-    private String status;
+    private Integer timeSpentSeconds;
+    private AttemptStatus status;
     private Instant startedAt;
     private Instant submittedAt;
 }

@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CandidateLevel } from '@/types';
 import { QuizHeader } from '@/components/quiz/QuizHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { QuizSidebar } from '@/components/quiz/QuizSidebar';
 import { quizService, QuizItem } from '@/services/quizService';
 import { flashcardService } from '@/services/flashcardService';
-import { Clock, HelpCircle, ChevronLeft, ChevronRight, RefreshCw, BookOpen, RotateCcw } from 'lucide-react';
+import { Clock, HelpCircle, ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const QuizzesPage: React.FC = () => {
@@ -17,13 +16,18 @@ export const QuizzesPage: React.FC = () => {
   const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
-  const [level, setLevel] = useState<CandidateLevel | ''>('');
+  const [level, setLevel] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const [quizzes, setQuizzes] = useState<QuizItem[]>([]);
-  const [totalElements, setTotalElements] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const QUIZ_LEVEL_OPTIONS = [
+    { value: '', label: 'Tất cả mức độ' },
+    { value: 'BEGINNER', label: 'Cơ bản' },
+    { value: 'INTERMEDIATE', label: 'Nâng cao' },
+  ];
 
   const QUIZ_SORT_OPTIONS = [
     { value: 'NEWEST', label: 'Mới nhất' },
@@ -58,11 +62,13 @@ export const QuizzesPage: React.FC = () => {
   // Lấy danh sách đề thi Quiz thực tế từ Database
   useEffect(() => {
     setIsLoading(true);
-    quizService.getQuizzes(currentPage - 1, 9)
+    quizService.getQuizzes({
+      page: currentPage - 1,
+      size: 9,
+    })
       .then((res) => {
         const list = res.content || [];
         setQuizzes(list);
-        setTotalElements(res.totalElements || 0);
         setTotalPages(Math.max(1, res.totalPages || 1));
 
         // Hợp nhất các topic thực tế từ các đề thi đang có trong DB
@@ -79,20 +85,8 @@ export const QuizzesPage: React.FC = () => {
       });
   }, [currentPage]);
 
-  const getTopicBadge = (topic?: string, title?: string) => {
-    const t = (topic || title || '').toLowerCase();
-    if (t.includes('react')) return '⚛️';
-    if (t.includes('java') || t.includes('spring')) return '☕';
-    if (t.includes('type') || t.includes('ts')) return 'TS';
-    if (t.includes('script') || t.includes('js')) return 'JS';
-    if (t.includes('docker') || t.includes('devops')) return '🐳';
-    if (t.includes('sql') || t.includes('db') || t.includes('database')) return '🗄️';
-    if (t.includes('python') || t.includes('ai')) return '🐍';
-    return '💻';
-  };
-
-  const handleStartQuiz = (quizId: string, title: string, mode: 'EXAM' | 'PRACTICE') => {
-    alert(`🚀 Bắt đầu bài trắc nghiệm (ID: ${quizId}): "${title}"\n• Chế độ: ${mode === 'EXAM' ? 'Bài thi tính giờ (Toàn bộ đề)' : 'Hiển thị giải thích từng câu (Luyện tập)'}`);
+  const handleStartQuiz = (quizId: number | string, mode: 'EXAM' | 'PRACTICE') => {
+    navigate(`/quizzes/${quizId}/take?mode=${mode}`);
   };
 
   // Lọc và sắp xếp danh sách đề thi trắc nghiệm
@@ -131,19 +125,24 @@ export const QuizzesPage: React.FC = () => {
       );
     }
 
-    // 4. Sắp xếp theo lựa chọn
+    // 4. Lọc theo level
+    if (level) {
+      result = result.filter((quiz) => (quiz.level || '').toUpperCase() === level.toUpperCase());
+    }
+
+    // 5. Sắp xếp theo lựa chọn
     if (sortBy === 'TITLE_ASC') {
       result.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
     } else if (sortBy === 'TITLE_DESC') {
       result.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
     } else if (sortBy === 'DURATION_ASC') {
-      result.sort((a, b) => (a.duration || 0) - (b.duration || 0));
+      result.sort((a, b) => (a.durationMinutes || 0) - (b.durationMinutes || 0));
     } else if (sortBy === 'DURATION_DESC') {
-      result.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+      result.sort((a, b) => (b.durationMinutes || 0) - (a.durationMinutes || 0));
     } else if (sortBy === 'QUESTIONS_DESC') {
-      result.sort((a, b) => (b.questions?.length || 0) - (a.questions?.length || 0));
+      result.sort((a, b) => (b.totalQuestions || 0) - (a.totalQuestions || 0));
     } else if (sortBy === 'QUESTIONS_ASC') {
-      result.sort((a, b) => (a.questions?.length || 0) - (b.questions?.length || 0));
+      result.sort((a, b) => (a.totalQuestions || 0) - (b.totalQuestions || 0));
     } else if (sortBy === 'OLDEST') {
       result.sort((a, b) => new Date(a.createdAt || '').getTime() - new Date(b.createdAt || '').getTime());
     } else {
@@ -152,7 +151,7 @@ export const QuizzesPage: React.FC = () => {
     }
 
     return result;
-  }, [quizzes, searchQuery, selectedTechs, selectedCareers, sortBy]);
+  }, [quizzes, searchQuery, selectedTechs, selectedCareers, level, sortBy]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
@@ -160,24 +159,27 @@ export const QuizzesPage: React.FC = () => {
       <QuizHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ đề kiểm tra và phương thức làm bài phù hợp: Làm bài thi tính giờ hoặc Hiển thị từng câu nhé!" />
+      <DevieGuidanceBar
+        message="Chọn 'Chế độ thi' để làm bài tính giờ và nộp toàn bộ đề, hoặc 'Từng câu' để luyện tập và xem ngay giải thích chi tiết!"
+      />
 
       {/* 3. Filter Bar */}
       <FlashcardFilterBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Tìm kiếm đề thi trắc nghiệm theo tên hoặc chủ đề..."
         selectedTechs={selectedTechs}
         onTechsChange={setSelectedTechs}
         selectedCareers={selectedCareers}
         onCareersChange={setSelectedCareers}
         level={level}
         onLevelChange={setLevel}
+        levelLabel="Mức độ câu hỏi"
+        levelOptions={QUIZ_LEVEL_OPTIONS}
         sortBy={sortBy}
         onSortChange={setSortBy}
-        sortOptions={QUIZ_SORT_OPTIONS}
         techOptions={filterTechOptions}
         careerOptions={filterCareerOptions}
+        sortOptions={QUIZ_SORT_OPTIONS}
         onReset={() => {
           setSearchQuery('');
           setSelectedTechs([]);
@@ -187,59 +189,25 @@ export const QuizzesPage: React.FC = () => {
         }}
       />
 
-      {/* 4. Main 2-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Left Column: 9 Quiz Cards Grid (70%) */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Danh sách đề kiểm tra trắc nghiệm
-            </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Hiển thị {filteredQuizzes.length} / {totalElements} đề thi
-            </span>
-          </div>
-
-          {/* Cards Grid / Loading / Empty State */}
+      {/* 4. Main Content: Grid + Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Left Column: Quiz Cards (3 Cols) */}
+        <div className="lg:col-span-3 space-y-6">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <RefreshCw className="w-7 h-7 text-brand-600 animate-spin" />
-              <p className="text-xs text-slate-500">Đang tải danh sách đề thi trắc nghiệm từ hệ thống...</p>
-            </div>
-          ) : quizzes.length === 0 ? (
-            <div className="text-center py-16 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                  Chưa có bài thi trắc nghiệm nào trong cơ sở dữ liệu
-                </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Hệ thống đang chuẩn bị các bộ đề thi mới theo vị trí mục tiêu. Bạn có thể quay lại sau hoặc thử làm thử thách Flashcard nhé!
-                </p>
-              </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/flashcards')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
-                >
-                  Sang ôn luyện Flashcards
-                </button>
-              </div>
+            <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+              <RefreshCw className="w-8 h-8 text-brand-600 animate-spin mx-auto mb-3" />
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                Đang tải danh sách bài trắc nghiệm từ hệ thống...
+              </p>
             </div>
           ) : filteredQuizzes.length === 0 ? (
-            <div className="text-center py-14 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center">
-                <RotateCcw className="w-5 h-5" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                Không tìm thấy đề thi phù hợp với bộ lọc
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Hãy thử chọn kỹ năng hoặc nghề nghiệp khác để xem danh sách đề thi.
+            <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+              <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
+                Không tìm thấy bài trắc nghiệm nào
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+                Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc công nghệ.
               </p>
               <button
                 type="button"
@@ -248,74 +216,79 @@ export const QuizzesPage: React.FC = () => {
                   setSelectedTechs([]);
                   setSelectedCareers([]);
                   setLevel('');
-                  setSortBy('NEWEST');
                 }}
-                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
               >
                 Đặt lại bộ lọc
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredQuizzes.map((quiz) => {
-                const questionCount = quiz.questions?.length ?? 10;
+                const questionCount = quiz.totalQuestions || quiz.questions?.length || 0;
+                const duration = quiz.durationMinutes || 15;
+                const levelLabel = (quiz.level || 'BEGINNER').toUpperCase() === 'INTERMEDIATE' ? 'Nâng cao' : 'Cơ bản';
+
                 return (
                   <div
                     key={quiz.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3.5 group"
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition duration-200"
                   >
-                    {/* Top: Logo + Title */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 font-black text-sm flex items-center justify-center shrink-0 border border-brand-200 dark:border-brand-800/60 shadow-2xs group-hover:scale-105 transition-transform">
-                          {getTopicBadge(quiz.topic, quiz.title)}
-                        </div>
-
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
-                          {quiz.topic || 'Mới'}
+                    <div className="space-y-3">
+                      {/* Top Row: Tech Tag + Level Tag */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                          {quiz.topic || 'Chung'}
+                        </span>
+                        <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                          (quiz.level || '').toUpperCase() === 'INTERMEDIATE'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50'
+                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50'
+                        }`}>
+                          {levelLabel}
                         </span>
                       </div>
 
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2 min-h-[38px]">
+                      {/* Title */}
+                      <h3 className="text-sm font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition">
                         {quiz.title}
-                      </h4>
+                      </h3>
 
-                      <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                      {/* Meta info */}
+                      <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 pt-1">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-brand-500" /> {quiz.duration || 15} phút
+                          <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
+                          <strong className="text-slate-700 dark:text-slate-300 font-semibold">{questionCount}</strong> câu
                         </span>
-                        <span>•</span>
                         <span className="flex items-center gap-1">
-                          <HelpCircle className="w-3 h-3 text-brand-500" /> {questionCount} câu hỏi
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                          <strong className="text-slate-700 dark:text-slate-300 font-semibold">{duration}</strong> phút
                         </span>
                       </div>
                     </div>
 
-                    {/* 2 Chế độ làm bài ghi rõ ràng trên Card */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
-                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Chọn chế độ làm bài:
-                      </p>
-
-                      <div className="grid grid-cols-2 gap-1.5">
+                    {/* Bottom Action: 2 Mode buttons */}
+                    <div className="pt-5 mt-2 border-t border-slate-100 dark:border-slate-800/80">
+                      <div className="grid grid-cols-2 gap-2">
                         {/* Mode 1: Chế độ bài thi */}
                         <button
                           type="button"
-                          onClick={() => handleStartQuiz(quiz.id, quiz.title, 'EXAM')}
-                          className="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition text-center shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-1"
+                          onClick={() => handleStartQuiz(quiz.id, 'EXAM')}
+                          className="px-2.5 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition text-center shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
                           title="Thi bấm giờ toàn bộ đề và nộp bài"
                         >
-                          <Clock className="w-3 h-3 shrink-0" />
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
                           <span>Chế độ thi</span>
                         </button>
 
                         {/* Mode 2: Hiển thị từng câu */}
                         <button
                           type="button"
-                          onClick={() => handleStartQuiz(quiz.id, quiz.title, 'PRACTICE')}
-                          className="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-center border border-slate-200 dark:border-slate-700 cursor-pointer active:scale-95 flex items-center justify-center gap-1"
+                          onClick={() => handleStartQuiz(quiz.id, 'PRACTICE')}
+                          className="px-2.5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition text-center border border-slate-200 dark:border-slate-700 cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
                           title="Luyện tập xem giải thích ngay sau mỗi câu"
                         >
+                          <BookOpen className="w-3.5 h-3.5 shrink-0" />
                           <span>Từng câu</span>
                         </button>
                       </div>
@@ -363,13 +336,10 @@ export const QuizzesPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Quiz Sidebar (No Challenge, only History) */}
-        <div className="lg:col-span-4 space-y-6 sticky top-24">
-          <QuizSidebar
-            onRetake={(id, mode) => handleStartQuiz(id, 'Đề thi trắc nghiệm', mode)}
-          />
+        {/* Right Column: Sidebar */}
+        <div className="lg:col-span-1">
+          <QuizSidebar />
         </div>
-
       </div>
     </div>
   );

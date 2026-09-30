@@ -1,19 +1,29 @@
 package com.devready.learning.quiz.dto.response;
 
+import com.devready.common.enums.Position;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
+@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class QuizResponse {
-    private UUID id;
+    private Long id;
     private String title;
     private String topic;
-    private Integer duration;
+    private String level;
+    private Position targetPosition;
+    private Integer durationMinutes;
+    private Integer totalQuestions;
+    private Boolean isActive;
     private Instant createdAt;
     private Instant updatedAt;
     private List<QuizQuestionResponse> questions;

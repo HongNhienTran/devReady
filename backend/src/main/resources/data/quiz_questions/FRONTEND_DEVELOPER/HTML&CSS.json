@@ -1,0 +1,2420 @@
+{
+  "beginner": [
+    {
+      "stem": "Phần tử có `position: absolute` được định vị theo mốc nào?",
+      "options": [
+        {
+          "text": "Ancestor gần nhất có position khác `static`",
+          "correct": true,
+          "rationale": "Nếu không có thì theo initial containing block (gốc tài liệu. Đây là quy tắc chuẩn: absolute tìm ngược lên positioned ancestor gần nhất; vì vậy pattern phổ biến là đặt `position: relative` cho parent làm mốc."
+        },
+        {
+          "text": "Luôn theo viewport, bất kể ancestor",
+          "correct": false,
+          "rationale": "Định vị theo viewport là hành vi của `position: fixed`, không phải absolute."
+        },
+        {
+          "text": "Luôn theo phần tử cha trực tiếp",
+          "correct": false,
+          "rationale": "Cha trực tiếp chỉ là mốc khi chính nó được positioned (khác static); nếu không, absolute bỏ qua và tìm tiếp lên trên."
+        },
+        {
+          "text": "Theo vị trí gốc của chính nó trong document flow",
+          "correct": false,
+          "rationale": "Offset từ vị trí gốc là hành vi của `position: relative`; absolute thoát hẳn khỏi flow và không giữ chỗ cũ."
+        }
+      ],
+      "shortAnswer": "`position: absolute` đưa phần tử ra khỏi document flow và định vị theo ancestor gần nhất có position khác `static` (relative/absolute/fixed/sticky). Nếu không ancestor nào được positioned, mốc là initial containing block — về hình ảnh giống định vị theo trang. Vì vậy thường đặt `position: relative` cho parent để làm mốc.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position",
+          "label": "MDN — position"
+        }
+      ]
+    },
+    {
+      "stem": "Khác biệt cốt lõi giữa CSS Grid và Flexbox là gì?",
+      "options": [
+        {
+          "text": "Grid là layout 2 chiều, Flexbox là layout 1 chiều",
+          "correct": true,
+          "rationale": "Đây là ranh giới thiết kế của hai spec: Grid kiểm soát đồng thời cả hàng lẫn cột, Flexbox phân bổ item dọc theo một trục chính. Grid xếp theo rows và columns đồng thời; Flexbox theo một trục."
+        },
+        {
+          "text": "Grid mới và nhanh hơn nên thay thế hoàn toàn Flexbox",
+          "correct": false,
+          "rationale": "Hai công cụ bổ trợ nhau, không thay thế: Grid hợp cho khung trang, Flexbox hợp cho dàn hàng trong component; thực tế thường dùng cả hai lồng nhau."
+        },
+        {
+          "text": "Flexbox không center được theo chiều dọc, phải dùng Grid",
+          "correct": false,
+          "rationale": "Flexbox center dọc bình thường bằng `align-items: center`; đây là một use case kinh điển của nó."
+        },
+        {
+          "text": "Grid chỉ hoạt động với số cột cố định khai báo trước",
+          "correct": false,
+          "rationale": "Grid có `auto-fit`/`auto-fill` + `minmax()` để sinh cột linh hoạt theo không gian, không cần cố định số cột."
+        }
+      ],
+      "shortAnswer": "Grid là hệ layout 2 chiều — kiểm soát rows và columns cùng lúc, hợp cho khung trang tổng thể (header/sidebar/main). Flexbox là 1 chiều — phân bổ item dọc một trục (row hoặc column), hợp cho navigation bar, dàn nút, card nội bộ. Chúng bổ trợ nhau và thường được lồng vào nhau trong cùng một trang.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Relationship_of_grid_layout_with_other_layout_methods",
+          "label": "MDN — Grid layout and other layout methods"
+        }
+      ]
+    },
+    {
+      "stem": "Đặt `width: 200px` cho một thẻ `<span>` nhưng không có tác dụng. Vì sao?",
+      "options": [
+        {
+          "text": "`<span>` là inline element — width/height bị bỏ qua",
+          "correct": true,
+          "rationale": "Cần đổi sang `inline-block` hoặc `block`. Inline element chỉ rộng theo nội dung và bỏ qua width/height; `inline-block` giữ khả năng nằm cùng dòng nhưng nhận được kích thước."
+        },
+        {
+          "text": "Phải thêm `!important` thì width mới áp dụng cho span",
+          "correct": false,
+          "rationale": "`!important` chỉ giải quyết xung đột cascade; vấn đề ở đây là display type, không phải độ ưu tiên."
+        },
+        {
+          "text": "Span chỉ nhận width khi có `position: absolute`",
+          "correct": false,
+          "rationale": "Absolute quả thật khiến phần tử nhận width (vì bị blockified), nhưng đó là tác dụng phụ kèm thoát flow — cách đúng và tối thiểu là đổi display."
+        },
+        {
+          "text": "Width trên span phải khai báo bằng đơn vị %",
+          "correct": false,
+          "rationale": "Đơn vị không liên quan; inline element bỏ qua width bất kể px hay %."
+        }
+      ],
+      "shortAnswer": "Vì `<span>` mặc định là inline element: chỉ chiếm chiều rộng theo nội dung, bỏ qua `width`/`height` và margin dọc. Muốn đặt kích thước, đổi `display: inline-block` (vẫn nằm cùng dòng, nhận width/height) hoặc `display: block` (chiếm cả hàng, bắt đầu dòng mới).",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/display",
+          "label": "MDN — display"
+        }
+      ]
+    },
+    {
+      "stem": "Pseudo-class và pseudo-element khác nhau như thế nào?",
+      "options": [
+        {
+          "text": "Pseudo-class chọn theo trạng thái; pseudo-element tạo hoặc chọn phần ảo",
+          "correct": true,
+          "rationale": "Pseudo-element tạo hoặc chọn phần ảo của phần tử (`::before`, `::first-line`. Đúng bản chất: pseudo-class lọc phần tử có thật theo điều kiện; pseudo-element trỏ tới một \"mảnh\" không tồn tại trong DOM. Cú pháp phân biệt bằng `:` và `::`. Ví dụ `:hover` và `:first-child` thuộc nhóm đầu, còn `::before` và `::first-line` thuộc nhóm sau."
+        },
+        {
+          "text": "Pseudo-class dành cho class, pseudo-element dành cho id",
+          "correct": false,
+          "rationale": "Không liên quan tới class/id — cả hai đều đi kèm bất kỳ selector nào (`div:hover`, `p::before`)."
+        },
+        {
+          "text": "Hai tên gọi cho cùng một khái niệm, `::` chỉ là cú pháp mới của `:`",
+          "correct": false,
+          "rationale": "Chúng là hai khái niệm khác nhau; CSS3 tách cú pháp `::` cho pseudo-element chính là để phân biệt (dù trình duyệt vẫn chấp nhận `:before` vì tương thích cũ)."
+        },
+        {
+          "text": "Pseudo-element chỉ hoạt động khi có JavaScript kèm theo",
+          "correct": false,
+          "rationale": "`::before`/`::after` là CSS thuần, tạo nội dung qua thuộc tính `content` mà không cần JavaScript."
+        }
+      ],
+      "shortAnswer": "Pseudo-class (một dấu `:`) chọn phần tử **có thật** theo trạng thái hoặc vị trí: `:hover`, `:focus`, `:first-child`, `:nth-child()`. Pseudo-element (hai dấu `::`) tạo hoặc chọn **phần ảo** không có trong DOM: `::before`, `::after`, `::first-line`, `::placeholder`. Nhớ nhanh: class = điều kiện lọc, element = sinh thêm \"mảnh\" phần tử.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Pseudo-elements",
+          "label": "MDN — Pseudo-elements"
+        }
+      ]
+    },
+    {
+      "stem": "Một ảnh thuần trang trí (không mang thông tin) nên khai báo thuộc tính `alt` như thế nào?",
+      "options": [
+        {
+          "text": "`alt=\"\"` (chuỗi rỗng) — để screen reader bỏ qua ảnh hoàn toàn",
+          "correct": true,
+          "rationale": "`alt=\"\"` là tín hiệu chuẩn báo \"ảnh trang trí, không cần đọc\"; screen reader sẽ bỏ qua thay vì gây nhiễu."
+        },
+        {
+          "text": "Bỏ hẳn thuộc tính `alt`",
+          "correct": false,
+          "rationale": "Thiếu `alt` khiến nhiều screen reader đọc tên file hoặc URL của ảnh — gây nhiễu tệ hơn cả mô tả thừa."
+        },
+        {
+          "text": "`alt=\"decorative image\"` để mô tả rõ đây là ảnh trang trí",
+          "correct": false,
+          "rationale": "Screen reader sẽ đọc \"decorative image\" — thông tin vô nghĩa với người nghe; ảnh trang trí cần được bỏ qua, không cần được gọi tên."
+        },
+        {
+          "text": "Đặt `alt` bằng tên file, ví dụ `alt=\"banner-01.jpg\"`",
+          "correct": false,
+          "rationale": "Tên file là một trong các lỗi alt phổ biến nhất — không mô tả gì và bị đọc thành chuỗi ký tự khó hiểu."
+        }
+      ],
+      "shortAnswer": "Dùng `alt=\"\"` (chuỗi rỗng, vẫn có thuộc tính). Đây là tín hiệu chuẩn để screen reader bỏ qua ảnh trang trí. Bỏ hẳn `alt` là sai — screen reader có thể đọc tên file thay thế. Quy tắc 3 trường hợp: ảnh mang thông tin → mô tả ngắn nội dung; ảnh là link → mô tả đích đến; ảnh trang trí → `alt=\"\"`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#alt",
+          "label": "MDN — <img> alt attribute"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `id` và `class` trong HTML khác nhau ở điểm cốt lõi nào?",
+      "options": [
+        {
+          "text": "`id` phải duy nhất trên trang; `class` dùng lại được nhiều lần",
+          "correct": true,
+          "rationale": "`class` dùng lại được cho nhiều phần tử và 1 phần tử có thể mang nhiều class. Đúng theo spec: `id` là định danh duy nhất (dùng cho anchor `#section`, `getElementById()`); `class` là nhãn nhóm tái sử dụng, khai báo nhiều class cách nhau bằng dấu cách. Một phần tử mang được nhiều class cùng lúc nhưng chỉ một id duy nhất."
+        },
+        {
+          "text": "`id` dùng cho CSS, còn `class` chỉ dùng cho JavaScript",
+          "correct": false,
+          "rationale": "Cả hai đều dùng được ở cả CSS (`#id`, `.class`) lẫn JavaScript (`getElementById`, `querySelector`, `getElementsByClassName`) — khác biệt nằm ở tính duy nhất, không phải nơi sử dụng."
+        },
+        {
+          "text": "Không có khác biệt về hành vi, chỉ là hai cách đặt tên khác nhau",
+          "correct": false,
+          "rationale": "Khác biệt là thật: `id` duy nhất và có specificity cao hơn hẳn trong CSS; anchor link `#ten-id` và `getElementById()` chỉ hoạt động với `id`."
+        },
+        {
+          "text": "Một phần tử có thể có nhiều `id` nhưng chỉ có một `class`",
+          "correct": false,
+          "rationale": "Ngược lại hoàn toàn: mỗi phần tử chỉ có một `id`, nhưng thuộc tính `class` chứa được nhiều tên class cách nhau bằng dấu cách."
+        }
+      ],
+      "shortAnswer": "`id` phải duy nhất trên toàn trang, mỗi giá trị chỉ thuộc về một phần tử — dùng cho anchor link (`#section`) và `getElementById()`. `class` tái sử dụng được: nhiều phần tử chia sẻ cùng class, và một phần tử mang được nhiều class. Trong CSS, `#id` có specificity cao hơn `.class` nên khó override — vì vậy nên ưu tiên class để style.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/id",
+          "label": "MDN — id global attribute"
+        }
+      ]
+    },
+    {
+      "stem": "Khi nào nên dùng `<section>` thay vì `<div>`?",
+      "options": [
+        {
+          "text": "Khi khối nội dung có chủ đề riêng (thường kèm heading)",
+          "correct": true,
+          "rationale": "Ví dụ phần mô tả, phần reviews của trang sản phẩm; `<div>` chỉ dành cho nhóm phần tử thuần style/layout. Đúng ranh giới: `<section>` mang ý nghĩa \"một phần nội dung theo chủ đề\" và được screen reader nhận diện; `<div>` không có ý nghĩa gì, chỉ là hộp để style."
+        },
+        {
+          "text": "Khi cần áp dụng CSS Grid hoặc Flexbox — `<div>` không hỗ trợ các display mới",
+          "correct": false,
+          "rationale": "Mọi phần tử đều nhận `display: grid/flex` như nhau; việc chọn thẻ không liên quan tới khả năng layout."
+        },
+        {
+          "text": "Luôn luôn — `<section>` là phiên bản mới thay thế hoàn toàn `<div>` trong HTML5",
+          "correct": false,
+          "rationale": "`<div>` vẫn là lựa chọn đúng khi chỉ cần một wrapper để style/layout; bọc mọi thứ bằng `<section>` vô nghĩa còn làm nhiễu accessibility tree."
+        },
+        {
+          "text": "Khi muốn phần tử tự có margin và style mặc định đẹp hơn",
+          "correct": false,
+          "rationale": "`<section>` và `<div>` có style mặc định gần như giống nhau (cùng là block); khác biệt nằm ở ngữ nghĩa, không phải hình thức."
+        }
+      ],
+      "shortAnswer": "Dùng `<section>` khi khối nội dung có **chủ đề riêng**, thường đi kèm heading — ví dụ trang sản phẩm có section mô tả, section reviews, section thông số. Dùng `<div>` khi chỉ cần một hộp để style hoặc layout, không mang ý nghĩa nội dung. Screen reader nhận diện `<section>` như một vùng nội dung; `<div>` thì vô hình về ngữ nghĩa.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/section",
+          "label": "MDN — <section>"
+        }
+      ]
+    },
+    {
+      "stem": "Với HTML sau, selector `.card > p` chọn những đoạn văn nào?",
+      "options": [
+        {
+          "text": "Chỉ đoạn A",
+          "correct": true,
+          "rationale": "`>` là child combinator — chỉ khớp **con trực tiếp** của `.card`. Đoạn A là con trực tiếp; đoạn B nằm trong `<section>` nên là cháu, không khớp."
+        },
+        {
+          "text": "Cả A và B",
+          "correct": false,
+          "rationale": "Chọn cả con lẫn cháu là hành vi của descendant combinator (dấu cách): `.card p`. Ở đây dùng `>` nên B bị loại."
+        },
+        {
+          "text": "Chỉ đoạn B",
+          "correct": false,
+          "rationale": "B là cháu (lồng qua `<section>`) — chính là phần tử mà `>` loại trừ; còn A mới là con trực tiếp được chọn."
+        },
+        {
+          "text": "Không đoạn nào, vì `.card` là `<div>` chứ không phải danh sách",
+          "correct": false,
+          "rationale": "Child combinator hoạt động với mọi loại phần tử cha — không có ràng buộc nào về `<div>` hay danh sách."
+        }
+      ],
+      "shortAnswer": "Chỉ đoạn A. `.card > p` dùng child combinator (`>`) nên chỉ khớp `<p>` là **con trực tiếp** của `.card`. Đoạn B lồng trong `<section>` — là cháu, không phải con — nên bị loại. Muốn chọn cả A lẫn B thì dùng descendant combinator (dấu cách): `.card p`, khớp mọi cấp con cháu.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Child_combinator",
+          "label": "MDN — Child combinator"
+        }
+      ]
+    },
+    {
+      "stem": "Hai rule sau có cùng specificity và cùng áp lên một phần tử `.note`. Chữ có màu gì?",
+      "options": [
+        {
+          "text": "red — khi specificity bằng nhau, rule khai báo sau trong source thắng",
+          "correct": true,
+          "rationale": "Đúng quy tắc source order của cascade: cùng specificity thì khai báo xuất hiện sau (trong cùng file hoặc file được load sau) ghi đè khai báo trước."
+        },
+        {
+          "text": "blue — rule khai báo trước được ưu tiên vì đọc từ trên xuống",
+          "correct": false,
+          "rationale": "Ngược quy tắc: trình duyệt đọc từ trên xuống nhưng giá trị **sau cùng** cho mỗi thuộc tính mới là giá trị thắng, không phải giá trị đầu tiên."
+        },
+        {
+          "text": "Không xác định — kết quả tùy trình duyệt",
+          "correct": false,
+          "rationale": "Cascade là thuật toán chuẩn hóa trong spec, mọi trình duyệt cho cùng kết quả: rule sau thắng khi specificity bằng nhau."
+        },
+        {
+          "text": "Trình duyệt báo lỗi vì khai báo trùng thuộc tính",
+          "correct": false,
+          "rationale": "CSS không có khái niệm lỗi trùng khai báo — ghi đè lẫn nhau là cơ chế hoạt động bình thường của cascade (và là nền tảng của utility/override class)."
+        }
+      ],
+      "shortAnswer": "Chữ màu red. Khi hai rule có **cùng specificity**, cascade phân xử bằng **source order**: rule xuất hiện sau trong mã nguồn (hoặc trong file CSS được load sau) thắng. Đây là lý do thứ tự import stylesheet quan trọng — file override phải đứng sau file base. Source order chỉ được xét khi specificity đã hòa; specificity khác nhau thì nó không có tiếng nói.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade",
+          "label": "MDN — Introducing the CSS cascade"
+        }
+      ]
+    },
+    {
+      "stem": "Một phần tử khai báo `width: 50%`. Con số 50% được tính dựa trên mốc nào?",
+      "options": [
+        {
+          "text": "Chiều rộng của phần tử cha chứa nó (containing block)",
+          "correct": true,
+          "rationale": "Đơn vị `%` trên width luôn tương đối theo phần tử cha — cha rộng 800px thì con `50%` = 400px; cha đổi kích thước thì con tự tính lại."
+        },
+        {
+          "text": "Chiều rộng của viewport (cửa sổ trình duyệt)",
+          "correct": false,
+          "rationale": "Tương đối theo viewport là đơn vị `vw` (`50vw` = nửa bề rộng cửa sổ); `%` chỉ nhìn phần tử cha, hai mốc này chỉ trùng nhau khi cha rộng đúng bằng viewport."
+        },
+        {
+          "text": "Font-size của phần tử gốc `html`",
+          "correct": false,
+          "rationale": "Mốc font-size gốc là của đơn vị `rem` — dùng cho kích thước chữ và spacing, không liên quan tới `%`."
+        },
+        {
+          "text": "Độ phân giải màn hình thiết bị",
+          "correct": false,
+          "rationale": "CSS không đo theo độ phân giải phần cứng; mọi đơn vị đều quy về CSS pixel và các mốc trong layout (cha, viewport, font-size)."
+        }
+      ],
+      "shortAnswer": "`width: 50%` tính theo **chiều rộng của phần tử cha** (containing block) — cha rộng 800px thì con chiếm 400px, cha co giãn thì con tính lại theo. Phân biệt với các mốc khác: `50vw` theo viewport, `rem` theo font-size của `html`, `px` là giá trị cố định không phụ thuộc gì.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/percentage",
+          "label": "MDN — <percentage>"
+        }
+      ]
+    },
+    {
+      "stem": "Cách chuẩn để liên kết một `<label>` với ô input của nó là gì?",
+      "options": [
+        {
+          "text": "`for` của label trùng `id` của input, hoặc bọc input trong label",
+          "correct": true,
+          "rationale": "Đúng cả hai cách hợp lệ: `<label for=\"email\">` + `<input id=\"email\">`, hoặc `<label>Email <input></label>` — cả hai đều cho click label focus vào input và screen reader đọc đúng. Cả hai cách đều tạo liên kết mà screen reader hiểu được."
+        },
+        {
+          "text": "Đặt `for` của label trùng với `class` của input",
+          "correct": false,
+          "rationale": "`for` chỉ khớp theo `id`, không nhận `class` — sai attribute thì liên kết không hình thành dù chữ vẫn hiển thị."
+        },
+        {
+          "text": "Chỉ cần đặt label đứng ngay trước input trong HTML là tự liên kết",
+          "correct": false,
+          "rationale": "Vị trí kề nhau không tạo liên kết ngữ nghĩa — screen reader không gắn được chữ với input, click vào chữ cũng không focus input."
+        },
+        {
+          "text": "Dùng thuộc tính `placeholder` trên input để thay thế label",
+          "correct": false,
+          "rationale": "Placeholder biến mất khi người dùng gõ và không được screen reader đọc nhất quán — nó là gợi ý định dạng, không thay được label."
+        }
+      ],
+      "shortAnswer": "Hai cách chuẩn: (1) đặt `for` của label trùng `id` của input — `<label for=\"email\">Email</label><input id=\"email\">`; (2) bọc input trong label — `<label>Email <input></label>`. Liên kết này giúp click vào chữ là focus/check input (tăng vùng bấm trên mobile) và screen reader đọc đúng tên input. Placeholder không thay được label.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label",
+          "label": "MDN — <label>"
+        }
+      ]
+    },
+    {
+      "stem": "Muốn ẩn một phần tử nhưng nó vẫn giữ nguyên chỗ trống trong layout, dùng cách nào?",
+      "options": [
+        {
+          "text": "`visibility: hidden` — phần tử vô hình nhưng vẫn chiếm không gian",
+          "correct": true,
+          "rationale": "Đúng hành vi: `visibility: hidden` chỉ tắt phần vẽ, box vẫn nằm trong layout nên các phần tử xung quanh không xê dịch."
+        },
+        {
+          "text": "`display: none` — phần tử ẩn đi và giữ nguyên khoảng trống",
+          "correct": false,
+          "rationale": "`display: none` gỡ phần tử khỏi layout hoàn toàn — khoảng trống biến mất và các phần tử sau dồn lên chiếm chỗ."
+        },
+        {
+          "text": "`opacity: 0` là lựa chọn duy nhất vì hai cách kia đều xóa khoảng trống",
+          "correct": false,
+          "rationale": "`opacity: 0` đúng là giữ chỗ, nhưng không phải duy nhất — `visibility: hidden` cũng giữ chỗ; khác biệt là opacity 0 vẫn nhận click, dễ gây bấm nhầm vào phần tử \"vô hình\"."
+        },
+        {
+          "text": "Đặt `width: 0` và `height: 0` cho phần tử",
+          "correct": false,
+          "rationale": "Thu kích thước về 0 chính là làm mất khoảng trống — ngược yêu cầu; nội dung còn có thể tràn ra ngoài nếu không kèm `overflow: hidden`."
+        }
+      ],
+      "shortAnswer": "Dùng `visibility: hidden` — phần tử vô hình nhưng box vẫn chiếm chỗ, layout xung quanh không xê dịch. So sánh: `display: none` gỡ hẳn khỏi layout (mất chỗ, phần tử sau dồn lên); `opacity: 0` cũng giữ chỗ nhưng vẫn nhận sự kiện chuột — người dùng có thể bấm nhầm vào thứ không nhìn thấy.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/visibility",
+          "label": "MDN — visibility"
+        }
+      ]
+    },
+    {
+      "stem": "`border` và `outline` trong CSS khác nhau như thế nào?",
+      "options": [
+        {
+          "text": "`border` thuộc box model nên chiếm chỗ và đẩy layout",
+          "correct": true,
+          "rationale": "`outline` vẽ đè bên ngoài, không chiếm chỗ nên không ảnh hưởng layout. Đúng bản chất: border tính vào kích thước phần tử; outline chỉ là nét vẽ chồng lên trên, có thể đè lên phần tử bên cạnh mà không xê dịch gì."
+        },
+        {
+          "text": "Hai thuộc tính giống hệt nhau, `outline` chỉ là tên cũ của `border`",
+          "correct": false,
+          "rationale": "Là hai thuộc tính độc lập cùng tồn tại: một phần tử có thể có đồng thời cả border lẫn outline, mỗi cái một vai trò."
+        },
+        {
+          "text": "`outline` chiếm chỗ trong layout còn `border` thì không",
+          "correct": false,
+          "rationale": "Đảo ngược sự thật: border nằm giữa padding và margin trong box model nên chiếm chỗ; outline mới là nét vẽ không chiếm chỗ."
+        },
+        {
+          "text": "`outline` đặt được riêng từng cạnh (`outline-top`...) giống border",
+          "correct": false,
+          "rationale": "Outline luôn vẽ đủ bốn cạnh như một khối — không tồn tại `outline-top`; border mới tách được từng cạnh (`border-top`, `border-left`...)."
+        }
+      ],
+      "shortAnswer": "`border` là một phần của box model — vẽ giữa padding và margin, **chiếm chỗ** nên làm phần tử to ra và đẩy layout; tách được từng cạnh, bo góc theo `border-radius`. `outline` vẽ **đè bên ngoài** border, **không chiếm chỗ** nên không xê dịch layout; không tách cạnh, đẩy ra xa bằng `outline-offset`. Outline là focus indicator mặc định của trình duyệt.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/outline",
+          "label": "MDN — outline"
+        },
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/border",
+          "label": "MDN — border"
+        }
+      ]
+    },
+    {
+      "stem": "Thiếu `<!DOCTYPE html>` ở đầu tài liệu gây ra điều gì?",
+      "options": [
+        {
+          "text": "Trình duyệt chuyển sang quirks mode với quy tắc layout cũ",
+          "correct": true,
+          "rationale": "Ở chế độ đó, box model và nhiều quy tắc khác theo hành vi của trình duyệt đời cũ nên layout lệch đi."
+        },
+        {
+          "text": "Trang không hiển thị được cho tới khi khai báo được thêm vào",
+          "correct": false,
+          "rationale": "Trang vẫn hiển thị bình thường, chỉ là các quy tắc layout được diễn giải khác đi."
+        },
+        {
+          "text": "Các thẻ HTML5 mới không được trình duyệt nhận diện",
+          "correct": false,
+          "rationale": "Trình duyệt vẫn phân tích các thẻ đó; khai báo này chỉ chọn chế độ diễn giải CSS."
+        },
+        {
+          "text": "JavaScript không chạy được vì tài liệu bị coi là không hợp lệ",
+          "correct": false,
+          "rationale": "Script chạy bình thường; khai báo này không liên quan gì tới việc thực thi mã."
+        }
+      ],
+      "shortAnswer": "Trình duyệt chuyển sang quirks mode — chế độ tương thích với các trang viết từ thời trước chuẩn. Box model và nhiều quy tắc layout khác được diễn giải theo cách cũ, nên trang hiển thị lệch so với mong đợi.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/head",
+          "label": "MDN — <head>"
+        }
+      ]
+    },
+    {
+      "stem": "Thẻ `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` làm gì?",
+      "options": [
+        {
+          "text": "Báo trình duyệt di động dùng đúng chiều rộng thiết bị thay vì thu nhỏ trang",
+          "correct": true,
+          "rationale": "Không có nó, trình duyệt di động giả định trang rộng khoảng 980px rồi thu nhỏ lại nên chữ bé và media query không khớp."
+        },
+        {
+          "text": "Đặt chiều rộng tối đa cho nội dung của trang",
+          "correct": false,
+          "rationale": "Giới hạn chiều rộng nội dung là việc của CSS; thẻ này chỉ cấu hình viewport của trình duyệt."
+        },
+        {
+          "text": "Bật chế độ responsive cho các quy tắc CSS trong trang",
+          "correct": false,
+          "rationale": "Media query hoạt động dù có thẻ này hay không, chỉ là chúng đối chiếu với một chiều rộng sai."
+        },
+        {
+          "text": "Ngăn người dùng phóng to thu nhỏ trang bằng cử chỉ chạm",
+          "correct": false,
+          "rationale": "Việc chặn phóng to cần thêm tham số riêng, và làm vậy gây hại cho accessibility."
+        }
+      ],
+      "shortAnswer": "Báo trình duyệt di động lấy chiều rộng viewport bằng đúng chiều rộng thiết bị. Không có nó, trình duyệt giả định trang được thiết kế cho màn hình rộng khoảng 980px rồi thu nhỏ toàn bộ lại — chữ bé xíu và media query đối chiếu với con số sai.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries",
+          "label": "MDN — Using media queries"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao không nên chọn thẻ heading (`<h1>`–`<h6>`) theo kích thước chữ mong muốn?",
+      "options": [
+        {
+          "text": "Vì cấp heading tạo ra cấu trúc mục lục cho screen reader",
+          "correct": true,
+          "rationale": "Người dùng screen reader điều hướng bằng cách nhảy giữa các heading, nên thứ bậc sai làm mất bản đồ nội dung."
+        },
+        {
+          "text": "Vì trình duyệt không cho phép thay đổi kích thước chữ của heading",
+          "correct": false,
+          "rationale": "Kích thước chữ hoàn toàn đặt được bằng CSS cho mọi cấp heading."
+        },
+        {
+          "text": "Vì mỗi trang chỉ được phép có đúng một thẻ heading mỗi cấp",
+          "correct": false,
+          "rationale": "Các cấp từ hai trở xuống dùng bao nhiêu lần cũng được, miễn thứ bậc hợp lý."
+        },
+        {
+          "text": "Vì bộ máy tìm kiếm bỏ qua các heading có kích thước chữ không mặc định",
+          "correct": false,
+          "rationale": "Bộ máy tìm kiếm đọc cấu trúc thẻ chứ không đánh giá theo kiểu hiển thị."
+        }
+      ],
+      "shortAnswer": "Vì cấp heading tạo ra cấu trúc mục lục của trang. Người dùng screen reader điều hướng bằng cách nhảy giữa các heading và dựa vào thứ bậc để hiểu tổ chức nội dung. Kích thước chữ nên do CSS quyết định, hoàn toàn tách khỏi việc chọn cấp.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Structuring_documents",
+          "label": "MDN — Structuring documents"
+        }
+      ]
+    },
+    {
+      "stem": "Khi nào dùng `<a>` và khi nào dùng `<button>`?",
+      "options": [
+        {
+          "text": "Thẻ liên kết để điều hướng tới nơi khác, nút để thực hiện hành động",
+          "correct": true,
+          "rationale": "Hai thẻ có hành vi bàn phím và ngữ nghĩa khác nhau, nên dùng sai làm người dùng công nghệ hỗ trợ hiểu nhầm."
+        },
+        {
+          "text": "Thẻ liên kết cho trang khác, nút cho vị trí khác trong cùng trang",
+          "correct": false,
+          "rationale": "Điều hướng trong cùng trang bằng liên kết neo vẫn là điều hướng, nên vẫn dùng thẻ liên kết."
+        },
+        {
+          "text": "Thẻ liên kết khi cần hiển thị chữ, nút khi cần hiển thị icon",
+          "correct": false,
+          "rationale": "Cả hai đều chứa được chữ lẫn icon; nội dung không quyết định việc chọn thẻ."
+        },
+        {
+          "text": "Thẻ liên kết khi có kiểu dáng phẳng, nút khi có nền và viền",
+          "correct": false,
+          "rationale": "Kiểu dáng đặt bằng CSS cho cả hai; hình thức không quyết định ngữ nghĩa."
+        }
+      ],
+      "shortAnswer": "Thẻ liên kết dùng khi thao tác đưa người dùng tới một địa chỉ khác — trang khác hoặc một vị trí trong cùng trang. Nút dùng khi thao tác làm một việc gì đó: gửi form, mở dialog, xoá một mục. Kiểu dáng đặt bằng CSS và không liên quan tới việc chọn thẻ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Structuring_documents",
+          "label": "MDN — Structuring documents"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao không nên chỉ dùng màu để truyền đạt thông tin?",
+      "options": [
+        {
+          "text": "Vì người mù màu và người dùng screen reader không nhận được thông tin đó",
+          "correct": true,
+          "rationale": "Khoảng 8% nam giới bị mù màu ở dạng nào đó, và screen reader hoàn toàn không truyền đạt màu sắc."
+        },
+        {
+          "text": "Vì màu hiển thị khác nhau giữa các loại màn hình",
+          "correct": false,
+          "rationale": "Sai lệch màu giữa màn hình có thật nhưng không phải lý do chính của nguyên tắc này."
+        },
+        {
+          "text": "Vì bộ máy tìm kiếm không đọc được thông tin thể hiện bằng màu",
+          "correct": false,
+          "rationale": "Đúng nhưng đây là lợi ích phụ; nguyên tắc xuất phát từ accessibility."
+        },
+        {
+          "text": "Vì màu bị thay đổi khi người dùng bật chế độ tối",
+          "correct": false,
+          "rationale": "Chế độ tối là một biến thể thiết kế có kiểm soát, không phải nguyên nhân của nguyên tắc."
+        }
+      ],
+      "shortAnswer": "Vì người mù màu không phân biệt được, và screen reader không truyền đạt màu sắc chút nào. Một input chỉ đổi viền sang đỏ để báo lỗi là vô hình với cả hai nhóm. Luôn kèm thêm một tín hiệu khác: icon, chữ, hoặc thay đổi hình dạng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA",
+          "label": "MDN — ARIA"
+        }
+      ]
+    },
+    {
+      "stem": "Hiển thị một bảng số liệu nên dùng thẻ `<table>` hay các thẻ `<div>` xếp lưới?",
+      "options": [
+        {
+          "text": "Thẻ bảng, vì screen reader đọc được quan hệ hàng cột",
+          "correct": true,
+          "rationale": "Người dùng screen reader nghe được tiêu đề cột tương ứng khi di chuyển giữa các ô, điều mà một lưới bằng thẻ chia không cung cấp."
+        },
+        {
+          "text": "Các thẻ chia, vì dễ tạo bố cục responsive hơn nhiều",
+          "correct": false,
+          "rationale": "Bảng vẫn làm responsive được bằng cách cho cuộn ngang hoặc đổi bố cục."
+        },
+        {
+          "text": "Các thẻ chia, vì thẻ bảng đã lỗi thời từ lâu",
+          "correct": false,
+          "rationale": "Thẻ bảng chỉ lỗi thời khi dùng để dựng bố cục trang, không phải để hiển thị dữ liệu."
+        },
+        {
+          "text": "Tuỳ ý, vì cả hai cho kết quả hiển thị giống hệt nhau",
+          "correct": false,
+          "rationale": "Kết quả hiển thị giống nhau nhưng ý nghĩa với công nghệ hỗ trợ khác hẳn."
+        }
+      ],
+      "shortAnswer": "**Thẻ bảng**, vì nó mang ý nghĩa về quan hệ hàng cột. Screen reader đọc được tiêu đề cột tương ứng khi người dùng di chuyển giữa các ô — điều mà một lưới dựng bằng thẻ chia không cung cấp.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn/HTML/Tables/Advanced",
+          "label": "MDN — Accessible tables"
+        }
+      ]
+    },
+    {
+      "stem": "Input số điện thoại trên di động hiện bàn phím chữ. Cách sửa?",
+      "options": [
+        {
+          "text": "Khai báo kiểu input phù hợp hoặc chế độ bàn phím mong muốn",
+          "correct": true,
+          "rationale": "Trình duyệt di động chọn bàn phím theo khai báo của input, nên khai báo đúng là cách duy nhất tác động tới nó."
+        },
+        {
+          "text": "Thêm biểu thức kiểm tra chỉ cho phép nhập chữ số",
+          "correct": false,
+          "rationale": "Việc kiểm tra không ảnh hưởng tới loại bàn phím được hiển thị."
+        },
+        {
+          "text": "Gắn sự kiện chặn các phím không phải chữ số khi gõ",
+          "correct": false,
+          "rationale": "Cách này chỉ lọc đầu vào chứ không đổi bàn phím."
+        },
+        {
+          "text": "Đặt thuộc tính độ dài tối đa bằng số chữ số của số điện thoại",
+          "correct": false,
+          "rationale": "Độ dài không liên quan tới bàn phím hiển thị."
+        }
+      ],
+      "shortAnswer": "**Khai báo kiểu input phù hợp, hoặc khai báo chế độ bàn phím mong muốn**. Trình duyệt di động chọn bàn phím dựa trên các khai báo đó, và đây là cách duy nhất tác động tới nó.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/inputmode",
+          "label": "MDN — inputmode"
+        }
+      ]
+    }
+  ],
+  "intermediate": [
+    {
+      "stem": "Với CSS sau, phần tử `.box` chiếm chiều rộng bao nhiêu px trên màn hình?",
+      "options": [
+        {
+          "text": "200px",
+          "correct": true,
+          "rationale": "Với `border-box`, `width` đã bao gồm content + padding + border, nên chiều rộng hiển thị đúng bằng 200px (content còn 150px)."
+        },
+        {
+          "text": "250px",
+          "correct": false,
+          "rationale": "250px là kết quả của `content-box` (mặc định): 200 + 20×2 padding + 5×2 border. Ở đây đã đặt `border-box`."
+        },
+        {
+          "text": "150px",
+          "correct": false,
+          "rationale": "150px là chiều rộng phần content sau khi trừ padding và border, không phải chiều rộng hiển thị của cả phần tử."
+        },
+        {
+          "text": "240px",
+          "correct": false,
+          "rationale": "240px chỉ cộng padding mà bỏ quên border; và với `border-box` thì không cộng thêm gì cả."
+        }
+      ],
+      "shortAnswer": "Phần tử rộng đúng 200px. `box-sizing: border-box` khiến `width` bao gồm cả content + padding + border, nên trình duyệt thu hẹp phần content còn 150px (200 − 20×2 − 5×2) thay vì nở rộng phần tử. Với `content-box` mặc định, cùng CSS này sẽ cho chiều rộng 250px.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-sizing",
+          "label": "MDN — box-sizing"
+        }
+      ]
+    },
+    {
+      "stem": "Với các rule sau cùng áp lên một thẻ `<a>` khớp tất cả selector, chữ có màu gì?",
+      "options": [
+        {
+          "text": "red",
+          "correct": true,
+          "rationale": "`#nav a` có specificity (1,0,1) — một ID thắng mọi tổ hợp class/element phía dưới, bất kể thứ tự khai báo."
+        },
+        {
+          "text": "blue",
+          "correct": false,
+          "rationale": "`.menu .item a` là (0,2,1) — hai class vẫn thua một ID vì so sánh theo từng cột từ trái sang phải, không cộng dồn điểm."
+        },
+        {
+          "text": "green",
+          "correct": false,
+          "rationale": "`ul li a.active` là (0,1,3) — một class + ba element, vẫn thua ID ở cột đầu tiên."
+        },
+        {
+          "text": "black",
+          "correct": false,
+          "rationale": "`a` đứng cuối nhưng specificity (0,0,1) thấp nhất; source order chỉ quyết định khi specificity bằng nhau."
+        }
+      ],
+      "shortAnswer": "Chữ màu red. Specificity tính theo 3 cột (ID, class, element): `#nav a` = (1,0,1) thắng `.menu .item a` = (0,2,1), `ul li a.active` = (0,1,3) và `a` = (0,0,1). So sánh từ trái sang phải, cột ID cao hơn là thắng ngay — không cộng dồn nhiều class để vượt một ID.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity",
+          "label": "MDN — Specificity"
+        }
+      ]
+    },
+    {
+      "stem": "Đã đặt `position: sticky` cho header một section nhưng nó không \"dính\" khi cuộn. Nguyên nhân phổ biến nhất là gì?",
+      "options": [
+        {
+          "text": "Thiếu offset, hoặc ancestor có `overflow` khác `visible`",
+          "correct": true,
+          "rationale": "Sticky bắt buộc có ít nhất một offset làm ngưỡng dính; và ancestor có `overflow: hidden/auto/scroll` không cuộn được sẽ vô hiệu hóa sticky — hai nguyên nhân hàng đầu khi debug. Cả hai đều làm cơ chế dính không hoạt động."
+        },
+        {
+          "text": "Phải thêm `z-index` thì sticky mới hoạt động",
+          "correct": false,
+          "rationale": "`z-index` chỉ ảnh hưởng thứ tự xếp chồng (bị nội dung khác che), không quyết định phần tử có dính hay không."
+        },
+        {
+          "text": "Sticky chỉ hoạt động khi phần tử là con trực tiếp của `<body>`",
+          "correct": false,
+          "rationale": "Sticky hoạt động ở mọi cấp lồng nhau; nó dính trong phạm vi parent chứa nó, không yêu cầu nằm ngay dưới body."
+        },
+        {
+          "text": "Phải kết hợp thêm `position: fixed` trong media query",
+          "correct": false,
+          "rationale": "Sticky tự thân là cơ chế lai relative + fixed; không cần và không thể kết hợp hai giá trị position."
+        }
+      ],
+      "shortAnswer": "Hai nguyên nhân phổ biến nhất: (1) chưa khai báo offset — sticky bắt buộc có ít nhất một trong `top/right/bottom/left` làm ngưỡng dính; (2) một ancestor có `overflow` khác `visible` (hidden/auto/scroll) khiến vùng cuộn tham chiếu thay đổi và phần tử không bao giờ đạt ngưỡng. Ngoài ra sticky chỉ dính trong phạm vi parent — parent thấp quá thì vừa dính đã bị đẩy đi.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position#sticky_positioning",
+          "label": "MDN — position: sticky"
+        }
+      ]
+    },
+    {
+      "stem": "Những lợi ích nào sau đây là lý do đúng để dùng semantic HTML (`<article>`, `<nav>`, `<main>`...) thay vì `<div>`? (chọn nhiều)",
+      "options": [
+        {
+          "text": "SEO — search engine hiểu cấu trúc và vai trò từng vùng nội dung tốt hơn",
+          "correct": true,
+          "rationale": "Crawler dùng thẻ semantic để xác định nội dung chính, điều hướng, phần phụ — ảnh hưởng cách trang được index."
+        },
+        {
+          "text": "Accessibility — screen reader điều hướng theo landmark (main, nav, header...)",
+          "correct": true,
+          "rationale": "Thẻ semantic ánh xạ thành landmark role; người dùng screen reader nhảy thẳng tới `<main>` hay `<nav>` thay vì nghe tuần tự."
+        },
+        {
+          "text": "Maintainability — code tự mô tả cấu trúc, người đọc nắm layout nhanh hơn",
+          "correct": true,
+          "rationale": "`<aside>` nói rõ vai trò hơn `<div class=\"right-col\">`; giảm phụ thuộc vào naming convention của từng team."
+        },
+        {
+          "text": "Trang render nhanh hơn vì trình duyệt tối ưu riêng cho thẻ semantic",
+          "correct": false,
+          "rationale": "Không có khác biệt hiệu năng render giữa `<article>` và `<div>` — semantic là về ý nghĩa, không phải tốc độ."
+        },
+        {
+          "text": "Tự động responsive hơn trên mobile",
+          "correct": false,
+          "rationale": "Responsive do CSS (media queries, layout) quyết định; thẻ semantic không mang style hay hành vi responsive nào."
+        }
+      ],
+      "shortAnswer": "Ba lợi ích đúng: (1) SEO — search engine hiểu cấu trúc trang; (2) Accessibility — screen reader điều hướng theo landmark; (3) Maintainability — code tự mô tả. Semantic HTML KHÔNG làm trang render nhanh hơn hay tự responsive — đó là việc của CSS và tối ưu tài nguyên.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Structuring_documents",
+          "label": "MDN — Structuring documents (semantic HTML)"
+        }
+      ]
+    },
+    {
+      "stem": "Với CSS sau, `.child` có `font-size` và `padding` thực tế là bao nhiêu?",
+      "options": [
+        {
+          "text": "font-size: 40px, padding: 16px",
+          "correct": true,
+          "rationale": "`em` trên font-size tính theo font-size của parent (2 × 20 = 40px); `rem` luôn tính theo root (1 × 16 = 16px)."
+        },
+        {
+          "text": "font-size: 32px, padding: 16px",
+          "correct": false,
+          "rationale": "32px là nếu `em` tính theo root — nhưng `em` tham chiếu parent (20px), chỉ `rem` mới tham chiếu root."
+        },
+        {
+          "text": "font-size: 40px, padding: 20px",
+          "correct": false,
+          "rationale": "Padding dùng `rem` nên tính theo root 16px, không theo parent 20px."
+        },
+        {
+          "text": "font-size: 32px, padding: 20px",
+          "correct": false,
+          "rationale": "Đảo ngược cả hai: `em` theo parent (không phải root) và `rem` theo root (không phải parent)."
+        }
+      ],
+      "shortAnswer": "font-size = 40px, padding = 16px. Quy tắc: `em` trong khai báo `font-size` tham chiếu font-size của **parent** (2 × 20px = 40px); `rem` luôn tham chiếu font-size của **root** `html` (1 × 16px = 16px), bất kể phần tử nằm sâu bao nhiêu. Đây chính là lý do `rem` dễ dự đoán hơn `em` khi lồng nhiều cấp.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-size",
+          "label": "MDN — font-size (em vs rem)"
+        }
+      ]
+    },
+    {
+      "stem": "Phát biểu nào đúng về CSS custom properties (`--ten-bien`)?",
+      "options": [
+        {
+          "text": "Tham gia cascade và inheritance, đổi được lúc runtime bằng JS",
+          "correct": true,
+          "rationale": "Custom property là thuộc tính CSS thật sự: kế thừa xuống con, override theo cascade, đọc/ghi bằng `getPropertyValue`/`setProperty`, và `var(--x, fallback)` có giá trị dự phòng. `var()` còn hỗ trợ giá trị fallback."
+        },
+        {
+          "text": "Chúng được biên dịch thành giá trị tĩnh lúc build giống biến SASS",
+          "correct": false,
+          "rationale": "Đây là điểm khác biệt cốt lõi với SASS: biến SASS biến mất sau khi compile, còn custom property sống trong trình duyệt lúc runtime."
+        },
+        {
+          "text": "Chỉ khai báo được trong `:root`, không đặt được ở selector khác",
+          "correct": false,
+          "rationale": "`:root` chỉ là quy ước cho scope toàn cục; khai báo được ở bất kỳ selector nào và giá trị áp cho subtree đó (cơ chế theming theo vùng)."
+        },
+        {
+          "text": "JavaScript không đọc hay ghi được giá trị của chúng",
+          "correct": false,
+          "rationale": "JS thao tác bình thường: `getComputedStyle(el).getPropertyValue(\"--x\")` để đọc, `el.style.setProperty(\"--x\", value)` để ghi."
+        }
+      ],
+      "shortAnswer": "CSS custom properties là thuộc tính CSS runtime: khai báo `--primary: #2563eb` (thường trong `:root` cho global, nhưng đặt được ở mọi selector), dùng qua `var(--primary)`, có fallback `var(--x, blue)`. Chúng tham gia cascade và inheritance, đổi được bằng JS lúc runtime — khác biến SASS vốn biến mất sau khi compile.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascading_variables/Using_CSS_custom_properties",
+          "label": "MDN — Using CSS custom properties"
+        }
+      ]
+    },
+    {
+      "stem": "Những thuộc tính CSS nào sau đây tự động kế thừa (inherit) từ parent xuống child? (chọn nhiều)",
+      "options": [
+        {
+          "text": "`color`",
+          "correct": true,
+          "rationale": "Thuộc tính văn bản kế thừa — đặt `color` trên body là cả trang đổi màu chữ theo."
+        },
+        {
+          "text": "`font-family`",
+          "correct": true,
+          "rationale": "Kế thừa — đây là lý do chỉ cần khai báo font một lần trên `body` hoặc `:root`."
+        },
+        {
+          "text": "`line-height`",
+          "correct": true,
+          "rationale": "Thuộc tính typography kế thừa (giá trị số như `1.5` được khuyến nghị vì tính lại theo font-size từng phần tử)."
+        },
+        {
+          "text": "`margin`",
+          "correct": false,
+          "rationale": "Thuộc tính box model không kế thừa — nếu margin kế thừa, mọi phần tử con sẽ tự thụt lề dây chuyền, layout không kiểm soát nổi."
+        },
+        {
+          "text": "`border`",
+          "correct": false,
+          "rationale": "Không kế thừa — viền của parent không tự xuất hiện trên con; muốn con nhận thì khai báo tường minh `border: inherit`."
+        }
+      ],
+      "shortAnswer": "Kế thừa: `color`, `font-family`, `line-height` (nhóm typography/văn bản nói chung: font-size, letter-spacing, text-align... cũng kế thừa). Không kế thừa: `margin`, `border` và nhóm box model (padding, width, background). Quy luật nhớ nhanh: thuộc tính về chữ thì kế thừa, thuộc tính về hộp thì không.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Inheritance",
+          "label": "MDN — Inheritance"
+        }
+      ]
+    },
+    {
+      "stem": "Với ba thẻ script sau trong `<head>`, phát biểu nào đúng?",
+      "options": [
+        {
+          "text": "`b.js` và `c.js` chạy đúng thứ tự sau khi parse xong; `a.js` chạy ngay khi tải xong",
+          "correct": true,
+          "rationale": "`defer` xếp hàng theo thứ tự tài liệu và chờ parse xong; `async` thực thi ngay lúc tải xong nên có thể chen vào bất kỳ thời điểm nào. Hai script `defer` chạy trước `DOMContentLoaded`, còn `async` không đảm bảo thời điểm."
+        },
+        {
+          "text": "Cả ba luôn chạy theo đúng thứ tự xuất hiện: a → b → c",
+          "correct": false,
+          "rationale": "`async` không tham gia hàng đợi thứ tự — `a.js` có thể chạy trước, giữa, hoặc sau cặp defer tùy tốc độ tải."
+        },
+        {
+          "text": "Cả ba đều chặn (block) việc parse HTML cho đến khi tải và chạy xong",
+          "correct": false,
+          "rationale": "Chặn parse là hành vi của script thường không thuộc tính; cả `async` lẫn `defer` đều tải song song với parse, không chặn tải."
+        },
+        {
+          "text": "`defer` khiến script chỉ chạy sau sự kiện `load` của window (mọi ảnh/CSS đã tải xong)",
+          "correct": false,
+          "rationale": "Script defer chạy sau khi parse xong DOM và **trước** `DOMContentLoaded`, không đợi tới `load` (sự kiện chờ toàn bộ tài nguyên)."
+        }
+      ],
+      "shortAnswer": "Cả `async` và `defer` đều tải song song, không chặn parse HTML. Khác nhau ở thời điểm chạy: `async` chạy ngay khi tải xong (thứ tự không đảm bảo — hợp cho analytics độc lập); `defer` chờ HTML parse xong, chạy trước `DOMContentLoaded` và giữ đúng thứ tự các thẻ — nên `b.js` luôn chạy trước `c.js`. Cả hai chỉ có tác dụng với script external.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script",
+          "label": "MDN — The Script element"
+        }
+      ]
+    },
+    {
+      "stem": "Ảnh responsive được khai báo như sau. `aspect-ratio` mang lại lợi ích gì trong lúc ảnh chưa tải xong?",
+      "options": [
+        {
+          "text": "Trình duyệt giữ sẵn chỗ theo tỉ lệ nên không gây layout shift",
+          "correct": true,
+          "rationale": "`aspect-ratio` cho box một tỷ lệ ưu tiên: đã biết width thì height được tính ra ngay từ lúc layout, trước cả khi có byte ảnh nào — đây là kỹ thuật chống layout shift tiêu chuẩn. Nó suy ra chiều cao từ width và tỉ lệ ngay trước khi ảnh tải xong."
+        },
+        {
+          "text": "Nó crop và scale ảnh cho khớp khung 16:9 kể cả khi file gốc có tỷ lệ khác",
+          "correct": false,
+          "rationale": "Crop/scale nội dung bên trong khung là việc của `object-fit: cover/contain`; `aspect-ratio` chỉ định hình kích thước của box, không đụng tới cách vẽ ảnh bên trong."
+        },
+        {
+          "text": "Không có tác dụng gì ở đây — `aspect-ratio` bị bỏ qua khi phần tử đã có `width`",
+          "correct": false,
+          "rationale": "Ngược lại: `aspect-ratio` phát huy đúng lúc chỉ một chiều được xác định — chiều còn lại được suy ra từ tỷ lệ. Nó chỉ bị bỏ qua khi CẢ width lẫn height đều được đặt tường minh."
+        },
+        {
+          "text": "Nó thay thế media query, tự đổi layout của trang theo tỷ lệ màn hình thiết bị",
+          "correct": false,
+          "rationale": "Nhầm với media feature `@media (aspect-ratio: ...)` — thứ đo tỷ lệ viewport. Thuộc tính `aspect-ratio` chỉ tác động lên kích thước của chính phần tử khai báo nó."
+        }
+      ],
+      "shortAnswer": "`aspect-ratio: 16 / 9` cho box một tỷ lệ ưu tiên: khi chỉ có `width` (100%), trình duyệt tự suy ra height ngay từ bước layout — trước khi ảnh tải về. Nhờ đó khung ảnh được giữ chỗ sẵn, nội dung bên dưới không bị giật xuống lúc ảnh xuất hiện (giảm CLS). Nó không crop ảnh — việc đó thuộc về `object-fit`.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio",
+          "label": "MDN — aspect-ratio"
+        }
+      ]
+    },
+    {
+      "stem": "Với thẻ img sau, thuộc tính `sizes` có vai trò gì?",
+      "options": [
+        {
+          "text": "Khai báo trước bề rộng ảnh theo viewport để chọn nguồn `srcset`",
+          "correct": true,
+          "rationale": "Trình duyệt chọn ảnh TRƯỚC khi CSS layout chạy xong, nên cần `sizes` để biết bề rộng hiển thị dự kiến: viewport 375px → 100vw = 375 CSS px × DPR 2 = 750 → chọn img-800. Trình duyệt nhân với mật độ điểm ảnh và chọn nguồn ngay từ lúc preload."
+        },
+        {
+          "text": "Đặt kích thước hiển thị cho ảnh, thay cho việc khai báo `width` trong CSS",
+          "correct": false,
+          "rationale": "`sizes` không style gì cả — kích thước render vẫn do CSS quyết định. Nó chỉ là lời \"khai báo trước\" cho bước chọn nguồn; khai sai lệch với CSS thật thì trình duyệt chọn sai ảnh."
+        },
+        {
+          "text": "Chỉ cần thiết khi dùng density descriptor (`1x`, `2x`); với width descriptor (`400w`) thì thừa",
+          "correct": false,
+          "rationale": "Ngược lại: `sizes` đi cặp với width descriptor (`w`) — thiếu nó trình duyệt coi ảnh chiếm 100vw. Còn density descriptor (`2x`) mới là loại không dùng `sizes`."
+        },
+        {
+          "text": "Bật lazy loading cho các ảnh nằm ngoài viewport",
+          "correct": false,
+          "rationale": "Lazy load là việc của thuộc tính `loading=\"lazy\"`; `sizes` chỉ tham gia bài toán chọn nguồn nào trong `srcset`, không quyết định thời điểm tải."
+        }
+      ],
+      "shortAnswer": "`sizes` khai báo trước bề rộng ảnh sẽ chiếm (\"≥768px thì 50vw, còn lại 100vw\") để trình duyệt chọn nguồn từ `srcset` ngay ở bước preload — trước khi CSS layout xong. Nó nhân bề rộng đó với DPR rồi chọn ảnh gần nhất: viewport 375px, DPR 2 → 100vw = 750px thiết bị → tải img-800. `sizes` không style ảnh; khai sai so với CSS thật là chọn sai ảnh.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images",
+          "label": "MDN — Responsive images"
+        }
+      ]
+    },
+    {
+      "stem": "Cách áp dụng media query `prefers-reduced-motion` nào dưới đây được khuyến nghị?",
+      "options": [
+        {
+          "text": "Bọc animation trong `@media (prefers-reduced-motion: no-preference)`",
+          "correct": true,
+          "rationale": "Chuyển động chỉ chạy khi user KHÔNG yêu cầu giảm (progressive enhancement. Hướng \"mặc định tĩnh, có điều kiện mới animate\" an toàn hơn: quên viết nhánh reduce không gây hại, và trình duyệt cũ không hiểu media query sẽ rơi về trạng thái tĩnh."
+        },
+        {
+          "text": "Thêm `* { animation: none !important; transition: none !important }` trong nhánh `reduce`",
+          "correct": false,
+          "rationale": "Tắt bằng wildcard quá tay: code chờ sự kiện `animationend`/`transitionend` sẽ treo vĩnh viễn, và các thay đổi trạng thái cần thiết (mở modal, hiện thông báo) biến mất đột ngột khó hiểu."
+        },
+        {
+          "text": "Dùng JS đo FPS/cấu hình máy rồi tự tắt animation trên thiết bị yếu",
+          "correct": false,
+          "rationale": "Hiểu sai bản chất: `prefers-reduced-motion` là LỰA CHỌN của người dùng khai báo trong hệ điều hành (lý do phổ biến là rối loạn tiền đình), không phải tín hiệu về hiệu năng thiết bị."
+        },
+        {
+          "text": "Không cần làm gì — khi user bật Reduce Motion, trình duyệt tự vô hiệu hóa mọi animation CSS",
+          "correct": false,
+          "rationale": "Trình duyệt chỉ cung cấp preference qua media query (và tự giảm vài thứ nhỏ như smooth scroll); animation do dev viết vẫn chạy nguyên nếu dev không xử lý."
+        }
+      ],
+      "shortAnswer": "Khuyến nghị viết theo hướng progressive enhancement: mặc định KHÔNG animation, rồi bọc chuyển động trong `@media (prefers-reduced-motion: no-preference)`. Đây là preference user khai báo ở hệ điều hành (thường vì rối loạn tiền đình — chuyển động mạnh gây chóng mặt, buồn nôn), không phải tín hiệu hiệu năng. Tránh `* { animation: none !important }` — code chờ `animationend` sẽ treo.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion",
+          "label": "MDN — prefers-reduced-motion"
+        }
+      ]
+    },
+    {
+      "stem": "Khi style focus ring cho button, `:focus` và `:focus-visible` khác nhau thế nào?",
+      "options": [
+        {
+          "text": ":focus khớp mọi lần nhận focus (kể cả click chuột); `:focus-visible` chỉ khớp khi trình duyệt cần hiện chỉ báo",
+          "correct": true,
+          "rationale": "> 105 ký tự."
+        },
+        {
+          "text": "`:focus-visible` chỉ khớp khi phần tử đang nằm trong viewport (nhìn thấy được trên màn hình)",
+          "correct": false,
+          "rationale": "Suy diễn theo tên gọi — \"visible\" ở đây nói về việc chỉ báo focus CẦN được hiển thị hay không, không liên quan tới vị trí phần tử so với viewport."
+        },
+        {
+          "text": "Hai selector tương đương; `:focus-visible` chỉ là tên mới chuẩn hóa của `:focus`",
+          "correct": false,
+          "rationale": "Không tương đương: click chuột vào button khiến `:focus` khớp nhưng `:focus-visible` thường không — khác biệt hành vi thấy được ngay."
+        },
+        {
+          "text": "Cứ đặt `outline: none` cho `:focus` rồi style trạng thái `:hover` là đủ thay thế",
+          "correct": false,
+          "rationale": "Đây là anti-pattern a11y kinh điển: xóa outline mà không có chỉ báo thay thế khiến người dùng bàn phím mất dấu vị trí focus; hover không bao giờ xảy ra khi điều hướng bằng Tab."
+        }
+      ],
+      "shortAnswer": "`:focus` khớp mọi lần nhận focus, kể cả khi click chuột — gây vòng outline nhiều người muốn xóa. `:focus-visible` để trình duyệt phán đoán khi nào chỉ báo là cần thiết: điều hướng bằng bàn phím thì khớp, click chuột vào button thì thường không. Pattern chuẩn: style ring trên `:focus-visible`, nhờ đó không ai còn lý do viết `outline: none` trần — thứ phá trải nghiệm người dùng bàn phím.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible",
+          "label": "MDN — :focus-visible"
+        }
+      ]
+    },
+    {
+      "stem": "Với flex container sau (flex-direction mặc định là `row`), mỗi thuộc tính căn chỉnh theo trục nào, và `.special` hành xử ra sao?",
+      "options": [
+        {
+          "text": "`justify-content` căn theo trục chính (ngang) → dồn item vào giữa hàng",
+          "correct": true,
+          "rationale": "`align-items` căn theo trục phụ (dọc) → item bám mép trên; `.special` dùng `align-self` ghi đè `align-items` nên bị kéo giãn hết chiều cao trục phụ. Đúng: main axis là hướng của flex-direction (row → ngang), cross axis vuông góc với nó; `align-self` ghi đè `align-items` cho riêng một item."
+        },
+        {
+          "text": "`justify-content` căn dọc và `align-items` căn ngang; `.special` bị `align-self` kéo giãn theo chiều ngang",
+          "correct": false,
+          "rationale": "Đảo trục: `justify-content` luôn theo trục chính (ngang khi `row`), `align-items` theo trục phụ (dọc); `align-self` cũng thao tác trên trục phụ, không phải ngang."
+        },
+        {
+          "text": "`.special` không đổi vì `align-self` chỉ có tác dụng khi container đặt `flex-direction: column`",
+          "correct": false,
+          "rationale": "`align-self` hoạt động ở mọi flex-direction — nó luôn ghi đè `align-items` cho một item bất kể trục chính đang là ngang hay dọc."
+        },
+        {
+          "text": "Cả ba item bám mép trên và `.special` cũng vậy — `align-self` cần thêm `align-content` mới có hiệu lực",
+          "correct": false,
+          "rationale": "`align-self` tự có hiệu lực; `align-content` chỉ tác động khi có nhiều dòng (flex-wrap) và căn khối các dòng, không liên quan tới override một item."
+        }
+      ],
+      "shortAnswer": "`justify-content` căn theo trục chính (với `row` là ngang) → dồn item vào giữa hàng. `align-items` căn theo trục phụ (dọc) → item bám mép trên. `align-self` ghi đè `align-items` cho riêng một item, nên `.special` được kéo giãn hết chiều cao. Đổi sang `flex-direction: column` thì hai trục hoán vị: justify-content thành dọc, align-items thành ngang.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Aligning_items_in_a_flex_container",
+          "label": "MDN — Aligning items in a flex container"
+        }
+      ]
+    },
+    {
+      "stem": "Khác biệt cốt lõi giữa CSS `transition` và `animation` (`@keyframes`) là gì?",
+      "options": [
+        {
+          "text": "`transition` cần tác nhân kích hoạt; `animation` tự chạy và lặp được",
+          "correct": true,
+          "rationale": "`animation` + `@keyframes` chạy nhiều bước, tự khởi động khi phần tử render và lặp/đảo chiều được. Đúng ranh giới: transition là một chặng A→B do sự kiện kích hoạt; animation định nghĩa nhiều mốc và tự chạy, kiểm soát lặp qua `animation-iteration-count`. Transition nội suy giữa hai trạng thái khi có thay đổi, còn animation chạy nhiều bước theo keyframes ngay khi phần tử render."
+        },
+        {
+          "text": "`transition` chạy trên GPU còn `animation` chạy trên CPU nên luôn chậm hơn",
+          "correct": false,
+          "rationale": "Hiệu năng phụ thuộc thuộc tính được animate (transform/opacity rẻ vì chỉ composite; width/top gây reflow), không phụ thuộc chọn transition hay animation."
+        },
+        {
+          "text": "Chỉ `animation` mới nội suy giá trị; `transition` phải liệt kê từng frame thủ công",
+          "correct": false,
+          "rationale": "Ngược lại: `transition` tự nội suy giữa hai trạng thái; `@keyframes` mới là nơi khai báo các mốc trung gian bằng %."
+        },
+        {
+          "text": "`transition` lặp vô hạn mặc định, còn `animation` chỉ chạy đúng một lần",
+          "correct": false,
+          "rationale": "Ngược: transition chạy một chặng mỗi khi trạng thái đổi; animation lặp theo `animation-iteration-count` (đặt `infinite` để lặp mãi)."
+        }
+      ],
+      "shortAnswer": "`transition` nội suy giữa trạng thái cũ và mới, cần tác nhân kích hoạt (hover, đổi class, thay inline style) và chỉ đi một chặng A→B. `animation` + `@keyframes` định nghĩa nhiều mốc (0%…100%), tự chạy khi phần tử render mà không cần sự kiện, lặp/đảo chiều/giữ trạng thái cuối được. Dùng transition cho tương tác đơn giản, animation cho chuyển động nhiều bước hoặc tự động.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations",
+          "label": "MDN — Using CSS animations"
+        }
+      ]
+    },
+    {
+      "stem": "Đoạn CSS sau viết theo hướng mobile-first. Phát biểu nào đúng?",
+      "options": [
+        {
+          "text": "Điện thoại nhận 16px, desktop nhận 32px",
+          "correct": true,
+          "rationale": "Đúng: base là mặc định áp mọi nơi; media query `min-width` chỉ kích hoạt khi đạt ngưỡng và thắng nhờ đủ điều kiện + source order. Base style áp cho mọi màn hình và block min-width chỉ ghi đè từ điểm ngắt trở lên — đó là cách mobile-first nới rộng dần."
+        },
+        {
+          "text": "Điện thoại nhận 32px vì media query luôn áp trước base style",
+          "correct": false,
+          "rationale": "Base luôn áp; block `min-width: 768px` chỉ áp khi viewport ≥ 768px — điện thoại 375px không đạt ngưỡng nên giữ 16px."
+        },
+        {
+          "text": "`min-width` và `max-width` cho kết quả giống nhau, chỉ khác cú pháp",
+          "correct": false,
+          "rationale": "`min-width` khớp từ ngưỡng trở LÊN (mobile-first, nới rộng dần); `max-width` khớp từ ngưỡng trở XUỐNG (desktop-first, thu hẹp dần) — hai hướng ngược nhau."
+        },
+        {
+          "text": "Phải thêm `@media (max-width: 767px)` cho base style thì điện thoại mới nhận 16px",
+          "correct": false,
+          "rationale": "Base không cần media query — nó là mặc định áp mọi nơi; bọc thêm `max-width` là dư và dễ tạo khoảng hở ngay tại breakpoint (767–768px)."
+        }
+      ],
+      "shortAnswer": "Base `padding: 16px` áp cho mọi màn hình; block `min-width: 768px` chỉ kích hoạt từ 768px trở lên và ghi đè thành 32px. Nên điện thoại 375px giữ 16px, desktop 1280px nhận 32px. Mobile-first = viết base cho màn nhỏ rồi dùng `min-width` nới rộng dần (khớp từ ngưỡng trở lên); desktop-first thì ngược lại, dùng `max-width` (khớp từ ngưỡng trở xuống).",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries",
+          "label": "MDN — Using media queries"
+        }
+      ]
+    },
+    {
+      "stem": "Hai box là block element thông thường, không phải flex/grid item. `.box-a` có `z-index: 100` nhưng vẫn bị `.box-b` (`position: relative; z-index: 1`) che. Vì sao?",
+      "options": [
+        {
+          "text": "`.box-a` là `position: static` nên `z-index` bị bỏ qua",
+          "correct": true,
+          "rationale": "Z-index chỉ có tác dụng với phần tử positioned (relative/absolute/fixed/sticky) hoặc flex/grid item. Đúng: z-index chỉ áp cho phần tử positioned hoặc flex/grid item; box static bỏ qua z-index bất kể giá trị lớn tới đâu. Chỉ số chồng chỉ có tác dụng với phần tử đã được định vị, hoặc với item của flex và grid."
+        },
+        {
+          "text": "Vì `.box-b` khai báo sau nên source order thắng bất kể z-index",
+          "correct": false,
+          "rationale": "Source order chỉ quyết khi hai phần tử cùng điều kiện xếp chồng; ở đây nguyên nhân là `.box-a` static nên z-index vô hiệu, không phải thứ tự khai báo."
+        },
+        {
+          "text": "Vì `z-index: 100` vượt giới hạn — trình duyệt giới hạn z-index tối đa là 1",
+          "correct": false,
+          "rationale": "z-index nhận số nguyên rất lớn (không có trần thấp như vậy); giá trị 100 hợp lệ, vấn đề là thiếu `position`."
+        },
+        {
+          "text": "Phải đặt `z-index: -1` cho `.box-b` thì `.box-a` mới nổi lên",
+          "correct": false,
+          "rationale": "Không cần; chỉ cần cho `.box-a` một `position` khác static (vd `relative`) là `z-index: 100` có hiệu lực và nó nổi lên trên."
+        }
+      ],
+      "shortAnswer": "`z-index` chỉ áp dụng cho phần tử **positioned** (position khác `static`) và cho flex/grid item. `.box-a` mặc định là `static` nên `z-index: 100` bị bỏ qua hoàn toàn, để `.box-b` (đã `position: relative`) che lên. Khắc phục: thêm `position: relative` (hoặc absolute/fixed/sticky) cho `.box-a`. Đây là lỗi z-index phổ biến nhất — số rất lớn nhưng quên đặt position.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/z-index",
+          "label": "MDN — z-index"
+        }
+      ]
+    },
+    {
+      "stem": "Form dùng `method=\"get\"` khác `method=\"post\"` ở điểm nào?",
+      "options": [
+        {
+          "text": "Dữ liệu đi trong query string của URL thay vì trong phần thân request",
+          "correct": true,
+          "rationale": "Vì vậy kết quả tìm kiếm chia sẻ được bằng đường dẫn, nhưng dữ liệu nhạy cảm sẽ lộ ra trong lịch sử và log."
+        },
+        {
+          "text": "Dữ liệu được mã hoá trước khi gửi đi cho an toàn hơn",
+          "correct": false,
+          "rationale": "Không phương thức nào tự mã hoá; việc bảo vệ đường truyền do giao thức bảo mật đảm nhiệm."
+        },
+        {
+          "text": "Chỉ gửi được các trường thuộc kiểu văn bản chứ không gửi được file",
+          "correct": false,
+          "rationale": "Giới hạn về file đến từ kiểu mã hoá nội dung của form chứ không từ phương thức."
+        },
+        {
+          "text": "Trình duyệt kiểm tra dữ liệu trước khi gửi thay vì gửi thẳng",
+          "correct": false,
+          "rationale": "Kiểm tra phía trình duyệt dựa trên các thuộc tính của input, không phụ thuộc phương thức."
+        }
+      ],
+      "shortAnswer": "Dữ liệu đi trong query string của URL thay vì trong phần thân request. Nhờ vậy kết quả chia sẻ và đánh dấu trang được — hợp cho tìm kiếm và lọc. Đổi lại dữ liệu lộ ra trong lịch sử trình duyệt, log server và header dẫn nguồn.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms",
+          "label": "MDN — Web forms"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `required` và `pattern` trên `<input>` mang lại gì?",
+      "options": [
+        {
+          "text": "Kiểm tra phía trình duyệt trước khi form được gửi đi",
+          "correct": true,
+          "rationale": "Nó cho phản hồi tức thì mà không cần JavaScript, nhưng không thay được việc kiểm tra ở server."
+        },
+        {
+          "text": "Kiểm tra dữ liệu ở cả trình duyệt lẫn server một cách tự động",
+          "correct": false,
+          "rationale": "Server hoàn toàn không biết gì về các thuộc tính này; nó phải tự kiểm tra lại."
+        },
+        {
+          "text": "Ngăn người dùng nhập ký tự không khớp ngay khi đang gõ",
+          "correct": false,
+          "rationale": "Người dùng vẫn gõ được tự do; việc kiểm tra chỉ diễn ra lúc gửi form hoặc khi được gọi tường minh."
+        },
+        {
+          "text": "Chuẩn hoá giá trị nhập vào theo định dạng đã khai báo",
+          "correct": false,
+          "rationale": "Không có chuyển đổi nào; giá trị được giữ nguyên như người dùng nhập."
+        }
+      ],
+      "shortAnswer": "Kiểm tra phía trình duyệt trước khi gửi form, kèm thông báo lỗi mặc định — không cần JavaScript. Nhưng chúng chỉ là trải nghiệm người dùng: ai cũng bỏ qua được bằng công cụ phát triển hoặc gửi request trực tiếp, nên server vẫn phải kiểm tra lại.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms",
+          "label": "MDN — Web forms"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `data-*` dùng để làm gì và truy cập từ JavaScript thế nào?",
+      "options": [
+        {
+          "text": "Lưu dữ liệu tuỳ ý trên phần tử, đọc qua thuộc tính `dataset`",
+          "correct": true,
+          "rationale": "Nó là cách chuẩn để gắn dữ liệu vào DOM mà không lạm dụng tên lớp hay thuộc tính không hợp lệ."
+        },
+        {
+          "text": "Khai báo kiểu dữ liệu cho phần tử để trình duyệt kiểm tra",
+          "correct": false,
+          "rationale": "Trình duyệt không diễn giải nội dung của chúng; giá trị luôn là chuỗi thuần."
+        },
+        {
+          "text": "Truyền dữ liệu lên server khi form được gửi đi",
+          "correct": false,
+          "rationale": "Chỉ các input có thuộc tính tên mới được gửi kèm form; các thuộc tính này nằm ngoài."
+        },
+        {
+          "text": "Đánh dấu phần tử để công cụ phân tích thu thập dữ liệu tự động",
+          "correct": false,
+          "rationale": "Một số công cụ có dùng chúng theo quy ước riêng, nhưng đó không phải mục đích của đặc tả."
+        }
+      ],
+      "shortAnswer": "Lưu dữ liệu tuỳ ý trên phần tử một cách hợp lệ. JavaScript đọc qua thuộc tính `dataset`, và CSS chọn được bằng attribute selector. Tên sau tiền tố được chuyển sang kiểu viết lạc đà khi truy cập từ JavaScript.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes",
+          "label": "MDN — Global attributes"
+        }
+      ]
+    },
+    {
+      "stem": "`<picture>` giải quyết được gì mà `srcset` trên `<img>` không làm được?",
+      "options": [
+        {
+          "text": "Đổi hẳn ảnh khác hoặc đổi định dạng file theo điều kiện",
+          "correct": true,
+          "rationale": "Thuộc tính chọn nguồn chỉ đổi kích thước của cùng một ảnh, còn thẻ này cho phép chọn ảnh và định dạng khác nhau."
+        },
+        {
+          "text": "Tải ảnh lười để không chặn quá trình hiển thị trang",
+          "correct": false,
+          "rationale": "Lazy load do một thuộc tính riêng trên chính thẻ ảnh đảm nhiệm, dùng được với cả hai cách."
+        },
+        {
+          "text": "Đặt tỉ lệ khung hình để tránh dịch chuyển layout khi ảnh tải xong",
+          "correct": false,
+          "rationale": "Việc đó do thuộc tính chiều rộng chiều cao hoặc thuộc tính tỉ lệ trong CSS đảm nhiệm."
+        },
+        {
+          "text": "Nén ảnh tự động theo tốc độ mạng của người dùng",
+          "correct": false,
+          "rationale": "Trình duyệt không nén ảnh; các phiên bản khác nhau phải được tạo sẵn ở phía server."
+        }
+      ],
+      "shortAnswer": "Nó cho phép chọn **ảnh khác hẳn** hoặc **định dạng file khác** theo điều kiện — cắt ảnh khác nhau cho màn hình dọc và ngang, hoặc cung cấp định dạng mới kèm định dạng dự phòng. Thuộc tính chọn nguồn chỉ đổi kích thước của cùng một ảnh.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images",
+          "label": "MDN — Responsive images"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `scope` trên `<th>` trong bảng dùng để làm gì?",
+      "options": [
+        {
+          "text": "Cho biết ô tiêu đề mô tả một hàng hay một cột",
+          "correct": true,
+          "rationale": "Screen reader dùng thông tin này để đọc kèm tiêu đề tương ứng khi người dùng di chuyển giữa các ô."
+        },
+        {
+          "text": "Giới hạn phạm vi áp dụng của các quy tắc CSS trong bảng",
+          "correct": false,
+          "rationale": "Nó không liên quan tới CSS; đây là thông tin ngữ nghĩa cho công nghệ hỗ trợ."
+        },
+        {
+          "text": "Xác định số ô mà tiêu đề này chiếm chỗ trong bảng",
+          "correct": false,
+          "rationale": "Việc gộp ô do các thuộc tính khác đảm nhiệm, không phải thuộc tính này."
+        },
+        {
+          "text": "Đánh dấu ô tiêu đề để trình duyệt cố định khi cuộn bảng",
+          "correct": false,
+          "rationale": "Việc cố định khi cuộn do CSS đảm nhiệm và không liên quan tới thuộc tính này."
+        }
+      ],
+      "shortAnswer": "Cho biết ô tiêu đề mô tả một hàng hay một cột. Screen reader dùng thông tin đó để đọc kèm tiêu đề tương ứng khi người dùng di chuyển giữa các ô — không có nó, người dùng nghe một dãy số rời rạc không biết thuộc cột nào.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Structuring_documents",
+          "label": "MDN — Structuring documents"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `sandbox` trên `<iframe>` có tác dụng gì?",
+      "options": [
+        {
+          "text": "Chặn mặc định nhiều khả năng của nội dung nhúng, mở lại từng cái nếu cần",
+          "correct": true,
+          "rationale": "Nó áp một tập hạn chế gồm chặn script, chặn form, coi nội dung như origin riêng, rồi cho phép mở lại có chọn lọc."
+        },
+        {
+          "text": "Cách ly nội dung nhúng vào một tiến trình riêng của trình duyệt",
+          "correct": false,
+          "rationale": "Việc tách tiến trình do trình duyệt tự quyết định vì lý do hiệu năng và bảo mật, không do thuộc tính này."
+        },
+        {
+          "text": "Ngăn nội dung nhúng gửi request mạng ra ngoài",
+          "correct": false,
+          "rationale": "Nội dung vẫn tải tài nguyên bình thường; hạn chế nằm ở các khả năng khác."
+        },
+        {
+          "text": "Buộc nội dung nhúng phải dùng cùng giao thức với trang cha",
+          "correct": false,
+          "rationale": "Ràng buộc về giao thức do chính sách nội dung hỗn hợp quyết định, không liên quan thuộc tính này."
+        }
+      ],
+      "shortAnswer": "Áp một tập hạn chế mặc định lên nội dung nhúng: chặn script, chặn gửi form, coi nội dung như một origin riêng biệt, chặn mở cửa sổ mới. Mỗi khả năng được mở lại bằng một giá trị tương ứng trong danh sách, nên chỉ cấp đúng thứ cần thiết.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+          "label": "MDN — Content Security Policy"
+        }
+      ]
+    },
+    {
+      "stem": "Trong flex container mặc định, `justify-content` và `align-items` tác động theo trục nào?",
+      "options": [
+        {
+          "text": "Một bên theo trục chính (ngang), một bên theo trục chéo (dọc)",
+          "correct": true,
+          "rationale": "Đổi hướng của container sẽ hoán đổi hai trục, nên hai thuộc tính này cũng đổi phương tác động theo."
+        },
+        {
+          "text": "Cả hai đều theo trục ngang, chỉ khác cách phân bố khoảng trống",
+          "correct": false,
+          "rationale": "Chúng tác động lên hai trục vuông góc nhau, không phải cùng một trục."
+        },
+        {
+          "text": "Một bên cho phần tử con, một bên cho chính container",
+          "correct": false,
+          "rationale": "Cả hai đều đặt trên container và tác động lên cách các phần tử con được xếp."
+        },
+        {
+          "text": "Một bên chỉ hoạt động khi các phần tử xuống dòng",
+          "correct": false,
+          "rationale": "Thuộc tính liên quan tới nhiều dòng là một thuộc tính khác chuyên cho việc căn các dòng."
+        }
+      ],
+      "shortAnswer": "Với hướng mặc định là hàng ngang, `justify-content` căn theo trục chính (ngang) và `align-items` căn theo trục chéo (dọc). Đổi hướng container thành cột thì hai trục hoán đổi, nên hai thuộc tính này cũng đổi phương tác động.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Basic_concepts_of_flexbox",
+          "label": "MDN — Basic concepts of flexbox"
+        }
+      ]
+    },
+    {
+      "stem": "`flex: 1` là viết tắt của những giá trị nào?",
+      "options": [
+        {
+          "text": "`flex-grow: 1; flex-shrink: 1; flex-basis: 0%`",
+          "correct": true,
+          "rationale": "Kích thước cơ sở bằng 0 khiến khoảng trống được chia đều theo tỉ lệ, khác hẳn khi kích thước cơ sở là tự động."
+        },
+        {
+          "text": "`flex-grow: 1; flex-shrink: 0; flex-basis: auto`",
+          "correct": false,
+          "rationale": "Giá trị co lại mặc định trong dạng viết tắt này là 1 chứ không phải 0."
+        },
+        {
+          "text": "`flex-grow: 1; flex-shrink: 1; flex-basis: auto`",
+          "correct": false,
+          "rationale": "Đây là kết quả của một dạng viết tắt khác, và nó cho layout khác vì nội dung ảnh hưởng tới kích thước."
+        },
+        {
+          "text": "`flex-grow: 1` và giữ nguyên hai giá trị còn lại ở mặc định",
+          "correct": false,
+          "rationale": "Dạng viết tắt luôn đặt lại cả ba giá trị, kể cả những giá trị không được nêu."
+        }
+      ],
+      "shortAnswer": "`flex-grow: 1; flex-shrink: 1; flex-basis: 0%`. Điểm quan trọng là kích thước cơ sở bằng 0 chứ không phải tự động — nghĩa là toàn bộ chiều rộng được chia theo tỉ lệ hệ số giãn, không phụ thuộc nội dung bên trong.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Basic_concepts_of_flexbox",
+          "label": "MDN — Basic concepts of flexbox"
+        }
+      ]
+    },
+    {
+      "stem": "`grid-template-areas` cho phép làm gì?",
+      "options": [
+        {
+          "text": "Đặt tên vùng rồi vẽ layout bằng chuỗi ký tự trong CSS",
+          "correct": true,
+          "rationale": "Cách này khiến layout nhìn được ngay trong mã và đổi ở media query chỉ cần viết lại sơ đồ."
+        },
+        {
+          "text": "Tự động chia lưới thành các vùng bằng nhau theo số phần tử",
+          "correct": false,
+          "rationale": "Việc chia tự động do các thuộc tính khai báo cột và hàng đảm nhiệm, không phải thuộc tính này."
+        },
+        {
+          "text": "Giới hạn phạm vi mà một phần tử con được phép chiếm chỗ",
+          "correct": false,
+          "rationale": "Vị trí của từng phần tử do thuộc tính đặt vùng trên chính phần tử đó quyết định."
+        },
+        {
+          "text": "Đặt tên cho các đường kẻ của lưới để tham chiếu sau này",
+          "correct": false,
+          "rationale": "Đặt tên đường kẻ là cú pháp khác, dùng dấu ngoặc vuông trong khai báo cột và hàng."
+        }
+      ],
+      "shortAnswer": "Đặt tên cho các vùng rồi vẽ layout bằng chuỗi ký tự ngay trong CSS, mỗi chuỗi là một hàng. Phần tử con chỉ cần khai báo tên vùng nó thuộc về. Nhờ vậy layout nhìn thấy được ngay trong mã và đổi theo media query chỉ cần viết lại sơ đồ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout",
+          "label": "MDN — Basic concepts of grid layout"
+        }
+      ]
+    },
+    {
+      "stem": "`repeat(auto-fit, ...)` khác `repeat(auto-fill, ...)` ở điểm nào?",
+      "options": [
+        {
+          "text": "Một bên thu gọn các cột rỗng, một bên giữ chúng lại",
+          "correct": true,
+          "rationale": "Khi số phần tử ít hơn số cột vừa chỗ, cách thu gọn khiến các phần tử giãn ra chiếm hết chiều rộng."
+        },
+        {
+          "text": "Một bên tạo cột bằng nhau, một bên tạo cột theo nội dung",
+          "correct": false,
+          "rationale": "Kích thước cột do hàm khoảng giá trị quyết định, giống nhau ở cả hai từ khoá."
+        },
+        {
+          "text": "Một bên dùng cho cột, một bên dùng cho hàng của lưới",
+          "correct": false,
+          "rationale": "Cả hai dùng được cho cả cột lẫn hàng; chúng chỉ khác nhau ở cách xử lý phần dư."
+        },
+        {
+          "text": "Một bên chỉ hoạt động khi biết trước tổng số phần tử",
+          "correct": false,
+          "rationale": "Cả hai đều tính số cột từ chiều rộng container mà không cần biết số phần tử."
+        }
+      ],
+      "shortAnswer": "Khi container rộng hơn số phần tử cần, cách thứ nhất **thu gọn** các track rỗng nên các item có thể giãn ra chiếm phần không gian đó; cách thứ hai **giữ lại** các track rỗng để chúng vẫn chiếm không gian trong grid, nên item thường hẹp hơn so với cách thứ nhất khi có ít item.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout",
+          "label": "MDN — Basic concepts of grid layout"
+        }
+      ]
+    },
+    {
+      "stem": "Phần tử được đặt vào hàng chưa khai báo trong grid thì chuyện gì xảy ra?",
+      "options": [
+        {
+          "text": "Lưới tự tạo hàng ngầm định với kích thước theo nội dung",
+          "correct": true,
+          "rationale": "Kích thước các hàng ngầm định điều chỉnh được bằng thuộc tính riêng, mặc định là vừa với nội dung."
+        },
+        {
+          "text": "Phần tử bị đẩy ra ngoài lưới và hiển thị chồng lên nội dung khác",
+          "correct": false,
+          "rationale": "Không có việc đẩy ra ngoài; lưới mở rộng để chứa phần tử đó."
+        },
+        {
+          "text": "Trình duyệt bỏ qua khai báo vị trí và xếp phần tử vào ô trống gần nhất",
+          "correct": false,
+          "rationale": "Khai báo vị trí vẫn được tôn trọng, và lưới được mở rộng nếu cần."
+        },
+        {
+          "text": "Lưới báo lỗi và toàn bộ khai báo layout bị bỏ qua",
+          "correct": false,
+          "rationale": "CSS không báo lỗi kiểu này; các quy tắc không hợp lệ chỉ đơn giản bị bỏ qua từng cái một."
+        }
+      ],
+      "shortAnswer": "Lưới tự tạo thêm hàng ngầm định để chứa phần tử. Kích thước của các hàng này mặc định vừa với nội dung, và điều chỉnh được bằng thuộc tính khai báo kích thước hàng tự sinh. Cùng cơ chế đó áp cho cột.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout",
+          "label": "MDN — Basic concepts of grid layout"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao nên dùng `gap` thay cho `margin` để tạo khoảng cách giữa các phần tử trong flex hay grid?",
+      "options": [
+        {
+          "text": "Vì nó chỉ tạo khoảng cách giữa các phần tử, không thêm ở hai đầu",
+          "correct": true,
+          "rationale": "Cách dùng lề buộc phải loại trừ phần tử đầu hoặc cuối bằng selector riêng, còn thuộc tính này xử lý sẵn."
+        },
+        {
+          "text": "Vì lề không hoạt động bên trong các container layout hiện đại",
+          "correct": false,
+          "rationale": "Lề vẫn hoạt động bình thường trong flex/grid; vấn đề chính là phải xử lý phần tử đầu/cuối và khoảng cách khi wrap, không phải margin không hoạt động."
+        },
+        {
+          "text": "Vì nó tạo khoảng cách đều cả bên trong lẫn quanh viền container",
+          "correct": false,
+          "rationale": "Nó chỉ tạo khoảng giữa các phần tử; khoảng quanh viền vẫn do phần đệm của container."
+        },
+        {
+          "text": "Vì nó tự động điều chỉnh theo kích thước màn hình",
+          "correct": false,
+          "rationale": "Giá trị là cố định như mọi thuộc tính khác trừ khi tự khai báo giá trị đáp ứng."
+        }
+      ],
+      "shortAnswer": "Vì nó chỉ tạo khoảng cách **giữa** các phần tử, không thêm ở hai đầu. Dùng lề thì phần tử đầu hoặc cuối cũng có lề thừa, phải viết thêm selector để loại trừ. Nó cũng gộp cả hai phương vào một thuộc tính và không bị chồng lề.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout",
+          "label": "MDN — CSS layout"
+        }
+      ]
+    },
+    {
+      "stem": "Selector `[data-state=\"open\"]` và `[class*=\"btn\"]` khác nhau thế nào?",
+      "options": [
+        {
+          "text": "Một bên khớp giá trị chính xác, một bên khớp chuỗi con bất kỳ",
+          "correct": true,
+          "rationale": "Selector thuộc tính có nhiều toán tử khớp khác nhau cho tiền tố, hậu tố, chuỗi con và từ trong danh sách."
+        },
+        {
+          "text": "Một bên dùng cho thuộc tính dữ liệu, một bên cho thuộc tính chuẩn",
+          "correct": false,
+          "rationale": "Mọi toán tử khớp đều dùng được với mọi thuộc tính, không phân biệt loại."
+        },
+        {
+          "text": "Một bên có specificity cao hơn vì khớp phức tạp hơn",
+          "correct": false,
+          "rationale": "Mọi attribute selector có cùng mức specificity bất kể toán tử khớp nào."
+        },
+        {
+          "text": "Một bên chỉ hoạt động khi thuộc tính có giá trị, một bên cả khi rỗng",
+          "correct": false,
+          "rationale": "Cả hai đều yêu cầu thuộc tính có giá trị khớp điều kiện đã nêu."
+        }
+      ],
+      "shortAnswer": "Dạng đầu khớp khi giá trị **bằng chính xác** chuỗi đã nêu. Dạng sau khớp khi giá trị **chứa** chuỗi đó ở bất kỳ đâu. Selector thuộc tính còn có toán tử cho tiền tố, hậu tố, và cho một từ trong danh sách cách nhau bởi khoảng trắng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors",
+          "label": "MDN — CSS selectors"
+        }
+      ]
+    },
+    {
+      "stem": "`:nth-child(2)` và `:nth-of-type(2)` khác nhau thế nào?",
+      "options": [
+        {
+          "text": "Một bên đếm mọi phần tử anh em, một bên chỉ đếm cùng loại thẻ",
+          "correct": true,
+          "rationale": "Vì vậy khi các thẻ khác loại xen kẽ nhau, hai selector chọn ra hai phần tử hoàn toàn khác nhau."
+        },
+        {
+          "text": "Một bên đếm từ đầu, một bên đếm từ cuối danh sách",
+          "correct": false,
+          "rationale": "Đếm từ cuối là các pseudo-class riêng có tiền tố tương ứng, không phải hai pseudo-class này."
+        },
+        {
+          "text": "Một bên chỉ dùng được với số, một bên nhận cả biểu thức",
+          "correct": false,
+          "rationale": "Cả hai đều nhận biểu thức dạng công thức lẫn các từ khoá chẵn lẻ."
+        },
+        {
+          "text": "Một bên tính theo thứ tự hiển thị, một bên theo thứ tự trong HTML",
+          "correct": false,
+          "rationale": "Cả hai đều theo thứ tự trong tài liệu, không bị ảnh hưởng bởi thứ tự hiển thị do CSS."
+        }
+      ],
+      "shortAnswer": "Dạng đầu đếm vị trí trong **tất cả** các phần tử anh em rồi kiểm tra xem phần tử ở vị trí đó có khớp selector không. Dạng sau chỉ đếm trong các phần tử **cùng loại thẻ**. Khi các loại thẻ xen kẽ nhau, hai selector cho kết quả khác hẳn.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors",
+          "label": "MDN — CSS selectors"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `!important` được coi là dấu hiệu của vấn đề trong CSS?",
+      "options": [
+        {
+          "text": "Vì nó phá cascade nên chỉ ghi đè được bằng một khai báo quan trọng khác",
+          "correct": true,
+          "rationale": "Điều đó dẫn tới cuộc đua thêm từ khoá này ở khắp nơi và cuối cùng không ai kiểm soát được thứ tự ưu tiên."
+        },
+        {
+          "text": "Vì nó làm trình duyệt tính lại kiểu chậm hơn đáng kể",
+          "correct": false,
+          "rationale": "Chi phí tính toán không thay đổi; vấn đề nằm ở khả năng bảo trì."
+        },
+        {
+          "text": "Vì nó chỉ hoạt động trên một số trình duyệt nhất định",
+          "correct": false,
+          "rationale": "Nó được hỗ trợ đầy đủ ở mọi trình duyệt và là một phần của đặc tả từ lâu."
+        },
+        {
+          "text": "Vì nó bị bỏ qua khi khai báo nằm trong media query",
+          "correct": false,
+          "rationale": "Nó hoạt động bình thường trong mọi ngữ cảnh kể cả bên trong media query."
+        }
+      ],
+      "shortAnswer": "Vì nó nhảy ra khỏi cascade thông thường: khai báo mang từ khoá này chỉ bị ghi đè bởi một khai báo cũng mang từ khoá đó với specificity cao hơn. Kết quả là một cuộc đua leo thang, và cuối cùng không ai biết quy tắc nào đang thắng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade",
+          "label": "MDN — Introducing the CSS cascade"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `height: 100vh` gây vấn đề trên trình duyệt di động?",
+      "options": [
+        {
+          "text": "Vì nó không tính thanh địa chỉ vốn ẩn hiện khi cuộn",
+          "correct": true,
+          "rationale": "Đơn vị này lấy chiều cao viewport lớn nhất, nên phần cuối nội dung bị thanh địa chỉ che khi nó đang hiện."
+        },
+        {
+          "text": "Vì đơn vị này không được hỗ trợ trên trình duyệt di động",
+          "correct": false,
+          "rationale": "Nó được hỗ trợ đầy đủ; vấn đề nằm ở định nghĩa chiều cao viewport khi giao diện trình duyệt thay đổi."
+        },
+        {
+          "text": "Vì nó tính cả chiều cao của bàn phím ảo khi bàn phím hiện lên",
+          "correct": false,
+          "rationale": "Bàn phím ảo được xử lý riêng và không nằm trong định nghĩa của đơn vị này."
+        },
+        {
+          "text": "Vì nó lấy chiều cao màn hình vật lý chứ không phải viewport",
+          "correct": false,
+          "rationale": "Nó lấy theo viewport; khác biệt nằm ở việc chọn trạng thái nào của viewport làm mốc."
+        }
+      ],
+      "shortAnswer": "Vì nó lấy chiều cao viewport ở trạng thái thanh địa chỉ đã ẩn. Khi thanh địa chỉ đang hiện — trạng thái ban đầu khi vào trang — phần cuối của phần tử bị che mất. Các đơn vị mới có tiền tố nhỏ nhất, lớn nhất và động giải quyết đúng vấn đề này.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Values_and_Units",
+          "label": "MDN — CSS values and units"
+        }
+      ]
+    },
+    {
+      "stem": "Đơn vị `ch` trong CSS bằng bao nhiêu?",
+      "options": [
+        {
+          "text": "Chiều rộng của ký tự số 0 trong font hiện tại",
+          "correct": true,
+          "rationale": "Vì bám theo font, nó hữu ích để giới hạn độ dài dòng văn bản theo số ký tự thay vì theo pixel."
+        },
+        {
+          "text": "Chiều rộng trung bình của mọi ký tự trong font hiện tại",
+          "correct": false,
+          "rationale": "Không có phép tính trung bình nào; đặc tả nêu rõ một ký tự tham chiếu cụ thể."
+        },
+        {
+          "text": "Chiều cao của một dòng văn bản theo font hiện tại",
+          "correct": false,
+          "rationale": "Chiều cao dòng do thuộc tính riêng quyết định, không liên quan tới đơn vị này."
+        },
+        {
+          "text": "Số ký tự tối đa hiển thị được trên một dòng",
+          "correct": false,
+          "rationale": "Nó là đơn vị đo độ dài, không phải một phép đếm."
+        }
+      ],
+      "shortAnswer": "Chiều rộng của ký tự số 0 trong font đang dùng. Vì nó bám theo font, đơn vị này hữu ích để giới hạn độ dài dòng văn bản: đặt chiều rộng tối đa khoảng 60 tới 75 đơn vị này cho ra độ dài dòng dễ đọc bất kể cỡ chữ.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Values_and_Units",
+          "label": "MDN — CSS values and units"
+        }
+      ]
+    },
+    {
+      "stem": "Đặt `opacity: 0.5` khác dùng màu nền `rgba(0,0,0,0.5)` ở điểm nào?",
+      "options": [
+        {
+          "text": "Thuộc tính độ mờ áp cho cả phần tử con, màu nền chỉ áp cho nền",
+          "correct": true,
+          "rationale": "Vì vậy chữ bên trong cũng bị mờ theo khi dùng thuộc tính độ mờ, còn màu nền trong suốt thì giữ chữ rõ nét."
+        },
+        {
+          "text": "Thuộc tính độ mờ chỉ hoạt động với phần tử có nền được khai báo",
+          "correct": false,
+          "rationale": "Nó áp cho mọi phần tử bất kể có nền hay không."
+        },
+        {
+          "text": "Màu nền trong suốt tạo ra một ngữ cảnh chồng mới còn độ mờ thì không",
+          "correct": false,
+          "rationale": "Ngược lại: giá trị độ mờ nhỏ hơn 1 mới tạo ngữ cảnh chồng mới."
+        },
+        {
+          "text": "Hai cách cho kết quả hiển thị giống hệt nhau, chỉ khác cú pháp",
+          "correct": false,
+          "rationale": "Kết quả khác rõ khi phần tử có nội dung bên trong."
+        }
+      ],
+      "shortAnswer": "Thuộc tính độ mờ áp lên toàn bộ phần tử kể cả nội dung con, nên chữ bên trong cũng mờ đi. Màu nền có kênh alpha chỉ làm nền trong suốt còn chữ giữ nguyên độ rõ. Ngoài ra, giá trị độ mờ nhỏ hơn 1 tạo ra một ngữ cảnh chồng mới.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_colors",
+          "label": "MDN — CSS colors"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao nên khai báo `line-height: 1.5` thay vì `line-height: 24px`?",
+      "options": [
+        {
+          "text": "Vì giá trị không đơn vị được nhân lại theo cỡ chữ của từng phần tử con",
+          "correct": true,
+          "rationale": "Giá trị có đơn vị được tính một lần rồi kế thừa nguyên si, nên phần tử con có cỡ chữ lớn hơn sẽ bị chồng dòng."
+        },
+        {
+          "text": "Vì giá trị có đơn vị không được kế thừa xuống phần tử con",
+          "correct": false,
+          "rationale": "Cả hai dạng đều được kế thừa; khác biệt nằm ở việc kế thừa con số hay kế thừa hệ số."
+        },
+        {
+          "text": "Vì giá trị không đơn vị tự điều chỉnh theo chiều rộng viewport",
+          "correct": false,
+          "rationale": "Nó chỉ phụ thuộc cỡ chữ chứ không liên quan gì tới kích thước viewport."
+        },
+        {
+          "text": "Vì trình duyệt làm tròn giá trị có đơn vị nên chiều cao dòng không chính xác",
+          "correct": false,
+          "rationale": "Không có việc làm tròn gây sai lệch nào; vấn đề nằm ở cách kế thừa."
+        }
+      ],
+      "shortAnswer": "Vì giá trị không đơn vị được kế thừa dưới dạng **hệ số** và nhân lại với cỡ chữ của từng phần tử con. Giá trị có đơn vị được tính một lần ở phần tử cha rồi kế thừa nguyên con số đó — nên phần tử con có cỡ chữ lớn hơn sẽ bị các dòng chồng lên nhau.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts",
+          "label": "MDN — CSS fonts"
+        }
+      ]
+    },
+    {
+      "stem": "`font-display: swap` trong `@font-face` có tác dụng gì?",
+      "options": [
+        {
+          "text": "Hiện chữ bằng font dự phòng ngay, đổi sang font chính khi tải xong",
+          "correct": true,
+          "rationale": "Người dùng đọc được nội dung ngay thay vì thấy khoảng trắng trong lúc font đang tải."
+        },
+        {
+          "text": "Tải font song song với các tài nguyên khác để nhanh hơn",
+          "correct": false,
+          "rationale": "Thứ tự tải do trình duyệt và các thẻ gợi ý quyết định, không phải thuộc tính này."
+        },
+        {
+          "text": "Đổi qua lại giữa các font trong danh sách theo ngôn ngữ nội dung",
+          "correct": false,
+          "rationale": "Việc chọn font theo ký tự do cơ chế dự phòng của trình duyệt xử lý, không liên quan thuộc tính này."
+        },
+        {
+          "text": "Nén file font trước khi tải xuống để giảm dung lượng",
+          "correct": false,
+          "rationale": "Nén là chuyện của định dạng file và tầng vận chuyển, không phải khai báo CSS."
+        }
+      ],
+      "shortAnswer": "Hiện chữ bằng font dự phòng ngay lập tức, rồi đổi sang font chính khi nó tải xong. Người dùng đọc được nội dung ngay thay vì thấy khoảng trắng — đổi lại có một lần nhảy chữ khi font đổi.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts",
+          "label": "MDN — CSS fonts"
+        }
+      ]
+    },
+    {
+      "stem": "Vì sao `transform: translateX(100px)` khác `left: 100px` về mặt hiệu năng?",
+      "options": [
+        {
+          "text": "Vì phép biến đổi không kích hoạt tính lại layout",
+          "correct": true,
+          "rationale": "Nó chỉ tác động ở bước hợp thành nên trình duyệt bỏ qua cả bước tính layout lẫn bước vẽ lại."
+        },
+        {
+          "text": "Vì phép biến đổi được tính sẵn lúc tải trang nên không tốn gì",
+          "correct": false,
+          "rationale": "Nó vẫn được tính lúc chạy; điểm khác là nó bỏ qua các bước tốn kém của quy trình hiển thị."
+        },
+        {
+          "text": "Vì thuộc tính vị trí chỉ hoạt động khi phần tử được định vị",
+          "correct": false,
+          "rationale": "Điều đó đúng nhưng không liên quan tới khác biệt về hiệu năng đang xét."
+        },
+        {
+          "text": "Vì phép biến đổi chạy trên GPU còn thuộc tính vị trí chạy trên CPU",
+          "correct": false,
+          "rationale": "Gần đúng nhưng diễn đạt chưa chính xác: điều quyết định là nó chỉ chạm tới bước hợp thành."
+        }
+      ],
+      "shortAnswer": "Vì thay đổi vị trí bằng thuộc tính định vị buộc trình duyệt tính lại layout rồi vẽ lại, còn phép biến đổi chỉ tác động ở bước hợp thành — bước cuối cùng và rẻ nhất. Với animation chạy 60 khung hình mỗi giây, khác biệt này quyết định độ mượt.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/transform",
+          "label": "MDN — transform"
+        }
+      ]
+    },
+    {
+      "stem": "`box-shadow` và `filter: drop-shadow()` khác nhau thế nào?",
+      "options": [
+        {
+          "text": "Một bên đổ bóng theo hình hộp, một bên theo hình thật của nội dung",
+          "correct": true,
+          "rationale": "Vì vậy với ảnh trong suốt hay hình dạng cắt xén, chỉ cách thứ hai cho bóng đúng theo đường viền thật."
+        },
+        {
+          "text": "Một bên đổ bóng ra ngoài, một bên đổ bóng vào trong phần tử",
+          "correct": false,
+          "rationale": "Bóng đổ vào trong là một giá trị riêng của thuộc tính thứ nhất, không phải khác biệt giữa hai cách."
+        },
+        {
+          "text": "Một bên hỗ trợ nhiều lớp bóng, một bên chỉ một lớp duy nhất",
+          "correct": false,
+          "rationale": "Cả hai đều xếp chồng nhiều lớp được, một bên bằng danh sách và bên kia bằng chuỗi hàm."
+        },
+        {
+          "text": "Một bên tính vào kích thước phần tử, một bên thì không",
+          "correct": false,
+          "rationale": "Không cách nào ảnh hưởng tới layout; cả hai chỉ là hiệu ứng hiển thị."
+        }
+      ],
+      "shortAnswer": "Thuộc tính đầu đổ bóng theo hình chữ nhật của hộp (có bo góc theo bán kính đã đặt). Bộ lọc đổ bóng theo **hình thật** của nội dung — nên với ảnh có nền trong suốt hay phần tử đã cắt xén, chỉ cách thứ hai cho bóng đúng đường viền.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/filter",
+          "label": "MDN — filter"
+        }
+      ]
+    },
+    {
+      "stem": "`backdrop-filter: blur(10px)` tác động lên cái gì?",
+      "options": [
+        {
+          "text": "Phần nội dung nằm phía sau phần tử",
+          "correct": true,
+          "rationale": "Đây là cách tạo hiệu ứng kính mờ: phần tử trong suốt một phần và những gì nằm dưới nó bị làm mờ."
+        },
+        {
+          "text": "Chính phần tử và toàn bộ nội dung con của nó",
+          "correct": false,
+          "rationale": "Đó là thuộc tính bộ lọc thông thường; thuộc tính này tác động lên nền phía sau."
+        },
+        {
+          "text": "Ảnh nền được khai báo cho chính phần tử đó",
+          "correct": false,
+          "rationale": "Ảnh nền của phần tử thuộc về chính nó nên chịu tác động của bộ lọc thông thường."
+        },
+        {
+          "text": "Toàn bộ trang khi phần tử đang được hiển thị",
+          "correct": false,
+          "rationale": "Phạm vi giới hạn trong vùng phía sau phần tử, không lan ra cả trang."
+        }
+      ],
+      "shortAnswer": "Phần nội dung nằm **phía sau** phần tử, chứ không phải chính nó. Đây là cách tạo hiệu ứng kính mờ: phần tử có nền trong suốt một phần và mọi thứ nằm dưới nó bị làm mờ. Muốn thấy hiệu ứng thì nền của phần tử phải trong suốt một phần.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/filter",
+          "label": "MDN — filter"
+        }
+      ]
+    },
+    {
+      "stem": "Phần tử `position: fixed` nằm trong một phần tử cha có `transform` sẽ định vị theo mốc nào?",
+      "options": [
+        {
+          "text": "Theo phần tử cha có transform, không còn theo viewport",
+          "correct": true,
+          "rationale": "Phép biến đổi tạo ra một khối chứa mới, nên phần tử định vị cố định neo vào đó thay vì vào viewport."
+        },
+        {
+          "text": "Vẫn theo viewport như bình thường",
+          "correct": false,
+          "rationale": "Đây chính là hành vi bị thay đổi, và nó là nguyên nhân của nhiều lỗi layout khó hiểu."
+        },
+        {
+          "text": "Theo phần tử cha gần nhất có khai báo định vị",
+          "correct": false,
+          "rationale": "Đó là hành vi của giá trị định vị tuyệt đối, không phải của giá trị cố định."
+        },
+        {
+          "text": "Theo phần tử gốc của tài liệu bất kể cây tổ tiên",
+          "correct": false,
+          "rationale": "Mốc phụ thuộc vào việc có tổ tiên nào tạo khối chứa mới hay không."
+        }
+      ],
+      "shortAnswer": "Theo phần tử cha có phép biến đổi. Bất kỳ tổ tiên nào có phép biến đổi, bộ lọc hoặc một vài thuộc tính khác đều tạo ra một khối chứa mới, và phần tử định vị cố định neo vào đó thay vì vào viewport — nên nó cuộn theo trang.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position",
+          "label": "MDN — position"
+        }
+      ]
+    },
+    {
+      "stem": "Nên chọn điểm ngắt (breakpoint) trong media query dựa vào đâu?",
+      "options": [
+        {
+          "text": "Dựa vào lúc layout bắt đầu hỏng, không dựa vào kích thước thiết bị cụ thể",
+          "correct": true,
+          "rationale": "Danh sách thiết bị thay đổi liên tục, còn điểm mà nội dung không còn vừa thì đo được và ổn định."
+        },
+        {
+          "text": "Dựa vào kích thước màn hình của các dòng điện thoại phổ biến",
+          "correct": false,
+          "rationale": "Kích thước thiết bị thay đổi mỗi năm nên các con số này nhanh chóng lỗi thời."
+        },
+        {
+          "text": "Dựa vào các mốc chuẩn mà các framework CSS phổ biến đang dùng",
+          "correct": false,
+          "rationale": "Các mốc đó là điểm khởi đầu tiện lợi nhưng không nhất thiết phù hợp với nội dung của bạn."
+        },
+        {
+          "text": "Dựa vào tỉ lệ khung hình của thiết bị thay vì chiều rộng",
+          "correct": false,
+          "rationale": "Tỉ lệ khung hình ít liên quan tới việc layout có vừa hay không so với chiều rộng khả dụng."
+        }
+      ],
+      "shortAnswer": "Dựa vào lúc layout thật sự bắt đầu hỏng — thu nhỏ cửa sổ dần và đặt điểm ngắt ngay tại chỗ nội dung không còn vừa. Chọn theo kích thước thiết bị cụ thể sẽ lỗi thời nhanh, vì danh sách thiết bị thay đổi mỗi năm.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries",
+          "label": "MDN — Using media queries"
+        }
+      ]
+    },
+    {
+      "stem": "Tiêu chuẩn WCAG mức AA yêu cầu tỉ lệ tương phản tối thiểu bao nhiêu cho văn bản thường?",
+      "options": [
+        {
+          "text": "4.5:1",
+          "correct": true,
+          "rationale": "Văn bản cỡ lớn được nới xuống 3:1 vì nét chữ dày hơn nên dễ đọc hơn ở cùng mức tương phản."
+        },
+        {
+          "text": "3:1 cho mọi cỡ chữ",
+          "correct": false,
+          "rationale": "Mức này chỉ áp cho văn bản cỡ lớn và cho các thành phần giao diện không phải chữ."
+        },
+        {
+          "text": "7:1 cho mọi loại nội dung",
+          "correct": false,
+          "rationale": "Đây là yêu cầu của mức AAA, chặt hơn và ít khi bắt buộc trong thực tế."
+        },
+        {
+          "text": "2:1 miễn là chữ có kích thước đủ lớn",
+          "correct": false,
+          "rationale": "Không có mức nào thấp như vậy trong tiêu chuẩn; ngay cả văn bản lớn cũng cần 3:1."
+        }
+      ],
+      "shortAnswer": "4.5:1 cho văn bản thường. Văn bản cỡ lớn — từ 18pt, hoặc 14pt nếu in đậm — chỉ cần 3:1. Các thành phần giao diện không phải chữ như viền input và icon cũng cần 3:1.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA",
+          "label": "MDN — ARIA"
+        }
+      ]
+    },
+    {
+      "stem": "Skip link (liên kết bỏ qua) ở đầu trang phục vụ ai?",
+      "options": [
+        {
+          "text": "Người dùng bàn phím và screen reader",
+          "correct": true,
+          "rationale": "Họ phải đi qua toàn bộ menu điều hướng bằng phím Tab ở mỗi trang nếu không có đường tắt tới nội dung chính."
+        },
+        {
+          "text": "Bộ máy tìm kiếm khi lập chỉ mục cấu trúc trang",
+          "correct": false,
+          "rationale": "Bộ máy tìm kiếm đọc toàn bộ tài liệu và không dùng liên kết này để hiểu cấu trúc."
+        },
+        {
+          "text": "Người dùng trên kết nối chậm muốn tải nội dung chính trước",
+          "correct": false,
+          "rationale": "Nó chỉ di chuyển focus trong trang đã tải, không ảnh hưởng thứ tự tải tài nguyên."
+        },
+        {
+          "text": "Người dùng di động khi menu điều hướng bị thu gọn",
+          "correct": false,
+          "rationale": "Menu thu gọn đã giảm số phần tử phải đi qua; nhu cầu chính đến từ việc điều hướng bằng bàn phím."
+        }
+      ],
+      "shortAnswer": "Người dùng bàn phím và screen reader. Không có nó, họ phải nhấn Tab qua toàn bộ menu điều hướng — có khi vài chục liên kết — ở **mỗi** trang trước khi tới được nội dung chính.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA",
+          "label": "MDN — ARIA"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính `aria-live=\"polite\"` trên một vùng có tác dụng gì?",
+      "options": [
+        {
+          "text": "Screen reader thông báo nội dung mới khi người dùng ngừng thao tác",
+          "correct": true,
+          "rationale": "Nội dung cập nhật động không tự được thông báo, nên cần đánh dấu vùng để công nghệ hỗ trợ theo dõi."
+        },
+        {
+          "text": "Vùng đó được cập nhật tự động khi dữ liệu trên server thay đổi",
+          "correct": false,
+          "rationale": "Không có cơ chế đồng bộ dữ liệu nào; việc cập nhật nội dung vẫn do JavaScript đảm nhiệm."
+        },
+        {
+          "text": "Nội dung trong vùng được đọc lại mỗi khi người dùng đi qua nó",
+          "correct": false,
+          "rationale": "Đọc khi đi qua là hành vi bình thường; thuộc tính này dành cho việc thông báo khi nội dung đổi."
+        },
+        {
+          "text": "Vùng được ưu tiên đọc trước các phần khác của trang",
+          "correct": false,
+          "rationale": "Thứ tự đọc vẫn theo tài liệu; giá trị lịch sự còn nghĩa là chờ tới lúc thuận tiện."
+        }
+      ],
+      "shortAnswer": "Báo screen reader theo dõi vùng đó và thông báo nội dung mới khi người dùng ngừng thao tác. Không có nó, các thay đổi động — thông báo lỗi, kết quả tìm kiếm cập nhật, số lượng giỏ hàng — diễn ra âm thầm với người không nhìn thấy màn hình.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA",
+          "label": "MDN — ARIA"
+        }
+      ]
+    },
+    {
+      "stem": "Chỉ số CLS (Cumulative Layout Shift) đo cái gì?",
+      "options": [
+        {
+          "text": "Mức độ nội dung nhảy vị trí sau khi đã hiển thị",
+          "correct": true,
+          "rationale": "Nội dung nhảy khiến người dùng bấm nhầm và mất chỗ đang đọc, nên đây là chỉ số về trải nghiệm chứ không về tốc độ."
+        },
+        {
+          "text": "Thời gian từ lúc yêu cầu tới lúc phần tử lớn nhất hiển thị",
+          "correct": false,
+          "rationale": "Đó là một chỉ số khác trong cùng bộ, đo thời điểm nội dung chính xuất hiện."
+        },
+        {
+          "text": "Độ trễ giữa thao tác của người dùng và phản hồi của trang",
+          "correct": false,
+          "rationale": "Độ trễ tương tác là chỉ số thứ ba trong bộ chỉ số cốt lõi."
+        },
+        {
+          "text": "Số lần trình duyệt phải tính lại layout trong một phiên",
+          "correct": false,
+          "rationale": "Số lần tính lại là chỉ số kỹ thuật nội bộ, không phải thứ chỉ số này đo."
+        }
+      ],
+      "shortAnswer": "Mức độ nội dung nhảy vị trí sau khi đã hiển thị. Nó tính theo diện tích bị ảnh hưởng nhân khoảng cách dịch chuyển. Đây là chỉ số về trải nghiệm chứ không về tốc độ: người dùng bấm nhầm nút vì nội dung nhảy ngay lúc họ chạm vào.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/CSS",
+          "label": "MDN — CSS performance optimization"
+        }
+      ]
+    },
+    {
+      "stem": "`<link rel=\"preload\" as=\"font\" crossorigin>` dùng để làm gì?",
+      "options": [
+        {
+          "text": "Bắt đầu tải font sớm thay vì chờ trình duyệt phát hiện qua CSS",
+          "correct": true,
+          "rationale": "Font chỉ được phát hiện sau khi CSS tải và phân tích xong, nên nó luôn nằm cuối chuỗi phụ thuộc."
+        },
+        {
+          "text": "Nhúng font vào tài liệu để không cần tải file riêng",
+          "correct": false,
+          "rationale": "Nó vẫn tải file bình thường, chỉ khác ở thời điểm bắt đầu tải."
+        },
+        {
+          "text": "Lưu font vào cache để lần truy cập sau không phải tải lại",
+          "correct": false,
+          "rationale": "Việc cache do header của server quyết định, không phải thẻ này."
+        },
+        {
+          "text": "Chuyển đổi font sang định dạng nhẹ hơn trước khi gửi tới trình duyệt",
+          "correct": false,
+          "rationale": "Không có chuyển đổi nào ở phía trình duyệt; định dạng do server cung cấp."
+        }
+      ],
+      "shortAnswer": "Bắt đầu tải font sớm thay vì chờ trình duyệt phát hiện nó qua CSS. Font nằm cuối chuỗi phụ thuộc — HTML, rồi CSS, rồi mới tới font — nên nó thường tải rất muộn và gây nhảy chữ khi đổi từ font dự phòng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/CSS",
+          "label": "MDN — CSS performance optimization"
+        }
+      ]
+    },
+    {
+      "stem": "`margin-inline-start` khác `margin-left` ở điểm nào?",
+      "options": [
+        {
+          "text": "Nó theo hướng viết của nội dung nên tự đảo với ngôn ngữ phải sang trái",
+          "correct": true,
+          "rationale": "Nhờ vậy một stylesheet duy nhất phục vụ được cả hai hướng viết mà không cần ghi đè."
+        },
+        {
+          "text": "Nó chỉ áp dụng cho phần tử hiển thị dạng nội tuyến",
+          "correct": false,
+          "rationale": "Từ khoá chỉ hướng trục chứ không giới hạn theo loại hiển thị của phần tử."
+        },
+        {
+          "text": "Nó tính giá trị theo chiều rộng của phần tử cha thay vì cố định",
+          "correct": false,
+          "rationale": "Cách tính giá trị giống hệt nhau; chỉ phương tác động là khác."
+        },
+        {
+          "text": "Nó gộp cả lề trái và lề phải vào một khai báo duy nhất",
+          "correct": false,
+          "rationale": "Khai báo gộp cả hai phía là một thuộc tính riêng không có phần chỉ điểm bắt đầu."
+        }
+      ],
+      "shortAnswer": "Nó bám theo **hướng viết** của nội dung thay vì theo phương vật lý. Với tiếng Việt hay tiếng Anh, nó tương đương lề trái; với tiếng Ả Rập viết từ phải sang trái, nó tự thành lề phải. Một stylesheet phục vụ được cả hai hướng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/:has",
+          "label": "MDN — :has()"
+        }
+      ]
+    },
+    {
+      "stem": "Ảnh trong khung cố định bị méo. Thuộc tính nào xử lý?",
+      "options": [
+        {
+          "text": "`object-fit` để chọn cách ảnh lấp đầy khung",
+          "correct": true,
+          "rationale": "Nó quyết định ảnh được cắt bớt hay thu nhỏ để vừa khung, thay vì bị kéo giãn theo tỉ lệ của khung."
+        },
+        {
+          "text": "`background-size` áp lên chính thẻ ảnh đó",
+          "correct": false,
+          "rationale": "Thuộc tính đó chỉ áp cho ảnh nền chứ không cho thẻ ảnh."
+        },
+        {
+          "text": "`overflow: hidden` trên phần tử cha của ảnh",
+          "correct": false,
+          "rationale": "Cách này cắt phần thừa nhưng không sửa được việc ảnh bị méo."
+        },
+        {
+          "text": "`max-width` kết hợp với chiều cao tự động",
+          "correct": false,
+          "rationale": "Cách này giữ tỉ lệ nhưng ảnh không lấp đầy khung cố định."
+        }
+      ],
+      "shortAnswer": "Dùng **thuộc tính quyết định cách ảnh lấp đầy khung**. Giá trị lấp đầy sẽ cắt bớt phần thừa nhưng giữ tỉ lệ; giá trị vừa khung thì thu nhỏ toàn bộ ảnh và chừa khoảng trống hai bên.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit",
+          "label": "MDN — object-fit"
+        }
+      ]
+    },
+    {
+      "stem": "Thuộc tính logic như `margin-inline-start` khác `margin-left` thế nào?",
+      "options": [
+        {
+          "text": "Nó theo hướng viết của ngôn ngữ chứ không theo hướng vật lý",
+          "correct": true,
+          "rationale": "Với ngôn ngữ viết từ phải sang trái, cùng một khai báo cho ra lề ở phía đối diện nên bố cục tự đảo mà không cần viết lại kiểu."
+        },
+        {
+          "text": "Nó tính theo phần trăm thay vì theo đơn vị tuyệt đối",
+          "correct": false,
+          "rationale": "Cả hai nhận cùng các loại đơn vị."
+        },
+        {
+          "text": "Nó chỉ áp dụng cho phần tử nằm trong bố cục lưới",
+          "correct": false,
+          "rationale": "Nó áp dụng cho mọi loại bố cục."
+        },
+        {
+          "text": "Nó gộp lề của hai phần tử liền kề thành một khoảng",
+          "correct": false,
+          "rationale": "Việc gộp lề là hành vi riêng của lề dọc."
+        }
+      ],
+      "shortAnswer": "Nó **theo hướng viết của ngôn ngữ** thay vì hướng vật lý của màn hình. Với ngôn ngữ viết từ phải sang trái, cùng một khai báo cho ra lề ở phía đối diện — nên bố cục tự đảo mà không cần viết lại kiểu.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values",
+          "label": "MDN — Logical properties"
+        }
+      ]
+    },
+    {
+      "stem": "Cắt đoạn mô tả còn đúng ba dòng kèm dấu ba chấm làm thế nào?",
+      "options": [
+        {
+          "text": "Dùng nhóm thuộc tính giới hạn số dòng của khối văn bản",
+          "correct": true,
+          "rationale": "Thuộc tính cắt một dòng chỉ xử lý được trường hợp một dòng duy nhất, nên nhiều dòng cần một cơ chế riêng."
+        },
+        {
+          "text": "Đặt chiều cao cố định kèm ẩn phần nội dung tràn ra",
+          "correct": false,
+          "rationale": "Cách này cắt cụt chữ giữa chừng và không có dấu ba chấm."
+        },
+        {
+          "text": "Cắt chuỗi theo số ký tự trước khi đưa vào hiển thị",
+          "correct": false,
+          "rationale": "Cách này không chính xác vì số ký tự vừa một dòng thay đổi theo bề rộng."
+        },
+        {
+          "text": "Dùng thuộc tính cắt chữ dành cho một dòng duy nhất",
+          "correct": false,
+          "rationale": "Thuộc tính đó chỉ hoạt động với nội dung không xuống dòng."
+        }
+      ],
+      "shortAnswer": "Dùng **nhóm thuộc tính giới hạn số dòng của khối văn bản** — hiển thị dạng hộp nhiều dòng kèm số dòng tối đa và ẩn phần tràn. Thuộc tính cắt một dòng chỉ xử lý được nội dung không xuống dòng.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/-webkit-line-clamp",
+          "label": "MDN — line clamping"
+        }
+      ]
+    },
+    {
+      "stem": "Bấm liên kết neo nhưng tiêu đề bị thanh điều hướng dính che mất. Cách sửa gọn nhất?",
+      "options": [
+        {
+          "text": "Khai báo scroll-margin-top cho các phần tử đích",
+          "correct": true,
+          "rationale": "Trình duyệt chừa sẵn khoảng đó khi cuộn tới phần tử, nên không cần chèn phần tử ẩn hay tính toán bằng script."
+        },
+        {
+          "text": "Chèn một phần tử rỗng phía trên mỗi tiêu đề làm khoảng đệm",
+          "correct": false,
+          "rationale": "Cách này chạy được nhưng thêm phần tử vô nghĩa vào cây tài liệu."
+        },
+        {
+          "text": "Bắt sự kiện bấm rồi cuộn bằng script với độ lệch tính sẵn",
+          "correct": false,
+          "rationale": "Cách này phức tạp hơn nhiều so với một khai báo kiểu dáng."
+        },
+        {
+          "text": "Giảm chiều cao của thanh điều hướng dính xuống mức nhỏ nhất",
+          "correct": false,
+          "rationale": "Cách này thay đổi thiết kế mà vẫn không giải quyết triệt để."
+        }
+      ],
+      "shortAnswer": "**Khai báo scroll-margin-top cho các phần tử đích**, bằng đúng chiều cao thanh điều hướng. Trình duyệt chừa sẵn khoảng đó khi cuộn tới, nên không cần phần tử ẩn hay tính toán bằng script.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-margin-top",
+          "label": "MDN — scroll-margin-top"
+        }
+      ]
+    },
+    {
+      "stem": "`pointer-events: none` trên một phần tử gây ra điều gì?",
+      "options": [
+        {
+          "text": "Phần tử không nhận sự kiện chuột, sự kiện xuyên xuống lớp dưới",
+          "correct": true,
+          "rationale": "Nó hữu ích cho lớp phủ trang trí nằm trên nội dung, nhưng cũng vô hiệu hoá cả các nút bên trong nếu áp nhầm."
+        },
+        {
+          "text": "Phần tử bị ẩn hoàn toàn khỏi bố cục của trang",
+          "correct": false,
+          "rationale": "Phần tử vẫn hiển thị và vẫn giữ chỗ."
+        },
+        {
+          "text": "Phần tử không nhận được focus từ bàn phím",
+          "correct": false,
+          "rationale": "Focus bàn phím vẫn hoạt động trừ khi bị chặn riêng."
+        },
+        {
+          "text": "Phần tử ngừng phát các sự kiện lên phần tử cha",
+          "correct": false,
+          "rationale": "Việc chặn lan truyền sự kiện là cơ chế khác."
+        }
+      ],
+      "shortAnswer": "Phần tử **không nhận sự kiện chuột** và sự kiện xuyên xuống lớp bên dưới. Nó hữu ích cho lớp phủ trang trí, nhưng cũng vô hiệu hoá mọi nút bên trong nếu áp nhầm lên cả một khối.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/pointer-events",
+          "label": "MDN — pointer-events"
+        }
+      ]
+    },
+    {
+      "stem": "Một địa chỉ thư rất dài làm vỡ bố cục thẻ. Thuộc tính nào xử lý?",
+      "options": [
+        {
+          "text": "Cho phép ngắt dòng giữa từ khi chuỗi quá dài",
+          "correct": true,
+          "rationale": "Chuỗi liền không có khoảng trắng không tự xuống dòng, nên cần một khai báo cho phép ngắt ngay giữa chuỗi."
+        },
+        {
+          "text": "Đặt chiều rộng tối đa cho phần tử chứa chuỗi",
+          "correct": false,
+          "rationale": "Chuỗi vẫn tràn ra ngoài phạm vi chiều rộng đó."
+        },
+        {
+          "text": "Ẩn phần nội dung tràn ra khỏi phần tử chứa",
+          "correct": false,
+          "rationale": "Cách này giấu mất một phần thông tin của người dùng."
+        },
+        {
+          "text": "Giảm cỡ chữ để chuỗi vừa với chiều rộng có sẵn",
+          "correct": false,
+          "rationale": "Cách này không xử lý được các chuỗi đủ dài bất kỳ."
+        }
+      ],
+      "shortAnswer": "Khai báo **cho phép ngắt dòng giữa từ khi chuỗi quá dài**. Chuỗi liền không có khoảng trắng — địa chỉ thư, đường dẫn, mã giao dịch — không tự xuống dòng nên tràn ra khỏi khung.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-wrap",
+          "label": "MDN — overflow-wrap"
+        }
+      ]
+    },
+    {
+      "stem": "Ảnh nền khai báo `background-size: cover` khác `contain` thế nào?",
+      "options": [
+        {
+          "text": "Một lấp đầy khung và cắt bớt, một hiện trọn ảnh và chừa trống",
+          "correct": true,
+          "rationale": "Cả hai đều giữ tỉ lệ gốc, khác nhau ở việc ưu tiên lấp đầy khung hay ưu tiên hiển thị trọn vẹn ảnh."
+        },
+        {
+          "text": "Một giữ tỉ lệ gốc của ảnh, một kéo giãn theo khung",
+          "correct": false,
+          "rationale": "Cả hai đều giữ nguyên tỉ lệ gốc."
+        },
+        {
+          "text": "Một lặp lại ảnh cho kín khung, một chỉ hiện một lần",
+          "correct": false,
+          "rationale": "Việc lặp lại do một thuộc tính riêng quyết định."
+        },
+        {
+          "text": "Một áp dụng cho ảnh nền, một cho thẻ ảnh thông thường",
+          "correct": false,
+          "rationale": "Cả hai giá trị đều thuộc về thuộc tính của ảnh nền."
+        }
+      ],
+      "shortAnswer": "Một giá trị **lấp đầy khung và cắt bớt phần thừa**, giá trị kia **hiện trọn ảnh và chừa khoảng trống**. Cả hai đều giữ nguyên tỉ lệ gốc, chỉ khác ở việc ưu tiên lấp đầy hay ưu tiên hiển thị trọn vẹn.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/background-size",
+          "label": "MDN — background-size"
+        }
+      ]
+    },
+    {
+      "stem": "`@supports` trong CSS dùng để làm gì?",
+      "options": [
+        {
+          "text": "Áp một nhóm quy tắc chỉ khi trình duyệt hỗ trợ tính năng nêu ra",
+          "correct": true,
+          "rationale": "Nhờ đó viết được bản dự phòng cho trình duyệt cũ và bản nâng cao cho trình duyệt mới trong cùng một file kiểu."
+        },
+        {
+          "text": "Khai báo các trình duyệt mà stylesheet này hỗ trợ",
+          "correct": false,
+          "rationale": "Nó kiểm tra tính năng chứ không kiểm tra tên trình duyệt."
+        },
+        {
+          "text": "Nạp một file kiểu khác khi tính năng không được hỗ trợ",
+          "correct": false,
+          "rationale": "Nó không nạp file mà chỉ bật tắt các quy tắc bên trong."
+        },
+        {
+          "text": "Báo lỗi khi một thuộc tính không được trình duyệt hiểu",
+          "correct": false,
+          "rationale": "CSS bỏ qua các khai báo không hiểu chứ không báo lỗi."
+        }
+      ],
+      "shortAnswer": "Nó **áp một nhóm quy tắc chỉ khi trình duyệt hỗ trợ tính năng được nêu**. Nhờ đó viết được bản dự phòng cho trình duyệt cũ và bản nâng cao cho trình duyệt mới trong cùng một file kiểu.",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@supports",
+          "label": "MDN — @supports"
+        }
+      ]
+    }
+  ]
+}
