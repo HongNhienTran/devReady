@@ -149,10 +149,7 @@ export const QuizResultPage: React.FC = () => {
       </div>
 
       {/* 2. Hero Card: Điểm số & Nhận định từ Devie */}
-      <div className="relative rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-10 shadow-lg overflow-hidden">
-        {/* Soft background aura */}
-        <div className="absolute -top-16 -right-16 w-80 h-80 bg-brand-200/40 dark:bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-10 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           
           {/* Cột trái (4/12): Điểm số hình tròn */}
@@ -184,8 +181,8 @@ export const QuizResultPage: React.FC = () => {
             </div>
 
             {/* Bảng thông số 3 ô */}
-            <div className="grid grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/50">
                 <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Đúng</span>
@@ -195,7 +192,7 @@ export const QuizResultPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50">
+              <div className="p-3.5 rounded-2xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50">
                 <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-xs font-bold">
                   <XCircle className="w-4 h-4 shrink-0" />
                   <span>Sai / Bỏ qua</span>
@@ -205,7 +202,7 @@ export const QuizResultPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 text-xs font-bold">
                   <Clock className="w-4 h-4 shrink-0" />
                   <span>Thời gian</span>
@@ -240,23 +237,23 @@ export const QuizResultPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Filter Tabs xem lại */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+      {/* 3. Filter Tabs xem lại (Sticky Header khi cuộn cả trang, nằm ngay dưới Navbar top-16) */}
+      <div className="sticky top-16 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md py-3.5 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all">
+        <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-brand-600" />
             <span>Đối soát chi tiết toàn bộ câu hỏi</span>
           </h2>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800">
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
             <button
               type="button"
               onClick={() => setFilterType('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 filterType === 'ALL'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-brand-600 text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Tất cả ({totalQuestions})
@@ -267,7 +264,7 @@ export const QuizResultPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 filterType === 'CORRECT'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900'
+                  : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300'
               }`}
             >
               Câu đúng ({totalCorrect})
@@ -278,7 +275,7 @@ export const QuizResultPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 filterType === 'WRONG'
                   ? 'bg-rose-600 text-white shadow-2xs'
-                  : 'text-rose-600 dark:text-rose-400 hover:text-rose-800'
+                  : 'text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300'
               }`}
             >
               Câu sai ({totalWrong})
@@ -290,7 +287,7 @@ export const QuizResultPage: React.FC = () => {
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   filterType === 'FLAGGED'
                     ? 'bg-amber-500 text-white shadow-2xs'
-                    : 'text-amber-700 dark:text-amber-400 hover:text-amber-900'
+                    : 'text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300'
                 }`}
               >
                 Gắn cờ
@@ -298,6 +295,7 @@ export const QuizResultPage: React.FC = () => {
             )}
           </div>
         </div>
+      </div>
 
         {/* 4. Question Review Cards */}
         <div className="space-y-5">
@@ -447,7 +445,6 @@ export const QuizResultPage: React.FC = () => {
             );
           })}
         </div>
-      </div>
     </div>
   );
 };

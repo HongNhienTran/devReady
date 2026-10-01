@@ -6,6 +6,7 @@ export interface FlashcardSetApiResponse {
   id: FlashcardId;
   title: string;
   topic?: string;
+  level?: string;
   targetPosition?: string;
   totalCards: number;
   masteredCards: number;

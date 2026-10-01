@@ -23,7 +23,7 @@ export interface FlashcardFilterBarProps {
   selectedCareers: string[];
   onCareersChange: (careers: string[]) => void;
 
-  // Cấp bậc / Mức độ
+  // Mức độ thẻ (Cơ bản / Nâng cao)
   level?: string;
   onLevelChange?: (lvl: any) => void;
   levelLabel?: string;
@@ -43,9 +43,9 @@ export interface FlashcardFilterBarProps {
 }
 
 const DEFAULT_LEVEL_OPTIONS: FilterLevelOption[] = [
-  { value: '', label: 'Tất cả cấp bậc' },
-  { value: 'INTERN', label: 'Intern' },
-  { value: 'FRESHER', label: 'Fresher' },
+  { value: '', label: 'Tất cả mức độ' },
+  { value: 'BEGINNER', label: 'Cơ bản' },
+  { value: 'INTERMEDIATE', label: 'Nâng cao' },
 ];
 
 const POSITION_OPTIONS = [
@@ -69,7 +69,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   onCareersChange,
   level = '',
   onLevelChange,
-  levelLabel = 'Cấp bậc mong muốn',
+  levelLabel = 'Mức độ thẻ',
   levelOptions,
   sortBy,
   onSortChange,
@@ -176,7 +176,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         )}
       </div>
 
-      {/* 2. Hàng giữa: Vị trí nghề nghiệp & Cấp bậc mong muốn (đồng bộ Interview & CV) */}
+      {/* 2. Hàng giữa: Vị trí nghề nghiệp & Mức độ thẻ */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-slate-200 dark:border-slate-800">
         {/* Vị trí ứng tuyển / Nghề nghiệp */}
         <div className="md:col-span-6 space-y-2">
@@ -202,7 +202,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           </div>
         </div>
 
-        {/* Cấp bậc mong muốn / Mức độ */}
+        {/* Mức độ thẻ */}
         {onLevelChange && (
           <div className="md:col-span-6 space-y-2 md:pl-8 lg:pl-14">
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -222,7 +222,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                   >
                     <input
                       type="radio"
-                      name="filter_candidate_level"
+                      name="filter_flashcard_level"
                       value={opt.value}
                       checked={isSelected}
                       onChange={() => onLevelChange(opt.value)}
