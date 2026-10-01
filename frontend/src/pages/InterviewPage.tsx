@@ -12,13 +12,12 @@ import { InterviewValidationModal, MissingFieldItem } from '@/components/intervi
 import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
-import { candidateService } from '@/services/candidateService';
 import { Play, Check } from 'lucide-react';
 
 export const InterviewPage: React.FC = () => {
   const navigate = useNavigate();
 
-  // Form State - Không chọn sẵn, tự chọn hoặc tải từ Profile
+  // Form State - Khởi tạo trống, người dùng tự chọn
   const [position, setPosition] = useState<Position | ''>('');
   const [level, setLevel] = useState<CandidateLevel | ''>('');
   const [techStack, setTechStack] = useState<string[]>([]);
@@ -48,22 +47,14 @@ export const InterviewPage: React.FC = () => {
   // History State
   const [historySessions, setHistorySessions] = useState<InterviewSession[]>([]);
 
-  // Load existing CVs, profile and interview history
+  // Load existing CVs and interview history
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [cvsRes, history, profileRes] = await Promise.allSettled([
+        const [cvsRes, history] = await Promise.allSettled([
           resumeService.getCandidateResumes(),
           interviewService.getCandidateInterviewHistory(),
-          candidateService.getProfile(),
         ]);
-
-        if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
-          const prof = profileRes.value.data;
-          if (prof.positionGoal) {
-            setPosition(prof.positionGoal);
-          }
-        }
 
         if (cvsRes.status === 'fulfilled') {
           const cvPayload = (cvsRes.value as any)?.data ?? cvsRes.value;

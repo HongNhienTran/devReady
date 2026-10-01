@@ -57,22 +57,25 @@ public class CvStructuredParser {
             return new CvStructuredContentDto();
         }
 
-        // 2. Ưu tiên sử dụng AI Gateway (Gemini / Ollama) để trích xuất cấu trúc chuẩn xác 100%
+        // 2. Bóc tách nhanh và độc lập qua Heuristic Parser (Regex & cấu trúc chuẩn ATS, không phụ thuộc vào LLM)
+        CvStructuredContentDto heuristicResult = parseHeuristic(rawText, cvData);
+        if (isValidParsedResult(heuristicResult)) {
+            return heuristicResult;
+        }
+
+        // 3. Dự phòng qua AI Gateway nếu văn bản quá đặc thù
         if (aiService != null && aiService.isAvailable()) {
             try {
                 CvStructuredContentDto aiParsed = parseWithAi(rawText);
                 if (aiParsed != null && isValidParsedResult(aiParsed)) {
-                    log.info(">>> [CvStructuredParser] Trích xuất cấu trúc CV thành công qua AI: Họ tên={}, Vị trí={}, Số dự án={}",
-                            aiParsed.getFullName(), aiParsed.getTitle(), aiParsed.getProjects() != null ? aiParsed.getProjects().size() : 0);
                     return aiParsed;
                 }
             } catch (Exception e) {
-                log.warn(">>> [CvStructuredParser] Trích xuất qua AI gặp sự cố: {}. Chuyển sang bộ bóc tách Heuristic nâng cao.", e.getMessage());
+                log.warn(">>> [CvStructuredParser] Trích xuất qua AI gặp sự cố: {}", e.getMessage());
             }
         }
 
-        // 3. Fallback: Parse bằng Heuristic Parser nâng cao (lọc sạch rác, trích xuất chuẩn phân mục)
-        return parseHeuristic(rawText, cvData);
+        return heuristicResult;
     }
 
     private boolean isLegacyMockData(CvStructuredContentDto dto) {

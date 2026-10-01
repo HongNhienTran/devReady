@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
 
@@ -86,8 +86,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         </span>
                       )}
                       {!hasAnswer && (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
-                          <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                           Có câu trả lời mẫu
                         </span>
                       )}
@@ -174,9 +173,8 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
 
                         {/* Suggested Answer */}
                         <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2">
-                          <h4 className="font-bold text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 uppercase tracking-wide flex items-center gap-1.5">
-                            <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                            Đáp án chuẩn & Lời giải mẫu
+                          <h4 className="font-bold text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
+                            Lời giải mẫu
                           </h4>
                           <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
                             <FormattedInterviewContent content={sampleAnswerText} />
@@ -201,13 +199,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           <div className="flex items-center gap-2">
                             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700 dark:text-emerald-400" />
                             <h4 className="font-bold text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 uppercase tracking-wide">
-                              Câu Trả Lời Mẫu & Hướng Dẫn Trả Lời Chuẩn
+                              Câu trả lời mẫu
                             </h4>
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/80 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-300" />
-                            Đọc tham khảo (Chưa trả lời)
-                          </span>
                         </div>
 
                         <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">

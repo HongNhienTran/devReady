@@ -407,14 +407,22 @@ public class InterviewServiceImpl implements InterviewService {
 
         if (hasFollowUp) {
             List<InterviewQuestion> allQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
-            int nextOrderIndex = allQuestions.size() + 1;
+            int insertOrderIndex = question.getOrderIndex() + 1;
+
+            // Dịch chuyển các câu hỏi phía sau lên 1 thứ tự để chèn câu hỏi phụ ngay sau câu vừa trả lời
+            for (InterviewQuestion q : allQuestions) {
+                if (q.getOrderIndex() >= insertOrderIndex) {
+                    q.setOrderIndex(q.getOrderIndex() + 1);
+                }
+            }
+            questionRepository.saveAll(allQuestions);
 
             InterviewQuestion followUpQuestion = InterviewQuestion.builder()
                     .session(session)
                     .content(evaluation.getFollowUpQuestion())
                     .questionType(QuestionType.FOLLOW_UP)
                     .category("Hỏi xoáy chuyên sâu (Follow-up)")
-                    .orderIndex(nextOrderIndex)
+                    .orderIndex(insertOrderIndex)
                     .isFollowUp(true)
                     .parentQuestionId(question.getId())
                     .expectedKeywords("Thực tế, nguyên lý, tối ưu")
@@ -441,6 +449,11 @@ public class InterviewServiceImpl implements InterviewService {
         session.setCurrentQuestionIndex(updatedIndex);
 
         List<InterviewQuestion> currentQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        if (session.getQuestions() != null) {
+            session.getQuestions().clear();
+            session.getQuestions().addAll(currentQuestions);
+        }
+
         long answeredCount = currentQuestions.stream()
                 .filter(q -> answerRepository.findByQuestionId(q.getId()).isPresent())
                 .count();
@@ -482,30 +495,33 @@ public class InterviewServiceImpl implements InterviewService {
         ));
 
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
-        if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
-            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
-            streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
-                    "questionId", nextQ.getId().toString(),
-                    "orderIndex", nextQ.getOrderIndex(),
-                    "content", nextQ.getContent(),
-                    "type", nextQ.getQuestionType().name(),
-                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
-            ));
-            try {
-                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
-            } catch (Exception streamEx) {
-                log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
+        // QUAN TRỌNG: Nếu có Follow-up, đã phát FOLLOW_UP_QUESTION ở trên. Tuyệt đối không phát QUESTION_READY đè lên!
+        if (!hasFollowUp) {
+            if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
+                InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+                streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
+                        "questionId", nextQ.getId().toString(),
+                        "orderIndex", nextQ.getOrderIndex(),
+                        "content", nextQ.getContent(),
+                        "type", nextQ.getQuestionType().name(),
+                        "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+                ));
+                try {
+                    streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
+                } catch (Exception streamEx) {
+                    log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
+                }
+            } else if (allQuestionsAnswered) {
+                // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
+                streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
+                        "sessionId", sessionId.toString(),
+                        "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
+                ));
+                streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
+                        "sessionId", sessionId.toString(),
+                        "message", "Phiên phỏng vấn đã hoàn tất thành công!"
+                ));
             }
-        } else {
-            // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
-            streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
-                    "sessionId", sessionId.toString(),
-                    "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
-            ));
-            streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
-                    "sessionId", sessionId.toString(),
-                    "message", "Phiên phỏng vấn đã hoàn tất thành công!"
-            ));
         }
 
         return mapToAnswerResponse(answer, question);
@@ -578,18 +594,43 @@ public class InterviewServiceImpl implements InterviewService {
         float probScore = reportResult.getProblemSolvingScore() != null ? reportResult.getProblemSolvingScore() : 0.0f;
         float commScore = reportResult.getCommunicationScore() != null ? reportResult.getCommunicationScore() : 0.0f;
 
+        // Đếm số câu hỏi thực sự đã được ứng viên trả lời
+        long actualAnsweredCount = logs.stream()
+                .filter(l -> l.getAnswerText() != null
+                        && !l.getAnswerText().isBlank()
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên."))
+                .count();
+
         // Tính điểm tổng thể có trọng số tích hợp đầy đủ các trụ cột năng lực
         float finalOverallScore;
-        if (isTextChat) {
+        if (actualAnsweredCount == 0) {
+            finalOverallScore = 0.0f;
+            techScore = 0.0f;
+            probScore = 0.0f;
+            commScore = 0.0f;
+        } else if (isTextChat) {
             // Chế độ Chat: Không có camera -> Chuyên môn (45%), Giải quyết vấn đề (25%), Lập luận STAR (15%), CV (15%)
             float cvComponent = cvScore != null ? cvScore : techScore;
             finalOverallScore = techScore * 0.45f + probScore * 0.25f + commScore * 0.15f + cvComponent * 0.15f;
+            finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         } else {
             // Chế độ Video: Chuyên môn (40%), Giải quyết vấn đề (20%), Lập luận STAR (15%), CV (10%), Focus (7.5%), Attire (7.5%)
             float cvComponent = cvScore != null ? cvScore : techScore;
             finalOverallScore = techScore * 0.40f + probScore * 0.20f + commScore * 0.15f + cvComponent * 0.10f + (focusScore * 0.075f) + (attireScore * 0.075f);
+            finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         }
-        finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
+
+        String finalRecommendation;
+        if (actualAnsweredCount == 0 || techScore < 35.0f || finalOverallScore < 45.0f) {
+            finalRecommendation = "NO_HIRE";
+        } else if (finalOverallScore < 65.0f) {
+            finalRecommendation = "TRAIN_MORE";
+        } else if (finalOverallScore < 80.0f) {
+            finalRecommendation = "HIRE";
+        } else {
+            finalRecommendation = "STRONG_HIRE";
+        }
 
         report.setOverallScore(finalOverallScore);
         report.setTechnicalScore(techScore);
@@ -600,9 +641,7 @@ public class InterviewServiceImpl implements InterviewService {
         report.setAttireScore(attireScore);
         report.setCvScore(cvScore);
         report.setCvMatchDetails(cvMatchDetails);
-        report.setRecommendation(parseRecommendation(
-                finalOverallScore >= 80.0f ? "STRONG_HIRE" : (finalOverallScore >= 65.0f ? "HIRE" : (finalOverallScore >= 45.0f ? "TRAIN_MORE" : "NO_HIRE"))
-        ));
+        report.setRecommendation(parseRecommendation(finalRecommendation));
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
         report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));

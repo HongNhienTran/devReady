@@ -14,7 +14,7 @@ export const interviewService = {
    * Khởi tạo phiên phỏng vấn mới cùng AI Devie
    */
   startInterview: async (payload: StartInterviewRequest): Promise<InterviewSession> => {
-    const res: any = await apiClient.post('/interviews/start', payload, { timeout: 60000 });
+    const res: any = await apiClient.post('/interviews/start', payload, { timeout: 180000 });
     return res?.data ?? res;
   },
 
@@ -30,7 +30,7 @@ export const interviewService = {
    * Nộp câu trả lời của ứng viên
    */
   submitAnswer: async (sessionId: string, payload: SubmitAnswerRequest): Promise<InterviewAnswer> => {
-    const res: any = await apiClient.post(`/interviews/${sessionId}/answer`, payload, { timeout: 60000 });
+    const res: any = await apiClient.post(`/interviews/${sessionId}/answer`, payload, { timeout: 180000 });
     return res?.data ?? res;
   },
 
@@ -38,7 +38,7 @@ export const interviewService = {
    * Kết thúc phiên phỏng vấn và tạo báo cáo STAR
    */
   finishInterview: async (sessionId: string, payload?: FinishInterviewRequest): Promise<InterviewReport> => {
-    const res: any = await apiClient.post(`/interviews/${sessionId}/finish`, payload || {}, { timeout: 90000 });
+    const res: any = await apiClient.post(`/interviews/${sessionId}/finish`, payload || {}, { timeout: 180000 });
     return res?.data ?? res;
   },
 

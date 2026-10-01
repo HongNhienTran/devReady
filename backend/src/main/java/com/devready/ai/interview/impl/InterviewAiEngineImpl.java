@@ -117,16 +117,23 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         try {
             String promptText;
             if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+                String safeGroundTruth = groundTruthSummary != null && !groundTruthSummary.isBlank()
+                        ? groundTruthSummary
+                        : groundTruthDetail;
+                if (safeGroundTruth.length() > 500) {
+                    safeGroundTruth = safeGroundTruth.substring(0, 500) + "...";
+                }
                 promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT,
                         pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính",
-                        groundTruthSummary != null ? groundTruthSummary : "Nắm vững nguyên lý cốt lõi",
-                        groundTruthDetail,
-                        groundTruthCode != null ? groundTruthCode : "[]");
+                        safeGroundTruth);
             } else {
                 promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
             }
 
-            String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
+            CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
+                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+            );
+            String rawResponse = future.get(6, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null) {
                 float rawScore = (float) root.path("score").asDouble(-1.0);
@@ -143,9 +150,9 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     }
 
                     String feedback = root.path("feedback").asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
-                    String suggestedAnswer = root.path("suggestedAnswer").asText(
-                            groundTruthDetail != null ? groundTruthDetail : "Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế."
-                    );
+                    String suggestedAnswer = groundTruthDetail != null && !groundTruthDetail.isBlank()
+                            ? groundTruthDetail
+                            : root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế.");
                     String followUp = root.hasNonNull("followUpQuestion") && !root.get("followUpQuestion").asText().isBlank()
                             ? root.get("followUpQuestion").asText() : null;
 
@@ -158,6 +165,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .build();
                 }
             }
+        } catch (TimeoutException te) {
+            log.info(">>> [InterviewAiEngine] LLM quá 6s khi chấm câu trả lời, tự động kích hoạt Expert Fallback tức thì.");
         } catch (Exception e) {
             log.warn(">>> [InterviewAiEngine] LLM evaluateAnswer gặp sự cố, chuyển sang Expert Fallback: {}", e.getMessage());
         }
@@ -170,16 +179,77 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         String pos = position != null && !position.isBlank() ? position : "Frontend Developer";
         String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
 
+        float techSum = 0; int techCount = 0;
+        float probSum = 0; int probCount = 0;
+        float commSum = 0; int commCount = 0;
+        int answeredCount = 0;
+
+        if (logs != null && !logs.isEmpty()) {
+            for (InterviewLogEntry l : logs) {
+                float s = l.getScore() != null ? l.getScore() : 0.0f;
+                boolean isAnswered = l.getAnswerText() != null
+                        && !l.getAnswerText().isBlank()
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
+                if (isAnswered) {
+                    answeredCount++;
+                }
+                String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+                if (type.contains("SITUATIONAL")) {
+                    probSum += s;
+                    probCount++;
+                } else if (type.contains("BEHAVIORAL")) {
+                    commSum += s;
+                    commCount++;
+                } else {
+                    techSum += s;
+                    techCount++;
+                }
+            }
+        }
+
+        // Chốt chặn tuyệt đối: Nếu ứng viên chưa trả lời bất kỳ câu nào -> 0 điểm và NO_HIRE
+        if (answeredCount == 0) {
+            return InterviewReportResult.builder()
+                    .overallScore(0.0f)
+                    .technicalScore(0.0f)
+                    .problemSolvingScore(0.0f)
+                    .communicationScore(0.0f)
+                    .confidenceScore(0.0f)
+                    .recommendation("NO_HIRE")
+                    .overallSummary("Ứng viên chưa hoàn thành các câu hỏi trong phiên phỏng vấn. Bạn cần luyện tập và trả lời đầy đủ các câu hỏi để hệ thống đánh giá năng lực chính xác.")
+                    .strengths(List.of("Đã chủ động tham gia phòng phỏng vấn"))
+                    .weaknesses(List.of("Chưa trả lời các câu hỏi kỹ thuật và tình huống", "Bỏ qua các câu hỏi phỏng vấn"))
+                    .starBreakdown(List.of(
+                            "Situation: Đã tạo phiên phỏng vấn cho vị trí " + pos + " (" + lvl + ").",
+                            "Task: Cần giải quyết các bài toán phỏng vấn chuyên môn và tình huống.",
+                            "Action: Ứng viên chưa thực hiện trả lời các câu hỏi đã giao.",
+                            "Result: 0/100 điểm - Không đạt yêu cầu tuyển dụng do chưa hoàn thành nội dung phỏng vấn."
+                    ))
+                    .actionPlan(List.of(
+                            "Bắt đầu lại phiên phỏng vấn và trả lời đầy đủ từng câu hỏi",
+                            "Ôn tập lại các kiến thức trọng tâm của vị trí " + pos,
+                            "Luyện tập trả lời theo cấu trúc STAR trước khi phỏng vấn chính thức"
+                    ))
+                    .build();
+        }
+
+        // Điểm thực tế chuẩn xác được tính toán toán học từ logs
+        float realTech = techCount > 0 ? Math.round((techSum / techCount) * 10.0f) / 10.0f : 0.0f;
+        float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : 0.0f;
+        float realComm = commCount > 0 ? Math.round((commSum / commCount) * 10.0f) / 10.0f : 0.0f;
+
         try {
             String logsJson = objectMapper.writeValueAsString(logs);
             String promptText = String.format(InterviewPromptTemplates.GENERATE_FINAL_REPORT_PROMPT, pos, lvl, focusScore, attireScore, logsJson);
             String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null) {
-                float tech = (float) root.path("technicalScore").asDouble(75.0);
-                float prob = (float) root.path("problemSolvingScore").asDouble(70.0);
-                float comm = (float) root.path("communicationScore").asDouble(70.0);
-                float conf = (float) root.path("confidenceScore").asDouble(70.0);
+                // Ép buộc dùng điểm số toán học thực tế từ logs, AI chỉ đóng góp nhận xét văn bản
+                float tech = realTech;
+                float prob = realProb;
+                float comm = realComm;
+                float conf = (float) root.path("confidenceScore").asDouble(realComm);
 
                 // Tính toán trung bình có trọng số cụ thể và minh bạch cho overallScore
                 float weightedOverall;
@@ -190,7 +260,17 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 }
                 float overall = Math.round(weightedOverall * 10.0f) / 10.0f;
 
-                String rec = root.path("recommendation").asText(overall >= 80.0f ? "STRONG_HIRE" : (overall >= 65.0f ? "HIRE" : (overall >= 45.0f ? "TRAIN_MORE" : "NO_HIRE")));
+                String rec;
+                if (tech < 35.0f || overall < 45.0f) {
+                    rec = "NO_HIRE";
+                } else if (overall < 65.0f) {
+                    rec = "TRAIN_MORE";
+                } else if (overall < 80.0f) {
+                    rec = "HIRE";
+                } else {
+                    rec = "STRONG_HIRE";
+                }
+
                 String summary = root.path("overallSummary").asText("Ứng viên thể hiện thái độ tích cực, có tiềm năng phát triển tốt.");
 
                 List<String> strengths = extractStringList(root.get("strengths"));
