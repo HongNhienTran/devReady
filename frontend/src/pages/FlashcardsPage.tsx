@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CandidateLevel } from '@/types';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
@@ -13,6 +12,8 @@ interface FlashcardSetViewModel {
   logo: string;
   bgLogo: string;
   title: string;
+  topic?: string;
+  level?: string;
   total: number;
   completed: number;
   status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
@@ -45,12 +46,18 @@ export const FlashcardsPage: React.FC = () => {
   const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
-  const [level, setLevel] = useState<CandidateLevel | ''>('');
+  const [level, setLevel] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [sidebarFlashcardSets, setSidebarFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+
+  const FLASHCARD_LEVEL_OPTIONS = [
+    { value: '', label: 'Tất cả mức độ' },
+    { value: 'BEGINNER', label: 'Cơ bản' },
+    { value: 'INTERMEDIATE', label: 'Nâng cao' },
+  ];
 
   const FLASHCARD_SORT_OPTIONS = [
     { value: 'DEFAULT', label: 'Mặc định' },
@@ -94,12 +101,18 @@ export const FlashcardsPage: React.FC = () => {
           const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
           const total = Math.max(0, Number(set.totalCards ?? 0));
           const completed = Math.min(Math.max(0, Number(set.masteredCards ?? 0)), total);
+          const rawLevel = (set.level || '').toUpperCase();
+          const derivedLevel = rawLevel === 'INTERMEDIATE' || rawLevel === 'ADVANCED' || (set.title || '').toLowerCase().includes('async') || (set.title || '').toLowerCase().includes('nâng cao')
+            ? 'INTERMEDIATE'
+            : 'BEGINNER';
 
           return {
             id: set.id,
             logo: getLogoFromTitle(set.title, set.topic),
             bgLogo: 'bg-yellow-500',
             title: set.title,
+            topic: set.topic || 'Chung',
+            level: derivedLevel,
             total,
             completed,
             status,
@@ -130,7 +143,12 @@ export const FlashcardsPage: React.FC = () => {
     // Tìm kiếm
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
-      result = result.filter((item) => item.title.toLowerCase().includes(q));
+      result = result.filter((item) => item.title.toLowerCase().includes(q) || (item.topic || '').toLowerCase().includes(q));
+    }
+
+    // Lọc theo level (Cơ bản / Nâng cao)
+    if (level) {
+      result = result.filter((item) => (item.level || 'BEGINNER').toUpperCase() === level.toUpperCase());
     }
 
     // Sắp xếp
@@ -151,7 +169,7 @@ export const FlashcardsPage: React.FC = () => {
     }
 
     return result;
-  }, [flashcardSets, searchQuery, sortBy]);
+  }, [flashcardSets, searchQuery, sortBy, level]);
 
   useEffect(() => {
     const loadSidebarFlashcardSets = async () => {
@@ -162,12 +180,18 @@ export const FlashcardsPage: React.FC = () => {
           const status = (set.status ?? 'NEW') as 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
           const total = Math.max(0, Number(set.totalCards ?? 0));
           const completed = Math.min(Math.max(0, Number(set.masteredCards ?? 0)), total);
+          const rawLevel = (set.level || '').toUpperCase();
+          const derivedLevel = rawLevel === 'INTERMEDIATE' || rawLevel === 'ADVANCED' || (set.title || '').toLowerCase().includes('async') || (set.title || '').toLowerCase().includes('nâng cao')
+            ? 'INTERMEDIATE'
+            : 'BEGINNER';
 
           return {
             id: set.id,
             logo: getLogoFromTitle(set.title, set.topic),
             bgLogo: 'bg-yellow-500',
             title: set.title,
+            topic: set.topic || 'Chung',
+            level: derivedLevel,
             total,
             completed,
             status,
@@ -207,6 +231,8 @@ export const FlashcardsPage: React.FC = () => {
         onCareersChange={setSelectedCareers}
         level={level}
         onLevelChange={setLevel}
+        levelLabel="Mức độ thẻ"
+        levelOptions={FLASHCARD_LEVEL_OPTIONS}
         sortBy={sortBy}
         onSortChange={setSortBy}
         sortOptions={FLASHCARD_SORT_OPTIONS}
@@ -260,14 +286,29 @@ export const FlashcardsPage: React.FC = () => {
               const isNew = set.status === 'NEW';
               const isInProgress = set.status === 'IN_PROGRESS';
               const isCompleted = set.status === 'COMPLETED';
+              const levelLabel = (set.level || 'BEGINNER').toUpperCase() === 'INTERMEDIATE' ? 'Nâng cao' : 'Cơ bản';
 
               return (
                 <div
                   key={set.id}
-                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between space-y-4 group"
+                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3.5 group"
                 >
-                  {/* Top: Logo + Title */}
-                  <div className="flex items-start gap-3">
+                  {/* Top Row: Tech Tag + Level Tag (đồng bộ chuẩn UI Quiz) */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                      {set.topic || 'Chung'}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                      (set.level || '').toUpperCase() === 'INTERMEDIATE'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50'
+                    }`}>
+                      {levelLabel}
+                    </span>
+                  </div>
+
+                  {/* Mid: Logo + Title */}
+                  <div className="flex items-start gap-3 pt-0.5">
                     <div className="w-10 h-10 rounded-xl bg-slate-900 text-yellow-400 dark:bg-yellow-400 dark:text-slate-950 font-black text-sm flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                       {set.logo}
                     </div>
