@@ -594,18 +594,43 @@ public class InterviewServiceImpl implements InterviewService {
         float probScore = reportResult.getProblemSolvingScore() != null ? reportResult.getProblemSolvingScore() : 0.0f;
         float commScore = reportResult.getCommunicationScore() != null ? reportResult.getCommunicationScore() : 0.0f;
 
+        // Đếm số câu hỏi thực sự đã được ứng viên trả lời
+        long actualAnsweredCount = logs.stream()
+                .filter(l -> l.getAnswerText() != null
+                        && !l.getAnswerText().isBlank()
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                        && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên."))
+                .count();
+
         // Tính điểm tổng thể có trọng số tích hợp đầy đủ các trụ cột năng lực
         float finalOverallScore;
-        if (isTextChat) {
+        if (actualAnsweredCount == 0) {
+            finalOverallScore = 0.0f;
+            techScore = 0.0f;
+            probScore = 0.0f;
+            commScore = 0.0f;
+        } else if (isTextChat) {
             // Chế độ Chat: Không có camera -> Chuyên môn (45%), Giải quyết vấn đề (25%), Lập luận STAR (15%), CV (15%)
             float cvComponent = cvScore != null ? cvScore : techScore;
             finalOverallScore = techScore * 0.45f + probScore * 0.25f + commScore * 0.15f + cvComponent * 0.15f;
+            finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         } else {
             // Chế độ Video: Chuyên môn (40%), Giải quyết vấn đề (20%), Lập luận STAR (15%), CV (10%), Focus (7.5%), Attire (7.5%)
             float cvComponent = cvScore != null ? cvScore : techScore;
             finalOverallScore = techScore * 0.40f + probScore * 0.20f + commScore * 0.15f + cvComponent * 0.10f + (focusScore * 0.075f) + (attireScore * 0.075f);
+            finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         }
-        finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
+
+        String finalRecommendation;
+        if (actualAnsweredCount == 0 || techScore < 35.0f || finalOverallScore < 45.0f) {
+            finalRecommendation = "NO_HIRE";
+        } else if (finalOverallScore < 65.0f) {
+            finalRecommendation = "TRAIN_MORE";
+        } else if (finalOverallScore < 80.0f) {
+            finalRecommendation = "HIRE";
+        } else {
+            finalRecommendation = "STRONG_HIRE";
+        }
 
         report.setOverallScore(finalOverallScore);
         report.setTechnicalScore(techScore);
@@ -616,9 +641,7 @@ public class InterviewServiceImpl implements InterviewService {
         report.setAttireScore(attireScore);
         report.setCvScore(cvScore);
         report.setCvMatchDetails(cvMatchDetails);
-        report.setRecommendation(parseRecommendation(
-                finalOverallScore >= 80.0f ? "STRONG_HIRE" : (finalOverallScore >= 65.0f ? "HIRE" : (finalOverallScore >= 45.0f ? "TRAIN_MORE" : "NO_HIRE"))
-        ));
+        report.setRecommendation(parseRecommendation(finalRecommendation));
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
         report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));

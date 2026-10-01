@@ -117,20 +117,21 @@ public final class InterviewPromptTemplates {
             %s
 
             QUY TẮC TÍNH ĐIỂM CHI TIẾT TỪNG PHẦN (WEIGHTED CALCULATION):
-            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn (TECHNICAL / WARM_UP).
-            2. problemSolvingScore (0-100): Đánh giá năng lực xử lý sự cố thực tế từ câu hỏi tình huống (SITUATIONAL). Nếu ứng viên không giải quyết được hoặc bỏ qua -> điểm < 40.
-            3. communicationScore (0-100): Đánh giá kỹ năng lập luận, cấu trúc diễn đạt STAR và làm việc nhóm từ câu hỏi hành vi (BEHAVIORAL). TUYỆT ĐỐI KHÔNG tự nâng điểm nếu ứng viên trả lời cụt ngủn hoặc bỏ qua.
-            4. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
+            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn (TECHNICAL / WARM_UP). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            2. problemSolvingScore (0-100): Đánh giá năng lực xử lý sự cố thực tế từ câu hỏi tình huống (SITUATIONAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            3. communicationScore (0-100): Đánh giá kỹ năng lập luận, cấu trúc diễn đạt STAR từ câu hỏi hành vi (BEHAVIORAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            4. NẾU ỨNG VIÊN CHƯA TRẢ LỜI CÂU NÀO TRONG PHIÊN: BẮT BUỘC toàn bộ điểm = 0.0 và recommendation = "NO_HIRE". Tuyệt đối không tự bịa điểm.
+            5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
                - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
                - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
 
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
-              "overallScore": 72.5,
-              "technicalScore": 75.0,
-              "problemSolvingScore": 70.0,
-              "communicationScore": 70.0,
-              "confidenceScore": 72.0,
+              "overallScore": 0.0,
+              "technicalScore": 0.0,
+              "problemSolvingScore": 0.0,
+              "communicationScore": 0.0,
+              "confidenceScore": 0.0,
               "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
               "strengths": [
                 "Điểm mạnh thứ nhất...",
