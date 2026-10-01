@@ -117,16 +117,23 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         try {
             String promptText;
             if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+                String safeGroundTruth = groundTruthSummary != null && !groundTruthSummary.isBlank()
+                        ? groundTruthSummary
+                        : groundTruthDetail;
+                if (safeGroundTruth.length() > 500) {
+                    safeGroundTruth = safeGroundTruth.substring(0, 500) + "...";
+                }
                 promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT,
                         pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính",
-                        groundTruthSummary != null ? groundTruthSummary : "Nắm vững nguyên lý cốt lõi",
-                        groundTruthDetail,
-                        groundTruthCode != null ? groundTruthCode : "[]");
+                        safeGroundTruth);
             } else {
                 promptText = String.format(InterviewPromptTemplates.EVALUATE_ANSWER_PROMPT, pos, lvl, questionText, ans, isFollowUp ? "Câu hỏi phụ (Follow-up)" : "Câu hỏi chính");
             }
 
-            String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
+            CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
+                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+            );
+            String rawResponse = future.get(6, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null) {
                 float rawScore = (float) root.path("score").asDouble(-1.0);
@@ -143,9 +150,9 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     }
 
                     String feedback = root.path("feedback").asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
-                    String suggestedAnswer = root.path("suggestedAnswer").asText(
-                            groundTruthDetail != null ? groundTruthDetail : "Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế."
-                    );
+                    String suggestedAnswer = groundTruthDetail != null && !groundTruthDetail.isBlank()
+                            ? groundTruthDetail
+                            : root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế.");
                     String followUp = root.hasNonNull("followUpQuestion") && !root.get("followUpQuestion").asText().isBlank()
                             ? root.get("followUpQuestion").asText() : null;
 
@@ -158,6 +165,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .build();
                 }
             }
+        } catch (TimeoutException te) {
+            log.info(">>> [InterviewAiEngine] LLM quá 6s khi chấm câu trả lời, tự động kích hoạt Expert Fallback tức thì.");
         } catch (Exception e) {
             log.warn(">>> [InterviewAiEngine] LLM evaluateAnswer gặp sự cố, chuyển sang Expert Fallback: {}", e.getMessage());
         }

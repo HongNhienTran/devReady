@@ -407,14 +407,22 @@ public class InterviewServiceImpl implements InterviewService {
 
         if (hasFollowUp) {
             List<InterviewQuestion> allQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
-            int nextOrderIndex = allQuestions.size() + 1;
+            int insertOrderIndex = question.getOrderIndex() + 1;
+
+            // Dịch chuyển các câu hỏi phía sau lên 1 thứ tự để chèn câu hỏi phụ ngay sau câu vừa trả lời
+            for (InterviewQuestion q : allQuestions) {
+                if (q.getOrderIndex() >= insertOrderIndex) {
+                    q.setOrderIndex(q.getOrderIndex() + 1);
+                }
+            }
+            questionRepository.saveAll(allQuestions);
 
             InterviewQuestion followUpQuestion = InterviewQuestion.builder()
                     .session(session)
                     .content(evaluation.getFollowUpQuestion())
                     .questionType(QuestionType.FOLLOW_UP)
                     .category("Hỏi xoáy chuyên sâu (Follow-up)")
-                    .orderIndex(nextOrderIndex)
+                    .orderIndex(insertOrderIndex)
                     .isFollowUp(true)
                     .parentQuestionId(question.getId())
                     .expectedKeywords("Thực tế, nguyên lý, tối ưu")
@@ -441,6 +449,11 @@ public class InterviewServiceImpl implements InterviewService {
         session.setCurrentQuestionIndex(updatedIndex);
 
         List<InterviewQuestion> currentQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        if (session.getQuestions() != null) {
+            session.getQuestions().clear();
+            session.getQuestions().addAll(currentQuestions);
+        }
+
         long answeredCount = currentQuestions.stream()
                 .filter(q -> answerRepository.findByQuestionId(q.getId()).isPresent())
                 .count();
@@ -482,30 +495,33 @@ public class InterviewServiceImpl implements InterviewService {
         ));
 
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
-        if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
-            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
-            streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
-                    "questionId", nextQ.getId().toString(),
-                    "orderIndex", nextQ.getOrderIndex(),
-                    "content", nextQ.getContent(),
-                    "type", nextQ.getQuestionType().name(),
-                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
-            ));
-            try {
-                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
-            } catch (Exception streamEx) {
-                log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
+        // QUAN TRỌNG: Nếu có Follow-up, đã phát FOLLOW_UP_QUESTION ở trên. Tuyệt đối không phát QUESTION_READY đè lên!
+        if (!hasFollowUp) {
+            if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
+                InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+                streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
+                        "questionId", nextQ.getId().toString(),
+                        "orderIndex", nextQ.getOrderIndex(),
+                        "content", nextQ.getContent(),
+                        "type", nextQ.getQuestionType().name(),
+                        "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+                ));
+                try {
+                    streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
+                } catch (Exception streamEx) {
+                    log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
+                }
+            } else if (allQuestionsAnswered) {
+                // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
+                streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
+                        "sessionId", sessionId.toString(),
+                        "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
+                ));
+                streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
+                        "sessionId", sessionId.toString(),
+                        "message", "Phiên phỏng vấn đã hoàn tất thành công!"
+                ));
             }
-        } else {
-            // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
-            streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
-                    "sessionId", sessionId.toString(),
-                    "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
-            ));
-            streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
-                    "sessionId", sessionId.toString(),
-                    "message", "Phiên phỏng vấn đã hoàn tất thành công!"
-            ));
         }
 
         return mapToAnswerResponse(answer, question);

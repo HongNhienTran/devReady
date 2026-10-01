@@ -70,6 +70,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const isAiSpeakingRef = useRef<boolean>(false);
   const speakCooldownTimerRef = useRef<any>(null);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const lastSpokenQuestionIdRef = useRef<string | null>(null);
   const [activeVoiceName, setActiveVoiceName] = useState<string>('');
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>(() => {
     return localStorage.getItem('devie_tts_voice_uri') || '';
@@ -478,10 +479,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   }, []);
 
   useEffect(() => {
-    if (currentQuestion?.content && !isStreaming) {
-      speakQuestion(currentQuestion.content);
+    if (currentQuestion?.id && currentQuestion?.content && !isStreaming) {
+      if (lastSpokenQuestionIdRef.current !== currentQuestion.id) {
+        lastSpokenQuestionIdRef.current = currentQuestion.id;
+        speakQuestion(currentQuestion.content);
+      }
     }
-  }, [currentQuestion?.id, isStreaming]);
+  }, [currentQuestion?.id, currentQuestion?.content, isStreaming]);
 
   const toggleMic = () => {
     if (isMicOn) {
@@ -609,17 +613,6 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             <span>Thời lượng câu: {formatTimer(questionDuration)}</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 sm:w-28 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
-                style={{ width: `${session.progressPercentage}%` }}
-              />
-            </div>
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-              {session.progressPercentage}%
-            </span>
-          </div>
 
           {session.currentQuestionIndex >= 3 && (
             <button

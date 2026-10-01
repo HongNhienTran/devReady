@@ -260,17 +260,6 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             <span>{formatTimer(questionDuration)}</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
-                style={{ width: `${session.progressPercentage}%` }}
-              />
-            </div>
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-              {session.progressPercentage}%
-            </span>
-          </div>
 
           <button
             type="button"

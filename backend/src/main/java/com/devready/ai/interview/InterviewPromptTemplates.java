@@ -62,70 +62,46 @@ public final class InterviewPromptTemplates {
             """;
 
     public static final String EVALUATE_ANSWER_PROMPT = """
-            Hãy đánh giá câu trả lời của ứng viên cho câu hỏi phỏng vấn dưới đây:
-
-            Vị trí ứng tuyển: "%s"
-            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
-            Câu hỏi phỏng vấn: "%s"
+            [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời phỏng vấn:
+            Vị trí: "%s", Cấp bậc: "%s"
+            Câu hỏi: "%s"
             Câu trả lời của ứng viên: "%s"
-            Loại câu hỏi: %s
+            Loại: %s
 
-            QUY TẮC CHẤM ĐIỂM CHẶT CHẼ, CÔNG TÂM & PHẠT NẶNG CÂU TRẢ LỜI NGẮN / SƠ SÀI:
-            1. ĐÁNH GIÁ ĐỘ DÀI & ĐỘ SÂU (BẮT BUỘC TUÂN THỦ):
-               - NẾU CÂU TRẢ LỜI QUÁ NGẮN (< 20 từ, chỉ 1-2 câu ngắn cụt ngủn) HOẶC SƠ SÀI:
-                 Dù có nêu đúng tên từ khóa hay định nghĩa bề nổi, ĐIỂM TỐI ĐA CHỈ ĐƯỢC 25.0 ĐẾN 40.0 ĐIỂM (Không được cho điểm trung bình hoặc khá).
-                 Phải nhận xét rõ: "Câu trả lời quá ngắn và sơ sài, chỉ nêu tên công nghệ mà chưa giải thích bản chất, nguyên lý hoạt động hay cách ứng dụng thực tế."
-               - NẾU KHÔNG BIẾT / TRẢ LỜI SAI HOẶC BỎ QUA ("em chưa biết", "không rõ", "bỏ qua",...): BẮT BUỘC chấm từ 0.0 đến 20.0 điểm.
-               - NẾU CÂU TRẢ LỜI TỪ 20 - 45 TỪ: Nếu chỉ nêu lý thuyết đại cương, thiếu phân tích nguyên lý: Chấm từ 45.0 đến 60.0 điểm.
-            2. PHÂN HÓA ĐỘ KHÓ THEO CẤP BẬC:
-               - ĐỐI VỚI CẤP BẬC INTERN: Để đạt >= 70.0 điểm, phải giải thích được bản chất (What & Why), hiểu đúng logic cơ bản và có ví dụ minh họa.
-               - ĐỐI VỚI CẤP BẬC FRESHER (ĐÒI HỎI KHẮT KHE): Không chấp nhận định nghĩa suông. BẮT BUỘC phải hiểu cơ chế hoạt động bên dưới (How it works under the hood), cách xử lý lỗi và ứng dụng trong dự án. Nếu chỉ trả lời lý thuyết bề nổi, CHỈ CHẤM TỐI ĐA 45.0 đến 55.0 điểm. Để đạt >= 80.0 điểm, Fresher phải có phân tích sâu hoặc ví dụ thực tế.
-            3. NẾU TRẢ LỜI XUẤT SẮC (85.0 - 100.0 điểm): Trả lời đầy đủ, mạch lạc, phân tích đa chiều (ưu/nhược điểm, tối ưu hiệu năng, trường hợp biên).
-            4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên trả lời ngắn hoặc không biết, đặt followUpQuestion là null.
+            Yêu cầu:
+            - Trả lời đúng, đủ ý, có phân tích: Chấm 70.0 - 95.0 điểm.
+            - Trả lời ngắn (< 20 từ) hoặc sơ sài: Chấm 25.0 - 45.0 điểm.
+            - Trả lời sai hoặc không biết: Chấm 0.0 - 20.0 điểm.
+            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) đào sâu ngắn gọn; nếu không đặt null.
 
-            BẮT BUỘC trả về kết quả dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
-              "score": 40.0,
-              "feedback": "Nhận xét chi tiết chỉ rõ điểm thiếu sót...",
-              "suggestedAnswer": "Mẫu câu trả lời gợi ý chuẩn xác và đầy đủ...",
-              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+              "score": 75.0,
+              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "followUpQuestion": null
             }
             """;
 
     public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
-            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐỐI CHIẾU VỚI ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
+            [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời đối chiếu với Barem:
+            Vị trí: "%s", Cấp bậc: "%s"
+            Câu hỏi: "%s"
+            Câu trả lời ứng viên: "%s"
+            Loại: %s
+            Barem cốt lõi: %s
 
-            Vị trí ứng tuyển: "%s"
-            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
-            Câu hỏi phỏng vấn: "%s"
-            Câu trả lời của ứng viên: "%s"
-            Loại câu hỏi: %s
+            Quy tắc:
+            - Khớp > 70%% ý cốt lõi: 75.0 - 95.0 điểm.
+            - Khớp 30%% - 70%% ý: 50.0 - 70.0 điểm.
+            - Trả lời dưới 25 từ hoặc sơ sài: 25.0 - 40.0 điểm.
+            - Trả lời sai hoặc bỏ qua: 0.0 - 20.0 điểm.
+            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) ngắn gọn; nếu không đặt null.
 
-            ĐÁP ÁN CHUẨN & BAREM ĐỐI SOÁT TỪ CHUYÊN GIA:
-            - Từ khóa & Tóm tắt cốt lõi: %s
-            - Phân tích chi tiết & Các điểm bẫy hay sai: %s
-            - Code mẫu minh họa: %s
-
-            QUY TẮC ĐỐI SOÁT BAREM & PHẠT NẶNG CÂU TRẢ LỜI SƠ SÀI:
-            1. PHẠT CÂU TRẢ LỜI NGẮN / HỜI HỢT / THIẾU Ý:
-               - Nếu câu trả lời dưới 25 từ, chỉ nêu lặp lại từ khóa mà không trình bày được các luận điểm trong Đáp án chuẩn: CHỈ CHẤM TỐI ĐA 25.0 ĐẾN 40.0 ĐIỂM. TUYỆT ĐỐI KHÔNG nhân nhượng cho điểm cao khi câu trả lời cụt lủn.
-               - Nếu ứng viên trả lời sai lệch, nói "không biết", "chưa học", "bỏ qua": Chấm từ 0.0 đến 20.0 điểm.
-            2. ĐỐI SOÁT VỚI ĐÁP ÁN CHUẨN (ĐỘ PHỦ Ý CHÍNH):
-               - Trả lời được dưới 30%% các ý chính của Đáp án chuẩn: Chấm 30.0 - 45.0 điểm.
-               - Trả lời được 30%% - 60%% các ý chính: Chấm 50.0 - 65.0 điểm.
-               - Trả lời được 60%% - 80%% các ý chính, hiểu đúng nguyên lý: Chấm 70.0 - 80.0 điểm.
-               - Trả lời bao quát trên 80%% ý chính, tránh được các điểm bẫy và có ví dụ thực tế: Chấm 85.0 - 100.0 điểm.
-            3. PHÂN HÓA THEO CẤP BẬC:
-               - INTERN: Nắm chắc khái niệm cốt lõi, không sai cơ bản -> 70.0 - 75.0 điểm.
-               - FRESHER: Đòi hỏi phải nêu được cơ chế vận hành bên dưới (Under the hood) và cách xử lý lỗi thực tế. Nếu Fresher trả lời sơ sài -> Bắt buộc trừ thêm 15 điểm.
-            4. Đưa ra nhận xét chi tiết bằng tiếng Việt chỉ rõ ứng viên đã trả lời được ý nào và còn thiếu những luận điểm quan trọng nào so với Đáp án chuẩn.
-
-            BẮT BUỘC trả về kết quả dưới định dạng JSON sau:
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
-              "score": 45.0,
-              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn, chỉ rõ các ý còn thiếu...",
-              "suggestedAnswer": "Câu trả lời gợi ý chuẩn xác...",
-              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+              "score": 75.0,
+              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "followUpQuestion": null
             }
             """;
 

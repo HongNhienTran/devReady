@@ -7,7 +7,6 @@ import { ResumeStep1TargetInfo } from '@/components/resume/ResumeStep1TargetInfo
 import { ResumeStep2Upload } from '@/components/resume/ResumeStep2Upload';
 import { ResumeHistorySidebar } from '@/components/resume/ResumeHistorySidebar';
 import { resumeService, CvItem, CvAnalysisResult } from '@/services/resumeService';
-import { candidateService } from '@/services/candidateService';
 import { ResumeValidationModal, MissingFieldItem } from '@/components/resume/ResumeValidationModal';
 import { ResumeInvalidCvModal } from '@/components/resume/ResumeInvalidCvModal';
 import { FileSearch, AlertTriangle, X, Check } from 'lucide-react';
@@ -15,7 +14,7 @@ import { FileSearch, AlertTriangle, X, Check } from 'lucide-react';
 export const ResumePage: React.FC = () => {
   const navigate = useNavigate();
 
-  // Form State - Không chọn sẵn, tự chọn hoặc tải từ Profile
+  // Form State - Khởi tạo trống, người dùng tự chọn
   const [position, setPosition] = useState<Position | ''>('');
   const [level, setLevel] = useState<CandidateLevel | ''>('');
   const [techStack, setTechStack] = useState<string[]>([]);
@@ -54,18 +53,10 @@ export const ResumePage: React.FC = () => {
     setIsLoadingData(true);
     setErrorMessage(null);
     try {
-      const [cvRes, historyRes, profileRes] = await Promise.allSettled([
+      const [cvRes, historyRes] = await Promise.allSettled([
         resumeService.getCandidateResumes(),
         resumeService.getCandidateAnalysisHistory(),
-        candidateService.getProfile()
       ]);
-
-      if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
-        const prof = profileRes.value.data;
-        if (prof.positionGoal) {
-          setPosition(prof.positionGoal);
-        }
-      }
 
       if (cvRes.status === 'fulfilled') {
         const cvList = cvRes.value.data || [];
