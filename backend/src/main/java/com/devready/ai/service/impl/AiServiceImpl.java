@@ -19,9 +19,9 @@ import java.util.Map;
 
 /**
  * AI Service implementation:
- * - Ưu tiên: Google Gemini Cloud API (theo model cấu hình).
- * - Fallback duy nhất: Ollama Local (theo model cấu hình).
- * Không có bất kỳ link model phụ hay vòng lặp ưu tiên rườm rà nào khác.
+ * - Ưu tiên 1: Google Gemini Cloud API (theo model cấu hình).
+ * - Fallback 2: Groq Cloud API (Llama 3.3 70B, siêu tốc độ).
+ * - Fallback 3: Ollama Local (theo model cấu hình, 100% offline).
  */
 @Slf4j
 @Service
@@ -39,8 +39,14 @@ public class AiServiceImpl implements AiService {
     @Value("${gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${gemini.model:gemini-3.8-flash}")
+    @Value("${gemini.model:gemini-2.5-flash}")
     private String geminiModel;
+
+    @Value("${groq.api-key:}")
+    private String groqApiKey;
+
+    @Value("${groq.model:llama-3.3-70b-versatile}")
+    private String groqModel;
 
     @Value("${spring.ai.ollama.base-url:http://localhost:11434}")
     private String ollamaBaseUrl;
@@ -51,6 +57,9 @@ public class AiServiceImpl implements AiService {
     @Override
     public boolean isAvailable() {
         if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            return true;
+        }
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
             return true;
         }
         return isOllamaReachable();
@@ -81,11 +90,23 @@ public class AiServiceImpl implements AiService {
                     return geminiResult;
                 }
             } catch (Exception e) {
-                log.warn(">>> [AiService] Gemini gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+                log.warn(">>> [AiService] Gemini gặp lỗi: {}. Fallback sang Groq Cloud...", e.getMessage());
             }
         }
 
-        // 2. Fallback sang Ollama Local
+        // 2. Fallback sang Groq Cloud API
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            try {
+                String groqResult = callGroqApi(systemPrompt, userPrompt, false);
+                if (groqResult != null && !groqResult.isBlank()) {
+                    return groqResult;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService] Groq Cloud gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+            }
+        }
+
+        // 3. Fallback sang Ollama Local
         try {
             log.info(">>> [AiService Fallback] Gửi yêu cầu tới Ollama Local (Model: {})", ollamaModel);
             String ollamaResult = callOllamaApi(systemPrompt, userPrompt, false);
@@ -96,7 +117,7 @@ public class AiServiceImpl implements AiService {
             log.error(">>> [AiService Fallback Error] Ollama Local thất bại: {}", e.getMessage());
         }
 
-        log.error(">>> [AiService] Cả Gemini và Ollama đều không thể phản hồi.");
+        log.error(">>> [AiService] Cả Gemini, Groq và Ollama đều không thể phản hồi.");
         return "";
     }
 
@@ -110,11 +131,24 @@ public class AiServiceImpl implements AiService {
                     return objectMapper.readValue(cleanJsonString(raw), targetClass);
                 }
             } catch (Exception e) {
-                log.warn(">>> [AiService] Gemini Structured Output gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+                log.warn(">>> [AiService] Gemini Structured Output gặp lỗi: {}. Fallback sang Groq Cloud...", e.getMessage());
             }
         }
 
-        // 2. Fallback sang Ollama Local
+        // 2. Fallback sang Groq Cloud API
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            try {
+                log.info(">>> [AiService Fallback] Gửi yêu cầu Structured Output tới Groq Cloud cho: {}", targetClass.getSimpleName());
+                String raw = callGroqApi(systemPrompt, userPrompt, true);
+                if (raw != null && !raw.isBlank()) {
+                    return objectMapper.readValue(cleanJsonString(raw), targetClass);
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService] Groq Cloud Structured Output gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+            }
+        }
+
+        // 3. Fallback sang Ollama Local
         try {
             log.info(">>> [AiService Fallback] Gửi yêu cầu Structured Output tới Ollama Local cho: {}", targetClass.getSimpleName());
             String raw = callOllamaApi(systemPrompt, userPrompt, true);
@@ -125,7 +159,7 @@ public class AiServiceImpl implements AiService {
             log.error(">>> [AiService Fallback Error] Ollama Structured Output thất bại: {}", e.getMessage());
         }
 
-        log.error(">>> [AiService] Không thể sinh Structured Output cho lớp {} từ Gemini lẫn Ollama.", targetClass.getSimpleName());
+        log.error(">>> [AiService] Không thể sinh Structured Output cho lớp {} từ Gemini, Groq lẫn Ollama.", targetClass.getSimpleName());
         return null;
     }
 
@@ -175,6 +209,49 @@ public class AiServiceImpl implements AiService {
             JsonNode textNode = candidates.get(0).path("content").path("parts").get(0).path("text");
             if (!textNode.isMissingNode()) {
                 return textNode.asText();
+            }
+        }
+
+        return null;
+    }
+
+    private String callGroqApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
+        String model = (groqModel != null && !groqModel.isBlank()) ? groqModel.trim() : "llama-3.3-70b-versatile";
+        String url = "https://api.groq.com/openai/v1/chat/completions";
+
+        Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("model", model);
+        requestBody.put("messages", List.of(
+                Map.of("role", "system", "content", systemPrompt != null ? systemPrompt : ""),
+                Map.of("role", "user", "content", userPrompt != null ? userPrompt : "")
+        ));
+        requestBody.put("temperature", jsonOutput ? 0.2 : 0.7);
+        if (jsonOutput) {
+            requestBody.put("response_format", Map.of("type", "json_object"));
+        }
+
+        String jsonPayload = objectMapper.writeValueAsString(requestBody);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + groqApiKey.trim())
+                .timeout(Duration.ofSeconds(60))
+                .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() != 200) {
+            throw new RuntimeException("Groq HTTP Error " + response.statusCode() + ": " + response.body());
+        }
+
+        JsonNode root = objectMapper.readTree(response.body());
+        JsonNode choices = root.path("choices");
+        if (choices.isArray() && !choices.isEmpty()) {
+            JsonNode contentNode = choices.get(0).path("message").path("content");
+            if (!contentNode.isMissingNode()) {
+                return contentNode.asText();
             }
         }
 
