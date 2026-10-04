@@ -5,6 +5,7 @@ import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeade
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
 import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
 import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
+import { ResumeSuggestedQuestions } from '@/components/resume/report/ResumeSuggestedQuestions';
 import { ArrowLeft } from 'lucide-react';
 
 export const ResumeReportPage: React.FC = () => {
@@ -112,9 +113,15 @@ export const ResumeReportPage: React.FC = () => {
       {/* 3. General AI ATS Assessment & Executive Summary */}
       <ResumeGeneralAssessment report={report} />
 
-      {/* 4. Google XYZ Rewrites */}
+
+      {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
       <ResumeActionPlan
         bulletPointRewrites={report.bulletPointRewrites}
+      />
+
+      {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
+      <ResumeSuggestedQuestions
+        questions={report.suggestedQuestions}
       />
     </div>
   );
