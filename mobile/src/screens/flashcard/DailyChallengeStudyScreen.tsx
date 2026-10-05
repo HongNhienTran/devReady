@@ -14,6 +14,7 @@ import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
 import { FlashcardChallenge } from '../../types';
+import { InlineCodeText } from '../../components/flashcard/InlineCodeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -179,7 +180,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
             </View>
 
             <View style={styles.cardContent}>
-              <Text style={styles.cardTerm}>{currentItem?.term}</Text>
+              <InlineCodeText text={currentItem?.term || ''} style={styles.cardTerm} />
             </View>
 
             <View style={styles.hintContainer}>
@@ -203,7 +204,11 @@ export const DailyChallengeStudyScreen: React.FC = () => {
             </View>
 
             <View style={styles.cardContent}>
-              <Text style={styles.cardDefinition}>{currentItem?.definition}</Text>
+              <InlineCodeText
+                text={currentItem?.definition || ''}
+                style={styles.cardDefinition}
+                isBack
+              />
             </View>
 
             <View style={styles.hintContainer}>
@@ -332,6 +337,7 @@ const styles = StyleSheet.create({
   },
   cardDefinition: {
     fontSize: FONT_SIZES.md,
+    fontWeight: '400',
     color: '#1E293B',
     textAlign: 'center',
     lineHeight: 25,

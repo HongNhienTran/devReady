@@ -7,12 +7,14 @@ import {
   ActivityIndicator,
   Animated,
   Alert,
+  ScrollView,
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
 import { FlashcardItem, FlashcardId } from '../../types';
+import { InlineCodeText } from '../../components/flashcard/InlineCodeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -278,7 +280,10 @@ export const StudySessionScreen: React.FC = () => {
           >
             <Text style={styles.cardSectionTag}>CÂU HỎI</Text>
             <View style={styles.cardContent}>
-              <Text style={styles.cardMainText}>{currentCard?.term}</Text>
+              <InlineCodeText
+                text={currentCard?.term || ''}
+                style={styles.cardFrontText}
+              />
             </View>
             <View style={styles.cardFooterPlaceholder} />
           </Animated.View>
@@ -292,9 +297,17 @@ export const StudySessionScreen: React.FC = () => {
             ]}
           >
             <Text style={styles.cardSectionTag}>ĐÁP ÁN</Text>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardMainText}>{currentCard?.definition}</Text>
-            </View>
+            <ScrollView
+              style={styles.cardBackScrollView}
+              contentContainerStyle={styles.cardBackScrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <InlineCodeText
+                text={currentCard?.definition || ''}
+                style={styles.cardBackText}
+                isBack
+              />
+            </ScrollView>
             <View style={styles.cardFooterPlaceholder} />
           </Animated.View>
         </TouchableOpacity>
@@ -431,12 +444,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: SPACING.xs,
   },
-  cardMainText: {
-    fontSize: 26,
+  cardFrontText: {
+    fontSize: 24,
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
-    lineHeight: 36,
+    lineHeight: 34,
+  },
+  cardBackScrollView: {
+    flex: 1,
+    marginVertical: SPACING.xs,
+  },
+  cardBackScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.xs,
+  },
+  cardBackText: {
+    fontSize: 16,
+    fontWeight: '400', // Mặt sau không in đậm chữ
+    color: '#1E293B',
+    textAlign: 'center',
+    lineHeight: 26,
   },
   cardFooterPlaceholder: {
     height: 16,
