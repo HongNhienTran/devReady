@@ -17,7 +17,7 @@ import { flashcardApi } from '../../api/flashcardApi';
 import { progressApi } from '../../api/progressApi';
 import { FlashcardChallenge, LearningProgress, FlashcardSet } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 
@@ -60,9 +60,11 @@ export const HomeScreen: React.FC = () => {
     }
   }, [user]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -79,13 +81,12 @@ export const HomeScreen: React.FC = () => {
       {/* 1. Candidate Header Greeting */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greetingSub}>Chào mừng trở lại 👋</Text>
           <Text style={styles.greetingName}>{user?.fullName || 'Ứng viên'}</Text>
         </View>
         <View style={styles.streakBadge}>
           <Ionicons name="flame" size={20} color="#D97706" />
           <Text style={styles.streakNumber}>{progress?.streakCount || 0}</Text>
-          <Text style={styles.streakLabel}>ngày streak</Text>
+          <Text style={styles.streakLabel}></Text>
         </View>
       </View>
 
@@ -96,13 +97,13 @@ export const HomeScreen: React.FC = () => {
             <Ionicons name="trophy" size={18} color={COLORS.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.progressTitle}>Mục tiêu học hôm nay</Text>
+            <Text style={styles.progressTitle}>Mục tiêu hôm nay</Text>
             <Text style={styles.progressSubtitle}>
               Đã học {progress?.todayStudiedCards || 0} / {progress?.dailyGoalCards || 20} thẻ
             </Text>
           </View>
           <Badge
-            label={completedToday ? 'Đạt mục tiêu 🎉' : 'Đang học'}
+            label={completedToday ? 'Đạt mục tiêu' : 'Đang học'}
             variant={completedToday ? 'emerald' : 'blue'}
           />
         </View>
@@ -141,10 +142,6 @@ export const HomeScreen: React.FC = () => {
       </Card>
 
       {/* 3. Daily Challenge Banner */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Thử Thách Hàng Ngày</Text>
-        <Badge label="Adaptive Challenge" variant="indigo" />
-      </View>
 
       <View style={styles.challengeCard}>
         <View style={styles.challengeIconRow}>
@@ -163,11 +160,7 @@ export const HomeScreen: React.FC = () => {
 
         <View style={styles.challengeMeta}>
           <View style={styles.metaItem}>
-            <Ionicons name="layers-outline" size={15} color={COLORS.textSecondary} />
-            <Text style={styles.metaText}>{challenge?.totalCards || 10} Flashcard</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Ionicons name="checkmark-circle-outline" size={15} color={COLORS.successDark} />
+            <Ionicons name="layers-outline" size={15} color={COLORS.successDark} />
             <Text style={[styles.metaText, { color: COLORS.successDark, fontWeight: '600' }]}>
               {challenge?.reviewedCards || 0}/{challenge?.totalCards || 10} đã làm
             </Text>
@@ -177,10 +170,10 @@ export const HomeScreen: React.FC = () => {
         <Button
           title={
             challenge?.status === 'COMPLETED'
-              ? 'Đã Hoàn Thành Hôm Nay ✓'
+              ? 'Đã Hoàn Thành'
               : challenge?.status === 'IN_PROGRESS'
-              ? 'Tiếp Tục Thử Thách'
-              : 'Bắt Đầu Thử Thách Ngay'
+                ? 'Tiếp Tục'
+                : 'Bắt Đầu'
           }
           variant={challenge?.status === 'COMPLETED' ? 'secondary' : 'primary'}
           disabled={challenge?.status === 'COMPLETED'}
@@ -200,7 +193,7 @@ export const HomeScreen: React.FC = () => {
           onPress={() => (navigation as any).navigate('FlashcardsTab')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Text style={styles.viewAllText}>Xem tất cả →</Text>
+          <Text style={styles.viewAllText}>Tất cả →</Text>
         </TouchableOpacity>
       </View>
 
@@ -211,47 +204,58 @@ export const HomeScreen: React.FC = () => {
           <Text style={styles.emptyText}>Chưa có bộ flashcard nào được tải.</Text>
         </Card>
       ) : (
-        recentSets.map((set) => (
-          <TouchableOpacity
-            key={set.id}
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate('StudySession', { setId: set.id, title: set.title })
-            }
-          >
-            <Card style={styles.setCard}>
-              <View style={styles.setCardHeader}>
-                <View style={styles.setLogoBox}>
-                  <Text style={styles.setLogoText}>
-                    {set.topic ? set.topic.slice(0, 2).toUpperCase() : 'FC'}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.setTitle} numberOfLines={1}>
-                    {set.title}
-                  </Text>
-                  <Text style={styles.setTopic}>{set.topic || 'Kiến thức cốt lõi'}</Text>
-                </View>
-                <Badge
-                  label={set.status === 'COMPLETED' ? 'Đã xong' : `${set.totalCards} thẻ`}
-                  variant={set.status === 'COMPLETED' ? 'emerald' : 'slate'}
-                />
-              </View>
+        recentSets.map((set) => {
+          const isCompleted = set.status === 'COMPLETED';
+          const isInProgress = set.status === 'IN_PROGRESS';
+          const progress =
+            set.totalCards > 0
+              ? Math.min(100, (set.masteredCards / set.totalCards) * 100)
+              : 0;
 
-              <View style={styles.setFooter}>
-                <View style={styles.progressInfo}>
-                  <Text style={styles.progressText}>
-                    Thuộc <Text style={{ color: COLORS.successDark, fontWeight: '700' }}>{set.masteredCards}</Text> / {set.totalCards} thẻ
-                  </Text>
+          const borderColor = isCompleted
+            ? '#10B981'
+            : isInProgress
+            ? '#2563EB'
+            : '#E2E8F0';
+
+          return (
+            <TouchableOpacity
+              key={set.id}
+              activeOpacity={0.8}
+              onPress={() =>
+                navigation.navigate('StudySession', { setId: set.id, title: set.title })
+              }
+            >
+              <View style={[styles.cleanSetCard, { borderColor }]}>
+                <View style={styles.cleanSetHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.setTitle} numberOfLines={1}>
+                      {set.title}
+                    </Text>
+                    {set.topic ? (
+                      <Text style={styles.setTopic} numberOfLines={1}>
+                        {set.topic}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
                 </View>
-                <View style={styles.studyBtnRow}>
-                  <Text style={styles.studyNowText}>Học ngay</Text>
-                  <Ionicons name="chevron-forward" size={15} color={COLORS.primary} />
+
+                <View style={styles.cleanSetProgressTrack}>
+                  <View
+                    style={[
+                      styles.cleanSetProgressFill,
+                      {
+                        width: `${progress}%`,
+                        backgroundColor: isCompleted ? '#10B981' : '#2563EB',
+                      },
+                    ]}
+                  />
                 </View>
               </View>
-            </Card>
-          </TouchableOpacity>
-        ))
+            </TouchableOpacity>
+          );
+        })
       )}
     </ScreenContainer>
   );
@@ -436,55 +440,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SPACING.sm,
   },
-  setLogoBox: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#EFF6FF',
+  cleanSetCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: SPACING.md,
+    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
   },
-  setLogoText: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '700',
-    color: COLORS.primary,
+  cleanSetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  cleanSetProgressTrack: {
+    height: 4,
+    backgroundColor: '#F1F5F9',
+    borderRadius: RADIUS.full,
+    overflow: 'hidden',
+    marginTop: 2,
+  },
+  cleanSetProgressFill: {
+    height: '100%',
+    borderRadius: RADIUS.full,
   },
   setTitle: {
     fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-    color: COLORS.text,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   setTopic: {
     fontSize: FONT_SIZES.xs,
     color: COLORS.textSecondary,
-    marginTop: 1,
-  },
-  setFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: SPACING.xs,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-  },
-  progressInfo: {
-    flex: 1,
-  },
-  progressText: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-  },
-  studyBtnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  studyNowText: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.primary,
-    fontWeight: '600',
+    marginTop: 2,
   },
   emptyCard: {
     padding: SPACING.lg,

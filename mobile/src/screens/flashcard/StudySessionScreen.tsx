@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,10 @@ import {
   Alert,
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
-import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
-import { FlashcardItem } from '../../types';
+import { FlashcardItem, FlashcardId } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -31,38 +30,57 @@ export const StudySessionScreen: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
 
   const flipAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    let isMounted = true;
     const initSession = async () => {
       try {
         setLoading(true);
         const session = await flashcardApi.startStudySession(setId);
-        setCards(session.cards || []);
-        setAttemptId(session.attemptId || null);
+        if (!isMounted) return;
 
-        if (session.lastFlashcard && session.cards?.length) {
-          const foundIdx = session.cards.findIndex((c) => c.id === session.lastFlashcard);
-          if (foundIdx > 0) {
+        const loadedCards = session?.cards || [];
+        setCards(loadedCards);
+        setAttemptId(session?.attemptId || null);
+
+        // Khôi phục thẻ đã xem trước đó
+        if (session?.viewedFlashcardIds?.length) {
+          setViewedCardIds(session.viewedFlashcardIds.map(String));
+        }
+
+        // Khôi phục vị trí học gần nhất
+        if (session?.lastFlashcard && loadedCards.length > 0) {
+          const foundIdx = loadedCards.findIndex(
+            (c) => String(c.id) === String(session.lastFlashcard)
+          );
+          if (foundIdx >= 0) {
             setCurrentIndex(foundIdx);
           }
         }
       } catch (err: any) {
+        if (!isMounted) return;
         Alert.alert(
           'Lỗi tải phiên học',
           err.response?.data?.message || 'Không thể bắt đầu phiên học flashcard.'
         );
         navigation.goBack();
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     initSession();
-  }, [setId]);
+    return () => {
+      isMounted = false;
+    };
+  }, [setId, navigation]);
 
-  const handleFlipCard = () => {
+  const handleFlipCard = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isFlipped) {
       Animated.spring(flipAnim, {
@@ -81,32 +99,39 @@ export const StudySessionScreen: React.FC = () => {
       }).start();
       setIsFlipped(true);
     }
-  };
+  }, [flipAnim, isFlipped]);
 
   const currentCard = cards[currentIndex];
 
-  const handleRate = async (rating: 'DIFFICULT' | 'MASTERED') => {
+  const handleRate = async (isDifficult: boolean) => {
     if (!currentCard || !attemptId || isSubmitting) return;
 
     try {
       setIsSubmitting(true);
-      if (rating === 'MASTERED') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } else {
+      if (isDifficult) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
 
-      await flashcardApi.rateCard(attemptId, currentCard.id, rating);
+      const updatedViewed = Array.from(new Set([...viewedCardIds, currentCard.id]));
+      setViewedCardIds(updatedViewed);
 
+      // Gửi đánh giá lên backend
+      await flashcardApi.rateCard(attemptId, currentCard.id, isDifficult);
+
+      // Đưa thẻ về mặt trước khi chuyển thẻ
       if (isFlipped) {
         flipAnim.setValue(0);
         setIsFlipped(false);
       }
 
       if (currentIndex + 1 >= cards.length) {
-        const summary = await flashcardApi.finishStudySession(attemptId);
+        // Đã hoàn thành thẻ cuối cùng
+        const summary = await flashcardApi.finishStudySession(attemptId, updatedViewed);
         navigation.replace('StudySummary', { summary, setTitle: title });
       } else {
+        // Tiếp tục thẻ kế tiếp
         const nextIdx = currentIndex + 1;
         setCurrentIndex(nextIdx);
         flashcardApi.saveStudyProgress(attemptId, cards[nextIdx].id);
@@ -121,7 +146,7 @@ export const StudySessionScreen: React.FC = () => {
   const handleQuit = () => {
     Alert.alert(
       'Tạm dừng học?',
-      'Tiến độ của bạn sẽ được lưu tự động. Bạn có thể quay lại tiếp tục bất cứ lúc nào.',
+      'Tiến độ được lưu tự động. Bạn có thể quay lại học tiếp bất cứ lúc nào.',
       [
         { text: 'Học tiếp', style: 'cancel' },
         {
@@ -131,6 +156,37 @@ export const StudySessionScreen: React.FC = () => {
         },
       ]
     );
+  };
+
+  const handleMoreOptions = () => {
+    Alert.alert('Tùy chọn', undefined, [
+      {
+        text: isFlipped ? 'Lật về câu hỏi' : 'Lật xem đáp án',
+        onPress: handleFlipCard,
+      },
+      {
+        text: 'Học lại từ đầu',
+        onPress: () => {
+          if (attemptId && cards.length > 0) {
+            setCurrentIndex(0);
+            if (isFlipped) {
+              flipAnim.setValue(0);
+              setIsFlipped(false);
+            }
+            flashcardApi.saveStudyProgress(attemptId, cards[0].id);
+          }
+        },
+      },
+      {
+        text: 'Thoát',
+        style: 'destructive',
+        onPress: () => navigation.goBack(),
+      },
+      {
+        text: 'Đóng',
+        style: 'cancel',
+      },
+    ]);
   };
 
   const frontInterpolate = flipAnim.interpolate({
@@ -161,114 +217,107 @@ export const StudySessionScreen: React.FC = () => {
     );
   }
 
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, ((currentIndex + 1) / cards.length) * 100)
+  );
+
   return (
     <ScreenContainer safeAreaEdges={['top', 'left', 'right']}>
-      {/* Top Session Bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={handleQuit} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+      {/* 1. Header Bar: Back Button, Title, Options Button */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.headerIconButton}
+          onPress={handleQuit}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Quay lại"
+        >
+          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
         </TouchableOpacity>
 
-        <View style={styles.progressCounter}>
-          <Text style={styles.progressCounterText}>
-            {currentIndex + 1} / {cards.length}
-          </Text>
-        </View>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {title}
+        </Text>
 
         <TouchableOpacity
-          onPress={() => Alert.alert('Gợi ý', 'Chạm vào thẻ để lật xem lời giải đáp hoặc thuật ngữ.')}
+          style={styles.headerIconButton}
+          onPress={handleMoreOptions}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Tùy chọn"
         >
-          <Ionicons name="help-circle-outline" size={24} color={COLORS.textSecondary} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.text} />
         </TouchableOpacity>
       </View>
 
-      {/* Progress Bar */}
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${((currentIndex + 1) / cards.length) * 100}%` },
-          ]}
-        />
+      {/* 2. Progress Indicator Row: Counter + Horizontal Track */}
+      <View style={styles.progressRow}>
+        <Text style={styles.progressCounter}>
+          {currentIndex + 1} / {cards.length}
+        </Text>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+        </View>
       </View>
 
-      {/* 3D Flip Card Container */}
+      {/* 3. Main Flashcard Area */}
       <View style={styles.cardArea}>
         <TouchableOpacity
-          activeOpacity={0.95}
+          activeOpacity={0.96}
           onPress={handleFlipCard}
           style={styles.cardTouchWrapper}
         >
-          {/* FRONT of card */}
+          {/* Card Front (Câu hỏi / Thuật ngữ) */}
           <Animated.View
             style={[
-              styles.flipCard,
-              styles.cardFront,
+              styles.cardBox,
               { transform: [{ rotateY: frontInterpolate }] },
               isFlipped && { opacity: 0 },
             ]}
           >
-            <View style={styles.cardBadgeRow}>
-              <Badge label="Thuật ngữ / Câu hỏi" variant="blue" />
-              <Ionicons name="sync-outline" size={18} color={COLORS.textMuted} />
-            </View>
-
+            <Text style={styles.cardSectionTag}>CÂU HỎI</Text>
             <View style={styles.cardContent}>
-              <Text style={styles.cardTerm}>{currentCard?.term}</Text>
+              <Text style={styles.cardMainText}>{currentCard?.term}</Text>
             </View>
-
-            <View style={styles.hintContainer}>
-              <Ionicons name="hand-left-outline" size={15} color={COLORS.textMuted} />
-              <Text style={styles.hintTap}>Chạm để lật xem câu trả lời</Text>
-            </View>
+            <View style={styles.cardFooterPlaceholder} />
           </Animated.View>
 
-          {/* BACK of card */}
+          {/* Card Back (Đáp án / Giải thích) */}
           <Animated.View
             style={[
-              styles.flipCard,
-              styles.cardBack,
+              styles.cardBox,
               { transform: [{ rotateY: backInterpolate }] },
               !isFlipped && { opacity: 0 },
             ]}
           >
-            <View style={styles.cardBadgeRow}>
-              <Badge label="Giải thích & Trả lời" variant="emerald" />
-              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.successDark} />
-            </View>
-
+            <Text style={styles.cardSectionTag}>ĐÁP ÁN</Text>
             <View style={styles.cardContent}>
-              <Text style={styles.cardDefinition}>{currentCard?.definition}</Text>
+              <Text style={styles.cardMainText}>{currentCard?.definition}</Text>
             </View>
-
-            <View style={styles.hintContainer}>
-              <Ionicons name="sync" size={14} color={COLORS.textMuted} />
-              <Text style={styles.hintTap}>Chạm để quay lại mặt trước</Text>
-            </View>
+            <View style={styles.cardFooterPlaceholder} />
           </Animated.View>
         </TouchableOpacity>
       </View>
 
-      {/* Action Rating Buttons */}
-      <View style={styles.ratingActionsContainer}>
+      {/* 4. Action Buttons: Quên & Nhớ */}
+      <View style={styles.bottomActionsRow}>
         <TouchableOpacity
-          style={[styles.rateBtn, styles.difficultBtn]}
-          activeOpacity={0.8}
+          style={[styles.actionBtn, styles.forgotBtn]}
+          activeOpacity={0.75}
           disabled={isSubmitting}
-          onPress={() => handleRate('DIFFICULT')}
+          onPress={() => handleRate(true)}
         >
-          <Ionicons name="close-circle" size={20} color={COLORS.dangerDark} />
-          <Text style={[styles.rateBtnText, { color: COLORS.dangerDark }]}>Chưa Thuộc</Text>
+          <Text style={styles.forgotBtnText}>Quên</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.rateBtn, styles.masteredBtn]}
-          activeOpacity={0.8}
+          style={[styles.actionBtn, styles.rememberBtn]}
+          activeOpacity={0.75}
           disabled={isSubmitting}
-          onPress={() => handleRate('MASTERED')}
+          onPress={() => handleRate(false)}
         >
-          <Ionicons name="checkmark-circle" size={20} color={COLORS.successDark} />
-          <Text style={[styles.rateBtnText, { color: COLORS.successDark }]}>Đã Nhớ</Text>
+          <Text style={styles.rememberBtnText}>Nhớ</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>
@@ -282,7 +331,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.md,
+    fontSize: FONT_SIZES.sm,
     marginTop: SPACING.md,
   },
   emptyText: {
@@ -290,129 +339,140 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.md,
     marginBottom: SPACING.md,
   },
-  topBar: {
+
+  // 1. Header Bar
+  header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.xs,
+  },
+  headerIconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: FONT_SIZES.md + 2,
+    fontWeight: '700',
+    color: '#0F172A',
+    textAlign: 'center',
+    marginHorizontal: SPACING.sm,
+  },
+
+  // 2. Progress Indicator Row
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.md,
+    marginBottom: SPACING.xs,
+    gap: SPACING.sm + 4,
   },
   progressCounter: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  progressCounterText: {
-    fontSize: FONT_SIZES.sm,
+    fontSize: FONT_SIZES.sm + 1,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: '#0F172A',
   },
   progressTrack: {
+    flex: 1,
     height: 6,
     backgroundColor: '#E2E8F0',
     borderRadius: RADIUS.full,
-    marginBottom: SPACING.md,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#2563EB',
     borderRadius: RADIUS.full,
   },
+
+  // 3. Flashcard Box
   cardArea: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
     marginVertical: SPACING.sm,
   },
   cardTouchWrapper: {
+    flex: 1,
     width: '100%',
-    height: 400,
+    maxHeight: 520,
+    minHeight: 320,
   },
-  flipCard: {
+  cardBox: {
     position: 'absolute',
     top: 0,
     left: 0,
     width: '100%',
     height: '100%',
-    borderRadius: RADIUS.xl,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     padding: SPACING.lg,
     justifyContent: 'space-between',
     backfaceVisibility: 'hidden',
-    borderWidth: 1,
-    ...COLORS.shadowMd,
   },
-  cardFront: {
-    backgroundColor: '#FFFFFF',
-    borderColor: COLORS.border,
-  },
-  cardBack: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#A7F3D0',
-  },
-  cardBadgeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  cardSectionTag: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748B',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   cardContent: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
   },
-  cardTerm: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
-    color: COLORS.text,
+  cardMainText: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#0F172A',
     textAlign: 'center',
-    lineHeight: 32,
+    lineHeight: 36,
   },
-  cardDefinition: {
-    fontSize: FONT_SIZES.md,
-    color: '#1E293B',
-    textAlign: 'center',
-    lineHeight: 25,
+  cardFooterPlaceholder: {
+    height: 16,
   },
-  hintContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  hintTap: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    fontWeight: '500',
-  },
-  ratingActionsContainer: {
+
+  // 4. Action Buttons
+  bottomActionsRow: {
     flexDirection: 'row',
     gap: SPACING.md,
-    paddingBottom: SPACING.lg,
+    paddingBottom: SPACING.md,
   },
-  rateBtn: {
+  actionBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
     justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.5,
-    gap: SPACING.xs + 2,
-    ...COLORS.shadow,
+    alignItems: 'center',
   },
-  difficultBtn: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+  forgotBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E8F0',
   },
-  masteredBtn: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+  forgotBtnText: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#991B1B',
   },
-  rateBtnText: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
+  rememberBtn: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
+  },
+  rememberBtnText: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#047857',
   },
 });
+

@@ -33,29 +33,60 @@ export const flashcardApi = {
   },
 
   startStudySession: async (setId: FlashcardId): Promise<FlashcardStudySession> => {
-    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startStudy, { setId });
-    return res.data?.data || res.data;
+    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startStudy, {
+      flashcardSetId: setId,
+    });
+    const sessionData = res.data?.data || res.data;
+
+    // Fallback: nếu session chưa có cards, lấy danh sách cards từ chi tiết bộ thẻ
+    if (!sessionData?.cards || sessionData.cards.length === 0) {
+      try {
+        const detail = await flashcardApi.getFlashcardSetDetail(setId);
+        if (detail?.cards && detail.cards.length > 0) {
+          sessionData.cards = detail.cards;
+        }
+      } catch (err) {
+        console.log('Fallback getFlashcardSetDetail error:', err);
+      }
+    }
+
+    return sessionData;
   },
 
-  rateCard: async (attemptId: number, flashcardId: FlashcardId, rating: 'EASY' | 'DIFFICULT' | 'MASTERED') => {
+  rateCard: async (
+    attemptId: number,
+    flashcardId: FlashcardId,
+    ratingOrIsDifficult: 'EASY' | 'DIFFICULT' | 'MASTERED' | boolean
+  ) => {
+    const isDifficult =
+      typeof ratingOrIsDifficult === 'boolean'
+        ? ratingOrIsDifficult
+        : ratingOrIsDifficult === 'DIFFICULT';
+
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.rateCard, {
       attemptId,
       flashcardId,
-      rating,
+      isDifficult,
     });
     return res.data?.data || res.data;
   },
 
-  saveStudyProgress: async (attemptId: number, lastFlashcardId: FlashcardId) => {
+  saveStudyProgress: async (attemptId: number, flashcardId: FlashcardId) => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.saveProgress, {
       attemptId,
-      lastFlashcardId,
+      flashcardId,
     });
     return res.data?.data || res.data;
   },
 
-  finishStudySession: async (attemptId: number): Promise<StudySessionSummary> => {
-    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.finishStudy, { attemptId });
+  finishStudySession: async (
+    attemptId: number,
+    viewedFlashcardIds: (string | number)[] = []
+  ): Promise<StudySessionSummary> => {
+    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.finishStudy, {
+      attemptId,
+      viewedFlashcardIds,
+    });
     return res.data?.data || res.data;
   },
 

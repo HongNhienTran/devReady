@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,11 @@ import {
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Card } from '../../components/common/Card';
-import { Badge } from '../../components/common/Badge';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
 import { FlashcardSet } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 
@@ -30,14 +29,15 @@ export const FlashcardsScreen: React.FC = () => {
 
   const technologies = ['ALL', 'JavaScript', 'React', 'Java', 'Spring Boot', 'SQL', 'Docker'];
 
-  const loadSets = useCallback(async () => {
+  const loadSets = useCallback(async (isSilent = false) => {
     try {
+      if (!isSilent) setLoading(true);
       const params: any = { page: 0, size: 30 };
       if (selectedTech !== 'ALL') {
         params.technology = [selectedTech];
       }
       const res = await flashcardApi.getFlashcardSets(params);
-      setSets(res.content || []);
+      setSets(res?.content || []);
     } catch (e) {
       console.log('Error loading sets:', e);
     } finally {
@@ -46,9 +46,12 @@ export const FlashcardsScreen: React.FC = () => {
     }
   }, [selectedTech]);
 
-  useEffect(() => {
-    loadSets();
-  }, [loadSets]);
+  // Tự động cập nhật lại tiến độ khi người dùng quay lại từ phiên học
+  useFocusEffect(
+    useCallback(() => {
+      loadSets(true);
+    }, [loadSets])
+  );
 
   const filteredSets = sets.filter((s) => {
     if (!searchQuery.trim()) return true;
@@ -128,71 +131,58 @@ export const FlashcardsScreen: React.FC = () => {
             />
           }
           contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.navigate('StudySession', { setId: item.id, title: item.title })
-              }
-            >
-              <Card style={styles.card}>
-                <View style={styles.cardTop}>
-                  <View style={styles.logoBox}>
-                    <Text style={styles.logoText}>
-                      {item.topic ? item.topic.slice(0, 2).toUpperCase() : 'FC'}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{item.title}</Text>
-                    <Text style={styles.cardTopic}>{item.topic || 'Kiến thức cốt lõi'}</Text>
-                  </View>
-                  <Badge
-                    label={
-                      item.status === 'COMPLETED'
-                        ? 'Hoàn thành'
-                        : item.status === 'IN_PROGRESS'
-                        ? 'Đang học'
-                        : 'Mới'
-                    }
-                    variant={
-                      item.status === 'COMPLETED'
-                        ? 'emerald'
-                        : item.status === 'IN_PROGRESS'
-                        ? 'amber'
-                        : 'blue'
-                    }
-                  />
-                </View>
+          renderItem={({ item }) => {
+            const isCompleted = item.status === 'COMPLETED';
+            const isInProgress = item.status === 'IN_PROGRESS';
+            const progress =
+              item.totalCards > 0
+                ? Math.min(100, (item.masteredCards / item.totalCards) * 100)
+                : 0;
 
-                {/* Progress Stats */}
-                <View style={styles.cardStats}>
-                  <View style={styles.statCol}>
-                    <Text style={styles.statNumber}>{item.totalCards}</Text>
-                    <Text style={styles.statLabel}>Tổng thẻ</Text>
-                  </View>
-                  <View style={styles.statCol}>
-                    <Text style={[styles.statNumber, { color: COLORS.successDark }]}>
-                      {item.masteredCards}
-                    </Text>
-                    <Text style={styles.statLabel}>Đã thuộc</Text>
-                  </View>
-                  <View style={styles.statCol}>
-                    <Text style={[styles.statNumber, { color: COLORS.dangerDark }]}>
-                      {item.difficultCards}
-                    </Text>
-                    <Text style={styles.statLabel}>Cần ôn</Text>
-                  </View>
-                </View>
+            const borderColor = isCompleted
+              ? '#10B981'
+              : isInProgress
+              ? '#2563EB'
+              : '#E2E8F0';
 
-                {/* Action button row */}
-                <View style={styles.actionRow}>
-                  <Text style={styles.startStudyText}>
-                    {item.attemptStatus === 'IN_PROGRESS' ? 'Tiếp tục học →' : 'Bắt đầu học →'}
-                  </Text>
+            return (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() =>
+                  navigation.navigate('StudySession', { setId: item.id, title: item.title })
+                }
+              >
+                <View style={[styles.cleanCard, { borderColor }]}>
+                  <View style={styles.cardHeaderRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      {item.topic ? (
+                        <Text style={styles.cardTopic} numberOfLines={1}>
+                          {item.topic}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+                  </View>
+
+                  {/* Progress bar */}
+                  <View style={styles.cardProgressTrack}>
+                    <View
+                      style={[
+                        styles.cardProgressFill,
+                        {
+                          width: `${progress}%`,
+                          backgroundColor: isCompleted ? '#10B981' : '#2563EB',
+                        },
+                      ]}
+                    />
+                  </View>
                 </View>
-              </Card>
-            </TouchableOpacity>
-          )}
+              </TouchableOpacity>
+            );
+          }}
           ListEmptyComponent={
             <Card style={styles.emptyContainer}>
               <Ionicons name="layers-outline" size={40} color={COLORS.textSubtle} />
@@ -270,71 +260,39 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xxl,
     gap: SPACING.sm,
   },
-  card: {
+  cleanCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
     padding: SPACING.md,
+    gap: SPACING.sm,
   },
-  cardTop: {
+  cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  logoBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '800',
-    color: COLORS.primary,
   },
   cardTitle: {
     fontSize: FONT_SIZES.md,
     fontWeight: '700',
-    color: COLORS.text,
+    color: '#0F172A',
   },
   cardTopic: {
     fontSize: FONT_SIZES.xs,
     color: COLORS.textSecondary,
-    marginTop: 1,
-  },
-  cardStats: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSecondary,
-    borderRadius: RADIUS.md,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    justifyContent: 'space-around',
-    marginBottom: SPACING.sm,
-  },
-  statCol: {
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  statLabel: {
-    fontSize: FONT_SIZES.xs - 2,
-    color: COLORS.textSecondary,
     marginTop: 2,
-    textTransform: 'uppercase',
   },
-  actionRow: {
-    alignItems: 'flex-end',
-    paddingTop: SPACING.xs,
+  cardProgressTrack: {
+    height: 4,
+    backgroundColor: '#F1F5F9',
+    borderRadius: RADIUS.full,
+    overflow: 'hidden',
+    marginTop: SPACING.xs,
   },
-  startStudyText: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.primary,
-    fontWeight: '700',
+  cardProgressFill: {
+    height: '100%',
+    borderRadius: RADIUS.full,
   },
   loadingContainer: {
     flex: 1,

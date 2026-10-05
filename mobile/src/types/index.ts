@@ -40,6 +40,7 @@ export interface FlashcardSet {
   attemptStatus?: string | null;
   lastFlashcard?: FlashcardId | null;
   viewedFlashcardIds?: FlashcardId[];
+  cards?: FlashcardItem[];
 }
 
 export type FlashcardId = string;
