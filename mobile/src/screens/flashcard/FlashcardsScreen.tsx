@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -25,16 +25,34 @@ export const FlashcardsScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTech, setSelectedTech] = useState<string>('ALL');
+  const [selectedPosition, setSelectedPosition] = useState<string>('ALL');
+  const [positions, setPositions] = useState<string[]>(['ALL']);
 
-  const technologies = ['ALL', 'JavaScript', 'React', 'Java', 'Spring Boot', 'SQL', 'Docker'];
+  // Lấy danh sách vị trí nghề nghiệp thực tế từ database
+  const loadPositions = useCallback(async () => {
+    try {
+      const res = await flashcardApi.getFilterOptions();
+      if (res?.positions && Array.isArray(res.positions)) {
+        const uniquePositions = Array.from(
+          new Set(res.positions.map((p) => p?.trim()).filter(Boolean))
+        );
+        setPositions(['ALL', ...uniquePositions]);
+      }
+    } catch (err) {
+      console.log('Error loading positions filter options:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPositions();
+  }, [loadPositions]);
 
   const loadSets = useCallback(async (isSilent = false) => {
     try {
       if (!isSilent) setLoading(true);
       const params: any = { page: 0, size: 30 };
-      if (selectedTech !== 'ALL') {
-        params.technology = [selectedTech];
+      if (selectedPosition !== 'ALL') {
+        params.position = [selectedPosition];
       }
       const res = await flashcardApi.getFlashcardSets(params);
       setSets(res?.content || []);
@@ -44,7 +62,7 @@ export const FlashcardsScreen: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedTech]);
+  }, [selectedPosition]);
 
   // Tự động cập nhật lại tiến độ khi người dùng quay lại từ phiên học
   useFocusEffect(
@@ -55,9 +73,11 @@ export const FlashcardsScreen: React.FC = () => {
 
   const filteredSets = sets.filter((s) => {
     if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
     return (
-      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (s.topic && s.topic.toLowerCase().includes(searchQuery.toLowerCase()))
+      s.title.toLowerCase().includes(q) ||
+      (s.targetPosition && s.targetPosition.toLowerCase().includes(q)) ||
+      (s.topic && s.topic.toLowerCase().includes(q))
     );
   });
 
@@ -66,7 +86,7 @@ export const FlashcardsScreen: React.FC = () => {
       {/* Title & Filter Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Bộ Thẻ Flashcard</Text>
-        <Text style={styles.subtitle}>Chọn chủ đề và bắt đầu phản xạ kiến thức</Text>
+        <Text style={styles.subtitle}>Chọn vị trí nghề nghiệp và bắt đầu phản xạ kiến thức</Text>
       </View>
 
       {/* Search Input */}
@@ -74,7 +94,7 @@ export const FlashcardsScreen: React.FC = () => {
         <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Tìm kiếm bộ thẻ, công nghệ..."
+          placeholder="Tìm kiếm bộ thẻ, vị trí ứng tuyển..."
           placeholderTextColor={COLORS.textSubtle}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -86,19 +106,19 @@ export const FlashcardsScreen: React.FC = () => {
         )}
       </View>
 
-      {/* Tech Filter Pills */}
+      {/* Position Filter Pills */}
       <View style={styles.filterListContainer}>
         <FlatList
           horizontal
-          data={technologies}
+          data={positions}
           keyExtractor={(item) => item}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterPills}
           renderItem={({ item }) => {
-            const isSelected = selectedTech === item;
+            const isSelected = selectedPosition === item;
             return (
               <TouchableOpacity
-                onPress={() => setSelectedTech(item)}
+                onPress={() => setSelectedPosition(item)}
                 style={[styles.pill, isSelected && styles.pillActive]}
               >
                 <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
@@ -125,6 +145,7 @@ export const FlashcardsScreen: React.FC = () => {
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
+                loadPositions();
                 loadSets();
               }}
               tintColor={COLORS.primary}
@@ -158,7 +179,11 @@ export const FlashcardsScreen: React.FC = () => {
                       <Text style={styles.cardTitle} numberOfLines={2}>
                         {item.title}
                       </Text>
-                      {item.topic ? (
+                      {item.targetPosition ? (
+                        <Text style={styles.cardTopic} numberOfLines={1}>
+                          {item.targetPosition}
+                        </Text>
+                      ) : item.topic ? (
                         <Text style={styles.cardTopic} numberOfLines={1}>
                           {item.topic}
                         </Text>

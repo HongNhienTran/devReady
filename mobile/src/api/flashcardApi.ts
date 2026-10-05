@@ -92,23 +92,51 @@ export const flashcardApi = {
 
   getTodayChallenge: async (): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.todayChallenge);
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
   startChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startChallenge(challengeId));
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
   reviewChallengeItem: async (itemId: number, isDifficult: boolean): Promise<FlashcardChallenge> => {
     const res = await apiClient.patch(API_CONFIG.endpoints.flashcards.reviewChallengeItem(itemId), {
       isDifficult,
     });
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
   completeChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.completeChallenge(challengeId));
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.totalCards;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 };

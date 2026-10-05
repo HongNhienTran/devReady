@@ -87,6 +87,7 @@ export interface FlashcardChallenge {
   reviewedCards: number;
   correctCards: number;
   items: FlashcardChallengeItem[];
+  itemCount?: number;
 }
 
 // Learning Progress & Streak

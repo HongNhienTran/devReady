@@ -31,6 +31,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [answers, setAnswers] = useState<Record<number, boolean>>({});
 
   const flipAnim = useRef(new Animated.Value(0)).current;
 
@@ -93,11 +94,29 @@ export const DailyChallengeStudyScreen: React.FC = () => {
       }
 
       const total = challenge?.items?.length || 0;
+      const updatedAnswers = { ...answers, [currentItem.id]: isDifficult };
+      setAnswers(updatedAnswers);
+
       if (currentIndex + 1 >= total) {
         const completed = await flashcardApi.completeChallenge(challengeId);
+
+        const localCorrect = Object.values(updatedAnswers).filter((isDiff) => !isDiff).length;
+        const totalCards =
+          completed?.totalCards ||
+          completed?.items?.length ||
+          completed?.itemCount ||
+          total ||
+          10;
+        const correctCards =
+          typeof completed?.correctCards === 'number' && completed.correctCards >= 0
+            ? completed.correctCards
+            : (completed?.items && completed.items.length > 0
+                ? completed.items.filter((it) => it.isDifficult === false).length
+                : localCorrect);
+
         Alert.alert(
           'Xuất sắc! 🎉',
-          `Bạn đã hoàn thành Thử thách hôm nay! Kết quả: ${completed.correctCards}/${completed.totalCards} câu chính xác.`,
+          `Bạn đã hoàn thành Thử thách hôm nay! Kết quả: ${correctCards}/${totalCards} câu chính xác.`,
           [{ text: 'Về trang chủ', onPress: () => navigation.goBack() }]
         );
       } else {
@@ -228,7 +247,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
           onPress={() => handleReview(true)}
         >
           <Ionicons name="close-circle" size={20} color={COLORS.dangerDark} />
-          <Text style={[styles.rateBtnText, { color: COLORS.dangerDark }]}>Chưa Rõ</Text>
+          <Text style={[styles.rateBtnText, { color: COLORS.dangerDark }]}>Quên</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -238,7 +257,7 @@ export const DailyChallengeStudyScreen: React.FC = () => {
           onPress={() => handleReview(false)}
         >
           <Ionicons name="checkmark-circle" size={20} color={COLORS.successDark} />
-          <Text style={[styles.rateBtnText, { color: COLORS.successDark }]}>Chính Xác</Text>
+          <Text style={[styles.rateBtnText, { color: COLORS.successDark }]}>Nhớ</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>

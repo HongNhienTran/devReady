@@ -232,7 +232,11 @@ export const HomeScreen: React.FC = () => {
                     <Text style={styles.setTitle} numberOfLines={1}>
                       {set.title}
                     </Text>
-                    {set.topic ? (
+                    {set.targetPosition ? (
+                      <Text style={styles.setTopic} numberOfLines={1}>
+                        {set.targetPosition}
+                      </Text>
+                    ) : set.topic ? (
                       <Text style={styles.setTopic} numberOfLines={1}>
                         {set.topic}
                       </Text>
