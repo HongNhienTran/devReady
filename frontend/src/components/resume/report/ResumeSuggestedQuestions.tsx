@@ -7,11 +7,17 @@ interface ResumeSuggestedQuestionsProps {
 }
 
 export const ResumeSuggestedQuestions: React.FC<ResumeSuggestedQuestionsProps> = ({
-  questions = [],
+  questions,
 }) => {
   const navigate = useNavigate();
 
-  if (!questions.length) return null;
+  const safeQuestions = Array.isArray(questions)
+    ? questions
+    : typeof questions === 'string'
+      ? [questions]
+      : [];
+
+  if (!safeQuestions.length) return null;
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
@@ -36,7 +42,7 @@ export const ResumeSuggestedQuestions: React.FC<ResumeSuggestedQuestionsProps> =
       </div>
 
       <div className="space-y-3">
-        {questions.map((question, index) => (
+        {safeQuestions.map((question, index) => (
           <div
             key={index}
             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed flex items-start gap-3"

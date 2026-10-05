@@ -26,6 +26,8 @@ import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useAuthStore } from '@/store/authStore';
 
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+
 export const App: React.FC = () => {
   const { fetchCurrentUser, isAuthenticated } = useAuthStore();
 
@@ -40,9 +42,10 @@ export const App: React.FC = () => {
   }, [isAuthenticated, fetchCurrentUser]);
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<MainLayout />}>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainLayout />}>
           {/* Public Routes */}
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
@@ -87,6 +90,7 @@ export const App: React.FC = () => {
         </Route>
       </Routes>
     </BrowserRouter>
+  </ErrorBoundary>
   );
 };
 
