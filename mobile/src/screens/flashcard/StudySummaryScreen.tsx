@@ -17,15 +17,12 @@ export const StudySummaryScreen: React.FC = () => {
   return (
     <ScreenContainer scrollable safeAreaEdges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <View style={styles.trophyCircle}>
-          <Ionicons name="sparkles" size={32} color="#D97706" />
-        </View>
-        <Text style={styles.title}>Hoàn Thành Phiên Học!</Text>
-        <Text style={styles.subtitle}>{setTitle}</Text>
+        <Text style={styles.subtitle}>Hoàn thành!</Text>
+        <Text style={styles.title}>{setTitle}</Text>
       </View>
 
       <Card elevated style={styles.summaryCard}>
-        <Text style={styles.cardHeader}>Kết quả học tập</Text>
+        <Text style={styles.cardHeader}>Kết quả </Text>
 
         <View style={styles.statsGrid}>
           <View style={styles.statBox}>

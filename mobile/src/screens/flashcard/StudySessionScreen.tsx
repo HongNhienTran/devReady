@@ -8,6 +8,8 @@ import {
   Animated,
   Alert,
   ScrollView,
+  Dimensions,
+  PanResponder,
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Button } from '../../components/common/Button';
@@ -20,6 +22,8 @@ import * as Haptics from 'expo-haptics';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const StudySessionScreen: React.FC = () => {
   const route = useRoute<RouteProp<RootStackParamList, 'StudySession'>>();
@@ -34,7 +38,28 @@ export const StudySessionScreen: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
 
+  // Animation values
   const flipAnim = useRef(new Animated.Value(0)).current;
+  const panX = useRef(new Animated.Value(0)).current;
+
+  // Refs for gesture access to avoid stale closures
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+
+  const isFlippedRef = useRef(isFlipped);
+  isFlippedRef.current = isFlipped;
+
+  const viewedCardIdsRef = useRef(viewedCardIds);
+  viewedCardIdsRef.current = viewedCardIds;
+
+  const attemptIdRef = useRef(attemptId);
+  attemptIdRef.current = attemptId;
+
+  const isSubmittingRef = useRef(isSubmitting);
+  isSubmittingRef.current = isSubmitting;
 
   useEffect(() => {
     let isMounted = true;
@@ -48,40 +73,31 @@ export const StudySessionScreen: React.FC = () => {
         setCards(loadedCards);
         setAttemptId(session?.attemptId || null);
 
-        // Khôi phục thẻ đã xem trước đó
-        if (session?.viewedFlashcardIds?.length) {
-          setViewedCardIds(session.viewedFlashcardIds.map(String));
-        }
-
-        // Khôi phục vị trí học gần nhất
+        // Resume từ thẻ đã học gần nhất nếu có
         if (session?.lastFlashcard && loadedCards.length > 0) {
-          const foundIdx = loadedCards.findIndex(
-            (c) => String(c.id) === String(session.lastFlashcard)
+          const lastIdx = loadedCards.findIndex(
+            (c: FlashcardItem) => c.id === session.lastFlashcard
           );
-          if (foundIdx >= 0) {
-            setCurrentIndex(foundIdx);
+          if (lastIdx > 0) {
+            setCurrentIndex(lastIdx);
           }
         }
-      } catch (err: any) {
-        if (!isMounted) return;
-        Alert.alert(
-          'Lỗi tải phiên học',
-          err.response?.data?.message || 'Không thể bắt đầu phiên học flashcard.'
-        );
-        navigation.goBack();
+      } catch (e) {
+        console.log('Error initializing study session:', e);
+        Alert.alert('Lỗi', 'Không thể tải bộ flashcard này. Vui lòng thử lại sau.');
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     };
 
     initSession();
+
     return () => {
       isMounted = false;
     };
   }, [setId, navigation]);
 
+  // Bấm vào thẻ để lật xem đáp án / câu hỏi
   const handleFlipCard = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isFlipped) {
@@ -105,45 +121,122 @@ export const StudySessionScreen: React.FC = () => {
 
   const currentCard = cards[currentIndex];
 
-  const handleRate = async (isDifficult: boolean) => {
-    if (!currentCard || !attemptId || isSubmitting) return;
+  // Đánh giá thẻ: vuốt phải = Nhớ (isDifficult: false), vuốt trái = Không nhớ (isDifficult: true)
+  const handleRate = useCallback(
+    async (isDifficult: boolean) => {
+      const current = cardsRef.current[currentIndexRef.current];
+      const attempt = attemptIdRef.current;
+      if (!current || !attempt || isSubmittingRef.current) return;
 
-    try {
-      setIsSubmitting(true);
-      if (isDifficult) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      try {
+        setIsSubmitting(true);
+        if (isDifficult) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        } else {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+
+        const updatedViewed = Array.from(
+          new Set([...viewedCardIdsRef.current, current.id])
+        );
+        setViewedCardIds(updatedViewed);
+
+        // Gửi đánh giá lên backend
+        await flashcardApi.rateCard(attempt, current.id, isDifficult);
+
+        const currentList = cardsRef.current;
+        const currIdx = currentIndexRef.current;
+
+        if (currIdx + 1 >= currentList.length) {
+          // Đã hoàn thành thẻ cuối cùng
+          const summary = await flashcardApi.finishStudySession(attempt, updatedViewed);
+          navigation.replace('StudySummary', { summary, setTitle: title });
+        } else {
+          // Bay thẻ ra màn hình theo hướng đánh giá (phải nếu Nhớ, trái nếu Không nhớ)
+          const exitX = isDifficult ? -SCREEN_WIDTH - 80 : SCREEN_WIDTH + 80;
+          Animated.timing(panX, {
+            toValue: exitX,
+            duration: 170,
+            useNativeDriver: true,
+          }).start(() => {
+            const nextIdx = currIdx + 1;
+            setCurrentIndex(nextIdx);
+            if (isFlippedRef.current) {
+              flipAnim.setValue(0);
+              setIsFlipped(false);
+            }
+            // Đưa thẻ kế tiếp vào trung tâm
+            panX.setValue(0);
+
+            flashcardApi.saveStudyProgress(attempt, currentList[nextIdx].id);
+          });
+        }
+      } catch (e) {
+        console.log('Error rating card:', e);
+      } finally {
+        setIsSubmitting(false);
       }
+    },
+    [flipAnim, navigation, panX, title]
+  );
 
-      const updatedViewed = Array.from(new Set([...viewedCardIds, currentCard.id]));
-      setViewedCardIds(updatedViewed);
+  // PanResponder bắt cử chỉ vuốt thẻ:
+  // - Kéo sang phải: Viền xanh + hiện mờ mờ chữ "Nhớ"
+  // - Kéo sang trái: Viền đỏ + hiện mờ mờ chữ "Không nhớ"
+  // - Thả tay vượt ngưỡng: Thực hiện đánh giá & chuyển thẻ
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        // Chỉ bắt khi lướt ngang rõ ràng, cho phép ScrollView cuộn dọc thoải mái
+        const isHorizontal = Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.35;
+        return isHorizontal && Math.abs(gestureState.dx) > 12;
+      },
+      onMoveShouldSetPanResponderCapture: (_, gestureState) => {
+        const isHorizontal = Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.35;
+        return isHorizontal && Math.abs(gestureState.dx) > 15;
+      },
+      onPanResponderGrant: () => {
+        panX.stopAnimation();
+      },
+      onPanResponderMove: (_, gestureState) => {
+        panX.setValue(gestureState.dx);
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        const SWIPE_THRESHOLD = 75;
+        const VELOCITY_THRESHOLD = 0.42;
 
-      // Gửi đánh giá lên backend
-      await flashcardApi.rateCard(attemptId, currentCard.id, isDifficult);
+        const isSwipeRight =
+          gestureState.dx > SWIPE_THRESHOLD || gestureState.vx > VELOCITY_THRESHOLD;
+        const isSwipeLeft =
+          gestureState.dx < -SWIPE_THRESHOLD || gestureState.vx < -VELOCITY_THRESHOLD;
 
-      // Đưa thẻ về mặt trước khi chuyển thẻ
-      if (isFlipped) {
-        flipAnim.setValue(0);
-        setIsFlipped(false);
-      }
-
-      if (currentIndex + 1 >= cards.length) {
-        // Đã hoàn thành thẻ cuối cùng
-        const summary = await flashcardApi.finishStudySession(attemptId, updatedViewed);
-        navigation.replace('StudySummary', { summary, setTitle: title });
-      } else {
-        // Tiếp tục thẻ kế tiếp
-        const nextIdx = currentIndex + 1;
-        setCurrentIndex(nextIdx);
-        flashcardApi.saveStudyProgress(attemptId, cards[nextIdx].id);
-      }
-    } catch (e) {
-      console.log('Error rating card:', e);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+        if (isSwipeRight) {
+          // Vuốt sang phải -> NHỚ
+          handleRate(false);
+        } else if (isSwipeLeft) {
+          // Vuốt sang trái -> KHÔNG NHỚ
+          handleRate(true);
+        } else {
+          // Thả tay chưa đủ ngưỡng -> trở về vị trí trung tâm
+          Animated.spring(panX, {
+            toValue: 0,
+            friction: 7,
+            tension: 50,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(panX, {
+          toValue: 0,
+          friction: 7,
+          tension: 50,
+          useNativeDriver: true,
+        }).start();
+      },
+    })
+  ).current;
 
   const handleQuit = () => {
     Alert.alert(
@@ -175,6 +268,7 @@ export const StudySessionScreen: React.FC = () => {
               flipAnim.setValue(0);
               setIsFlipped(false);
             }
+            panX.setValue(0);
             flashcardApi.saveStudyProgress(attemptId, cards[0].id);
           }
         },
@@ -199,6 +293,27 @@ export const StudySessionScreen: React.FC = () => {
   const backInterpolate = flipAnim.interpolate({
     inputRange: [0, 180],
     outputRange: ['180deg', '360deg'],
+  });
+
+  // Hiệu ứng nghiêng nhẹ khi vuốt thẻ (Tilt effect)
+  const cardRotate = panX.interpolate({
+    inputRange: [-SCREEN_WIDTH, 0, SCREEN_WIDTH],
+    outputRange: ['-10deg', '0deg', '10deg'],
+  });
+
+  // Độ mờ viền xanh & chữ "Nhớ" khi vuốt sang phải
+  // Tính toán độ rõ nét chữ "NHỚ" khi kéo sang PHẢI (tọa độ dương: từ 0 đến 85)
+  const rememberOpacity = panX.interpolate({
+    inputRange: [0, 50, 85],     // Ngón tay kéo từ mốc 0 -> 20px -> 85px
+    outputRange: [0, 0.35, 1],   // Độ rõ nét tăng từ 0% -> 35% -> 100% (rõ hoàn toàn)
+    extrapolate: 'clamp',
+  });
+
+  // Tính toán độ rõ nét chữ "KHÔNG NHỚ" khi kéo sang TRÁI (tọa độ âm: từ 0 lùi về -85)
+  const forgotOpacity = panX.interpolate({
+    inputRange: [-85, -50, 0],   // Ngón tay kéo từ -85px <- -20px <- mốc 0
+    outputRange: [1, 0.35, 0],   // Độ rõ nét tương ứng: 100% <- 35% <- 0%
+    extrapolate: 'clamp',
   });
 
   if (loading) {
@@ -263,75 +378,104 @@ export const StudySessionScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* 3. Main Flashcard Area */}
-      <View style={styles.cardArea}>
-        <TouchableOpacity
-          activeOpacity={0.96}
-          onPress={handleFlipCard}
-          style={styles.cardTouchWrapper}
+      {/* 3. Main Flashcard Area with PanResponder */}
+      <View style={styles.cardArea} {...panResponder.panHandlers}>
+        <Animated.View
+          style={[
+            styles.cardTouchWrapper,
+            {
+              transform: [{ translateX: panX }, { rotateZ: cardRotate }],
+            },
+          ]}
         >
-          {/* Card Front (Câu hỏi / Thuật ngữ) */}
-          <Animated.View
-            style={[
-              styles.cardBox,
-              { transform: [{ rotateY: frontInterpolate }] },
-              isFlipped && { opacity: 0 },
-            ]}
+          <TouchableOpacity
+            activeOpacity={0.96}
+            onPress={handleFlipCard}
+            style={styles.cardFlipTouchable}
           >
-            <Text style={styles.cardSectionTag}>CÂU HỎI</Text>
-            <View style={styles.cardContent}>
-              <InlineCodeText
-                text={currentCard?.term || ''}
-                style={styles.cardFrontText}
-              />
-            </View>
-            <View style={styles.cardFooterPlaceholder} />
-          </Animated.View>
-
-          {/* Card Back (Đáp án / Giải thích) */}
-          <Animated.View
-            style={[
-              styles.cardBox,
-              { transform: [{ rotateY: backInterpolate }] },
-              !isFlipped && { opacity: 0 },
-            ]}
-          >
-            <Text style={styles.cardSectionTag}>ĐÁP ÁN</Text>
-            <ScrollView
-              style={styles.cardBackScrollView}
-              contentContainerStyle={styles.cardBackScrollContent}
-              showsVerticalScrollIndicator={false}
+            {/* Card Front (Câu hỏi / Thuật ngữ) */}
+            <Animated.View
+              style={[
+                styles.cardBox,
+                { transform: [{ rotateY: frontInterpolate }] },
+                isFlipped && { opacity: 0 },
+              ]}
             >
-              <InlineCodeText
-                text={currentCard?.definition || ''}
-                style={styles.cardBackText}
-                isBack
-              />
-            </ScrollView>
-            <View style={styles.cardFooterPlaceholder} />
-          </Animated.View>
-        </TouchableOpacity>
+              <Text style={styles.cardSectionTag}>CÂU HỎI</Text>
+              <View style={styles.cardContent}>
+                <InlineCodeText
+                  text={currentCard?.term || ''}
+                  style={styles.cardFrontText}
+                />
+              </View>
+              <View style={styles.hintFlipContainer}>
+                <Text style={styles.hintFlipText}>Chạm để xem đáp án</Text>
+              </View>
+            </Animated.View>
+
+            {/* Card Back (Đáp án / Giải thích) */}
+            <Animated.View
+              style={[
+                styles.cardBox,
+                { transform: [{ rotateY: backInterpolate }] },
+                !isFlipped && { opacity: 0 },
+              ]}
+            >
+              <Text style={styles.cardSectionTag}>ĐÁP ÁN</Text>
+              <ScrollView
+                style={styles.cardBackScrollView}
+                contentContainerStyle={styles.cardBackScrollContent}
+                showsVerticalScrollIndicator={false}
+              >
+                <InlineCodeText
+                  text={currentCard?.definition || ''}
+                  style={styles.cardBackText}
+                  isBack
+                />
+              </ScrollView>
+              <View style={styles.hintFlipContainer}>
+                <Text style={styles.hintFlipText}>Chạm để xem câu hỏi</Text>
+              </View>
+            </Animated.View>
+
+            {/* Overlay Viền Xanh & Chữ Mờ Mờ "NHỚ" khi vuốt sang phải */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.swipeFeedbackOverlay,
+                styles.rememberBorder,
+                { opacity: rememberOpacity },
+              ]}
+            >
+              <View style={[styles.stampBox, styles.rememberStamp]}>
+                <Ionicons name="checkmark-circle" size={24} color="#059669" />
+                <Text style={styles.rememberStampText}>NHỚ</Text>
+              </View>
+            </Animated.View>
+
+            {/* Overlay Viền Đỏ & Chữ Mờ Mờ "KHÔNG NHỚ" khi vuốt sang trái */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.swipeFeedbackOverlay,
+                styles.forgotBorder,
+                { opacity: forgotOpacity },
+              ]}
+            >
+              <View style={[styles.stampBox, styles.forgotStamp]}>
+                <Ionicons name="close-circle" size={24} color="#DC2626" />
+                <Text style={styles.forgotStampText}>KHÔNG NHỚ</Text>
+              </View>
+            </Animated.View>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
 
-      {/* 4. Action Buttons: Quên & Nhớ */}
-      <View style={styles.bottomActionsRow}>
-        <TouchableOpacity
-          style={[styles.actionBtn, styles.forgotBtn]}
-          activeOpacity={0.75}
-          disabled={isSubmitting}
-          onPress={() => handleRate(true)}
-        >
-          <Text style={styles.forgotBtnText}>Quên</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionBtn, styles.rememberBtn]}
-          activeOpacity={0.75}
-          disabled={isSubmitting}
-          onPress={() => handleRate(false)}
-        >
-          <Text style={styles.rememberBtnText}>Nhớ</Text>
-        </TouchableOpacity>
+      {/* Bottom Gesture Hint */}
+      <View style={styles.bottomGestureHint}>
+        <Text style={styles.bottomGestureHintText}>
+          ← Vuốt trái: Không nhớ &nbsp;•&nbsp; Vuốt phải: Nhớ →
+        </Text>
       </View>
     </ScreenContainer>
   );
@@ -348,9 +492,10 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
   },
   emptyText: {
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
     fontSize: FONT_SIZES.md,
-    marginBottom: SPACING.md,
+    textAlign: 'center',
+    marginBottom: SPACING.lg,
   },
 
   // 1. Header Bar
@@ -358,12 +503,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.xs,
+    paddingVertical: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   headerIconButton: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: RADIUS.full,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -372,25 +518,26 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontSize: FONT_SIZES.md + 2,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: COLORS.text,
     textAlign: 'center',
     marginHorizontal: SPACING.sm,
   },
 
-  // 2. Progress Indicator Row
+  // 2. Progress Row
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: SPACING.md,
-    marginBottom: SPACING.xs,
-    gap: SPACING.sm + 4,
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
   },
   progressCounter: {
-    fontSize: FONT_SIZES.sm + 1,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#64748B',
+    minWidth: 44,
   },
   progressTrack: {
     flex: 1,
@@ -414,8 +561,12 @@ const styles = StyleSheet.create({
   cardTouchWrapper: {
     flex: 1,
     width: '100%',
-    maxHeight: 520,
-    minHeight: 320,
+    maxHeight: 560,
+    minHeight: 360,
+  },
+  cardFlipTouchable: {
+    width: '100%',
+    height: '100%',
   },
   cardBox: {
     position: 'absolute',
@@ -430,6 +581,11 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     justifyContent: 'space-between',
     backfaceVisibility: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 3,
   },
   cardSectionTag: {
     fontSize: 13,
@@ -463,46 +619,84 @@ const styles = StyleSheet.create({
   },
   cardBackText: {
     fontSize: 16,
-    fontWeight: '400', // Mặt sau không in đậm chữ
+    fontWeight: '400',
     color: '#1E293B',
     textAlign: 'center',
     lineHeight: 26,
   },
-  cardFooterPlaceholder: {
-    height: 16,
+  hintFlipContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingTop: 8,
+  },
+  hintFlipText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#94A3B8',
   },
 
-  // 4. Action Buttons
-  bottomActionsRow: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-    paddingBottom: SPACING.md,
-  },
-  actionBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 16,
-    borderWidth: 1,
-    justifyContent: 'center',
+  // Swipe Feedback Overlays: Viền xanh & đỏ, chữ mờ mờ đặt thẳng thớm chính giữa thẻ
+  swipeFeedbackOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'flex-start',
     alignItems: 'center',
+    borderRadius: 22,
+    padding: SPACING.md,
   },
-  forgotBtn: {
+  rememberBorder: {
+    borderColor: '#10B981',
+    backgroundColor: 'rgba(157, 211, 186, 0.3)',
+  },
+  forgotBorder: {
+    borderColor: '#EF4444',
+    backgroundColor: 'rgba(211, 157, 157, 0.3)',
+  },
+  stampBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 22,
+    borderRadius: RADIUS.full,
+    borderWidth: 2,
+  },
+  rememberStamp: {
+    borderColor: '#059669',
     backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
   },
-  forgotBtnText: {
-    fontSize: 17,
+  rememberStampText: {
+    fontSize: 18,
     fontWeight: '800',
-    color: '#991B1B',
+    color: '#059669',
+    letterSpacing: 1.2,
   },
-  rememberBtn: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+  forgotStamp: {
+    borderColor: '#DC2626',
+    backgroundColor: '#FFFFFF',
   },
-  rememberBtnText: {
-    fontSize: 17,
+  forgotStampText: {
+    fontSize: 18,
     fontWeight: '800',
-    color: '#047857',
+    color: '#DC2626',
+    letterSpacing: 1.2,
+  },
+
+  // 4. Bottom Gesture Hint
+  bottomGestureHint: {
+    paddingVertical: SPACING.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomGestureHintText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+    letterSpacing: 0.3,
   },
 });
-
