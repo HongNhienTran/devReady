@@ -113,35 +113,21 @@ public class CandidateServiceImpl implements CandidateService {
         String positionName = positionGoal.name();
         String positionPattern = "%" + positionName.replace("_", "%") + "%";
 
-        // 1. Điểm CV gần nhất (S_CV)
-        Float cvScore = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionPattern);
-        if (cvScore == null) {
-            cvScore = candidateReadinessRepository.findLatestCvScore(candidateId);
-        }
+        // 1. Điểm CV gần nhất của đúng vị trí mục tiêu (không lấy vị trí khác)
+        Float cvScore = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionName, positionPattern);
 
-        // 2. Điểm phỏng vấn trung bình (S_Interview)
-        Double interviewScore = candidateReadinessRepository.findAverageInterviewScoreByPosition(candidateId, positionName);
-        if (interviewScore == null) {
-            interviewScore = candidateReadinessRepository.findAverageInterviewScore(candidateId);
-        }
+        // 2. Điểm phỏng vấn trung bình của đúng vị trí mục tiêu (không lấy vị trí khác)
+        Double interviewScore = candidateReadinessRepository.findAverageInterviewScoreByPosition(candidateId, positionName, positionPattern);
 
-        // 3. Điểm học tập rèn luyện (S_Learning: Quiz + Flashcards)
+        // 3. Điểm học tập rèn luyện (Quiz + Flashcards) giữ lại để tham khảo thống kê nếu cần, nhưng không tham gia tính điểm mục tiêu
         Double quizScore = candidateReadinessRepository.findAverageQuizScore(candidateId);
         Double flashcardMastery = candidateReadinessRepository.findFlashcardMasteryRate(candidateId);
-        Double learningScore = null;
-        if (quizScore != null && flashcardMastery != null) {
-            learningScore = 0.6 * quizScore + 0.4 * flashcardMastery;
-        } else if (quizScore != null) {
-            learningScore = quizScore;
-        } else if (flashcardMastery != null) {
-            learningScore = flashcardMastery;
-        }
 
         boolean hasCv = cvScore != null;
         boolean hasInterview = interviewScore != null;
-        boolean hasLearning = learningScore != null;
 
-        if (!hasCv && !hasInterview && !hasLearning) {
+        // Chỉ tính toán dựa trên CV và Phỏng vấn theo đúng vị trí mục tiêu
+        if (!hasCv && !hasInterview) {
             return null;
         }
 
@@ -150,33 +136,16 @@ public class CandidateServiceImpl implements CandidateService {
         Double penalty = null;
         String formulaDescription;
 
-        if (hasCv && hasInterview && hasLearning) {
-            double raw = 0.35 * cvScore + 0.45 * interviewScore + 0.20 * learningScore;
+        if (hasCv && hasInterview) {
+            finalScore = 0.50 * cvScore + 0.50 * interviewScore;
             realityGap = (double) Math.abs(cvScore - interviewScore);
-            penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
-            finalScore = Math.max(10.0, raw - penalty);
-            formulaDescription = "35% CV + 45% Phỏng vấn + 20% Rèn luyện" + (penalty > 0 ? " (Trừ " + Math.round(penalty) + "đ độ lệch thực tế)" : "");
-        } else if (hasCv && hasInterview) {
-            double raw = 0.45 * cvScore + 0.55 * interviewScore;
-            realityGap = (double) Math.abs(cvScore - interviewScore);
-            penalty = realityGap > 20.0 ? 0.3 * (realityGap - 20.0) : 0.0;
-            finalScore = Math.max(10.0, raw - penalty);
-            formulaDescription = "45% CV + 55% Phỏng vấn" + (penalty > 0 ? " (Trừ " + Math.round(penalty) + "đ độ lệch thực tế)" : "");
-        } else if (hasCv && hasLearning) {
-            finalScore = 0.70 * cvScore + 0.30 * learningScore;
-            formulaDescription = "70% CV + 30% Rèn luyện (Chưa có dữ liệu Phỏng vấn)";
-        } else if (hasInterview && hasLearning) {
-            finalScore = 0.70 * interviewScore + 0.30 * learningScore;
-            formulaDescription = "70% Phỏng vấn + 30% Rèn luyện (Chưa có dữ liệu CV)";
+            formulaDescription = "50% CV + 50% Phỏng vấn";
         } else if (hasCv) {
             finalScore = cvScore;
-            formulaDescription = "100% Điểm CV (Cần làm Quiz/Flashcard hoặc Phỏng vấn để tăng độ tin cậy)";
-        } else if (hasInterview) {
-            finalScore = interviewScore;
-            formulaDescription = "100% Điểm Phỏng vấn (Cần nộp CV và rèn luyện Quiz/Flashcard)";
+            formulaDescription = "100% Điểm CV (Cần thực hiện phỏng vấn thử đúng vị trí này để tăng độ tin cậy)";
         } else {
-            finalScore = learningScore;
-            formulaDescription = "100% Điểm Rèn luyện Quiz & Flashcard (Cần nộp CV và phỏng vấn thử)";
+            finalScore = interviewScore;
+            formulaDescription = "100% Điểm Phỏng vấn (Cần nộp CV đánh giá đúng vị trí này để hoàn thiện)";
         }
 
         int scoreRounded = (int) Math.round(Math.min(100.0, Math.max(0.0, finalScore)));
@@ -188,13 +157,13 @@ public class CandidateServiceImpl implements CandidateService {
             evaluationSummary = "Năng lực của bạn đang đáp ứng xuất sắc yêu cầu của vị trí này. Hãy tiếp tục duy trì phong độ!";
         } else if (scoreRounded >= 65) {
             ratingLabel = "Khá phù hợp";
-            evaluationSummary = "Bạn đã có nền tảng tốt. Luyện tập thêm một vài câu hỏi tình huống thực tế để bứt phá lên mức xuất sắc.";
+            evaluationSummary = "Bạn đã có nền tảng tốt. Luyện tập thêm phỏng vấn thực tế và tối ưu CV để bứt phá lên mức xuất sắc.";
         } else if (scoreRounded >= 50) {
             ratingLabel = "Cần rèn luyện thêm";
-            evaluationSummary = "Bạn có tiềm năng nhưng điểm số kỹ năng hoặc phỏng vấn còn cần cải thiện. Hãy rèn luyện thêm Flashcard và thử thách mock interview.";
+            evaluationSummary = "Bạn có tiềm năng nhưng điểm số kỹ năng CV hoặc phỏng vấn còn cần cải thiện. Hãy thử thách thêm các buổi mock interview.";
         } else {
             ratingLabel = "Cần bổ sung kiến thức";
-            evaluationSummary = "Khoảng cách giữa kỹ năng hiện tại và chuẩn vị trí còn khá lớn. Hãy bắt đầu ôn tập các bộ Flashcard & Quiz trọng tâm và tối ưu lại CV theo chuẩn ATS.";
+            evaluationSummary = "Khoảng cách giữa kỹ năng hiện tại và chuẩn vị trí còn khá lớn. Hãy tối ưu lại CV theo chuẩn ATS và luyện tập phỏng vấn thường xuyên.";
         }
 
         return com.devready.candidate.dto.response.MatchScoreBreakdownResponse.builder()
@@ -203,13 +172,13 @@ public class CandidateServiceImpl implements CandidateService {
                 .interviewScore(interviewScore != null ? Math.round(interviewScore * 10.0) / 10.0 : null)
                 .quizScore(quizScore != null ? Math.round(quizScore * 10.0) / 10.0 : null)
                 .flashcardMastery(flashcardMastery != null ? Math.round(flashcardMastery * 10.0) / 10.0 : null)
-                .learningScore(learningScore != null ? Math.round(learningScore * 10.0) / 10.0 : null)
+                .learningScore(null)
                 .realityGap(realityGap != null ? Math.round(realityGap * 10.0) / 10.0 : null)
                 .penalty(penalty != null ? Math.round(penalty * 10.0) / 10.0 : null)
                 .formulaDescription(formulaDescription)
                 .hasCv(hasCv)
                 .hasInterview(hasInterview)
-                .hasLearning(hasLearning)
+                .hasLearning(false)
                 .ratingLabel(ratingLabel)
                 .evaluationSummary(evaluationSummary)
                 .build();

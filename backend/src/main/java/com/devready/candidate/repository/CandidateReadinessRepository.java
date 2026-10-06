@@ -16,11 +16,18 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
         FROM cv_analyses ca
         JOIN cvs c ON ca.cv_id = c.id
         WHERE c.candidate_id = :candidateId
-          AND (:targetPattern IS NULL OR ca.target_position ILIKE :targetPattern)
+          AND ca.target_position IS NOT NULL
+          AND (
+            REPLACE(UPPER(TRIM(ca.target_position)), ' ', '_') = :positionName
+            OR REPLACE(UPPER(TRIM(ca.target_position)), '_', ' ') = REPLACE(:positionName, '_', ' ')
+            OR (:positionPattern IS NOT NULL AND ca.target_position ILIKE :positionPattern)
+          )
         ORDER BY ca.analyzed_at DESC
         LIMIT 1
         """, nativeQuery = true)
-    Float findLatestCvScoreByPosition(@Param("candidateId") UUID candidateId, @Param("targetPattern") String targetPattern);
+    Float findLatestCvScoreByPosition(@Param("candidateId") UUID candidateId,
+                                      @Param("positionName") String positionName,
+                                      @Param("positionPattern") String positionPattern);
 
     @Query(value = """
         SELECT ca.score 
@@ -38,9 +45,16 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
         JOIN interview_sessions ises ON ir.session_id = ises.id
         WHERE ises.candidate_id = :candidateId
           AND ises.status = 'COMPLETED'
-          AND (:position IS NULL OR ises.position = :position)
+          AND ises.position IS NOT NULL
+          AND (
+            REPLACE(UPPER(TRIM(ises.position)), ' ', '_') = :positionName
+            OR REPLACE(UPPER(TRIM(ises.position)), '_', ' ') = REPLACE(:positionName, '_', ' ')
+            OR (:positionPattern IS NOT NULL AND ises.position ILIKE :positionPattern)
+          )
         """, nativeQuery = true)
-    Double findAverageInterviewScoreByPosition(@Param("candidateId") UUID candidateId, @Param("position") String position);
+    Double findAverageInterviewScoreByPosition(@Param("candidateId") UUID candidateId,
+                                               @Param("positionName") String positionName,
+                                               @Param("positionPattern") String positionPattern);
 
     @Query(value = """
         SELECT AVG(ir.overall_score)
