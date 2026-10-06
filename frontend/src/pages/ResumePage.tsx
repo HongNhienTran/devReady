@@ -165,8 +165,8 @@ export const ResumePage: React.FC = () => {
       const msg = err?.message || err?.response?.data?.message || (typeof err === 'string' ? err : 'Có lỗi xảy ra trong quá trình phân tích CV.');
       const lowerMsg = String(msg).toLowerCase();
       
-      // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004 hoặc thông báo đặc trưng)
-      const isInvalidCv = statusCode === 3004 || 
+      // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004, 3005 hoặc thông báo đặc trưng)
+      const isInvalidCv = statusCode === 3004 || statusCode === 3005 ||
         lowerMsg.includes('không đạt chuẩn') ||
         lowerMsg.includes('không đủ tiêu chuẩn') || 
         lowerMsg.includes('thiếu danh mục') || 
@@ -176,7 +176,12 @@ export const ResumePage: React.FC = () => {
         lowerMsg.includes('chi tiết lỗi') ||
         lowerMsg.includes('chuẩn ats') ||
         lowerMsg.includes('gatekeeper') ||
-        lowerMsg.includes('invalid_resume_content');
+        lowerMsg.includes('hình ảnh') ||
+        lowerMsg.includes('file scan') ||
+        lowerMsg.includes('text layer') ||
+        lowerMsg.includes('tử huyệt ats') ||
+        lowerMsg.includes('invalid_resume_content') ||
+        lowerMsg.includes('resume_scanned_or_image_only');
 
       if (isInvalidCv) {
         setInvalidCvError(msg);

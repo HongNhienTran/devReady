@@ -40,8 +40,12 @@ public class AtsEvaluationService {
         // 0. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
         CvValidityValidator.ValidationResult validityResult = CvValidityValidator.validate(safeCvText);
         if (!validityResult.isValid()) {
-            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV: {}", validityResult.getMessage());
-            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validityResult.getMessage());
+            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV (isScannedOrImage={}): {}",
+                    validityResult.isScannedOrImage(), validityResult.getMessage());
+            ErrorCode errorCode = validityResult.isScannedOrImage()
+                    ? ErrorCode.RESUME_SCANNED_OR_IMAGE_ONLY
+                    : ErrorCode.INVALID_RESUME_CONTENT;
+            throw new BusinessException(errorCode, validityResult.getMessage());
         }
 
         // 1. Cơ chế Bổ Sung Ngữ Cảnh JD Chuẩn Hóa (Benchmark JD Context Bank)

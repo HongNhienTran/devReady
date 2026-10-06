@@ -22,6 +22,7 @@ public class CvValidityValidator {
     @Builder
     public static class ValidationResult {
         private final boolean valid;
+        private final boolean scannedOrImage;
         private final int landmarkCount;
         private final int wordCount;
         private final String message;
@@ -37,18 +38,48 @@ public class CvValidityValidator {
      * Thẩm định văn bản trích xuất xem có thỏa mãn các tiêu chuẩn tối thiểu của một bản CV hay không
      */
     public static ValidationResult validate(String cvText) {
-        if (cvText == null || cvText.trim().isEmpty()) {
+        if (cvText == null || cvText.trim().isEmpty() || cvText.trim().length() < 80) {
+            String warningMsg = "Tài liệu không đạt chuẩn CV: Phát hiện tệp CV dạng hình ảnh hoặc file scan (không có lớp văn bản số - Text Layer).\n"
+                    + "• Tử huyệt ATS: Hầu hết hệ thống ATS của doanh nghiệp (Taleo, Workday, TopCV...) sẽ xem đây là file trắng (0 điểm từ khóa) và tự động đánh trượt hồ sơ ngay từ vòng lọc đầu tiên.\n"
+                    + "👉 Hướng dẫn khắc phục:\n"
+                    + "1. Nếu dùng Canva: Chọn Chia sẻ > Tải xuống > Chọn loại tệp là 'PDF Tiêu chuẩn' (PDF Standard) thay vì xuất ảnh PNG/JPG.\n"
+                    + "2. Nếu dùng Word/Google Docs: Chọn Tệp > Xuất/Lưu dưới dạng PDF (đảm bảo bôi đen copy được chữ trên máy tính).\n"
+                    + "3. Vui lòng nạp lại tệp PDF văn bản chuẩn (Text-based PDF) để hệ thống phân tích và chấm điểm chính xác nhất.";
+
+            int currentWords = (cvText == null || cvText.trim().isEmpty()) ? 0 : cvText.trim().split("\\s+").length;
             return ValidationResult.builder()
                     .valid(false)
+                    .scannedOrImage(true)
                     .landmarkCount(0)
-                    .wordCount(0)
-                    .message("Tài liệu không đạt chuẩn: Tệp tải lên không có nội dung văn bản (tệp rỗng hoặc tệp quét scan ảnh không có lớp văn bản OCR). Vui lòng kiểm tra và sửa lại file.")
-                    .reasons(List.of("Văn bản rỗng"))
+                    .wordCount(currentWords)
+                    .message(warningMsg)
+                    .reasons(List.of("Tệp CV dạng hình ảnh / Không có Text Layer"))
                     .build();
         }
 
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(cvText);
         int wordCount = structure.getWordCount();
+
+        // Chốt chặn đặc biệt: Nếu tổng số từ < 20 thì chắc chắn là ảnh scan hoặc chỉ trích xuất được vài từ metadata rác
+        if (wordCount < 20) {
+            String warningMsg = "Tài liệu không đạt chuẩn CV: Phát hiện tệp CV dạng hình ảnh hoặc file scan (không có lớp văn bản số - Text Layer).\n"
+                    + "• Tử huyệt ATS: Tệp chỉ trích xuất được " + wordCount + " từ (chủ yếu là metadata hoặc chữ mờ). Hầu hết hệ thống ATS của doanh nghiệp sẽ tự động đánh trượt file này vì không đủ nội dung để chấm điểm.\n"
+                    + "👉 Hướng dẫn khắc phục:\n"
+                    + "1. Nếu dùng Canva: Chọn Chia sẻ > Tải xuống > Chọn loại tệp là 'PDF Tiêu chuẩn' (PDF Standard) thay vì xuất ảnh PNG/JPG.\n"
+                    + "2. Nếu dùng Word/Google Docs: Chọn Tệp > Xuất/Lưu dưới dạng PDF (đảm bảo bôi đen copy được chữ trên máy tính).\n"
+                    + "3. Vui lòng nạp lại tệp PDF văn bản chuẩn (Text-based PDF) để hệ thống phân tích và chấm điểm chính xác nhất.";
+
+            return ValidationResult.builder()
+                    .valid(false)
+                    .scannedOrImage(true)
+                    .landmarkCount(0)
+                    .wordCount(wordCount)
+                    .message(warningMsg)
+                    .reasons(List.of("Tệp CV dạng hình ảnh / Không có Text Layer"))
+                    .structure(structure)
+                    .build();
+        }
+
         List<String> reasons = new ArrayList<>();
 
         if (wordCount < MIN_WORD_COUNT) {

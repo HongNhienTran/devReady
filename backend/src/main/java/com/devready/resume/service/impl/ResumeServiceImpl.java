@@ -60,8 +60,12 @@ public class ResumeServiceImpl implements ResumeService {
         // 1.5. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
         CvValidityValidator.ValidationResult validity = CvValidityValidator.validate(extractedText);
         if (!validity.isValid()) {
-            log.warn(">>> [ResumeService] Tệp tải lên không đạt tiêu chuẩn CV: {}", validity.getMessage());
-            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validity.getMessage());
+            log.warn(">>> [ResumeService] Tệp tải lên không đạt tiêu chuẩn CV (isScannedOrImage={}): {}",
+                    validity.isScannedOrImage(), validity.getMessage());
+            ErrorCode errorCode = validity.isScannedOrImage()
+                    ? ErrorCode.RESUME_SCANNED_OR_IMAGE_ONLY
+                    : ErrorCode.INVALID_RESUME_CONTENT;
+            throw new BusinessException(errorCode, validity.getMessage());
         }
 
         // 2. Lưu file lên MinIO Object Storage

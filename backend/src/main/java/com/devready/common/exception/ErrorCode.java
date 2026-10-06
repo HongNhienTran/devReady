@@ -27,6 +27,7 @@ public enum ErrorCode {
     FILE_UPLOAD_FAILED(3002, "Tải file lên thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
     INVALID_FILE_TYPE(3003, "Định dạng file không được hỗ trợ (chỉ nhận PDF hoặc DOCX)", HttpStatus.BAD_REQUEST),
     INVALID_RESUME_CONTENT(3004, "Tài liệu tải lên không đủ tiêu chuẩn của một bản CV (Hồ sơ ứng tuyển)", HttpStatus.BAD_REQUEST),
+    RESUME_SCANNED_OR_IMAGE_ONLY(3005, "Tệp CV ở dạng hình ảnh hoặc scan không có lớp văn bản (Text Layer), hệ thống ATS không thể đọc được", HttpStatus.BAD_REQUEST),
 
 
     // Interview Errors (4000 - 4999)
