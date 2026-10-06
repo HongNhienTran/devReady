@@ -49,6 +49,9 @@ public class CvAnalysis {
     @Column(name = "target_tech_stack", columnDefinition = "TEXT")
     private String targetTechStack;
 
+    @Column(name = "job_description", columnDefinition = "TEXT")
+    private String jobDescription;
+
     @Column(name = "matched_skills", columnDefinition = "TEXT")
     private String matchedSkills;
 

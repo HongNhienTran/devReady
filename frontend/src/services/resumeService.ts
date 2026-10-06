@@ -36,6 +36,7 @@ export interface CvAnalysisResult {
   targetPosition: string;
   targetLevel: string;
   targetTechStack: string;
+  jobDescription?: string;
   matchedSkills?: string[];
   missingSkills?: string[];
   matchedSoftSkills?: string[];

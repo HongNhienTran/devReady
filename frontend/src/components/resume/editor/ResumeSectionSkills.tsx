@@ -22,25 +22,19 @@ import {
   SkillCategoryId,
 } from '@/utils/skillCategorizer';
 
-const POPULAR_SOFT_SKILLS = [
-  'Làm việc nhóm (Teamwork)',
-  'Giao tiếp (Communication)',
-  'Giải quyết vấn đề (Problem Solving)',
-  'Quản lý thời gian (Time Management)',
-  'Tư duy phản biện (Critical Thinking)',
-  'Khả năng tự học (Self-learning)',
-  'Thích ứng linh hoạt (Adaptability)',
-  'Thuyết trình (Presentation)',
-  'Tiếng Anh chuyên ngành (Technical English)',
-];
-
 interface Props {
   data: CvStructuredContentDto;
   onChange: (updated: Partial<CvStructuredContentDto>) => void;
   recommendedSkills?: string[];
+  recommendedSoftSkills?: string[];
 }
 
-export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommendedSkills = [] }) => {
+export const ResumeSectionSkills: React.FC<Props> = ({
+  data,
+  onChange,
+  recommendedSkills = [],
+  recommendedSoftSkills = [],
+}) => {
   const [newSkill, setNewSkill] = useState('');
   const [newSoftSkill, setNewSoftSkill] = useState('');
   const [viewMode, setViewMode] = useState<'grouped' | 'flat'>('grouped');
@@ -49,6 +43,37 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
 
   const currentSkills = useMemo(() => data.skills || [], [data.skills]);
   const currentSoftSkills = useMemo(() => data.softSkills || [], [data.softSkills]);
+
+  // Lọc các kỹ năng chuyên môn còn thiếu từ JD mà chưa có trong CV
+  const availableRecommendedSkills = useMemo(() => {
+    return recommendedSkills.filter(
+      (rec) =>
+        !currentSkills.some(
+          (s) =>
+            s.toLowerCase() === rec.toLowerCase() ||
+            s.toLowerCase().includes(rec.toLowerCase()) ||
+            rec.toLowerCase().includes(s.toLowerCase())
+        )
+    );
+  }, [recommendedSkills, currentSkills]);
+
+  // Lọc các kỹ năng mềm còn thiếu từ JD
+  const effectiveMissingSoft = useMemo(() => {
+    if (recommendedSoftSkills.length > 0) {
+      return recommendedSoftSkills;
+    }
+    return [
+      'Kỹ năng giải quyết sự cố (Troubleshooting)',
+      'Báo cáo tiến độ (Progress reporting)',
+      'Giao tiếp tiếng Anh (English communication)',
+    ];
+  }, [recommendedSoftSkills]);
+
+  const availableMissingSoft = useMemo(() => {
+    return effectiveMissingSoft.filter(
+      (req) => !currentSoftSkills.some((s) => s.toLowerCase() === req.toLowerCase())
+    );
+  }, [effectiveMissingSoft, currentSoftSkills]);
 
   const handleAddSoftSkill = (skill: string) => {
     const trimmed = skill.trim();
@@ -171,7 +196,7 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
             <Cpu className="w-4 h-4 text-slate-600 dark:text-slate-300" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
               Kỹ Năng Kỹ Thuật (Technical Skills)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -409,16 +434,21 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
       {/* 1-Click Quick Add from AI Missing Skills Recommendation */}
       {recommendedSkills.length > 0 && (
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Gợi ý bổ sung từ AI (Bấm 1-click để tự động thêm vào nhóm phù hợp):
-            </p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Kỹ năng chuyên môn còn thiếu so với JD (Bấm 1-click để thêm nhanh):
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+              Gợi ý theo JD
+            </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {recommendedSkills
-              .filter((rec) => !currentSkills.some((s) => s.toLowerCase() === rec.toLowerCase()))
-              .map((rec, index) => {
+
+          {availableRecommendedSkills.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {availableRecommendedSkills.map((rec, index) => {
                 const { name, category } = canonicalizeSkill(rec);
                 const meta = SKILL_CATEGORIES[category];
                 return (
@@ -427,15 +457,22 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
                     type="button"
                     onClick={() => handleAddSkill(rec)}
                     title={`Thêm vào nhóm: ${meta.titleVi}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-300 border border-dashed border-slate-300 dark:border-slate-700 hover:border-amber-400 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/80 transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
                   >
-                    <Plus className="w-3 h-3 text-amber-500" />
+                    <Plus className="w-3 h-3 text-amber-600 dark:text-amber-400 stroke-[2.5]" />
                     <span>{name}</span>
-                    <span className="text-[10px] text-slate-400 font-normal">({meta.titleVi.split(' ')[0]})</span>
+                    <span className="text-[10px] text-amber-600/80 dark:text-amber-400/80 font-normal">
+                      • {meta.titleVi}
+                    </span>
                   </button>
                 );
               })}
-          </div>
+            </div>
+          ) : (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic flex items-center gap-1">
+              ✓ Bạn đã bổ sung tất cả các kỹ năng chuyên môn còn thiếu từ JD vào CV!
+            </p>
+          )}
         </div>
       )}
 
@@ -443,11 +480,11 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
       <div className="pt-6 border-t-2 border-slate-100 dark:border-slate-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 flex items-center justify-center border border-purple-200/80 dark:border-purple-800">
-              <HeartHandshake className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center border border-amber-200/80 dark:border-amber-800">
+              <HeartHandshake className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                 Kỹ Năng Mềm (Soft Skills)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -455,7 +492,7 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 self-start sm:self-auto">
+          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 self-start sm:self-auto">
             {currentSoftSkills.length} kỹ năng
           </span>
         </div>
@@ -474,13 +511,13 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
                 }
               }}
               placeholder="Nhập kỹ năng mềm (ví dụ: Làm việc nhóm, Thuyết trình, Agile Mindset...)"
-              className="w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition"
+              className="w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
             />
           </div>
           <button
             type="button"
             onClick={() => handleAddSoftSkill(newSoftSkill)}
-            className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm</span>
@@ -497,13 +534,13 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
             currentSoftSkills.map((skill, index) => (
               <span
                 key={index}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-purple-50/90 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80 shadow-2xs group transition-all"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50/90 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/80 shadow-2xs group transition-all"
               >
                 <span>{skill}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveSoftSkill(skill)}
-                  className="w-4 h-4 rounded-full text-purple-400 hover:text-purple-700 dark:hover:text-purple-100 hover:bg-purple-100 dark:hover:bg-purple-900/60 flex items-center justify-center transition cursor-pointer"
+                  className="w-4 h-4 rounded-full text-amber-500 hover:text-amber-800 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/60 flex items-center justify-center transition cursor-pointer"
                   title={`Xóa ${skill}`}
                 >
                   <X className="w-3 h-3 stroke-[2.5]" />
@@ -513,26 +550,40 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
           )}
         </div>
 
-        {/* Gợi ý kỹ năng mềm phổ biến 1-click */}
-        <div className="space-y-1.5 pt-1">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Gợi ý phổ biến tuyển dụng (Bấm để thêm nhanh):
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {POPULAR_SOFT_SKILLS.filter(
-              (p) => !currentSoftSkills.some((s) => s.toLowerCase() === p.toLowerCase())
-            ).map((pop, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleAddSoftSkill(pop)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-slate-700 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 border border-dashed border-slate-300 dark:border-slate-700 hover:border-purple-400 transition cursor-pointer"
-              >
-                <Plus className="w-3 h-3 text-purple-500" />
-                <span>{pop}</span>
-              </button>
-            ))}
+        {/* Gợi ý kỹ năng mềm còn thiếu so với JD */}
+        <div className="space-y-2 pt-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Kỹ năng mềm còn thiếu so với JD (Bấm để thêm nhanh):
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+              Gợi ý theo JD
+            </span>
           </div>
+
+          {availableMissingSoft.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {availableMissingSoft.map((pop, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleAddSoftSkill(pop)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/80 transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <Plus className="w-3 h-3 text-amber-600 dark:text-amber-400 stroke-[2.5]" />
+                  <span>{pop}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic flex items-center gap-1">
+              ✓ Bạn đã bổ sung đầy đủ các kỹ năng mềm yêu cầu từ JD!
+            </p>
+          )}
+
         </div>
       </div>
     </div>

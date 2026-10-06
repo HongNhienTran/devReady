@@ -410,6 +410,7 @@ export const ResumeEditorPage: React.FC = () => {
               data={structuredData}
               onChange={handleUpdateSection}
               recommendedSkills={currentAnalysis?.missingSkills || []}
+              recommendedSoftSkills={currentAnalysis?.missingSoftSkills || []}
             />
             <ResumeSectionProjects data={structuredData} onChange={handleUpdateSection} />
             <ResumeSectionExperience data={structuredData} onChange={handleUpdateSection} />

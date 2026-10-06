@@ -106,9 +106,12 @@ export const ResumeReportPage: React.FC = () => {
     navigate(`/resume/editor/${report.cvId || report.id}`, { state: { report } });
   };
 
+  const locationJd = (location.state as any)?.jobDescription || (location.state as any)?.report?.jobDescription || '';
+
   // Chuẩn hóa dữ liệu an toàn tuyệt đối tránh mọi runtime exception
   const safeReport: CvAnalysisResult = {
     ...report,
+    jobDescription: locationJd || report.jobDescription || '',
     targetPosition: String(report.targetPosition || 'Vị trí chuyên môn'),
     targetLevel: String(report.targetLevel || 'Fresher'),
     targetTechStack: String(report.targetTechStack || ''),
@@ -159,14 +162,17 @@ export const ResumeReportPage: React.FC = () => {
         {/* 3. General AI ATS Assessment & Executive Summary */}
         <ResumeGeneralAssessment report={safeReport} />
 
-        {/* 4. Skills & Competencies Comparison (Technical & Soft Skills) */}
-        <ResumeSkillsComparison
-          hasJd={safeReport.skillsScore !== null && safeReport.skillsScore !== undefined}
-          matchedSkills={safeReport.matchedSkills}
-          missingSkills={safeReport.missingSkills}
-          matchedSoftSkills={safeReport.matchedSoftSkills}
-          missingSoftSkills={safeReport.missingSoftSkills}
-        />
+        {/* 4. Skills & Competencies Comparison (Technical & Soft Skills) - Chỉ hiển thị khi có đánh giá điểm kỹ năng (có JD) */}
+        {safeReport.skillsScore !== null && safeReport.skillsScore !== undefined && (
+          <ResumeSkillsComparison
+            hasJd={true}
+            matchedSkills={safeReport.matchedSkills}
+            missingSkills={safeReport.missingSkills}
+            matchedSoftSkills={safeReport.matchedSoftSkills}
+            missingSoftSkills={safeReport.missingSoftSkills}
+            jobDescription={safeReport.jobDescription}
+          />
+        )}
 
 
         {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
@@ -177,6 +183,7 @@ export const ResumeReportPage: React.FC = () => {
         {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
         <ResumeSuggestedQuestions
           questions={safeReport.suggestedQuestions}
+          report={safeReport}
         />
       </div>
     </ErrorBoundary>

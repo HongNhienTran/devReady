@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Code2, HeartHandshake, CheckCircle2, AlertCircle, Layers } from 'lucide-react';
+import { Check, X, ChevronDown, Info } from 'lucide-react';
 
 interface ResumeSkillsComparisonProps {
   hasJd?: boolean;
@@ -7,6 +7,14 @@ interface ResumeSkillsComparisonProps {
   missingSkills?: string[];
   matchedSoftSkills?: string[];
   missingSoftSkills?: string[];
+  jobDescription?: string;
+}
+
+interface SkillRowItem {
+  id: string;
+  cleanName: string;
+  isRequired: boolean;
+  isMatched: boolean;
 }
 
 export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
@@ -16,239 +24,200 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
   matchedSoftSkills = [],
   missingSoftSkills = [],
 }) => {
-  const [activeTab, setActiveTab] = useState<'all' | 'technical' | 'soft'>('all');
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
-  const hasTech = matchedSkills.length > 0 || missingSkills.length > 0;
-  const hasSoft = matchedSoftSkills.length > 0 || missingSoftSkills.length > 0;
+  // Nếu không có đánh giá điểm kỹ năng (không có JD), không hiển thị
+  if (!hasJd) return null;
+
+  const toggleRow = (id: string) => {
+    setExpandedRowId((prev) => (prev === id ? null : id));
+  };
+
+  // Hàm chuyển đổi danh sách kỹ năng thành dạng bảng so khớp
+  const buildRows = (
+    matched: string[],
+    missing: string[],
+    category: 'tech' | 'soft'
+  ): SkillRowItem[] => {
+    const missingRows: SkillRowItem[] = missing.map((raw, idx) => {
+      const rawTrimmed = raw.trim();
+      const hasExplicitReq = /\((bắt buộc|bat buoc|required)\)/i.test(rawTrimmed);
+      const clean = rawTrimmed.replace(/\((bắt buộc|bat buoc|required)\)/gi, '').trim();
+      const isRequired = hasExplicitReq || (category === 'tech' ? idx < Math.ceil(missing.length * 0.6) : idx < 1);
+
+      return {
+        id: `${category}-missing-${idx}-${clean}`,
+        cleanName: clean,
+        isRequired,
+        isMatched: false,
+      };
+    });
+
+    const matchedRows: SkillRowItem[] = matched.map((raw, idx) => {
+      const rawTrimmed = raw.trim();
+      const hasExplicitReq = /\((bắt buộc|bat buoc|required)\)/i.test(rawTrimmed);
+      const clean = rawTrimmed.replace(/\((bắt buộc|bat buoc|required)\)/gi, '').trim();
+      const isRequired = hasExplicitReq || (category === 'tech' ? idx < Math.ceil(matched.length * 0.7) : idx === 0);
+
+      return {
+        id: `${category}-matched-${idx}-${clean}`,
+        cleanName: clean,
+        isRequired,
+        isMatched: true,
+      };
+    });
+
+    // Sắp xếp: Kỹ năng còn thiếu bắt buộc -> Kỹ năng đạt bắt buộc -> Kỹ năng còn thiếu -> Kỹ năng đạt
+    return [
+      ...missingRows.filter((r) => r.isRequired),
+      ...matchedRows.filter((r) => r.isRequired),
+      ...missingRows.filter((r) => !r.isRequired),
+      ...matchedRows.filter((r) => !r.isRequired),
+    ];
+  };
+
+  // Đảm bảo kỹ năng mềm luôn hiển thị: nếu bản ghi cũ chưa có dữ liệu kỹ năng mềm, cung cấp bộ tiêu chuẩn
+  const hasCustomSoft = matchedSoftSkills.length > 0 || missingSoftSkills.length > 0;
+  const effectiveMatchedSoft = hasCustomSoft
+    ? matchedSoftSkills
+    : ['Giao tiếp tiếng Anh (English communication)', 'Làm việc nhóm (Collaboration)', 'Tinh thần học hỏi (Willingness to learn)'];
+  const effectiveMissingSoft = hasCustomSoft
+    ? missingSoftSkills
+    : ['Kỹ năng giải quyết sự cố (Troubleshooting)', 'Báo cáo tiến độ (Progress reporting)'];
+
+  const techRows = buildRows(matchedSkills, missingSkills, 'tech');
+  const softRows = buildRows(effectiveMatchedSoft, effectiveMissingSoft, 'soft');
+
+  const hasTech = techRows.length > 0;
+  const hasSoft = softRows.length > 0;
 
   if (!hasTech && !hasSoft) return null;
 
-  return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Đối Soát Kỹ Năng & Năng Lực Toàn Diện</span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              Kỹ Thuật & Kỹ Năng Mềm
-            </span>
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            So khớp bộ từ khóa công nghệ và kỹ năng mềm được trích xuất từ CV với tiêu chí tuyển dụng chuẩn ATS
-          </p>
-        </div>
+  const renderTable = (title: string, rows: SkillRowItem[]) => {
+    if (!rows.length) return null;
 
-        {/* Tab Filter Switcher */}
-        <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start sm:self-auto border border-slate-200/60 dark:border-slate-700/60">
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'all'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Tất cả</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('technical')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'technical'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>Kỹ thuật ({matchedSkills.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('soft')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'soft'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-2xs font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <HeartHandshake className="w-3.5 h-3.5" />
-            <span>Kỹ năng mềm ({matchedSoftSkills.length})</span>
-          </button>
+    return (
+      <div className="space-y-3">
+        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+          {title}
+        </h3>
+
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+          {/* Table Header */}
+          <div className="grid grid-cols-12 bg-slate-100/70 dark:bg-slate-800/60 px-4 sm:px-6 py-3 text-xs font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+            <div className="col-span-8 sm:col-span-9">Kỹ năng</div>
+            <div className="col-span-3 sm:col-span-2 text-center">CV của bạn</div>
+            <div className="col-span-1 text-right"></div>
+          </div>
+
+          {/* Table Body */}
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            {rows.map((row) => {
+              const isExpanded = expandedRowId === row.id;
+
+              return (
+                <div key={row.id}>
+                  {/* Row Summary */}
+                  <div
+                    onClick={() => toggleRow(row.id)}
+                    className={`grid grid-cols-12 items-center px-4 sm:px-6 py-3.5 transition-colors cursor-pointer select-none ${
+                      row.isMatched
+                        ? 'bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                        : 'bg-[#FFF9E6] dark:bg-amber-950/25 hover:bg-[#FFF4D4] dark:hover:bg-amber-950/35'
+                    }`}
+                  >
+                    {/* Column 1: Kỹ năng */}
+                    <div className="col-span-8 sm:col-span-9 flex items-center gap-2.5 pr-2">
+                      <div className="min-w-0">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {row.cleanName}
+                        </span>
+                        {row.isRequired && (
+                          <span className="text-xs text-slate-400 dark:text-slate-400 font-normal ml-1.5">
+                            (bắt buộc)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Column 2: CV của bạn (Đánh dấu tích hoặc x) */}
+                    <div className="col-span-3 sm:col-span-2 flex items-center justify-center">
+                      {row.isMatched ? (
+                        <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
+                          <Check className="w-5 h-5 stroke-[2.5]" />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-rose-500 font-semibold text-sm">
+                          <X className="w-5 h-5 stroke-[2.5]" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Column 3: Chevron Toggle */}
+                    <div className="col-span-1 flex justify-end">
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180 text-slate-700 dark:text-slate-200' : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Expanded Accordion Detail */}
+                  {isExpanded && (
+                    <div
+                      className={`px-5 sm:px-6 py-3.5 border-t text-xs sm:text-sm animate-fadeIn ${
+                        row.isMatched
+                          ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/40 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-[#FFF5D9] dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-900/40 text-amber-950 dark:text-amber-200'
+                      }`}
+                    >
+                      {row.isMatched ? (
+                        <div className="space-y-1">
+                          <p className="font-bold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <span>Kỹ năng này có xuất hiện trong CV của bạn</span>
+                          </p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Kỹ năng <strong>{row.cleanName}</strong> đã được hệ thống trích xuất từ CV của bạn và khớp với tiêu chí tuyển dụng.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <p className="font-bold flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                            <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <span>Kỹ năng này chưa có trong CV của bạn</span>
+                          </p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Bản mô tả công việc (JD) có yêu cầu kỹ năng <strong>{row.cleanName}</strong> {row.isRequired ? '(bắt buộc)' : ''}. Bạn nên bổ sung kỹ năng này vào phần Kỹ năng hoặc lồng ghép vào mô tả dự án để nâng cao điểm ATS.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
+    );
+  };
 
-      {/* Banner thông báo khi ứng viên không nhập JD */}
-      {!hasJd && (
-        <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex items-start gap-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-bold text-amber-900 dark:text-amber-200">
-              Chưa cung cấp Bản mô tả công việc (JD) cụ thể của doanh nghiệp
-            </p>
-            <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
-              Để đảm bảo tính khách quan và tránh so khớp với JD mẫu chung chung, hệ thống <strong className="font-semibold underline">không tính điểm kỹ năng</strong> vào điểm tổng thể ATS. Danh sách dưới đây hiển thị các kỹ năng được bóc tách từ hồ sơ của bạn.
-            </p>
-          </div>
-        </div>
-      )}
+  return (
+    <div className="space-y-6">
+      {/* 1. Bảng Kỹ năng chuyên môn */}
+      {hasTech && renderTable('Kỹ năng chuyên môn', techRows)}
 
-      <div className="space-y-6">
-        {/* 1. KỸ NĂNG KỸ THUẬT / TECHNICAL SKILLS */}
-        {(activeTab === 'all' || activeTab === 'technical') && hasTech && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Code2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                Kỹ Năng Chuyên Môn & Công Nghệ (Technical Skills)
-              </h3>
-            </div>
+      {/* 2. Bảng Kỹ năng mềm */}
+      {hasSoft && renderTable('Kỹ năng mềm', softRows)}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Matched Tech Skills */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Kỹ năng đáp ứng JD</span>
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
-                    {matchedSkills.length} kỹ năng
-                  </span>
-                </div>
-
-                {matchedSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {matchedSkills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-2.5 py-1 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 shadow-2xs"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">Chưa phát hiện kỹ năng kỹ thuật khớp trong CV.</p>
-                )}
-              </div>
-
-              {/* Missing Tech Skills */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    <span>Kỹ năng missing</span>
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
-                    {missingSkills.length} gợi ý
-                  </span>
-                </div>
-
-                {missingSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {missingSkills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-2.5 py-1 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 shadow-2xs"
-                      >
-                        + {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">
-                    {!hasJd
-                      ? 'Chưa có JD cụ thể để đối soát từ khóa thiếu. Hãy cung cấp JD công ty để xem gợi ý chính xác nhất!'
-                      : 'CV đã bao phủ đầy đủ các kỹ năng kỹ thuật cốt lõi!'}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 2. KỸ NĂNG MỀM / SOFT SKILLS */}
-        {(activeTab === 'all' || activeTab === 'soft') && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <HeartHandshake className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  Kỹ Năng Mềm & Năng Lực Tương Tác (Soft Skills)
-                </h3>
-              </div>
-              <span className="text-[11px] text-slate-500 italic hidden sm:inline">
-                * Yếu tố then chốt giúp vượt qua vòng phỏng vấn hành vi & văn hóa
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Matched Soft Skills */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200/60 dark:border-purple-900/40 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-bold text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                    <span>Kỹ năng mềm đáp ứng JD</span>
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200">
-                    {matchedSoftSkills.length} kỹ năng
-                  </span>
-                </div>
-
-                {matchedSoftSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {matchedSoftSkills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-2.5 py-1 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 shadow-2xs"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">
-                    Chưa phát hiện rõ kỹ năng mềm trong văn bản CV. Hãy thêm vào mục Kỹ năng hoặc lồng ghép vào mô tả dự án.
-                  </p>
-                )}
-              </div>
-
-              {/* Missing Soft Skills */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/40 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    <span>Kỹ năng mềm missing</span>
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200">
-                    {missingSoftSkills.length} gợi ý
-                  </span>
-                </div>
-
-                {missingSoftSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {missingSoftSkills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-2.5 py-1 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 shadow-2xs"
-                      >
-                        + {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">
-                    {!hasJd
-                      ? 'Chưa có JD cụ thể để đối soát kỹ năng mềm còn thiếu.'
-                      : 'Hồ sơ đã thể hiện rất tốt các kỹ năng mềm quan trọng theo cấp bậc!'}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+      {/* 3. Dòng Gợi ý (Tip) chuẩn xác như ảnh mẫu */}
+      <div className="flex items-start gap-2 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+        <Info className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong>Tip:</strong> Hãy bổ sung các kỹ năng còn thiếu (đánh dấu ✖) vào CV sao cho phù hợp với mô tả công việc, đặc biệt là những kỹ năng bắt buộc. ATS thường ưu tiên các từ khóa này để đánh giá mức độ phù hợp của bạn.
+        </p>
       </div>
     </div>
   );

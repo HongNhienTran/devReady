@@ -30,6 +30,7 @@ public class CvAnalysisResponse {
     private String targetPosition;
     private String targetLevel;
     private String targetTechStack;
+    private String jobDescription;
     private List<String> matchedSkills;
     private List<String> missingSkills;
     private List<String> matchedSoftSkills;

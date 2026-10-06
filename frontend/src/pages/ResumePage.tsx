@@ -155,7 +155,15 @@ export const ResumePage: React.FC = () => {
         // Cập nhật lại danh sách CV ngầm để đồng bộ điểm mới nhất
         loadResumeData().catch(() => {});
         // Chuyển hướng sang trang báo cáo kết quả đánh giá chuyên biệt
-        navigate(`/resume/report/${reportData.id}`, { state: { report: reportData } });
+        navigate(`/resume/report/${reportData.id}`, {
+          state: {
+            report: {
+              ...reportData,
+              jobDescription: jobDescription.trim() || reportData.jobDescription,
+            },
+            jobDescription: jobDescription.trim() || reportData.jobDescription,
+          },
+        });
       } else {
         throw new Error('Không nhận được dữ liệu kết quả đánh giá từ máy chủ.');
       }
