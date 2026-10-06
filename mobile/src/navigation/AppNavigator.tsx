@@ -8,6 +8,8 @@ import { TabNavigator } from './TabNavigator';
 import { StudySessionScreen } from '../screens/flashcard/StudySessionScreen';
 import { StudySummaryScreen } from '../screens/flashcard/StudySummaryScreen';
 import { DailyChallengeStudyScreen } from '../screens/flashcard/DailyChallengeStudyScreen';
+import { QuizTakeScreen } from '../screens/quiz/QuizTakeScreen';
+import { QuizResultScreen } from '../screens/quiz/QuizResultScreen';
 import { useAuthStore } from '../store/authStore';
 import { COLORS, FONT_SIZES, RADIUS } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,6 +65,16 @@ export const AppNavigator: React.FC = () => {
               name="DailyChallengeStudy"
               component={DailyChallengeStudyScreen}
               options={{ animation: 'fade_from_bottom', gestureEnabled: false }}
+            />
+            <Stack.Screen
+              name="QuizTake"
+              component={QuizTakeScreen}
+              options={{ animation: 'fade_from_bottom', gestureEnabled: false }}
+            />
+            <Stack.Screen
+              name="QuizResult"
+              component={QuizResultScreen}
+              options={{ animation: 'fade', gestureEnabled: false }}
             />
           </>
         )}
