@@ -42,7 +42,7 @@ export const FlashcardDeckCard: React.FC<FlashcardDeckCardProps> = ({
     buttonLabel = 'Ôn lại';
     isSecondaryButton = true;
   } else if (isNotStarted) {
-    progressLabel = 'Chưa bắt đầu';
+    progressLabel = '';
     remainingLabel = `${total} thẻ chưa học`;
     buttonLabel = 'Bắt đầu';
   }

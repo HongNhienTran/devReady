@@ -86,41 +86,17 @@ export const FlashcardsScreen: React.FC = () => {
     });
   }, [sets, searchQuery]);
 
-  // Tìm bộ thẻ đang học dở để hiển thị ở mục "Tiếp tục học"
-  const continueSet = useMemo(() => {
-    // Chỉ hiển thị mục Tiếp tục học khi không tìm kiếm từ khóa
-    if (searchQuery.trim().length > 0) return null;
-
-    return sets.find((s) => {
-      const isProgress = s.status === 'IN_PROGRESS';
-      const hasPartial =
-        s.totalCards > 0 && s.masteredCards > 0 && s.masteredCards < s.totalCards;
-      return isProgress || hasPartial;
-    }) || null;
-  }, [sets, searchQuery]);
-
-  // Danh sách các bộ thẻ hiển thị ở phần "Tất cả bộ flashcard"
-  const listSets = useMemo(() => {
-    if (continueSet && !searchQuery.trim()) {
-      const remaining = filteredSets.filter((s) => s.id !== continueSet.id);
-      return remaining.length > 0 ? remaining : filteredSets;
-    }
-    return filteredSets;
-  }, [filteredSets, continueSet, searchQuery]);
-
   const handleOpenSet = (item: FlashcardSet) => {
     navigation.navigate('StudySession', { setId: item.id, title: item.title });
   };
-
+  const sectionTitle =
+    selectedPosition === 'ALL'
+      ? 'Tất cả bộ thẻ'
+      : `Bộ thẻ ${selectedPosition}`;
   const renderHeader = () => (
     <View>
       {/* Header Panel */}
       <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Flashcard</Text>
-        </View>
-        <Text style={styles.subtitle}>Ôn luyện kiến thức CNTT</Text>
-
         {/* Search Bar */}
         <FlashcardSearchBar
           value={searchQuery}
@@ -138,21 +114,9 @@ export const FlashcardsScreen: React.FC = () => {
         />
       </View>
 
-      {/* Continue Section (nếu có thẻ đang học dở) */}
-      {continueSet && (
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionTitle}>Tiếp tục học</Text>
-          <FlashcardDeckCard
-            set={continueSet}
-            variant="continue"
-            onPress={() => handleOpenSet(continueSet)}
-          />
-        </View>
-      )}
-
-      {/* All Decks Section Title */}
-      <View style={[styles.sectionBlock, { marginBottom: SPACING.sm + 4 }]}>
-        <Text style={styles.sectionTitle}>Tất cả bộ flashcard</Text>
+      {/* Dynamic Section Title */}
+      <View style={styles.sectionBlock}>
+        <Text style={styles.sectionTitle}>{sectionTitle}</Text>
       </View>
     </View>
   );
@@ -169,7 +133,7 @@ export const FlashcardsScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
-          data={listSets}
+          data={filteredSets}
           keyExtractor={(item) => item.id}
           refreshControl={
             <RefreshControl
@@ -223,25 +187,8 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.borderLight,
     backgroundColor: COLORS.surface,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.xs,
-  },
-  title: {
-    fontSize: FONT_SIZES.xl + 2,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    color: COLORS.text,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.sm + 1,
-    color: COLORS.textMuted,
-    fontWeight: '400',
-  },
   searchBar: {
-    marginTop: SPACING.md + 2,
+    marginTop: 0,
   },
   filterTabs: {
     marginTop: SPACING.xs,

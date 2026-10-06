@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { FlashcardDeckCard } from '../../components/flashcard';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { flashcardApi } from '../../api/flashcardApi';
@@ -49,7 +50,7 @@ export const HomeScreen: React.FC = () => {
       }
 
       try {
-        const setsData = await flashcardApi.getFlashcardSets({ page: 0, size: 4 });
+        const setsData = await flashcardApi.getFlashcardSets({ page: 0, size: 8 });
         setRecentSets(setsData.content || []);
       } catch (e) {
         console.log('Error loading recent sets:', e);
@@ -59,6 +60,18 @@ export const HomeScreen: React.FC = () => {
       setRefreshing(false);
     }
   }, [user]);
+
+  const continueSet = useMemo(() => {
+    return (
+      recentSets.find(
+        (s) =>
+          s.status === 'IN_PROGRESS' ||
+          (s.totalCards > 0 && s.masteredCards > 0 && s.masteredCards < s.totalCards)
+      ) ||
+      recentSets[0] ||
+      null
+    );
+  }, [recentSets]);
 
   useFocusEffect(
     useCallback(() => {
@@ -186,9 +199,9 @@ export const HomeScreen: React.FC = () => {
         />
       </View>
 
-      {/* 4. Featured Flashcard Sets */}
+      {/* 4. Continue Learning (Tiếp tục học) */}
       <View style={[styles.sectionHeader, { marginTop: SPACING.xl }]}>
-        <Text style={styles.sectionTitle}>Bộ Thẻ Nổi Bật</Text>
+        <Text style={styles.sectionTitle}>Tiếp tục học</Text>
         <TouchableOpacity
           onPress={() => (navigation as any).navigate('FlashcardsTab')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -199,67 +212,18 @@ export const HomeScreen: React.FC = () => {
 
       {loading ? (
         <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: SPACING.md }} />
-      ) : recentSets.length === 0 ? (
+      ) : continueSet ? (
+        <FlashcardDeckCard
+          set={continueSet}
+          variant="continue"
+          onPress={() =>
+            navigation.navigate('StudySession', { setId: continueSet.id, title: continueSet.title })
+          }
+        />
+      ) : (
         <Card style={styles.emptyCard}>
           <Text style={styles.emptyText}>Chưa có bộ flashcard nào được tải.</Text>
         </Card>
-      ) : (
-        recentSets.map((set) => {
-          const isCompleted = set.status === 'COMPLETED';
-          const isInProgress = set.status === 'IN_PROGRESS';
-          const progress =
-            set.totalCards > 0
-              ? Math.min(100, (set.masteredCards / set.totalCards) * 100)
-              : 0;
-
-          const borderColor = isCompleted
-            ? '#10B981'
-            : isInProgress
-            ? '#2563EB'
-            : '#E2E8F0';
-
-          return (
-            <TouchableOpacity
-              key={set.id}
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.navigate('StudySession', { setId: set.id, title: set.title })
-              }
-            >
-              <View style={[styles.cleanSetCard, { borderColor }]}>
-                <View style={styles.cleanSetHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.setTitle} numberOfLines={1}>
-                      {set.title}
-                    </Text>
-                    {set.targetPosition ? (
-                      <Text style={styles.setTopic} numberOfLines={1}>
-                        {set.targetPosition}
-                      </Text>
-                    ) : set.topic ? (
-                      <Text style={styles.setTopic} numberOfLines={1}>
-                        {set.topic}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-                </View>
-
-                <View style={styles.cleanSetProgressTrack}>
-                  <View
-                    style={[
-                      styles.cleanSetProgressFill,
-                      {
-                        width: `${progress}%`,
-                        backgroundColor: isCompleted ? '#10B981' : '#2563EB',
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        })
       )}
     </ScreenContainer>
   );
@@ -434,51 +398,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.xs,
     color: COLORS.textSecondary,
   },
-  setCard: {
-    marginBottom: SPACING.sm,
-    padding: SPACING.md,
-  },
-  setCardHeader: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    alignItems: 'center',
-    marginBottom: SPACING.sm,
-  },
-  cleanSetCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-    gap: SPACING.sm,
-  },
-  cleanSetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-  cleanSetProgressTrack: {
-    height: 4,
-    backgroundColor: '#F1F5F9',
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-    marginTop: 2,
-  },
-  cleanSetProgressFill: {
-    height: '100%',
-    borderRadius: RADIUS.full,
-  },
-  setTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  setTopic: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
+
   emptyCard: {
     padding: SPACING.lg,
     alignItems: 'center',
