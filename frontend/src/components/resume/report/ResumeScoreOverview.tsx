@@ -1,28 +1,84 @@
-import React, { useMemo, useState } from 'react';
-import { Info } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
 import { ResumeRadarChart, RadarMetric } from './ResumeRadarChart';
+import { Info } from 'lucide-react';
 
 interface ResumeScoreOverviewProps {
   report: CvAnalysisResult;
 }
 
+interface DisplayMetric {
+  key: string;
+  label: string;
+  score: number | null;
+  color: string;
+  description: string;
+  reason: string;
+}
+
 export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
+  const hasSkillsScore = report?.skillsScore !== null && report?.skillsScore !== undefined;
+
   const overallScore = Math.min(100, Math.max(0, Math.round(Number(report?.overallScore) || 0)));
   const formatScore = Math.min(100, Math.max(0, Math.round(Number(report?.formatScore) || 85)));
-  const skillsScore = Math.min(100, Math.max(0, Math.round(Number(report?.skillsScore) || 80)));
+  const skillsScore = hasSkillsScore ? Math.min(100, Math.max(0, Math.round(Number(report?.skillsScore)))) : null;
   const experienceScore = Math.min(100, Math.max(0, Math.round(Number(report?.experienceScore) || 78)));
   const impactScore = Math.min(100, Math.max(0, Math.round(Number(report?.impactScore) || 70)));
 
-  // Tính toán 5 chỉ số tương ứng chính xác 5 đỉnh của Biểu Đồ Mạng Nhện (Radar Chart):
-  // 1. Nội dung (Content & Impact)
-  // 2. Định dạng (Format & Layout)
-  // 3. Phong cách (Style & Professional Tone)
-  // 4. Các mục (Sections & Structure)
-  // 5. Kỹ năng (Skills & Keywords)
-  const radarMetrics = useMemo<RadarMetric[]>(() => {
+  // 1. Chỉ số vẽ trên Biểu đồ Radar (4 trục nếu không có JD, 5 trục nếu có JD)
+  const chartMetrics = useMemo<RadarMetric[]>(() => {
+    const contentScore = Math.min(100, Math.max(0, Math.round(experienceScore * 0.5 + impactScore * 0.5)));
+    const styleScore = Math.min(100, Math.max(0, Math.round(impactScore * 0.55 + overallScore * 0.45)));
+    const sectionsScore = Math.min(100, Math.max(0, Math.round(formatScore * 0.45 + 50)));
+
+    const list: RadarMetric[] = [
+      {
+        key: 'content',
+        label: 'Nội dung',
+        score: contentScore,
+        color: '#2563EB', // Blue 600
+        description: 'Động từ hành động & số liệu kết quả đo lường',
+      },
+      {
+        key: 'format',
+        label: 'Định dạng',
+        score: formatScore,
+        color: '#F97316', // Orange 500
+        description: 'Bố cục, font chữ & độ dài trang chuẩn ATS',
+      },
+      {
+        key: 'style',
+        label: 'Phong cách',
+        score: styleScore,
+        color: '#6366F1', // Indigo 500
+        description: 'Văn phong chuyên nghiệp, chuẩn mực Google XYZ',
+      },
+      {
+        key: 'sections',
+        label: 'Các mục',
+        score: sectionsScore,
+        color: '#EF4444', // Red/Rose 500
+        description: 'Độ đầy đủ của 5 phân mục cốt lõi HR Standards',
+      },
+    ];
+
+    if (hasSkillsScore && skillsScore !== null) {
+      list.push({
+        key: 'skills',
+        label: 'Kỹ năng',
+        score: skillsScore,
+        color: '#06B6D4', // Cyan/Teal 500
+        description: 'Độ tương thích từ khóa công nghệ với JD vị trí',
+      });
+    }
+
+    return list;
+  }, [formatScore, skillsScore, hasSkillsScore, impactScore, overallScore, experienceScore]);
+
+  // 2. Danh sách 5 chỉ số đầy đủ hiển thị ở cột chi tiết bên phải
+  const displayMetrics = useMemo<DisplayMetric[]>(() => {
     const contentScore = Math.min(100, Math.max(0, Math.round(experienceScore * 0.5 + impactScore * 0.5)));
     const styleScore = Math.min(100, Math.max(0, Math.round(impactScore * 0.55 + overallScore * 0.45)));
     const sectionsScore = Math.min(100, Math.max(0, Math.round(formatScore * 0.45 + 50)));
@@ -32,20 +88,20 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         key: 'content',
         label: 'Nội dung',
         score: contentScore,
-        color: '#2563EB', // Blue 600
+        color: '#2563EB',
         description: 'Động từ hành động & số liệu kết quả đo lường',
         reason:
           contentScore >= 80
             ? 'Kinh nghiệm mô tả chi tiết, thể hiện rõ vai trò và đóng góp cụ thể trong các dự án thực tế.'
             : contentScore >= 70
-            ? 'Đã nêu được các dự án chính, nhưng cần bổ sung thêm số liệu đo lường cụ thể (KPIs, % tăng trưởng, doanh thu).'
+            ? 'Đã nêu được các dự án chính, nhưng cần bổ sung thêm số liệu đo lường cụ thể (KPIs, % tăng trưởng, thời gian xử lý).'
             : 'Mô tả công việc còn chung chung, thiếu minh chứng kết quả và các số liệu định lượng cụ thể.',
       },
       {
         key: 'format',
         label: 'Định dạng',
         score: formatScore,
-        color: '#F97316', // Orange 500
+        color: '#F97316',
         description: 'Bố cục, font chữ & độ dài trang chuẩn ATS',
         reason:
           formatScore >= 85
@@ -58,7 +114,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         key: 'style',
         label: 'Phong cách',
         score: styleScore,
-        color: '#6366F1', // Indigo 500
+        color: '#6366F1',
         description: 'Văn phong chuyên nghiệp, chuẩn mực Google XYZ',
         reason:
           styleScore >= 80
@@ -71,7 +127,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         key: 'sections',
         label: 'Các mục',
         score: sectionsScore,
-        color: '#EF4444', // Red/Rose 500
+        color: '#EF4444',
         description: 'Độ đầy đủ của 5 phân mục cốt lõi HR Standards',
         reason:
           sectionsScore >= 85
@@ -83,18 +139,20 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
       {
         key: 'skills',
         label: 'Kỹ năng',
-        score: skillsScore,
-        color: '#06B6D4', // Cyan/Teal 500
+        score: hasSkillsScore && skillsScore !== null ? skillsScore : null,
+        color: '#06B6D4',
         description: 'Độ tương thích từ khóa công nghệ với JD vị trí',
         reason:
-          skillsScore >= 80
-            ? `Độ tương thích kỹ năng rất cao với vị trí ${report.targetPosition || 'ứng tuyển'}, khớp hầu hết các yêu cầu trọng tâm.`
-            : skillsScore >= 65
-            ? `Đã khớp ${report.matchedSkills?.length || 0} kỹ năng chính; cần bổ sung thêm từ khóa chuyên sâu từ JD${report.missingSkills && report.missingSkills.length > 0 ? ` (${report.missingSkills.slice(0, 3).join(', ')})` : ''}.`
-            : `Độ tương thích kỹ năng còn thấp so với yêu cầu công việc${report.missingSkills && report.missingSkills.length > 0 ? `; thiếu các từ khóa then chốt: ${report.missingSkills.slice(0, 3).join(', ')}` : ''}.`,
+          hasSkillsScore && skillsScore !== null
+            ? skillsScore >= 80
+              ? `Độ tương thích kỹ năng rất cao với vị trí ${report.targetPosition || 'ứng tuyển'}, khớp hầu hết các yêu cầu công nghệ${report.matchedSoftSkills && report.matchedSoftSkills.length > 0 ? ` và thể hiện tốt ${report.matchedSoftSkills.length} kỹ năng mềm cốt lõi` : ''}.`
+              : skillsScore >= 65
+              ? `Đã khớp ${report.matchedSkills?.length || 0} kỹ năng chính${report.matchedSoftSkills && report.matchedSoftSkills.length > 0 ? ` (${report.matchedSoftSkills.length} kỹ năng mềm)` : ''}; cần bổ sung thêm từ khóa chuyên sâu từ JD${report.missingSkills && report.missingSkills.length > 0 ? ` (${report.missingSkills.slice(0, 3).join(', ')})` : ''}.`
+              : `Độ tương thích kỹ năng còn thấp so với yêu cầu công việc${report.missingSkills && report.missingSkills.length > 0 ? `; thiếu các từ khóa then chốt: ${report.missingSkills.slice(0, 3).join(', ')}` : ''}.`
+            : 'Ứng viên chưa cung cấp Bản mô tả công việc (JD) cụ thể của doanh nghiệp. Để đảm bảo tính khách quan và tránh áp đặt tiêu chuẩn của JD mẫu chung chung, hệ thống không tính điểm kỹ năng vào điểm tổng thể.',
       },
     ];
-  }, [formatScore, skillsScore, impactScore, overallScore, experienceScore, report]);
+  }, [formatScore, skillsScore, hasSkillsScore, impactScore, overallScore, experienceScore, report]);
 
   const getScoreStatusText = (score: number) => {
     if (score >= 85) return 'Rất Tốt - Đạt Chuẩn ATS Cao';
@@ -115,11 +173,16 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span>Tổng Quan Điểm Đánh Giá ATS</span>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              Biểu đồ Radar Đa Chiều
+              Biểu đồ Radar {hasSkillsScore ? '5 Chiều' : '4 Chiều'}
             </span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Điểm số đối soát dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
+            {!hasSkillsScore && (
+              <span className="block sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium sm:ml-2">
+                • Chưa nhập JD: Không tính điểm kỹ năng
+              </span>
+            )}
           </p>
         </div>
 
@@ -150,14 +213,20 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
               {getScoreStatusText(overallScore)}
             </span>
           </div>
+
+          {!hasSkillsScore && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight px-1 pt-1">
+              * Điểm tổng thể được chuẩn hóa từ Định dạng, Kinh nghiệm và Tác động (không bao gồm Kỹ năng do chưa có JD cụ thể).
+            </p>
+          )}
         </div>
 
         {/* 2. Radar Chart (5 cols) */}
         <div className="lg:col-span-5 p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800 flex flex-col items-center justify-center min-h-[350px]">
           <ResumeRadarChart
-            metrics={radarMetrics}
+            metrics={chartMetrics}
             size={330}
-            hoveredIndex={hoveredIndex}
+            hoveredIndex={hoveredIndex !== null && hoveredIndex < chartMetrics.length ? hoveredIndex : null}
             onHoverIndexChange={setHoveredIndex}
           />
         </div>
@@ -167,7 +236,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
           <div>
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Chi Tiết 5 Trục Đánh Giá
+                Chi Tiết Các Trục Đánh Giá
               </h3>
               <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 (Rê chuột xem lý do)
@@ -175,7 +244,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
             </div>
 
             <div className="space-y-1.5">
-              {radarMetrics.map((item, idx) => {
+              {displayMetrics.map((item, idx) => {
                 const isHovered = hoveredIndex === idx;
                 return (
                   <div
@@ -207,21 +276,27 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
                           {item.label}
                         </span>
                       </div>
-                      <span
-                        className={`font-bold transition-colors ${
-                          isHovered
-                            ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {item.score}/100
-                      </span>
+                      {item.score !== null ? (
+                        <span
+                          className={`font-bold transition-colors ${
+                            isHovered
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {item.score}/100
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
+                          Chưa tính (Cần JD)
+                        </span>
+                      )}
                     </div>
                     <div className="w-full h-1.5 bg-slate-200/70 dark:bg-slate-700/60 rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-500"
                         style={{
-                          width: `${item.score}%`,
+                          width: item.score !== null ? `${item.score}%` : '0%',
                           backgroundColor: item.color,
                         }}
                       />
@@ -234,19 +309,22 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
 
           {/* Hộp nhận xét giải thích ngắn gọn lý do tại sao đạt số điểm này */}
           <div className="mt-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60 min-h-[78px] flex items-center">
-            {hoveredIndex !== null ? (
+            {hoveredIndex !== null && hoveredIndex < displayMetrics.length ? (
               <div className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs text-xs animate-fadeIn">
                 <div
                   className="flex items-center gap-1.5 font-bold mb-1"
-                  style={{ color: radarMetrics[hoveredIndex].color }}
+                  style={{ color: displayMetrics[hoveredIndex].color }}
                 >
                   <Info className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    {radarMetrics[hoveredIndex].label} ({radarMetrics[hoveredIndex].score}/100)
+                    {displayMetrics[hoveredIndex].label}{' '}
+                    {displayMetrics[hoveredIndex].score !== null
+                      ? `(${displayMetrics[hoveredIndex].score}/100)`
+                      : '(Không tính điểm)'}
                   </span>
                 </div>
                 <p className="text-slate-600 dark:text-slate-300 text-[11.5px] leading-relaxed">
-                  {radarMetrics[hoveredIndex].reason}
+                  {displayMetrics[hoveredIndex].reason}
                 </p>
               </div>
             ) : (
@@ -261,5 +339,3 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
     </div>
   );
 };
-
-

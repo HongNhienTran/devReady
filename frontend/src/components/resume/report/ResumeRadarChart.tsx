@@ -73,30 +73,27 @@ export const ResumeRadarChart: React.FC<ResumeRadarChartProps> = ({
     const x = cx + labelR * Math.cos(angle);
     const y = cy + labelR * Math.sin(angle);
 
-    // Căn chỉnh chữ tùy thuộc vào góc
+    // Căn chỉnh chữ tùy thuộc vào góc linh hoạt theo số trục (4 hoặc 5 trục)
     let textAnchor: 'middle' | 'start' | 'end' = 'middle';
     let dy = 0;
 
-    if (i === 0) {
-      // Đỉnh trên cùng (Nội dung)
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+
+    if (cos > 0.25) {
+      textAnchor = 'start';
+    } else if (cos < -0.25) {
+      textAnchor = 'end';
+    } else {
       textAnchor = 'middle';
-      dy = -12;
-    } else if (i === 1) {
-      // Đỉnh trên bên phải (Định dạng)
-      textAnchor = 'start';
-      dy = -2;
-    } else if (i === 2) {
-      // Đỉnh dưới bên phải (Phong cách)
-      textAnchor = 'start';
+    }
+
+    if (sin < -0.25) {
+      dy = -10;
+    } else if (sin > 0.25) {
       dy = 14;
-    } else if (i === 3) {
-      // Đỉnh dưới bên trái (Các mục)
-      textAnchor = 'end';
-      dy = 14;
-    } else if (i === 4) {
-      // Đỉnh trên bên trái (Kỹ năng)
-      textAnchor = 'end';
-      dy = -2;
+    } else {
+      dy = 4;
     }
 
     return { x, y, textAnchor, dy, ...m };

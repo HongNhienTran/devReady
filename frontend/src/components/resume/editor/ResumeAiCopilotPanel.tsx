@@ -376,7 +376,11 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
               </div>
               <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-700/60">
                 <span className="text-slate-500 dark:text-slate-400">Kỹ năng: </span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">{Math.round(analysis?.skillsScore || 70)}%</span>
+                <span className="font-semibold text-blue-600 dark:text-blue-400">
+                  {analysis?.skillsScore !== null && analysis?.skillsScore !== undefined
+                    ? `${Math.round(analysis.skillsScore)}%`
+                    : 'N/A'}
+                </span>
               </div>
               <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-700/60">
                 <span className="text-slate-500 dark:text-slate-400">Dự án: </span>

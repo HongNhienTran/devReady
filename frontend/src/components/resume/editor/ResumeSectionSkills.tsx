@@ -12,6 +12,7 @@ import {
   Terminal,
   CheckSquare,
   Sparkles,
+  HeartHandshake,
 } from 'lucide-react';
 import {
   categorizeSkills,
@@ -21,6 +22,18 @@ import {
   SkillCategoryId,
 } from '@/utils/skillCategorizer';
 
+const POPULAR_SOFT_SKILLS = [
+  'Làm việc nhóm (Teamwork)',
+  'Giao tiếp (Communication)',
+  'Giải quyết vấn đề (Problem Solving)',
+  'Quản lý thời gian (Time Management)',
+  'Tư duy phản biện (Critical Thinking)',
+  'Khả năng tự học (Self-learning)',
+  'Thích ứng linh hoạt (Adaptability)',
+  'Thuyết trình (Presentation)',
+  'Tiếng Anh chuyên ngành (Technical English)',
+];
+
 interface Props {
   data: CvStructuredContentDto;
   onChange: (updated: Partial<CvStructuredContentDto>) => void;
@@ -29,11 +42,33 @@ interface Props {
 
 export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommendedSkills = [] }) => {
   const [newSkill, setNewSkill] = useState('');
+  const [newSoftSkill, setNewSoftSkill] = useState('');
   const [viewMode, setViewMode] = useState<'grouped' | 'flat'>('grouped');
   const [inlineCategoryInputs, setInlineCategoryInputs] = useState<Record<string, string>>({});
   const [activeCategoryInput, setActiveCategoryInput] = useState<SkillCategoryId | null>(null);
 
   const currentSkills = useMemo(() => data.skills || [], [data.skills]);
+  const currentSoftSkills = useMemo(() => data.softSkills || [], [data.softSkills]);
+
+  const handleAddSoftSkill = (skill: string) => {
+    const trimmed = skill.trim();
+    if (!trimmed) return;
+    const exists = currentSoftSkills.some(
+      (s) => s.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (!exists) {
+      const nextSoftSkills = [...currentSoftSkills, trimmed];
+      onChange({ softSkills: nextSoftSkills });
+    }
+    setNewSoftSkill('');
+  };
+
+  const handleRemoveSoftSkill = (skillToRemove: string) => {
+    const nextSoftSkills = currentSoftSkills.filter(
+      (s) => s.toLowerCase() !== skillToRemove.toLowerCase()
+    );
+    onChange({ softSkills: nextSoftSkills });
+  };
 
   // Phân nhóm động toàn bộ danh sách kỹ năng hiện có
   const groupedSections = useMemo(() => {
@@ -403,6 +438,103 @@ export const ResumeSectionSkills: React.FC<Props> = ({ data, onChange, recommend
           </div>
         </div>
       )}
+
+      {/* 2. PHẦN KỸ NĂNG MỀM (SOFT SKILLS) */}
+      <div className="pt-6 border-t-2 border-slate-100 dark:border-slate-800 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 flex items-center justify-center border border-purple-200/80 dark:border-purple-800">
+              <HeartHandshake className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                Kỹ Năng Mềm (Soft Skills)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Các kỹ năng tương tác, giải quyết vấn đề và thích ứng với môi trường làm việc
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 self-start sm:self-auto">
+            {currentSoftSkills.length} kỹ năng
+          </span>
+        </div>
+
+        {/* Form thêm kỹ năng mềm */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={newSoftSkill}
+              onChange={(e) => setNewSoftSkill(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddSoftSkill(newSoftSkill);
+                }
+              }}
+              placeholder="Nhập kỹ năng mềm (ví dụ: Làm việc nhóm, Thuyết trình, Agile Mindset...)"
+              className="w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => handleAddSoftSkill(newSoftSkill)}
+            className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm</span>
+          </button>
+        </div>
+
+        {/* Danh sách kỹ năng mềm đã có */}
+        <div className="flex flex-wrap gap-2 min-h-[44px] p-3 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+          {currentSoftSkills.length === 0 ? (
+            <p className="text-xs text-slate-400 italic py-1">
+              Chưa có kỹ năng mềm nào trong CV. Hãy bấm chọn nhanh từ gợi ý bên dưới hoặc tự nhập.
+            </p>
+          ) : (
+            currentSoftSkills.map((skill, index) => (
+              <span
+                key={index}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-purple-50/90 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80 shadow-2xs group transition-all"
+              >
+                <span>{skill}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSoftSkill(skill)}
+                  className="w-4 h-4 rounded-full text-purple-400 hover:text-purple-700 dark:hover:text-purple-100 hover:bg-purple-100 dark:hover:bg-purple-900/60 flex items-center justify-center transition cursor-pointer"
+                  title={`Xóa ${skill}`}
+                >
+                  <X className="w-3 h-3 stroke-[2.5]" />
+                </button>
+              </span>
+            ))
+          )}
+        </div>
+
+        {/* Gợi ý kỹ năng mềm phổ biến 1-click */}
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Gợi ý phổ biến tuyển dụng (Bấm để thêm nhanh):
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {POPULAR_SOFT_SKILLS.filter(
+              (p) => !currentSoftSkills.some((s) => s.toLowerCase() === p.toLowerCase())
+            ).map((pop, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleAddSoftSkill(pop)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-slate-700 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 border border-dashed border-slate-300 dark:border-slate-700 hover:border-purple-400 transition cursor-pointer"
+              >
+                <Plus className="w-3 h-3 text-purple-500" />
+                <span>{pop}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

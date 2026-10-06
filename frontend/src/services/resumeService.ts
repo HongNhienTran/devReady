@@ -25,10 +25,11 @@ export interface CvAnalysisResult {
   cvId: string;
   overallScore: number;
   formatScore: number;
-  skillsScore: number;
+  skillsScore?: number | null;
   experienceScore: number;
   impactScore: number;
   matchLevel?: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  hasJd?: boolean;
   suggestedJob?: string;
   cosineScore?: number;
   techMatchPercentage?: number;
@@ -37,6 +38,8 @@ export interface CvAnalysisResult {
   targetTechStack: string;
   matchedSkills?: string[];
   missingSkills?: string[];
+  matchedSoftSkills?: string[];
+  missingSoftSkills?: string[];
   strengths: string[];
   weaknesses: string[];
   suggestions: string[];

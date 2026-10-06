@@ -131,6 +131,8 @@ public class ResumeServiceImpl implements ResumeService {
         String suggestionsJson = toJson(result.getSuggestions());
         String matchedSkillsJson = toJson(result.getMatchedSkills());
         String missingSkillsJson = toJson(result.getMissingSkills());
+        String matchedSoftSkillsJson = toJson(result.getMatchedSoftSkills());
+        String missingSoftSkillsJson = toJson(result.getMissingSoftSkills());
         String bulletPointRewritesJson = toJson(result.getBulletPointRewrites());
         String suggestedQuestionsJson = toJson(result.getSuggestedQuestions());
 
@@ -146,6 +148,8 @@ public class ResumeServiceImpl implements ResumeService {
                 .targetTechStack(request.getTargetTechStack())
                 .matchedSkills(matchedSkillsJson)
                 .missingSkills(missingSkillsJson)
+                .matchedSoftSkills(matchedSoftSkillsJson)
+                .missingSoftSkills(missingSoftSkillsJson)
                 .suggestedJob(result.getSuggestedJob())
                 .cosineScore(result.getCosineScore())
                 .techMatchPercentage(result.getTechMatchPercentage())
@@ -171,11 +175,14 @@ public class ResumeServiceImpl implements ResumeService {
                 .suggestedJob(result.getSuggestedJob())
                 .cosineScore(result.getCosineScore())
                 .techMatchPercentage(result.getTechMatchPercentage())
+                .hasJd(result.getHasJd())
                 .targetPosition(request.getTargetPosition())
                 .targetLevel(request.getTargetLevel())
                 .targetTechStack(request.getTargetTechStack())
                 .matchedSkills(result.getMatchedSkills())
                 .missingSkills(result.getMissingSkills())
+                .matchedSoftSkills(result.getMatchedSoftSkills())
+                .missingSoftSkills(result.getMissingSoftSkills())
                 .strengths(result.getStrengths())
                 .weaknesses(result.getWeaknesses())
                 .suggestions(result.getSuggestions())
@@ -352,6 +359,8 @@ public class ResumeServiceImpl implements ResumeService {
                 .targetTechStack(techStackStr)
                 .matchedSkills(toJson(atsResult.getMatchedSkills()))
                 .missingSkills(toJson(atsResult.getMissingSkills()))
+                .matchedSoftSkills(toJson(atsResult.getMatchedSoftSkills()))
+                .missingSoftSkills(toJson(atsResult.getMissingSoftSkills()))
                 .strengths(toJson(atsResult.getStrengths()))
                 .weaknesses(toJson(atsResult.getWeaknesses()))
                 .suggestions(toJson(atsResult.getSuggestions()))
@@ -392,11 +401,14 @@ public class ResumeServiceImpl implements ResumeService {
                 .suggestedJob(analysis.getSuggestedJob())
                 .cosineScore(analysis.getCosineScore())
                 .techMatchPercentage(analysis.getTechMatchPercentage())
+                .hasJd(analysis.getSkillsScore() != null)
                 .targetPosition(analysis.getTargetPosition())
                 .targetLevel(analysis.getTargetLevel())
                 .targetTechStack(analysis.getTargetTechStack())
                 .matchedSkills(fromJson(analysis.getMatchedSkills()))
                 .missingSkills(fromJson(analysis.getMissingSkills()))
+                .matchedSoftSkills(fromJson(analysis.getMatchedSoftSkills()))
+                .missingSoftSkills(fromJson(analysis.getMissingSoftSkills()))
                 .strengths(fromJson(analysis.getStrengths()))
                 .weaknesses(fromJson(analysis.getWeaknesses()))
                 .suggestions(fromJson(analysis.getSuggestions()))

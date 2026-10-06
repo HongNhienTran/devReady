@@ -25,12 +25,15 @@ public class CvAnalysisResponse {
     private String suggestedJob;
     private Float cosineScore;
     private Float techMatchPercentage;
+    private Boolean hasJd;
 
     private String targetPosition;
     private String targetLevel;
     private String targetTechStack;
     private List<String> matchedSkills;
     private List<String> missingSkills;
+    private List<String> matchedSoftSkills;
+    private List<String> missingSoftSkills;
     private List<String> strengths;
     private List<String> weaknesses;
     private List<String> suggestions;
