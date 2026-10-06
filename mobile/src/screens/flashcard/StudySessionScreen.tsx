@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Button } from '../../components/common/Button';
-import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
+import { COLORS, RADIUS, SPACING } from '../../constants/theme';
 import { flashcardApi } from '../../api/flashcardApi';
 import { FlashcardItem, FlashcardId } from '../../types';
 import { InlineCodeText } from '../../components/flashcard/InlineCodeText';
@@ -23,7 +23,9 @@ import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+type ReviewState = 'remembered' | 'forgotten';
 
 export const StudySessionScreen: React.FC = () => {
   const route = useRoute<RouteProp<RootStackParamList, 'StudySession'>>();
@@ -37,6 +39,7 @@ export const StudySessionScreen: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
+  const [reviewMap, setReviewMap] = useState<Record<string | number, ReviewState>>({});
 
   // Animation values
   const flipAnim = useRef(new Animated.Value(0)).current;
@@ -72,6 +75,20 @@ export const StudySessionScreen: React.FC = () => {
         const loadedCards = session?.cards || [];
         setCards(loadedCards);
         setAttemptId(session?.attemptId || null);
+
+        // Khôi phục trạng thái đã đánh giá nếu session có sẵn viewedFlashcardIds
+        const viewed = Array.isArray(session?.viewedFlashcardIds)
+          ? session.viewedFlashcardIds
+          : [];
+        setViewedCardIds(viewed);
+
+        const initialMap: Record<string | number, ReviewState> = {};
+        loadedCards.forEach((c) => {
+          if (viewed.includes(c.id)) {
+            initialMap[c.id] = c.difficult ? 'forgotten' : 'remembered';
+          }
+        });
+        setReviewMap(initialMap);
 
         // Resume từ thẻ đã học gần nhất nếu có
         if (session?.lastFlashcard && loadedCards.length > 0) {
@@ -141,6 +158,12 @@ export const StudySessionScreen: React.FC = () => {
         );
         setViewedCardIds(updatedViewed);
 
+        // Cập nhật số lượng nhớ / quên
+        setReviewMap((prev) => ({
+          ...prev,
+          [current.id]: isDifficult ? 'forgotten' : 'remembered',
+        }));
+
         // Gửi đánh giá lên backend
         await flashcardApi.rateCard(attempt, current.id, isDifficult);
 
@@ -181,14 +204,13 @@ export const StudySessionScreen: React.FC = () => {
   );
 
   // PanResponder bắt cử chỉ vuốt thẻ:
-  // - Kéo sang phải: Viền xanh + hiện mờ mờ chữ "Nhớ"
-  // - Kéo sang trái: Viền đỏ + hiện mờ mờ chữ "Không nhớ"
+  // - Kéo sang phải: Viền xanh + hiện "NHỚ"
+  // - Kéo sang trái: Viền cam + hiện "KHÔNG NHỚ"
   // - Thả tay vượt ngưỡng: Thực hiện đánh giá & chuyển thẻ
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) => {
-        // Chỉ bắt khi lướt ngang rõ ràng, cho phép ScrollView cuộn dọc thoải mái
         const isHorizontal = Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.35;
         return isHorizontal && Math.abs(gestureState.dx) > 12;
       },
@@ -253,37 +275,6 @@ export const StudySessionScreen: React.FC = () => {
     );
   };
 
-  const handleMoreOptions = () => {
-    Alert.alert('Tùy chọn', undefined, [
-      {
-        text: isFlipped ? 'Lật về câu hỏi' : 'Lật xem đáp án',
-        onPress: handleFlipCard,
-      },
-      {
-        text: 'Học lại từ đầu',
-        onPress: () => {
-          if (attemptId && cards.length > 0) {
-            setCurrentIndex(0);
-            if (isFlipped) {
-              flipAnim.setValue(0);
-              setIsFlipped(false);
-            }
-            panX.setValue(0);
-            flashcardApi.saveStudyProgress(attemptId, cards[0].id);
-          }
-        },
-      },
-      {
-        text: 'Thoát',
-        style: 'destructive',
-        onPress: () => navigation.goBack(),
-      },
-      {
-        text: 'Đóng',
-        style: 'cancel',
-      },
-    ]);
-  };
 
   const frontInterpolate = flipAnim.interpolate({
     inputRange: [0, 180],
@@ -301,20 +292,23 @@ export const StudySessionScreen: React.FC = () => {
     outputRange: ['-10deg', '0deg', '10deg'],
   });
 
-  // Độ mờ viền xanh & chữ "Nhớ" khi vuốt sang phải
-  // Tính toán độ rõ nét chữ "NHỚ" khi kéo sang PHẢI (tọa độ dương: từ 0 đến 85)
+  // Độ mờ khi vuốt sang phải (Nhớ)
   const rememberOpacity = panX.interpolate({
-    inputRange: [0, 50, 85],     // Ngón tay kéo từ mốc 0 -> 20px -> 85px
-    outputRange: [0, 0.35, 1],   // Độ rõ nét tăng từ 0% -> 35% -> 100% (rõ hoàn toàn)
+    inputRange: [0, 50, 85],
+    outputRange: [0, 0.35, 1],
     extrapolate: 'clamp',
   });
 
-  // Tính toán độ rõ nét chữ "KHÔNG NHỚ" khi kéo sang TRÁI (tọa độ âm: từ 0 lùi về -85)
+  // Độ mờ khi vuốt sang trái (Không nhớ)
   const forgotOpacity = panX.interpolate({
-    inputRange: [-85, -50, 0],   // Ngón tay kéo từ -85px <- -20px <- mốc 0
-    outputRange: [1, 0.35, 0],   // Độ rõ nét tương ứng: 100% <- 35% <- 0%
+    inputRange: [-85, -50, 0],
+    outputRange: [1, 0.35, 0],
     extrapolate: 'clamp',
   });
+
+  // Đếm số lượng thẻ nhớ / quên
+  const forgetCount = Object.values(reviewMap).filter((v) => v === 'forgotten').length;
+  const rememberCount = Object.values(reviewMap).filter((v) => v === 'remembered').length;
 
   if (loading) {
     return (
@@ -336,53 +330,60 @@ export const StudySessionScreen: React.FC = () => {
 
   const progressPercent = Math.min(
     100,
-    Math.max(0, ((currentIndex + 1) / cards.length) * 100)
+    Math.max(2, Math.round(((currentIndex + 1) / cards.length) * 100))
   );
 
   return (
-    <ScreenContainer safeAreaEdges={['top', 'left', 'right']}>
-      {/* 1. Header Bar: Back Button, Title, Options Button */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.headerIconButton}
-          onPress={handleQuit}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Quay lại"
-        >
-          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
-        </TouchableOpacity>
+    <ScreenContainer
+      safeAreaEdges={['top', 'left', 'right', 'bottom']}
+      contentContainerStyle={styles.screenContent}
+    >
+      {/* 1. Header Topbar */}
+      <View style={styles.topbar}>
+        <View style={styles.navRow}>
+          <TouchableOpacity
+            style={styles.roundBtn}
+            onPress={handleQuit}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Quay lại"
+          >
+            <Ionicons name="arrow-back" size={20} color="#0F172A" />
+          </TouchableOpacity>
 
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {title}
-        </Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
 
-        <TouchableOpacity
-          style={styles.headerIconButton}
-          onPress={handleMoreOptions}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Tùy chọn"
-        >
-          <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.text} />
-        </TouchableOpacity>
-      </View>
+          <View style={styles.headerRightPlaceholder} />
+        </View>
 
-      {/* 2. Progress Indicator Row: Counter + Horizontal Track */}
-      <View style={styles.progressRow}>
-        <Text style={styles.progressCounter}>
-          {currentIndex + 1} / {cards.length}
-        </Text>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+        <View style={styles.progressRow}>
+          <Text style={styles.counter}>
+            {currentIndex + 1} / {cards.length}
+          </Text>
+          <View style={styles.progressTrack} accessibilityLabel="Tiến độ học">
+            <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+          </View>
+          <Text style={styles.percent}>{progressPercent}%</Text>
         </View>
       </View>
 
-      {/* 3. Main Flashcard Area with PanResponder */}
-      <View style={styles.cardArea} {...panResponder.panHandlers}>
+      {/* 2. Score Boards dính sát 2 mép màn hình */}
+      <View style={styles.scoreBoards}>
+        <View style={[styles.scoreBox, styles.scoreBoxForget]}>
+          <Text style={styles.scoreTextForget}>{forgetCount}</Text>
+        </View>
+        <View style={[styles.scoreBox, styles.scoreBoxRemember]}>
+          <Text style={styles.scoreTextRemember}>{rememberCount}</Text>
+        </View>
+      </View>
+
+      {/* 3. Main Study Stage & Flashcard */}
+      <View style={styles.studyStage} {...panResponder.panHandlers}>
         <Animated.View
           style={[
-            styles.cardTouchWrapper,
+            styles.flashcardShell,
             {
               transform: [{ translateX: panX }, { rotateZ: cardRotate }],
             },
@@ -391,54 +392,82 @@ export const StudySessionScreen: React.FC = () => {
           <TouchableOpacity
             activeOpacity={0.96}
             onPress={handleFlipCard}
-            style={styles.cardFlipTouchable}
+            style={styles.flashcardTouchable}
           >
-            {/* Card Front (Câu hỏi / Thuật ngữ) */}
+            {/* Card Front (Câu hỏi) */}
             <Animated.View
               style={[
-                styles.cardBox,
+                styles.cardFace,
                 { transform: [{ rotateY: frontInterpolate }] },
                 isFlipped && { opacity: 0 },
               ]}
             >
-              <Text style={styles.cardSectionTag}>CÂU HỎI</Text>
-              <View style={styles.cardContent}>
-                <InlineCodeText
-                  text={currentCard?.term || ''}
-                  style={styles.cardFrontText}
-                />
-              </View>
-              <View style={styles.hintFlipContainer}>
-                <Text style={styles.hintFlipText}>Chạm để xem đáp án</Text>
+              <View style={styles.cardTopAccent} />
+              <View style={styles.cardInner}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.cardKicker}>CÂU HỎI</Text>
+                  <Text style={styles.cardNumber}>
+                    {String(currentIndex + 1).padStart(2, '0')}
+                  </Text>
+                </View>
+
+                <View style={styles.questionArea}>
+                  <InlineCodeText
+                    text={currentCard?.term || ''}
+                    style={[
+                      styles.questionText,
+                      currentCard?.term && currentCard.term.length > 100
+                        ? styles.questionTextCompact
+                        : undefined,
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.cardFooter}>
+                  <Text style={styles.cardFooterText}>Chạm để xem đáp án</Text>
+                </View>
               </View>
             </Animated.View>
 
-            {/* Card Back (Đáp án / Giải thích) */}
+            {/* Card Back (Đáp án) */}
             <Animated.View
               style={[
-                styles.cardBox,
+                styles.cardFace,
+                styles.cardFaceBack,
                 { transform: [{ rotateY: backInterpolate }] },
                 !isFlipped && { opacity: 0 },
               ]}
             >
-              <Text style={styles.cardSectionTag}>ĐÁP ÁN</Text>
-              <ScrollView
-                style={styles.cardBackScrollView}
-                contentContainerStyle={styles.cardBackScrollContent}
-                showsVerticalScrollIndicator={false}
-              >
-                <InlineCodeText
-                  text={currentCard?.definition || ''}
-                  style={styles.cardBackText}
-                  isBack
-                />
-              </ScrollView>
-              <View style={styles.hintFlipContainer}>
-                <Text style={styles.hintFlipText}>Chạm để xem câu hỏi</Text>
+              <View style={styles.cardTopAccent} />
+              <View style={styles.cardInner}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.cardKicker}>ĐÁP ÁN</Text>
+                  <Text style={styles.cardNumber}>
+                    {String(currentIndex + 1).padStart(2, '0')}
+                  </Text>
+                </View>
+
+                <View style={styles.answerArea}>
+                  <ScrollView
+                    style={styles.answerScrollView}
+                    contentContainerStyle={styles.answerScrollContent}
+                    showsVerticalScrollIndicator={false}
+                  >
+                    <InlineCodeText
+                      text={currentCard?.definition || ''}
+                      style={styles.answerText}
+                      isBack
+                    />
+                  </ScrollView>
+                </View>
+
+                <View style={styles.cardFooter}>
+                  <Text style={styles.cardFooterText}>Chạm để quay lại câu hỏi</Text>
+                </View>
               </View>
             </Animated.View>
 
-            {/* Overlay Viền Xanh & Chữ Mờ Mờ "NHỚ" khi vuốt sang phải */}
+            {/* Overlay Viền Xanh & "NHỚ" khi vuốt sang phải */}
             <Animated.View
               pointerEvents="none"
               style={[
@@ -448,12 +477,12 @@ export const StudySessionScreen: React.FC = () => {
               ]}
             >
               <View style={[styles.stampBox, styles.rememberStamp]}>
-                <Ionicons name="checkmark-circle" size={24} color="#059669" />
+                <Ionicons name="checkmark-circle" size={24} color="#0D9488" />
                 <Text style={styles.rememberStampText}>NHỚ</Text>
               </View>
             </Animated.View>
 
-            {/* Overlay Viền Đỏ & Chữ Mờ Mờ "KHÔNG NHỚ" khi vuốt sang trái */}
+            {/* Overlay Viền Cam & "KHÔNG NHỚ" khi vuốt sang trái */}
             <Animated.View
               pointerEvents="none"
               style={[
@@ -463,7 +492,7 @@ export const StudySessionScreen: React.FC = () => {
               ]}
             >
               <View style={[styles.stampBox, styles.forgotStamp]}>
-                <Ionicons name="close-circle" size={24} color="#DC2626" />
+                <Ionicons name="close-circle" size={24} color="#EA580C" />
                 <Text style={styles.forgotStampText}>KHÔNG NHỚ</Text>
               </View>
             </Animated.View>
@@ -471,11 +500,10 @@ export const StudySessionScreen: React.FC = () => {
         </Animated.View>
       </View>
 
-      {/* Bottom Gesture Hint */}
-      <View style={styles.bottomGestureHint}>
-        <Text style={styles.bottomGestureHintText}>
-          ← Vuốt trái: Không nhớ &nbsp;•&nbsp; Vuốt phải: Nhớ →
-        </Text>
+      {/* 4. Footer Gesture Hint */}
+      <View style={styles.controls}>
+        <Text style={styles.gestureHint}>← Không nhớ</Text>
+        <Text style={styles.gestureHint}>Nhớ →</Text>
       </View>
     </ScreenContainer>
   );
@@ -487,157 +515,268 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
+    color: '#64748B',
+    fontSize: 14,
     marginTop: SPACING.md,
   },
   emptyText: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.md,
+    color: '#64748B',
+    fontSize: 16,
     textAlign: 'center',
     marginBottom: SPACING.lg,
   },
 
-  // 1. Header Bar
-  header: {
+  // Khung toàn màn hình, không cuộn
+  screenContent: {
+    flex: 1,
+    padding: 0,
+    justifyContent: 'space-between',
+    backgroundColor: '#F6F8FB',
+  },
+
+  // 1. Header Topbar
+  topbar: {
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 12,
+    backgroundColor: '#F6F8FB',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(226, 232, 240, 0.85)',
+  },
+  navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.xs,
+    gap: 12,
   },
-  headerIconButton: {
+  roundBtn: {
     width: 44,
     height: 44,
     borderRadius: RADIUS.full,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   headerTitle: {
     flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
-    color: COLORS.text,
+    color: '#0F172A',
     textAlign: 'center',
-    marginHorizontal: SPACING.sm,
+    marginHorizontal: 4,
   },
-
-  // 2. Progress Row
+  headerRightPlaceholder: {
+    width: 44,
+    height: 44,
+  },
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
-    marginBottom: SPACING.sm,
-    paddingHorizontal: SPACING.xs,
+    gap: 10,
+    marginTop: 12,
   },
-  progressCounter: {
-    fontSize: 13,
-    fontWeight: '700',
+  counter: {
+    fontSize: 12,
+    fontWeight: '800',
     color: '#64748B',
-    minWidth: 44,
+    minWidth: 46,
+  },
+  percent: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#64748B',
+    minWidth: 32,
+    textAlign: 'right',
   },
   progressTrack: {
     flex: 1,
-    height: 6,
-    backgroundColor: '#E2E8F0',
-    borderRadius: RADIUS.full,
+    height: 7,
+    borderRadius: 999,
     overflow: 'hidden',
+    backgroundColor: '#E3EAF2',
   },
   progressFill: {
     height: '100%',
+    borderRadius: 999,
     backgroundColor: '#2563EB',
-    borderRadius: RADIUS.full,
   },
 
-  // 3. Flashcard Box
-  cardArea: {
-    flex: 1,
-    justifyContent: 'center',
-    marginVertical: SPACING.sm,
-  },
-  cardTouchWrapper: {
-    flex: 1,
+  // 2. Score Boards dính sát mép trái & phải
+  scoreBoards: {
     width: '100%',
-    maxHeight: 560,
-    minHeight: 360,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 4,
   },
-  cardFlipTouchable: {
+  scoreBox: {
+    paddingVertical: 5,
+    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scoreBoxForget: {
+    borderWidth: 1.5,
+    borderLeftWidth: 0,
+    borderColor: '#FED7AA',
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
+    borderTopRightRadius: 14,
+    borderBottomRightRadius: 14,
+  },
+  scoreTextForget: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#EA580C',
+  },
+  scoreBoxRemember: {
+    borderWidth: 1.5,
+    borderRightWidth: 0,
+    borderColor: '#99F6E4',
+    borderTopLeftRadius: 14,
+    borderBottomLeftRadius: 14,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  scoreTextRemember: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0D9488',
+  },
+
+  // 3. Study Stage & Card
+  studyStage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    minHeight: 0,
+  },
+  flashcardShell: {
+    width: '100%',
+    maxWidth: 394,
+    height: '100%',
+    maxHeight: SCREEN_HEIGHT > 700 ? 520 : 420,
+  },
+  flashcardTouchable: {
     width: '100%',
     height: '100%',
   },
-  cardBox: {
+  cardFace: {
     position: 'absolute',
     top: 0,
     left: 0,
-    width: '100%',
-    height: '100%',
+    right: 0,
+    bottom: 0,
+    borderRadius: 26,
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: SPACING.lg,
-    justifyContent: 'space-between',
+    borderColor: '#CBD5E1',
+    overflow: 'hidden',
     backfaceVisibility: 'hidden',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 3,
+    shadowRadius: 22,
+    elevation: 4,
   },
-  cardSectionTag: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#64748B',
+  cardFaceBack: {
+    backgroundColor: '#FFFFFF',
+  },
+  cardTopAccent: {
+    height: 4,
+    width: '100%',
+  },
+  cardInner: {
+    flex: 1,
+    minHeight: 0,
+    paddingHorizontal: 22,
+    paddingTop: 16,
+    paddingBottom: 14,
+    justifyContent: 'space-between',
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardKicker: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#2563EB',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  cardContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.xs,
-  },
-  cardFrontText: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#0F172A',
-    textAlign: 'center',
-    lineHeight: 34,
-  },
-  cardBackScrollView: {
-    flex: 1,
-    marginVertical: SPACING.xs,
-  },
-  cardBackScrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.xs,
-  },
-  cardBackText: {
-    fontSize: 16,
-    fontWeight: '400',
-    color: '#1E293B',
-    textAlign: 'center',
-    lineHeight: 26,
-  },
-  hintFlipContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingTop: 8,
-  },
-  hintFlipText: {
+  cardNumber: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '800',
     color: '#94A3B8',
   },
 
-  // Swipe Feedback Overlays: Viền xanh & đỏ, chữ mờ mờ đặt thẳng thớm chính giữa thẻ
+  // Question Area
+  questionArea: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  questionText: {
+    fontSize: 22,
+    lineHeight: 30,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  questionTextCompact: {
+    fontSize: 18,
+    lineHeight: 25,
+  },
+
+  // Answer Area
+  answerArea: {
+    flex: 1,
+    minHeight: 0,
+    paddingVertical: 8,
+  },
+  answerScrollView: {
+    flex: 1,
+  },
+  answerScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  answerText: {
+    fontSize: 16,
+    lineHeight: 25,
+    fontWeight: '400',
+    color: '#334155',
+    textAlign: 'center',
+  },
+
+  // Card Footer
+  cardFooter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 28,
+  },
+  cardFooterText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+
+  // Swipe Feedback Overlays
   swipeFeedbackOverlay: {
     position: 'absolute',
     top: 0,
@@ -646,57 +785,62 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'flex-start',
     alignItems: 'center',
-    borderRadius: 22,
-    padding: SPACING.md,
+    borderRadius: 26,
+    paddingTop: 24,
   },
   rememberBorder: {
-    borderColor: '#10B981',
-    backgroundColor: 'rgba(157, 211, 186, 0.3)',
+    borderWidth: 2,
+    borderColor: '#0D9488',
+    backgroundColor: 'rgba(13, 148, 136, 0.08)',
   },
   forgotBorder: {
-    borderColor: '#EF4444',
-    backgroundColor: 'rgba(211, 157, 157, 0.3)',
+    borderWidth: 2,
+    borderColor: '#EA580C',
+    backgroundColor: 'rgba(234, 88, 12, 0.08)',
   },
   stampBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 22,
+    paddingVertical: 9,
+    paddingHorizontal: 20,
     borderRadius: RADIUS.full,
     borderWidth: 2,
   },
   rememberStamp: {
-    borderColor: '#059669',
+    borderColor: '#0D9488',
     backgroundColor: '#FFFFFF',
   },
   rememberStampText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#059669',
-    letterSpacing: 1.2,
+    color: '#0D9488',
+    letterSpacing: 1.1,
   },
   forgotStamp: {
-    borderColor: '#DC2626',
+    borderColor: '#EA580C',
     backgroundColor: '#FFFFFF',
   },
   forgotStampText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#DC2626',
-    letterSpacing: 1.2,
+    color: '#EA580C',
+    letterSpacing: 1.1,
   },
 
-  // 4. Bottom Gesture Hint
-  bottomGestureHint: {
-    paddingVertical: SPACING.md,
+  // 4. Controls Footer
+  controls: {
+    paddingBottom: 30,
+    paddingHorizontal: 18,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'transparent',
+    flexDirection: 'row'
   },
-  bottomGestureHintText: {
-    fontSize: 13,
+  gestureHint: {
+    fontSize: 12,
     fontWeight: '600',
     color: '#64748B',
-    letterSpacing: 0.3,
+    textAlign: 'center',
   },
 });
