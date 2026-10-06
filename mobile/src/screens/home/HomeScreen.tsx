@@ -147,10 +147,14 @@ export const HomeScreen: React.FC = () => {
             <Text style={styles.statLabel}>Kỷ lục chuỗi</Text>
           </View>
           <View style={styles.statDivider} />
-          <View style={styles.statItem}>
+          <TouchableOpacity
+            style={styles.statItem}
+            activeOpacity={0.7}
+            onPress={() => (navigation as any).navigate('QuizzesTab')}
+          >
             <Text style={styles.statValue}>{progress?.totalQuizzesTaken || 0}</Text>
             <Text style={styles.statLabel}>Bài test</Text>
-          </View>
+          </TouchableOpacity>
         </View>
       </Card>
 
@@ -225,6 +229,40 @@ export const HomeScreen: React.FC = () => {
           <Text style={styles.emptyText}>Chưa có bộ flashcard nào được tải.</Text>
         </Card>
       )}
+
+      {/* 5. Luyện đề trắc nghiệm */}
+      <View style={[styles.sectionHeader, { marginTop: SPACING.xl }]}>
+        <Text style={styles.sectionTitle}>Luyện đề trắc nghiệm</Text>
+        <TouchableOpacity
+          onPress={() => (navigation as any).navigate('QuizzesTab')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Text style={styles.viewAllText}>Khám phá →</Text>
+        </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => (navigation as any).navigate('QuizzesTab')}
+      >
+        <Card elevated style={styles.quizBannerCard}>
+          <View style={styles.quizBannerRow}>
+            <View style={styles.quizBannerIcon}>
+              <Ionicons name="help-circle" size={24} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.quizBannerHeader}>
+                <Text style={styles.quizBannerTitle}>Trắc Nghiệm Kiến Thức</Text>
+                <Badge label="Thi Thử & Luyện Tập" variant="blue" />
+              </View>
+              <Text style={styles.quizBannerDesc}>
+                Kiểm tra kiến thức Frontend, React, TypeScript với chấm điểm tự động và giải thích chi tiết.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.textSubtle} />
+          </View>
+        </Card>
+      </TouchableOpacity>
     </ScreenContainer>
   );
 };
@@ -406,5 +444,44 @@ const styles = StyleSheet.create({
   emptyText: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
+  },
+  quizBannerCard: {
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  quizBannerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  quizBannerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quizBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 2,
+  },
+  quizBannerTitle: {
+    fontSize: FONT_SIZES.sm + 1,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  quizBannerDesc: {
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.textSecondary,
+    lineHeight: 16,
   },
 });
