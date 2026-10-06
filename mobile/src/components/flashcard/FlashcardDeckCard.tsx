@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.lg + 2, // 16px
     padding: SPACING.md,
-    borderWidth: 1,
+    borderWidth: 3,
   },
   defaultCard: {
     backgroundColor: COLORS.surface,
