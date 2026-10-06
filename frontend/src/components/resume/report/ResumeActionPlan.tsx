@@ -14,9 +14,15 @@ interface ParsedRewrite {
 }
 
 export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
-  bulletPointRewrites = [],
+  bulletPointRewrites,
 }) => {
-  if (!bulletPointRewrites?.length) return null;
+  const safeRewrites = Array.isArray(bulletPointRewrites)
+    ? bulletPointRewrites
+    : typeof bulletPointRewrites === 'string'
+      ? [bulletPointRewrites]
+      : [];
+
+  if (!safeRewrites.length) return null;
 
   // Phân tích câu viết lại thành Cặp (Before -> After) loại bỏ nhãn Chuẩn 1/Chuẩn 2
   const parseRewrite = (text: string): ParsedRewrite => {
@@ -71,7 +77,7 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
       </div>
 
       <div className="space-y-4">
-        {bulletPointRewrites.map((rewrite, index) => {
+        {safeRewrites.map((rewrite, index) => {
           const parsed = parseRewrite(rewrite);
 
           return (

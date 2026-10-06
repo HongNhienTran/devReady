@@ -7,21 +7,27 @@ interface ResumeGeneralAssessmentProps {
 }
 
 export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = ({ report }) => {
-  const overallScore = report.overallScore || 0;
-  const targetPosition = report.targetPosition || 'Vị trí chuyên môn';
-  const targetLevel = report.targetLevel || 'Fresher';
-  const suggestedJob = report.suggestedJob?.trim();
+  const overallScore = Math.round(Number(report?.overallScore) || 0);
+  const targetPosition = String(report?.targetPosition || 'Vị trí chuyên môn');
+  const targetLevel = String(report?.targetLevel || 'Fresher');
+  const suggestedJob = typeof report?.suggestedJob === 'string' ? report.suggestedJob.trim() : '';
 
   // Kiểm tra độ tương thích giữa vị trí ứng tuyển mục tiêu và vị trí AI phân loại phù hợp nhất
-  const cleanStr = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const cleanStr = (s: any) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isCareerAligned = suggestedJob
     ? cleanStr(suggestedJob).includes(cleanStr(targetPosition)) ||
       cleanStr(targetPosition).includes(cleanStr(suggestedJob))
     : true;
 
+  const missingSkillsArr = Array.isArray(report?.missingSkills)
+    ? report.missingSkills
+    : typeof report?.missingSkills === 'string'
+      ? [report.missingSkills]
+      : [];
+
   const missingSkillsSnippet =
-    report.missingSkills && report.missingSkills.length > 0
-      ? ` (${report.missingSkills.slice(0, 3).join(', ')})`
+    missingSkillsArr.length > 0
+      ? ` (${missingSkillsArr.slice(0, 3).join(', ')})`
       : '';
 
   // Phân tích chuyên sâu về năng lực tổng thể theo chuẩn ATS & Cấp bậc

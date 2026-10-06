@@ -14,15 +14,23 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  const formattedDate = report.analyzedAt
-    ? new Date(report.analyzedAt).toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : 'Gần đây';
+  let formattedDate = 'Gần đây';
+  try {
+    if (report?.analyzedAt) {
+      const d = new Date(report.analyzedAt);
+      if (!isNaN(d.getTime())) {
+        formattedDate = d.toLocaleDateString('vi-VN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+    }
+  } catch {
+    formattedDate = 'Gần đây';
+  }
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs">

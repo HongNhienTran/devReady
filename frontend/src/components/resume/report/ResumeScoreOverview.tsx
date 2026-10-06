@@ -6,10 +6,11 @@ interface ResumeScoreOverviewProps {
 }
 
 export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report }) => {
-  const formatScore = report.formatScore || 85;
-  const skillsScore = report.skillsScore || 80;
-  const experienceScore = report.experienceScore || 78;
-  const impactScore = report.impactScore || 70;
+  const overallScore = Math.min(100, Math.max(0, Math.round(Number(report?.overallScore) || 0)));
+  const formatScore = Math.min(100, Math.max(0, Math.round(Number(report?.formatScore) || 85)));
+  const skillsScore = Math.min(100, Math.max(0, Math.round(Number(report?.skillsScore) || 80)));
+  const experienceScore = Math.min(100, Math.max(0, Math.round(Number(report?.experienceScore) || 78)));
+  const impactScore = Math.min(100, Math.max(0, Math.round(Number(report?.impactScore) || 70)));
 
   const getScoreStatusText = (score: number) => {
     if (score >= 85) return 'Rất Tốt - Đạt Chuẩn ATS Cao';
@@ -42,13 +43,13 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
             Điểm Tổng Thể
           </span>
           <div className="flex items-baseline justify-center gap-1">
-            <span className={`text-5xl sm:text-6xl font-black ${getScoreColorClass(report.overallScore)}`}>
-              {report.overallScore}
+            <span className={`text-5xl sm:text-6xl font-black ${getScoreColorClass(overallScore)}`}>
+              {overallScore}
             </span>
             <span className="text-lg text-slate-400 font-semibold">/100</span>
           </div>
           <span className="text-sm font-bold text-slate-800 dark:text-slate-100 pt-1">
-            {getScoreStatusText(report.overallScore)}
+            {getScoreStatusText(overallScore)}
           </span>
         </div>
 

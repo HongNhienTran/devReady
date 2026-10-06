@@ -150,11 +150,14 @@ export const ResumePage: React.FC = () => {
         jobDescriptionText: jobDescription.trim() || undefined,
       });
 
-      if (evalRes.data) {
-        // Cập nhật lại danh sách CV để đồng bộ điểm mới nhất
-        loadResumeData();
+      const reportData: any = evalRes?.data || evalRes;
+      if (reportData?.id) {
+        // Cập nhật lại danh sách CV ngầm để đồng bộ điểm mới nhất
+        loadResumeData().catch(() => {});
         // Chuyển hướng sang trang báo cáo kết quả đánh giá chuyên biệt
-        navigate(`/resume/report/${evalRes.data.id}`, { state: { report: evalRes.data } });
+        navigate(`/resume/report/${reportData.id}`, { state: { report: reportData } });
+      } else {
+        throw new Error('Không nhận được dữ liệu kết quả đánh giá từ máy chủ.');
       }
     } catch (err: any) {
       console.error('Lỗi khi phân tích CV:', err);
