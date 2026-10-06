@@ -1,22 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
-  TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  TextInput,
 } from 'react-native';
-import { ScreenContainer } from '../../components/common/ScreenContainer';
-import { Card } from '../../components/common/Card';
-import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
-import { flashcardApi } from '../../api/flashcardApi';
-import { FlashcardSet } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import { ScreenContainer } from '../../components/common/ScreenContainer';
+import {
+  FlashcardDeckCard,
+  FlashcardSearchBar,
+  FlashcardFilterTabs,
+} from '../../components/flashcard';
+import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
+import { flashcardApi } from '../../api/flashcardApi';
+import { FlashcardSet } from '../../types';
 import { RootStackParamList } from '../../navigation/types';
 
 export const FlashcardsScreen: React.FC = () => {
@@ -71,66 +74,94 @@ export const FlashcardsScreen: React.FC = () => {
     }, [loadSets])
   );
 
-  const filteredSets = sets.filter((s) => {
-    if (!searchQuery.trim()) return true;
+  const filteredSets = useMemo(() => {
+    if (!searchQuery.trim()) return sets;
     const q = searchQuery.toLowerCase();
-    return (
-      s.title.toLowerCase().includes(q) ||
-      (s.targetPosition && s.targetPosition.toLowerCase().includes(q)) ||
-      (s.topic && s.topic.toLowerCase().includes(q))
-    );
-  });
+    return sets.filter((s) => {
+      return (
+        s.title.toLowerCase().includes(q) ||
+        (s.targetPosition && s.targetPosition.toLowerCase().includes(q)) ||
+        (s.topic && s.topic.toLowerCase().includes(q))
+      );
+    });
+  }, [sets, searchQuery]);
 
-  return (
-    <ScreenContainer safeAreaEdges={['top', 'left', 'right']}>
-      {/* Title & Filter Header */}
+  // Tìm bộ thẻ đang học dở để hiển thị ở mục "Tiếp tục học"
+  const continueSet = useMemo(() => {
+    // Chỉ hiển thị mục Tiếp tục học khi không tìm kiếm từ khóa
+    if (searchQuery.trim().length > 0) return null;
+
+    return sets.find((s) => {
+      const isProgress = s.status === 'IN_PROGRESS';
+      const hasPartial =
+        s.totalCards > 0 && s.masteredCards > 0 && s.masteredCards < s.totalCards;
+      return isProgress || hasPartial;
+    }) || null;
+  }, [sets, searchQuery]);
+
+  // Danh sách các bộ thẻ hiển thị ở phần "Tất cả bộ flashcard"
+  const listSets = useMemo(() => {
+    if (continueSet && !searchQuery.trim()) {
+      const remaining = filteredSets.filter((s) => s.id !== continueSet.id);
+      return remaining.length > 0 ? remaining : filteredSets;
+    }
+    return filteredSets;
+  }, [filteredSets, continueSet, searchQuery]);
+
+  const handleOpenSet = (item: FlashcardSet) => {
+    navigation.navigate('StudySession', { setId: item.id, title: item.title });
+  };
+
+  const renderHeader = () => (
+    <View>
+      {/* Header Panel */}
       <View style={styles.header}>
-        <Text style={styles.title}>Bộ Thẻ Flashcard</Text>
-        <Text style={styles.subtitle}>Chọn vị trí nghề nghiệp và bắt đầu phản xạ kiến thức</Text>
-      </View>
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Flashcard</Text>
+        </View>
+        <Text style={styles.subtitle}>Ôn luyện kiến thức CNTT</Text>
 
-      {/* Search Input */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Tìm kiếm bộ thẻ, vị trí ứng tuyển..."
-          placeholderTextColor={COLORS.textSubtle}
+        {/* Search Bar */}
+        <FlashcardSearchBar
           value={searchQuery}
           onChangeText={setSearchQuery}
+          onClear={() => setSearchQuery('')}
+          style={styles.searchBar}
         />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-          </TouchableOpacity>
-        )}
-      </View>
 
-      {/* Position Filter Pills */}
-      <View style={styles.filterListContainer}>
-        <FlatList
-          horizontal
-          data={positions}
-          keyExtractor={(item) => item}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterPills}
-          renderItem={({ item }) => {
-            const isSelected = selectedPosition === item;
-            return (
-              <TouchableOpacity
-                onPress={() => setSelectedPosition(item)}
-                style={[styles.pill, isSelected && styles.pillActive]}
-              >
-                <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                  {item === 'ALL' ? 'Tất cả' : item}
-                </Text>
-              </TouchableOpacity>
-            );
-          }}
+        {/* Filters Tabs */}
+        <FlashcardFilterTabs
+          positions={positions}
+          selectedPosition={selectedPosition}
+          onSelectPosition={setSelectedPosition}
+          style={styles.filterTabs}
         />
       </View>
 
-      {/* Sets List */}
+      {/* Continue Section (nếu có thẻ đang học dở) */}
+      {continueSet && (
+        <View style={styles.sectionBlock}>
+          <Text style={styles.sectionTitle}>Tiếp tục học</Text>
+          <FlashcardDeckCard
+            set={continueSet}
+            variant="continue"
+            onPress={() => handleOpenSet(continueSet)}
+          />
+        </View>
+      )}
+
+      {/* All Decks Section Title */}
+      <View style={[styles.sectionBlock, { marginBottom: SPACING.sm + 4 }]}>
+        <Text style={styles.sectionTitle}>Tất cả bộ flashcard</Text>
+      </View>
+    </View>
+  );
+
+  return (
+    <ScreenContainer
+      safeAreaEdges={['top', 'left', 'right']}
+      contentContainerStyle={styles.screenContent}
+    >
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -138,7 +169,7 @@ export const FlashcardsScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
-          data={filteredSets}
+          data={listSets}
           keyExtractor={(item) => item.id}
           refreshControl={
             <RefreshControl
@@ -151,69 +182,27 @@ export const FlashcardsScreen: React.FC = () => {
               tintColor={COLORS.primary}
             />
           }
+          ListHeaderComponent={renderHeader}
           contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const isCompleted = item.status === 'COMPLETED';
-            const isInProgress = item.status === 'IN_PROGRESS';
-            const progress =
-              item.totalCards > 0
-                ? Math.min(100, (item.masteredCards / item.totalCards) * 100)
-                : 0;
-
-            const borderColor = isCompleted
-              ? '#10B981'
-              : isInProgress
-              ? '#2563EB'
-              : '#E2E8F0';
-
-            return (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() =>
-                  navigation.navigate('StudySession', { setId: item.id, title: item.title })
-                }
-              >
-                <View style={[styles.cleanCard, { borderColor }]}>
-                  <View style={styles.cardHeaderRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      {item.targetPosition ? (
-                        <Text style={styles.cardTopic} numberOfLines={1}>
-                          {item.targetPosition}
-                        </Text>
-                      ) : item.topic ? (
-                        <Text style={styles.cardTopic} numberOfLines={1}>
-                          {item.topic}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-                  </View>
-
-                  {/* Progress bar */}
-                  <View style={styles.cardProgressTrack}>
-                    <View
-                      style={[
-                        styles.cardProgressFill,
-                        {
-                          width: `${progress}%`,
-                          backgroundColor: isCompleted ? '#10B981' : '#2563EB',
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <FlashcardDeckCard
+              set={item}
+              variant="default"
+              onPress={() => handleOpenSet(item)}
+              style={styles.deckCardItem}
+            />
+          )}
           ListEmptyComponent={
-            <Card style={styles.emptyContainer}>
-              <Ionicons name="layers-outline" size={40} color={COLORS.textSubtle} />
-              <Text style={styles.emptyTitle}>Không tìm thấy bộ thẻ phù hợp</Text>
-              <Text style={styles.emptySub}>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</Text>
-            </Card>
+            <View style={styles.emptyContainer}>
+              <Ionicons name="search-outline" size={36} color={COLORS.textSubtle} />
+              <Text style={styles.emptyTitle}>
+                Không tìm thấy bộ flashcard phù hợp.
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm
+              </Text>
+            </View>
           }
         />
       )}
@@ -222,128 +211,86 @@ export const FlashcardsScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  screenContent: {
+    padding: 0,
+    backgroundColor: COLORS.surface,
+  },
   header: {
-    marginBottom: SPACING.md,
+    paddingHorizontal: SPACING.md + 4,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    backgroundColor: COLORS.surface,
   },
-  title: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.sm,
-    ...COLORS.shadow,
-  },
-  searchInput: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: FONT_SIZES.sm,
-    marginLeft: SPACING.sm,
-  },
-  filterListContainer: {
-    marginBottom: SPACING.md,
-  },
-  filterPills: {
-    gap: SPACING.xs,
-  },
-  pill: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...COLORS.shadow,
-  },
-  pillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  pillText: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  pillTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  listContent: {
-    paddingBottom: SPACING.xxl,
-    gap: SPACING.sm,
-  },
-  cleanCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: SPACING.md,
-    gap: SPACING.sm,
-  },
-  cardHeaderRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
-  cardTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    color: '#0F172A',
+  title: {
+    fontSize: FONT_SIZES.xl + 2,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    color: COLORS.text,
   },
-  cardTopic: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-    marginTop: 2,
+  subtitle: {
+    fontSize: FONT_SIZES.sm + 1,
+    color: COLORS.textMuted,
+    fontWeight: '400',
   },
-  cardProgressTrack: {
-    height: 4,
-    backgroundColor: '#F1F5F9',
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
+  searchBar: {
+    marginTop: SPACING.md + 2,
+  },
+  filterTabs: {
     marginTop: SPACING.xs,
   },
-  cardProgressFill: {
-    height: '100%',
-    borderRadius: RADIUS.full,
+  sectionBlock: {
+    paddingHorizontal: SPACING.md + 4,
+    marginTop: SPACING.md + 4,
+  },
+  sectionTitle: {
+    fontSize: FONT_SIZES.md + 1,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: SPACING.sm + 4,
+  },
+  deckCardItem: {
+    marginHorizontal: SPACING.md + 4,
+    marginBottom: SPACING.sm + 4,
+  },
+  listContent: {
+    paddingBottom: SPACING.xxl,
   },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: COLORS.surface,
   },
   loadingText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    marginTop: SPACING.sm,
+    color: COLORS.textMuted,
+    fontSize: FONT_SIZES.sm + 1,
+    marginTop: SPACING.sm + 2,
   },
   emptyContainer: {
     alignItems: 'center',
-    padding: SPACING.xl,
-    gap: SPACING.xs,
-    marginTop: SPACING.lg,
+    justifyContent: 'center',
+    paddingVertical: SPACING.xxl,
+    paddingHorizontal: SPACING.md + 4,
   },
   emptyTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginTop: SPACING.sm,
-  },
-  emptySub: {
-    fontSize: FONT_SIZES.xs,
+    fontSize: FONT_SIZES.sm + 1,
     color: COLORS.textSecondary,
     textAlign: 'center',
+    marginTop: SPACING.sm + 4,
+    fontWeight: '600',
+  },
+  emptySubtitle: {
+    fontSize: FONT_SIZES.xs + 1,
+    color: COLORS.textSubtle,
+    textAlign: 'center',
+    marginTop: SPACING.xs,
   },
 });
