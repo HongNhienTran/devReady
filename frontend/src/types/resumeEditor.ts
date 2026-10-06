@@ -33,6 +33,7 @@ export interface CvStructuredContentDto {
   summary?: string;
   skills?: string[];
   categorizedSkills?: Record<string, string[]>;
+  softSkills?: string[];
   projects?: CvProjectDto[];
   experience?: CvExperienceDto[];
   education?: CvEducationDto[];

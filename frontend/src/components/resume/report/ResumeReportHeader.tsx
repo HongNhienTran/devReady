@@ -32,6 +32,20 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
     formattedDate = 'Gần đây';
   }
 
+  const handleGoToInterview = () => {
+    navigate('/interview', {
+      state: {
+        position: report.targetPosition,
+        level: report.targetLevel,
+        techStack: report.targetTechStack
+          ? report.targetTechStack.split(/[,;+]/).map((s) => s.trim()).filter(Boolean)
+          : [],
+        cvId: report.cvId,
+        jobDescription: report.jobDescription || '',
+      },
+    });
+  };
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
@@ -55,7 +69,7 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
         <div className="flex items-center flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => navigate('/interview')}
+            onClick={handleGoToInterview}
             className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 cursor-pointer"
           >
             <Mic className="w-4 h-4 text-blue-600 dark:text-blue-400" />

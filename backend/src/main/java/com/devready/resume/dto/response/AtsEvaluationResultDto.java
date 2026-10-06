@@ -37,6 +37,7 @@ public class AtsEvaluationResultDto {
     private String suggestedJob;       // Vị trí dự đoán phù hợp nhất qua KNN Classifier
     private Float cosineScore;         // Điểm số tương đồng ngữ nghĩa TF-IDF Cosine
     private Float techMatchPercentage; // Tỷ lệ phần trăm khớp công nghệ
+    private Boolean hasJd;             // true nếu ứng viên có cung cấp JD cụ thể
 
     @JsonAlias({"matched_skills", "skills_matched"})
     @JsonDeserialize(using = FlexibleStringListDeserializer.class)
@@ -45,6 +46,14 @@ public class AtsEvaluationResultDto {
     @JsonAlias({"missing_skills", "skills_missing"})
     @JsonDeserialize(using = FlexibleStringListDeserializer.class)
     private List<String> missingSkills;
+
+    @JsonAlias({"matched_soft_skills", "soft_skills_matched", "matchedSoftSkills"})
+    @JsonDeserialize(using = FlexibleStringListDeserializer.class)
+    private List<String> matchedSoftSkills;
+
+    @JsonAlias({"missing_soft_skills", "soft_skills_missing", "missingSoftSkills"})
+    @JsonDeserialize(using = FlexibleStringListDeserializer.class)
+    private List<String> missingSoftSkills;
 
     @JsonAlias({"strengths", "strong_points", "pros"})
     @JsonDeserialize(using = FlexibleStringListDeserializer.class)

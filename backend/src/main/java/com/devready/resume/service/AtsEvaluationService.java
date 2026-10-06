@@ -40,17 +40,21 @@ public class AtsEvaluationService {
         // 0. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
         CvValidityValidator.ValidationResult validityResult = CvValidityValidator.validate(safeCvText);
         if (!validityResult.isValid()) {
-            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV: {}", validityResult.getMessage());
-            throw new BusinessException(ErrorCode.INVALID_RESUME_CONTENT, validityResult.getMessage());
+            log.warn(">>> [AtsEvaluationService] Tệp không đủ tiêu chuẩn là một bản CV (isScannedOrImage={}): {}",
+                    validityResult.isScannedOrImage(), validityResult.getMessage());
+            ErrorCode errorCode = validityResult.isScannedOrImage()
+                    ? ErrorCode.RESUME_SCANNED_OR_IMAGE_ONLY
+                    : ErrorCode.INVALID_RESUME_CONTENT;
+            throw new BusinessException(errorCode, validityResult.getMessage());
         }
 
         // 1. Cơ chế Bổ Sung Ngữ Cảnh JD Chuẩn Hóa (Benchmark JD Context Bank)
-        // Nếu ứng viên không cung cấp JD hoặc JD quá ngắn (< 15 từ), tự động nạp JD chuẩn theo ngành
+        // Kiểm tra xem ứng viên có nhập JD cụ thể hay không (tối thiểu 10 từ)
+        boolean hasUserJd = (jobDescription != null && !jobDescription.trim().isBlank() && jobDescription.trim().split("\\s+").length >= 10);
         String safeJdText;
-        if (jobDescription == null || jobDescription.trim().split("\\s+").length < 15) {
+        if (!hasUserJd) {
             safeJdText = BenchmarkJdBank.getBenchmarkJd(position, level, techStack);
-            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD chi tiết -> Tự động nạp Benchmark JD Context Bank (Độ dài: {} từ)",
-                    safeJdText.split("\\s+").length);
+            log.info(">>> [AtsEvaluationService] Ứng viên KHÔNG nhập JD chi tiết -> Không chấm điểm kỹ năng theo JD mẫu (skillsScore = null)");
         } else {
             safeJdText = jobDescription.trim();
         }
@@ -61,7 +65,7 @@ public class AtsEvaluationService {
 
         // 3. Tính toán độ tương đồng Cosine Similarity giữa CV và JD (dựa trên không gian vector TF-IDF)
         double cosineScore = 0.0;
-        if (!cvTokens.isEmpty() && !jdTokens.isEmpty()) {
+        if (!cvTokens.isEmpty() && !jdTokens.isEmpty() && hasUserJd) {
             Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, jdTokens);
             double[] cvVector = vectors.get("CV");
             double[] jdVector = vectors.get("JD");
@@ -96,7 +100,7 @@ public class AtsEvaluationService {
 
         // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
         String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
-        AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText);
+        AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText, hasUserJd);
         
         if (llmResult == null) {
             log.error(">>> [AtsEvaluationService] Không nhận được phản hồi suy luận từ AI LLM (Cả Gemini Cloud và Ollama Local đều thất bại).");
@@ -106,25 +110,68 @@ public class AtsEvaluationService {
 
         // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ
         llmResult.setSuggestedJob(suggestedJob);
-        llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
-        llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
-        if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
-            llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+        llmResult.setHasJd(hasUserJd);
+
+        if (hasUserJd) {
+            llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
+            llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
+            if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
+                llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+            }
+            if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
+                llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
+            }
+        } else {
+            // Không có JD: Không gán cosine/tech match percentage và không áp đặt missing skills từ JD mẫu
+            llmResult.setCosineScore(null);
+            llmResult.setTechMatchPercentage(null);
+            if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
+                llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+            }
+            llmResult.setMissingSkills(Collections.emptyList());
         }
-        if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
-            llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
+
+        // 5.1 Đảm bảo phân tích Kỹ năng mềm (Soft Skills) luôn đầy đủ và chuẩn xác
+        if (llmResult.getMatchedSoftSkills() == null || llmResult.getMatchedSoftSkills().isEmpty()) {
+            llmResult.setMatchedSoftSkills(new ArrayList<>(structure.getFoundSoftSkills()));
+        }
+        if (hasUserJd) {
+            if (llmResult.getMissingSoftSkills() == null || llmResult.getMissingSoftSkills().isEmpty()) {
+                List<String> defaultSoftRequirements = Arrays.asList(
+                        "Làm việc nhóm (Teamwork)",
+                        "Giao tiếp (Communication)",
+                        "Giải quyết vấn đề (Problem Solving)",
+                        "Quản lý thời gian (Time Management)",
+                        "Khả năng tự học (Self-learning)"
+                );
+                List<String> missingSoft = new ArrayList<>();
+                List<String> currentMatchedSoft = llmResult.getMatchedSoftSkills() != null ? llmResult.getMatchedSoftSkills() : Collections.emptyList();
+                for (String req : defaultSoftRequirements) {
+                    String firstWord = req.split("\\s+")[0].toLowerCase();
+                    boolean exists = currentMatchedSoft.stream().anyMatch(m -> m.toLowerCase().contains(firstWord));
+                    if (!exists) {
+                        missingSoft.add(req);
+                    }
+                }
+                llmResult.setMissingSoftSkills(missingSoft);
+            }
+        } else {
+            llmResult.setMissingSoftSkills(Collections.emptyList());
         }
 
         // CHUẨN HÓA VÀ ĐẢM BẢO TÍNH NHẤT QUÁN TOÁN HỌC TUYỆT ĐỐI CHO ĐIỂM SỐ ATS:
-        // Đảm bảo tất cả 4 tiêu chí con đều nằm trên thang 0 - 100 điểm:
+        // Đảm bảo các tiêu chí con đều nằm trên thang 0 - 100 điểm:
         float format = (llmResult.getFormatScore() != null) ? llmResult.getFormatScore() : 80.0f;
         if (format <= 20.0f && format > 0.0f) {
             format = (format / 20.0f) * 100.0f;
         }
 
-        float skills = (llmResult.getSkillsScore() != null) ? llmResult.getSkillsScore() : 75.0f;
-        if (skills <= 35.0f && skills > 0.0f) {
-            skills = (skills / 35.0f) * 100.0f;
+        Float skills = llmResult.getSkillsScore();
+        if (skills != null) {
+            if (skills <= 35.0f && skills > 0.0f) {
+                skills = (skills / 35.0f) * 100.0f;
+            }
+            skills = Math.min(100.0f, Math.max(0.0f, Math.round(skills * 10.0f) / 10.0f));
         }
 
         float experience = (llmResult.getExperienceScore() != null) ? llmResult.getExperienceScore() : 70.0f;
@@ -139,18 +186,26 @@ public class AtsEvaluationService {
 
         // Làm tròn 1 chữ số thập phân và giới hạn [0, 100]
         format = Math.min(100.0f, Math.max(0.0f, Math.round(format * 10.0f) / 10.0f));
-        skills = Math.min(100.0f, Math.max(0.0f, Math.round(skills * 10.0f) / 10.0f));
         experience = Math.min(100.0f, Math.max(0.0f, Math.round(experience * 10.0f) / 10.0f));
         impact = Math.min(100.0f, Math.max(0.0f, Math.round(impact * 10.0f) / 10.0f));
 
         llmResult.setFormatScore(format);
-        llmResult.setSkillsScore(skills);
         llmResult.setExperienceScore(experience);
         llmResult.setImpactScore(impact);
 
-        // Tính overallScore chính xác 100% theo công thức trọng số:
-        // Format (20%) + Skills (35%) + Experience (30%) + Impact (15%)
-        float calculatedOverall = Math.round((format * 0.20f + skills * 0.35f + experience * 0.30f + impact * 0.15f) * 10.0f) / 10.0f;
+        float calculatedOverall;
+        if (hasUserJd && skills != null) {
+            llmResult.setSkillsScore(skills);
+            // Có JD cụ thể: Tính điểm đầy đủ 4 tiêu chí: Format (20%) + Skills (35%) + Experience (30%) + Impact (15%) = 100%
+            calculatedOverall = Math.round((format * 0.20f + skills * 0.35f + experience * 0.30f + impact * 0.15f) * 10.0f) / 10.0f;
+        } else {
+            // KHÔNG có JD cụ thể: KHÔNG tính điểm kỹ năng (skillsScore = null)
+            // Chuẩn hóa điểm tổng thể dựa trên 3 tiêu chí: Format (20%), Experience (30%), Impact (15%) -> Tổng 65%
+            llmResult.setSkillsScore(null);
+            calculatedOverall = Math.round(((format * 0.20f + experience * 0.30f + impact * 0.15f) / 0.65f) * 10.0f) / 10.0f;
+            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD -> Bỏ qua điểm kỹ năng (skillsScore=null). Overall chuẩn hóa: {}", calculatedOverall);
+        }
+
         llmResult.setOverallScore(calculatedOverall);
 
         if (calculatedOverall >= 80.0f) {
@@ -180,11 +235,11 @@ public class AtsEvaluationService {
                          .replace("Accomplished X as measured by Y, by doing Z", "")
                          .trim();
 
-        // 1. Nếu đã có cấu trúc Before / After hoặc các mẫu hợp lệ, giữ nguyên
-        if (text.toLowerCase().contains("before:") && (text.contains("->") || text.contains("→"))) {
+        // 1. Nếu đã có cấu trúc Before / After hoặc Location hoặc Feedback hoặc định dạng phân cách, giữ nguyên
+        if (text.toLowerCase().contains("before:") || text.toLowerCase().contains("location:") || text.toLowerCase().contains("vị trí:")) {
             return text;
         }
-        if (text.toLowerCase().contains("trước") && (text.contains("->") || text.contains("→"))) {
+        if (text.toLowerCase().contains("trước") && (text.contains("->") || text.contains("→") || text.contains("|"))) {
             return text;
         }
         if (text.toLowerCase().contains("thay vì viết:") || text.toLowerCase().contains("instead of:")) {
@@ -197,7 +252,7 @@ public class AtsEvaluationService {
             if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
                 String before = cleanSentence(parts[0]);
                 String after = cleanSentence(parts[1]);
-                return "Before: '" + before + "' -> After (Google XYZ): '" + after + "'";
+                return "Location: Mục Dự án / Kinh nghiệm thực tế trong CV | Before: '" + before + "' | Feedback: 'Câu mô tả cần bổ sung số liệu đo lường định lượng và làm rõ công nghệ áp dụng.' | After (Google XYZ): '" + after + "'";
             }
         }
 
@@ -238,7 +293,7 @@ public class AtsEvaluationService {
         return totalChars > 0 && ((double) englishChars / totalChars) > 0.7;
     }
 
-    private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription) {
+    private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription, boolean hasUserJd) {
         boolean isEnglishCv = isEnglishText(sanitizedText);
 
         String systemPrompt = """
@@ -267,23 +322,25 @@ public class AtsEvaluationService {
             - Tính overallScore = Math.round(formatScore * 0.20 + skillsScore * 0.35 + experienceScore * 0.30 + impactScore * 0.15).
             - Phân loại matchLevel: 'HIGH' (>= 80), 'MEDIUM' (60-79), 'LOW' (< 60).
             - Liệt kê chính xác matchedSkills (đã có trong CV) và missingSkills (cần thiết cho vị trí nhưng CV còn thiếu).
+            - [BẮT BUỘC ĐỐI SOÁT KỸ NĂNG MỀM / SOFT SKILLS]:
+              * matchedSoftSkills: Liệt kê các kỹ năng mềm mà ứng viên THỰC TẾ ĐÃ THỂ HIỆN trong CV (ví dụ: "Làm việc nhóm (Teamwork)", "Giao tiếp (Communication)", "Giải quyết vấn đề (Problem Solving)", "Khả năng tự học (Self-learning)", "Quản lý thời gian (Time Management)",...).
+              * missingSoftSkills: Liệt kê các kỹ năng mềm quan trọng theo cấp bậc và vị trí mà ứng viên nên bổ sung để tăng tính thuyết phục (ví dụ: "Thuyết trình kỹ thuật", "Tư duy phản biện", "Thích ứng nhanh",...).
             - [BẮT BUỘC] strengths: Cung cấp từ 3 - 5 ĐIỂM MẠNH NỔI BẬT. Mỗi điểm mạnh phải giải thích chi tiết, trích dẫn bằng chứng cụ thể từ dự án hoặc kỹ năng có trong CV.
             - [BẮT BUỘC] weaknesses: Cung cấp từ 3 - 5 ĐIỂM YẾU / LỖ HỔNG CẦN KHẮC PHỤC (KHÔNG ĐƯỢC ĐỂ TRỐNG HOẶC QUÁ ÍT). Phân tích rõ các công nghệ còn thiếu so với chuẩn ngành, thiếu sót về số liệu định lượng đo lường, cấu trúc dự án hoặc độ sâu kinh nghiệm.
             - [BẮT BUỘC] suggestions: Cung cấp từ 3 - 4 GỢI Ý HÀNH ĐỘNG THỰC TẾ.
             - [BẮT BUỘC VỀ TỐI ƯU GOOGLE XYZ CHO CẢ DỰ ÁN (PROJECTS) VÀ KINH NGHIỆM (WORK EXPERIENCE)]:
               * Đọc kỹ toàn bộ các Dự án (Projects) và Kinh nghiệm làm việc (Work Experience / Employment) trong CV.
-              * BẮT BUỘC trích xuất từ 3 ĐẾN 5 CÂU (TUYỆT ĐỐI KHÔNG ĐƯỢC CHỈ TRẢ VỀ 1 HAY 2 CÂU SƠ SÀI):
-                + Ít nhất 2 câu từ các Dự Án thực tế (Projects): Tập trung vào cách mô tả chức năng, quy mô, tải hệ thống, công nghệ áp dụng.
-                + Ít nhất 2 câu từ Kinh Nghiệm làm việc (Work Experience): Tập trung vào cách mô tả trách nhiệm, giải quyết bài toán kỹ thuật, quy trình.
-              * CÔNG THỨC GOOGLE XYZ: "Accomplished [X] as measured by [Y], by doing [Z]"
-                + X (Thành tựu): Bắt đầu bằng động từ hành động mạnh (Developed, Architected, Engineered, Optimized, Automated, Built,...).
-                + Y (Định lượng đo lường): BẮT BUỘC có con số cụ thể (ví dụ: tăng 35% performance, giảm latency từ 1.2s xuống 200ms, phục vụ 10,000+ users, nâng test coverage lên 85%, giảm 40% lỗi phát sinh, tự động hóa 150+ kịch bản test,...).
-                + Z (Phương pháp & Công nghệ): Nêu rõ tech stack, framework hoặc giải pháp kỹ thuật đã áp dụng.
+              * BẮT BUỘC trích xuất từ 3 ĐẾN 5 CÂU CẦN TỐI ƯU (tối thiểu 2 câu từ Dự án và 1-2 câu từ Kinh nghiệm làm việc).
+              * YÊU CẦU BẮT BUỘC CHO MỖI CÂU:
+                1. CHỈ RÕ VỊ TRÍ (Location): Ghi rõ câu đó nằm ở đâu trong CV để người dùng nhận ra ngay (ví dụ: "Mục Dự án: Hệ thống Chat Real-time (Projects) - Dòng 2" hoặc "Mục Kinh nghiệm: Công ty ABC - Vị trí Frontend Developer").
+                2. TRÍCH NGUYÊN VĂN CÂU CŨ (Before): Trích đúng câu gạch đầu dòng còn sơ sài trong CV.
+                3. NHẬN XÉT NGẮN GỌN (Feedback): Nhận xét súc tích trong 1 câu tại sao câu này chưa tốt (ví dụ: câu mô tả đầu việc thụ động, thiếu số liệu định lượng Y đo lường kết quả, chưa làm rõ công nghệ áp dụng Z).
+                4. ĐỀ XUẤT VIẾT LẠI HOÀN CHỈNH (After): Viết lại câu hoàn chỉnh theo chuẩn Google XYZ giàu số liệu và công nghệ ("Accomplished [X] as measured by [Y], by doing [Z]").
               * ĐỊNH DẠNG MỖI PHẦN TỬ TRONG bulletPointRewrites:
-                "Before: '[Trích nguyên văn câu chưa tối ưu trong CV]' -> After (Google XYZ): '[Câu viết lại hoàn chỉnh giàu số liệu định lượng và công nghệ]'"
+                "Location: [Vị trí cụ thể trong CV] | Before: '[Trích nguyên văn câu trong CV]' | Feedback: '[Ghi chú ngắn gọn điểm cần sửa]' | After (Google XYZ): '[Câu viết lại hoàn chỉnh]'"
               * LƯU Ý ĐẶC BIỆT:
-                - TUYỆT ĐỐI KHÔNG chép lại chuỗi chữ nghĩa "Accomplished X as measured by Y" hay các từ "Chuẩn 1", "Chuẩn 2".
-                - Đồng bộ ngôn ngữ: Nếu CV là Tiếng Anh -> Before và After hoàn toàn bằng TIẾNG ANH. Nếu CV là Tiếng Việt -> Before và After hoàn toàn bằng TIẾNG VIỆT.
+                - TUYỆT ĐỐI KHÔNG chép lại chuỗi chữ nghĩa chung chung "Accomplished X as measured by Y" hay các từ "Chuẩn 1", "Chuẩn 2".
+                - Đồng bộ ngôn ngữ: Nếu CV là Tiếng Anh -> Before và After viết bằng TIẾNG ANH. Nếu CV là Tiếng Việt -> Toàn bộ viết bằng TIẾNG VIỆT.
             
             BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ:
             {
@@ -295,14 +352,14 @@ public class AtsEvaluationService {
               "matchLevel": "HIGH" | "MEDIUM" | "LOW",
               "matchedSkills": ["skill1", "skill2"],
               "missingSkills": ["skill3", "skill4"],
+              "matchedSoftSkills": ["Làm việc nhóm", "Giao tiếp"],
+              "missingSoftSkills": ["Giải quyết vấn đề", "Quản lý thời gian"],
               "strengths": ["Điểm mạnh 1 chi tiết...", "Điểm mạnh 2 chi tiết...", "Điểm mạnh 3 chi tiết..."],
               "weaknesses": ["Điểm yếu 1 chi tiết...", "Điểm yếu 2 chi tiết...", "Điểm yếu 3 chi tiết..."],
               "suggestions": ["Gợi ý 1...", "Gợi ý 2...", "Gợi ý 3..."],
               "bulletPointRewrites": [
-                "Before: '[Trích câu thực tế từ Dự án còn sơ sài trong CV]' -> After (Google XYZ): '[Viết lại dự án với động từ hành động mạnh, số liệu định lượng cụ thể và công nghệ]'",
-                "Before: '[Trích câu thực tế khác từ Dự án trong CV]' -> After (Google XYZ): '[Viết lại dự án thứ 2 với số liệu đo lường và kết quả]'",
-                "Before: '[Trích câu thực tế từ Kinh nghiệm làm việc trong CV]' -> After (Google XYZ): '[Viết lại kinh nghiệm với số liệu cụ thể và công nghệ]'",
-                "Before: '[Trích câu thực tế khác từ Kinh nghiệm làm việc trong CV]' -> After (Google XYZ): '[Viết lại kinh nghiệm với tác động đo lường được]'"
+                "Location: Mục Dự án: Website Thương mại điện tử (Dòng 2) | Before: 'Xây dựng website bán hàng bằng React và Node.js' | Feedback: 'Câu chỉ liệt kê nhiệm vụ cơ bản, thiếu động từ mạnh và chưa có số liệu đo lường lượng truy cập.' | After (Google XYZ): 'Phát triển nền tảng thương mại điện tử phục vụ 5,000+ người dùng hoạt động hàng tháng với thời gian phản hồi trang dưới 300ms bằng cách áp dụng Next.js, Redux Toolkit và tối ưu CDN.'",
+                "Location: Mục Kinh nghiệm: Công ty ABC - Frontend Developer | Before: 'Responsible for optimizing website performance and fixing UI bugs' | Feedback: 'Câu dùng từ thụ động Responsible for, thiếu số liệu định lượng mức độ cải thiện và thiếu công nghệ tối ưu cụ thể.' | After (Google XYZ): 'Accelerated web page load speed by 45% and reduced frontend defects by 60% by implementing lazy loading, code-splitting, and memoization in React.js.'"
               ]
             }
             """;
@@ -327,6 +384,17 @@ public class AtsEvaluationService {
                 isEnglishCv ? "TIẾNG ANH (ENGLISH)" : "TIẾNG VIỆT (VIETNAMESE)",
                 sanitizedText.length() > 6500 ? sanitizedText.substring(0, 6500) + "..." : sanitizedText
         );
+
+        if (!hasUserJd) {
+            userPrompt += """
+                
+                LƯU Ý ĐẶC BIỆT KHI ĐÁNH GIÁ (ỨNG VIÊN KHÔNG ĐIỀN BẢN MÔ TẢ CÔNG VIỆC JD CỤ THỂ):
+                - Ứng viên KHÔNG cung cấp JD cụ thể của doanh nghiệp (chỉ chọn vị trí và cấp bậc ứng tuyển).
+                - Vì kỹ năng trong JD mẫu chỉ mang tính chung chung không đại diện cho mọi công ty, TUYỆT ĐỐI KHÔNG chấm điểm kỹ năng: ĐẶT "skillsScore": null TRONG JSON KẾT QUẢ.
+                - KHÔNG phán xét hay liệt kê missingSkills từ JD mẫu: ĐẶT "missingSkills": [].
+                - Chỉ chấm điểm 3 tiêu chí khách quan: formatScore (0 - 100), experienceScore (0 - 100) và impactScore (0 - 100).
+                """;
+        }
 
         return aiService.generateStructured(systemPrompt, userPrompt, AtsEvaluationResultDto.class);
     }

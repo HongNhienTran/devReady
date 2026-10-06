@@ -23,7 +23,7 @@ public class CvExtractionService {
      */
     public String extractText(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            return "Tệp CV không có nội dung.";
+            return "";
         }
 
         try (InputStream inputStream = file.getInputStream()) {
@@ -31,11 +31,23 @@ public class CvExtractionService {
             String rawText = tika.parseToString(inputStream);
             String cleanText = cleanAndNormalizeText(rawText);
             log.info(">>> [Apache Tika] Đã trích xuất thành công {} ký tự văn bản.", cleanText.length());
-            return cleanText.isBlank() ? "Nội dung CV từ tệp: " + file.getOriginalFilename() : cleanText;
+            return cleanText;
         } catch (Exception e) {
-            log.warn(">>> [Apache Tika Warning] Không thể bóc tách đầy đủ tệp CV: {}. Dùng fallback an toàn.", e.getMessage());
-            return "Hồ sơ ứng viên: " + file.getOriginalFilename() + "\n(Văn bản được bóc tách từ file nạp lên)";
+            log.warn(">>> [Apache Tika Warning] Không thể bóc tách đầy đủ tệp CV: {}.", e.getMessage());
+            return "";
         }
+    }
+
+    /**
+     * Kiểm tra xem văn bản trích xuất có phải là tệp hình ảnh phẳng / scan không có lớp văn bản (Text Layer)
+     */
+    public boolean isImageOrScannedDoc(String extractedText) {
+        if (extractedText == null || extractedText.isBlank()) {
+            return true;
+        }
+        String trimmed = extractedText.trim();
+        String[] words = trimmed.split("\\s+");
+        return words.length < 20 || trimmed.length() < 80;
     }
 
     /**

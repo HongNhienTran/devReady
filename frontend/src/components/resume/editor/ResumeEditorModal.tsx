@@ -383,6 +383,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
                   data={structuredData}
                   onChange={handleUpdateSection}
                   recommendedSkills={currentAnalysis?.missingSkills || []}
+                  recommendedSoftSkills={currentAnalysis?.missingSoftSkills || []}
                 />
                 <ResumeSectionProjects data={structuredData} onChange={handleUpdateSection} />
                 <ResumeSectionExperience data={structuredData} onChange={handleUpdateSection} />

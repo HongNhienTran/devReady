@@ -3,6 +3,7 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { resumeService, CvAnalysisResult } from '@/services/resumeService';
 import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeader';
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
+import { ResumeSkillsComparison } from '@/components/resume/report/ResumeSkillsComparison';
 import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
 import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
 import { ResumeSuggestedQuestions } from '@/components/resume/report/ResumeSuggestedQuestions';
@@ -105,20 +106,27 @@ export const ResumeReportPage: React.FC = () => {
     navigate(`/resume/editor/${report.cvId || report.id}`, { state: { report } });
   };
 
+  const locationJd = (location.state as any)?.jobDescription || (location.state as any)?.report?.jobDescription || '';
+
   // Chuẩn hóa dữ liệu an toàn tuyệt đối tránh mọi runtime exception
   const safeReport: CvAnalysisResult = {
     ...report,
+    jobDescription: locationJd || report.jobDescription || '',
     targetPosition: String(report.targetPosition || 'Vị trí chuyên môn'),
     targetLevel: String(report.targetLevel || 'Fresher'),
     targetTechStack: String(report.targetTechStack || ''),
     suggestedJob: typeof report.suggestedJob === 'string' ? report.suggestedJob : '',
     overallScore: Math.min(100, Math.max(0, Math.round(Number(report.overallScore) || 0))),
     formatScore: Math.min(100, Math.max(0, Math.round(Number(report.formatScore) || 85))),
-    skillsScore: Math.min(100, Math.max(0, Math.round(Number(report.skillsScore) || 80))),
+    skillsScore: report.skillsScore !== null && report.skillsScore !== undefined
+      ? Math.min(100, Math.max(0, Math.round(Number(report.skillsScore))))
+      : null,
     experienceScore: Math.min(100, Math.max(0, Math.round(Number(report.experienceScore) || 75))),
     impactScore: Math.min(100, Math.max(0, Math.round(Number(report.impactScore) || 70))),
     matchedSkills: Array.isArray(report.matchedSkills) ? report.matchedSkills : (typeof report.matchedSkills === 'string' ? [report.matchedSkills] : []),
     missingSkills: Array.isArray(report.missingSkills) ? report.missingSkills : (typeof report.missingSkills === 'string' ? [report.missingSkills] : []),
+    matchedSoftSkills: Array.isArray(report.matchedSoftSkills) ? report.matchedSoftSkills : (typeof report.matchedSoftSkills === 'string' ? [report.matchedSoftSkills] : []),
+    missingSoftSkills: Array.isArray(report.missingSoftSkills) ? report.missingSoftSkills : (typeof report.missingSoftSkills === 'string' ? [report.missingSoftSkills] : []),
     strengths: Array.isArray(report.strengths) ? report.strengths : (typeof report.strengths === 'string' ? [report.strengths] : []),
     weaknesses: Array.isArray(report.weaknesses) ? report.weaknesses : (typeof report.weaknesses === 'string' ? [report.weaknesses] : []),
     suggestions: Array.isArray(report.suggestions) ? report.suggestions : (typeof report.suggestions === 'string' ? [report.suggestions] : []),
@@ -154,14 +162,28 @@ export const ResumeReportPage: React.FC = () => {
         {/* 3. General AI ATS Assessment & Executive Summary */}
         <ResumeGeneralAssessment report={safeReport} />
 
-        {/* 4. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
+        {/* 4. Skills & Competencies Comparison (Technical & Soft Skills) - Chỉ hiển thị khi có đánh giá điểm kỹ năng (có JD) */}
+        {safeReport.skillsScore !== null && safeReport.skillsScore !== undefined && (
+          <ResumeSkillsComparison
+            hasJd={true}
+            matchedSkills={safeReport.matchedSkills}
+            missingSkills={safeReport.missingSkills}
+            matchedSoftSkills={safeReport.matchedSoftSkills}
+            missingSoftSkills={safeReport.missingSoftSkills}
+            jobDescription={safeReport.jobDescription}
+          />
+        )}
+
+
+        {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
         <ResumeActionPlan
           bulletPointRewrites={safeReport.bulletPointRewrites}
         />
 
-        {/* 5. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
+        {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
         <ResumeSuggestedQuestions
           questions={safeReport.suggestedQuestions}
+          report={safeReport}
         />
       </div>
     </ErrorBoundary>

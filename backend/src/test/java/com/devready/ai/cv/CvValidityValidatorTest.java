@@ -13,10 +13,24 @@ class CvValidityValidatorTest {
         CvValidityValidator.ValidationResult resultNull = CvValidityValidator.validate(null);
         assertFalse(resultNull.isValid());
         assertEquals(0, resultNull.getValidityScore());
+        assertTrue(resultNull.isScannedOrImage());
 
         CvValidityValidator.ValidationResult resultBlank = CvValidityValidator.validate("   ");
         assertFalse(resultBlank.isValid());
         assertEquals(0, resultBlank.getValidityScore());
+        assertTrue(resultBlank.isScannedOrImage());
+    }
+
+    @Test
+    @DisplayName("CV dạng hình ảnh / scan không có Text Layer phải bị từ chối với cờ isScannedOrImage")
+    void testValidate_ScannedOrImageCv_ReturnsInvalidWithFlag() {
+        String metadataOnlyText = "Producer: Canva PDF Generator 2026";
+        CvValidityValidator.ValidationResult result = CvValidityValidator.validate(metadataOnlyText);
+
+        assertFalse(result.isValid());
+        assertTrue(result.isScannedOrImage());
+        assertTrue(result.getMessage().contains("hình ảnh hoặc file scan"));
+        assertTrue(result.getMessage().contains("Text Layer"));
     }
 
     @Test

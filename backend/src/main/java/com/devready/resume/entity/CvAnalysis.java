@@ -49,11 +49,20 @@ public class CvAnalysis {
     @Column(name = "target_tech_stack", columnDefinition = "TEXT")
     private String targetTechStack;
 
+    @Column(name = "job_description", columnDefinition = "TEXT")
+    private String jobDescription;
+
     @Column(name = "matched_skills", columnDefinition = "TEXT")
     private String matchedSkills;
 
     @Column(name = "missing_skills", columnDefinition = "TEXT")
     private String missingSkills;
+
+    @Column(name = "matched_soft_skills", columnDefinition = "TEXT")
+    private String matchedSoftSkills;
+
+    @Column(name = "missing_soft_skills", columnDefinition = "TEXT")
+    private String missingSoftSkills;
 
     @Column(name = "suggested_job", length = 150)
     private String suggestedJob;
