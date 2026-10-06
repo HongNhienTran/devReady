@@ -40,6 +40,7 @@ export interface FlashcardSet {
   attemptStatus?: string | null;
   lastFlashcard?: FlashcardId | null;
   viewedFlashcardIds?: FlashcardId[];
+  cards?: FlashcardItem[];
 }
 
 export type FlashcardId = string;
@@ -86,6 +87,7 @@ export interface FlashcardChallenge {
   reviewedCards: number;
   correctCards: number;
   items: FlashcardChallengeItem[];
+  itemCount?: number;
 }
 
 // Learning Progress & Streak
