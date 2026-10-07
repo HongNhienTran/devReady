@@ -50,5 +50,17 @@ export const API_CONFIG = {
       create: (candidateId: string) => `/learning/progress/${candidateId}`,
       update: (candidateId: string) => `/learning/progress/${candidateId}`,
     },
+    quizzes: {
+      list: '/quizzes',
+      topics: '/quizzes/topics',
+      detail: (id: number | string) => `/quizzes/${id}`,
+    },
+    quizAttempts: {
+      start: (quizId: number | string) => `/quiz-attempts/${quizId}/start`,
+      saveAnswer: (attemptId: number | string) => `/quiz-attempts/${attemptId}/answers`,
+      submit: (attemptId: number | string) => `/quiz-attempts/${attemptId}/submit`,
+      result: (attemptId: number | string) => `/quiz-attempts/${attemptId}/result`,
+      myHistory: '/quiz-attempts/my-history',
+    },
   },
 };

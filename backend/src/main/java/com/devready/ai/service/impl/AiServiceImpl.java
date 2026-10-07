@@ -39,13 +39,13 @@ public class AiServiceImpl implements AiService {
     @Value("${gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${gemini.model:gemini-2.5-flash}")
+    @Value("${gemini.model:gemini-flash-latest}")
     private String geminiModel;
 
     @Value("${groq.api-key:}")
     private String groqApiKey;
 
-    @Value("${groq.model:llama-3.3-70b-versatile}")
+    @Value("${groq.model:openai/gpt-oss-120b}")
     private String groqModel;
 
     @Value("${spring.ai.ollama.base-url:http://localhost:11434}")
@@ -164,7 +164,19 @@ public class AiServiceImpl implements AiService {
     }
 
     private String callGeminiApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
-        String model = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim().toLowerCase() : "gemini-3.8-flash";
+        String model = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim().toLowerCase() : "gemini-flash-latest";
+        try {
+            return doCallGemini(model, systemPrompt, userPrompt, jsonOutput);
+        } catch (Exception e) {
+            if (!"gemini-flash-latest".equalsIgnoreCase(model)) {
+                log.warn(">>> [AiService] Gemini model '{}' gặp lỗi: {}. Tự động thử lại với 'gemini-flash-latest'...", model, e.getMessage());
+                return doCallGemini("gemini-flash-latest", systemPrompt, userPrompt, jsonOutput);
+            }
+            throw e;
+        }
+    }
+
+    private String doCallGemini(String model, String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
         String url = String.format(
                 "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
                 model, geminiApiKey.trim()
@@ -216,7 +228,19 @@ public class AiServiceImpl implements AiService {
     }
 
     private String callGroqApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
-        String model = (groqModel != null && !groqModel.isBlank()) ? groqModel.trim() : "llama-3.3-70b-versatile";
+        String model = (groqModel != null && !groqModel.isBlank()) ? groqModel.trim() : "openai/gpt-oss-120b";
+        try {
+            return doCallGroq(model, systemPrompt, userPrompt, jsonOutput);
+        } catch (Exception e) {
+            if (!"openai/gpt-oss-120b".equalsIgnoreCase(model)) {
+                log.warn(">>> [AiService] Groq model '{}' gặp lỗi: {}. Tự động thử lại với 'openai/gpt-oss-120b'...", model, e.getMessage());
+                return doCallGroq("openai/gpt-oss-120b", systemPrompt, userPrompt, jsonOutput);
+            }
+            throw e;
+        }
+    }
+
+    private String doCallGroq(String model, String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {
         String url = "https://api.groq.com/openai/v1/chat/completions";
 
         Map<String, Object> requestBody = new HashMap<>();

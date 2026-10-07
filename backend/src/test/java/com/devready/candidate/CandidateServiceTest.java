@@ -59,12 +59,10 @@ class CandidateServiceTest {
     }
 
     @Test
-    @DisplayName("calculateMatchScore returns null when candidate has zero activity/data")
+    @DisplayName("calculateMatchScore returns null when candidate has zero activity/data for target position")
     void calculateMatchScore_WhenNoData_ReturnsNull() {
-        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString())).thenReturn(null);
-        when(candidateReadinessRepository.findLatestCvScore(candidateId)).thenReturn(null);
-        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString())).thenReturn(null);
-        when(candidateReadinessRepository.findAverageInterviewScore(candidateId)).thenReturn(null);
+        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(null);
+        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(null);
         when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(null);
         when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(null);
 
@@ -73,62 +71,55 @@ class CandidateServiceTest {
     }
 
     @Test
-    @DisplayName("calculateMatchScore calculates correctly with all 3 sources (35% CV + 45% Interview + 20% Learning)")
-    void calculateMatchScore_WithAllThreeSources_CalculatesAccurately() {
-        // CV: 80, Interview: 75, Quiz: 90, Flashcard Mastery: 80 -> Learning: 0.6*90 + 0.4*80 = 86
-        // Raw: 0.35 * 80 + 0.45 * 75 + 0.20 * 86 = 28.0 + 33.75 + 17.20 = 78.95 -> 79
+    @DisplayName("calculateMatchScore calculates correctly with both CV and Interview (50% CV + 50% Interview)")
+    void calculateMatchScore_WithBothCvAndInterview_CalculatesAccurately() {
+        // CV: 80, Interview: 75
+        // Raw: 0.50 * 80 + 0.50 * 75 = 40.0 + 37.5 = 77.5 -> 78
         // Reality Gap: |80 - 75| = 5 <= 20 -> no penalty
-        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString())).thenReturn(80f);
-        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString())).thenReturn(75.0);
+        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(80f);
+        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(75.0);
         when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(90.0);
         when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(80.0);
 
         Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
-        assertThat(score).isEqualTo(79);
+        assertThat(score).isEqualTo(78);
     }
 
     @Test
-    @DisplayName("calculateMatchScore applies penalty when Reality Gap exceeds 20 points (e.g. CV 90 vs Interview 40)")
-    void calculateMatchScore_WithHighRealityGap_AppliesPenalty() {
-        // CV: 90, Interview: 40, Learning: 50
-        // Raw: 0.35 * 90 + 0.45 * 40 + 0.20 * 50 = 31.5 + 18.0 + 10.0 = 59.5
-        // Reality Gap: |90 - 40| = 50. Penalty = 0.3 * (50 - 20) = 9.0
-        // Final: 59.5 - 9.0 = 50.5 -> 51
-        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString())).thenReturn(90f);
-        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString())).thenReturn(40.0);
+    @DisplayName("calculateMatchScore calculates correctly with divergent scores (50% CV + 50% Interview)")
+    void calculateMatchScore_WithDivergentScores_Calculates50_50() {
+        // CV: 90, Interview: 40 -> 0.50 * 90 + 0.50 * 40 = 45.0 + 20.0 = 65.0 -> 65
+        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(90f);
+        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(40.0);
         when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(50.0);
         when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(null);
 
         Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
-        assertThat(score).isEqualTo(51);
+        assertThat(score).isEqualTo(65);
     }
 
     @Test
-    @DisplayName("calculateMatchScore calculates 70% CV + 30% Learning when no interview data")
-    void calculateMatchScore_WithOnlyCvAndLearning_Calculates70_30() {
-        // CV: 85, Learning: 70
-        // Score: 0.70 * 85 + 0.30 * 70 = 59.5 + 21.0 = 80.5 -> 81
-        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString())).thenReturn(85f);
-        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString())).thenReturn(null);
-        when(candidateReadinessRepository.findAverageInterviewScore(candidateId)).thenReturn(null);
-        when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(70.0);
-        when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(null);
-
-        Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
-        assertThat(score).isEqualTo(81);
-    }
-
-    @Test
-    @DisplayName("calculateMatchScore returns CV score when only CV exists")
+    @DisplayName("calculateMatchScore returns CV score when only CV exists for target position")
     void calculateMatchScore_WithOnlyCv_ReturnsCvScore() {
-        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString())).thenReturn(72f);
-        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString())).thenReturn(null);
-        when(candidateReadinessRepository.findAverageInterviewScore(candidateId)).thenReturn(null);
+        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(72f);
+        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(null);
         when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(null);
         when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(null);
 
         Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
         assertThat(score).isEqualTo(72);
+    }
+
+    @Test
+    @DisplayName("calculateMatchScore returns Interview score when only Interview exists for target position")
+    void calculateMatchScore_WithOnlyInterview_ReturnsInterviewScore() {
+        when(candidateReadinessRepository.findLatestCvScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(null);
+        when(candidateReadinessRepository.findAverageInterviewScoreByPosition(eq(candidateId), anyString(), anyString())).thenReturn(84.0);
+        when(candidateReadinessRepository.findAverageQuizScore(candidateId)).thenReturn(null);
+        when(candidateReadinessRepository.findFlashcardMasteryRate(candidateId)).thenReturn(null);
+
+        Integer score = candidateService.calculateMatchScore(candidateId, Position.BACKEND_DEVELOPER);
+        assertThat(score).isEqualTo(84);
     }
 
     @Test

@@ -100,6 +100,10 @@ public class CvStructureAnalyzer {
         softSkillKeywords.put("Giải quyết vấn đề (Problem Solving)", Arrays.asList("problem solving", "giải quyết vấn đề", "tư duy logic", "analytical"));
         softSkillKeywords.put("Khả năng tự học (Self-learning)", Arrays.asList("tự học", "self-study", "học hỏi", "learn", "chủ động"));
         softSkillKeywords.put("Đọc tài liệu tiếng Anh (English)", Arrays.asList("tiếng anh", "english", "toeic", "ielts", "đọc tài liệu", "tiếng anh chuyên ngành"));
+        softSkillKeywords.put("Quản lý thời gian (Time Management)", Arrays.asList("time management", "quản lý thời gian", "tiến độ", "deadline", "đúng hạn"));
+        softSkillKeywords.put("Tư duy phản biện (Critical Thinking)", Arrays.asList("critical thinking", "tư duy phản biện", "tư duy phân tích", "analytical thinking"));
+        softSkillKeywords.put("Thích ứng linh hoạt (Adaptability)", Arrays.asList("adaptability", "thích ứng", "linh hoạt", "flexible", "fast learner"));
+        softSkillKeywords.put("Tinh thần chủ động (Proactivity)", Arrays.asList("chủ động", "proactive", "ownership", "trách nhiệm", "initiative"));
 
         List<String> foundSoftSkills = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : softSkillKeywords.entrySet()) {

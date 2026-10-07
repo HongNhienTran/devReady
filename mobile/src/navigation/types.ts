@@ -7,6 +7,8 @@ export type RootStackParamList = {
   StudySummary: { summary: any; setTitle: string };
   DailyChallengeStudy: { challengeId: string };
   QuizDetail: { quizId: string; title: string };
+  QuizTake: { quizId: number | string; title: string; mode?: 'PRACTICE' | 'EXAM' };
+  QuizResult: { attemptId: number | string; result?: any };
 };
 
 export type AuthStackParamList = {

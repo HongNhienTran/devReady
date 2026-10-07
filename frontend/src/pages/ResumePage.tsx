@@ -150,11 +150,22 @@ export const ResumePage: React.FC = () => {
         jobDescriptionText: jobDescription.trim() || undefined,
       });
 
-      if (evalRes.data) {
-        // Cập nhật lại danh sách CV để đồng bộ điểm mới nhất
-        loadResumeData();
+      const reportData: any = evalRes?.data || evalRes;
+      if (reportData?.id) {
+        // Cập nhật lại danh sách CV ngầm để đồng bộ điểm mới nhất
+        loadResumeData().catch(() => {});
         // Chuyển hướng sang trang báo cáo kết quả đánh giá chuyên biệt
-        navigate(`/resume/report/${evalRes.data.id}`, { state: { report: evalRes.data } });
+        navigate(`/resume/report/${reportData.id}`, {
+          state: {
+            report: {
+              ...reportData,
+              jobDescription: jobDescription.trim() || reportData.jobDescription,
+            },
+            jobDescription: jobDescription.trim() || reportData.jobDescription,
+          },
+        });
+      } else {
+        throw new Error('Không nhận được dữ liệu kết quả đánh giá từ máy chủ.');
       }
     } catch (err: any) {
       console.error('Lỗi khi phân tích CV:', err);
@@ -162,8 +173,8 @@ export const ResumePage: React.FC = () => {
       const msg = err?.message || err?.response?.data?.message || (typeof err === 'string' ? err : 'Có lỗi xảy ra trong quá trình phân tích CV.');
       const lowerMsg = String(msg).toLowerCase();
       
-      // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004 hoặc thông báo đặc trưng)
-      const isInvalidCv = statusCode === 3004 || 
+      // Bắt lỗi Gatekeeper: tệp không đạt tiêu chuẩn CV (mã lỗi 3004, 3005 hoặc thông báo đặc trưng)
+      const isInvalidCv = statusCode === 3004 || statusCode === 3005 ||
         lowerMsg.includes('không đạt chuẩn') ||
         lowerMsg.includes('không đủ tiêu chuẩn') || 
         lowerMsg.includes('thiếu danh mục') || 
@@ -173,7 +184,12 @@ export const ResumePage: React.FC = () => {
         lowerMsg.includes('chi tiết lỗi') ||
         lowerMsg.includes('chuẩn ats') ||
         lowerMsg.includes('gatekeeper') ||
-        lowerMsg.includes('invalid_resume_content');
+        lowerMsg.includes('hình ảnh') ||
+        lowerMsg.includes('file scan') ||
+        lowerMsg.includes('text layer') ||
+        lowerMsg.includes('tử huyệt ats') ||
+        lowerMsg.includes('invalid_resume_content') ||
+        lowerMsg.includes('resume_scanned_or_image_only');
 
       if (isInvalidCv) {
         setInvalidCvError(msg);

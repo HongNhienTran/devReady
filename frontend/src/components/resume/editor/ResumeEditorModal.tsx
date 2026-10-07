@@ -258,7 +258,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
-      <div className="relative w-full max-w-7xl h-[94vh] bg-slate-100 dark:bg-slate-950 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-[1640px] xl:max-w-[1720px] h-[95vh] bg-slate-100/90 dark:bg-slate-950 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col overflow-hidden">
         
         {/* TOP APP BAR */}
         <div className="px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -375,22 +375,23 @@ export const ResumeEditorModal: React.FC<Props> = ({
           ) : (
             <div className="w-full h-full grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden">
               
-              {/* LEFT 7 COLS: FORM SECTION EDITOR */}
-              <div className="lg:col-span-7 h-full overflow-y-auto p-4 sm:p-6 space-y-6">
+              {/* LEFT 8 COLS: FORM SECTION EDITOR */}
+              <div className="lg:col-span-8 h-full overflow-y-auto p-5 sm:p-8 xl:p-10 space-y-7 xl:space-y-8 bg-slate-100/70 dark:bg-slate-950">
                 <ResumeSectionGeneral data={structuredData} onChange={handleUpdateSection} />
                 <ResumeSectionSummary data={structuredData} onChange={handleUpdateSection} />
                 <ResumeSectionSkills
                   data={structuredData}
                   onChange={handleUpdateSection}
                   recommendedSkills={currentAnalysis?.missingSkills || []}
+                  recommendedSoftSkills={currentAnalysis?.missingSoftSkills || []}
                 />
                 <ResumeSectionProjects data={structuredData} onChange={handleUpdateSection} />
                 <ResumeSectionExperience data={structuredData} onChange={handleUpdateSection} />
                 <ResumeSectionEducation data={structuredData} onChange={handleUpdateSection} />
               </div>
 
-              {/* RIGHT 5 COLS: AI COPILOT PANEL */}
-              <div className="lg:col-span-5 h-full overflow-y-auto p-4 sm:p-6 bg-slate-50/60 dark:bg-slate-900/40">
+              {/* RIGHT 4 COLS: AI COPILOT PANEL */}
+              <div className="lg:col-span-4 h-full overflow-y-auto p-5 sm:p-6 bg-white dark:bg-slate-900/60">
                 <ResumeAiCopilotPanel
                   analysis={currentAnalysis}
                   structuredData={structuredData}

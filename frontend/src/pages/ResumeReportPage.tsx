@@ -3,10 +3,12 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { resumeService, CvAnalysisResult } from '@/services/resumeService';
 import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeader';
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
+import { ResumeSkillsComparison } from '@/components/resume/report/ResumeSkillsComparison';
 import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
 import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
 import { ResumeSuggestedQuestions } from '@/components/resume/report/ResumeSuggestedQuestions';
 import { ArrowLeft } from 'lucide-react';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 
 export const ResumeReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,25 +22,43 @@ export const ResumeReportPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Nếu chưa có report trong state (truy cập trực tiếp qua URL hoặc F5), tải từ API
-    if (!report && id) {
+    const stateReport = (location.state as any)?.report;
+    if (stateReport && (stateReport.id === id || stateReport.cvId === id)) {
+      setReport(stateReport);
+      setIsLoading(false);
+      setError(null);
+    } else if (id) {
       loadReport(id);
     }
-  }, [id]);
+  }, [id, location.state]);
 
   const loadReport = async (analysisId: string) => {
     setIsLoading(true);
     setError(null);
     try {
       const res = await resumeService.getCandidateAnalysisHistory();
-      if (res.data) {
-        const found = res.data.find((item) => item.id === analysisId);
+      const list = res?.data || (Array.isArray(res) ? (res as any) : []);
+      if (list && list.length > 0) {
+        const found = list.find((item: any) => item.id === analysisId || item.cvId === analysisId);
         if (found) {
           setReport(found);
-        } else {
-          setError('Không tìm thấy báo cáo đánh giá CV này hoặc bạn không có quyền truy cập.');
+          return;
         }
       }
+
+      // Thử tìm theo danh sách phân tích của CV nếu param truyền vào là cvId
+      try {
+        const cvAnalyses = await resumeService.getCvAnalyses(analysisId);
+        const cvList = cvAnalyses?.data || (Array.isArray(cvAnalyses) ? (cvAnalyses as any) : []);
+        if (cvList && cvList.length > 0) {
+          setReport(cvList[0]);
+          return;
+        }
+      } catch {
+        // bỏ qua nếu analysisId không phải cvId
+      }
+
+      setError('Không tìm thấy báo cáo đánh giá CV này hoặc bạn không có quyền truy cập.');
     } catch (err: any) {
       console.error('Lỗi khi tải báo cáo CV:', err);
       setError('Có lỗi xảy ra khi tải dữ liệu báo cáo đánh giá CV.');
@@ -86,43 +106,86 @@ export const ResumeReportPage: React.FC = () => {
     navigate(`/resume/editor/${report.cvId || report.id}`, { state: { report } });
   };
 
+  const locationJd = (location.state as any)?.jobDescription || (location.state as any)?.report?.jobDescription || '';
+
+  // Chuẩn hóa dữ liệu an toàn tuyệt đối tránh mọi runtime exception
+  const safeReport: CvAnalysisResult = {
+    ...report,
+    jobDescription: locationJd || report.jobDescription || '',
+    targetPosition: String(report.targetPosition || 'Vị trí chuyên môn'),
+    targetLevel: String(report.targetLevel || 'Fresher'),
+    targetTechStack: String(report.targetTechStack || ''),
+    suggestedJob: typeof report.suggestedJob === 'string' ? report.suggestedJob : '',
+    overallScore: Math.min(100, Math.max(0, Math.round(Number(report.overallScore) || 0))),
+    formatScore: Math.min(100, Math.max(0, Math.round(Number(report.formatScore) || 85))),
+    skillsScore: report.skillsScore !== null && report.skillsScore !== undefined
+      ? Math.min(100, Math.max(0, Math.round(Number(report.skillsScore))))
+      : null,
+    experienceScore: Math.min(100, Math.max(0, Math.round(Number(report.experienceScore) || 75))),
+    impactScore: Math.min(100, Math.max(0, Math.round(Number(report.impactScore) || 70))),
+    matchedSkills: Array.isArray(report.matchedSkills) ? report.matchedSkills : (typeof report.matchedSkills === 'string' ? [report.matchedSkills] : []),
+    missingSkills: Array.isArray(report.missingSkills) ? report.missingSkills : (typeof report.missingSkills === 'string' ? [report.missingSkills] : []),
+    matchedSoftSkills: Array.isArray(report.matchedSoftSkills) ? report.matchedSoftSkills : (typeof report.matchedSoftSkills === 'string' ? [report.matchedSoftSkills] : []),
+    missingSoftSkills: Array.isArray(report.missingSoftSkills) ? report.missingSoftSkills : (typeof report.missingSoftSkills === 'string' ? [report.missingSoftSkills] : []),
+    strengths: Array.isArray(report.strengths) ? report.strengths : (typeof report.strengths === 'string' ? [report.strengths] : []),
+    weaknesses: Array.isArray(report.weaknesses) ? report.weaknesses : (typeof report.weaknesses === 'string' ? [report.weaknesses] : []),
+    suggestions: Array.isArray(report.suggestions) ? report.suggestions : (typeof report.suggestions === 'string' ? [report.suggestions] : []),
+    bulletPointRewrites: Array.isArray(report.bulletPointRewrites) ? report.bulletPointRewrites : (typeof report.bulletPointRewrites === 'string' ? [report.bulletPointRewrites] : []),
+    suggestedQuestions: Array.isArray(report.suggestedQuestions) ? report.suggestedQuestions : (typeof report.suggestedQuestions === 'string' ? [report.suggestedQuestions] : []),
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      
-      {/* Top Breadcrumb & Back Action (Tách riêng ngoài component tương tự InterviewReportPage) */}
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => navigate('/resume')}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Quay lại trang Đánh Giá CV</span>
-        </button>
+    <ErrorBoundary fallbackTitle="Không thể hiển thị báo cáo đánh giá CV">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+        
+        {/* Top Breadcrumb & Back Action */}
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => navigate('/resume')}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Quay lại trang Đánh Giá CV</span>
+          </button>
+        </div>
+
+        {/* 1. Header with Title & Actions */}
+        <ResumeReportHeader
+          report={safeReport}
+          onOpenStudio={handleOpenStudio}
+        />
+
+        {/* 2. ATS Score Overview & Breakdown */}
+        <ResumeScoreOverview report={safeReport} />
+
+        {/* 3. General AI ATS Assessment & Executive Summary */}
+        <ResumeGeneralAssessment report={safeReport} />
+
+        {/* 4. Skills & Competencies Comparison (Technical & Soft Skills) - Chỉ hiển thị khi có đánh giá điểm kỹ năng (có JD) */}
+        {safeReport.skillsScore !== null && safeReport.skillsScore !== undefined && (
+          <ResumeSkillsComparison
+            hasJd={true}
+            matchedSkills={safeReport.matchedSkills}
+            missingSkills={safeReport.missingSkills}
+            matchedSoftSkills={safeReport.matchedSoftSkills}
+            missingSoftSkills={safeReport.missingSoftSkills}
+            jobDescription={safeReport.jobDescription}
+          />
+        )}
+
+
+        {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
+        <ResumeActionPlan
+          bulletPointRewrites={safeReport.bulletPointRewrites}
+        />
+
+        {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
+        <ResumeSuggestedQuestions
+          questions={safeReport.suggestedQuestions}
+          report={safeReport}
+        />
       </div>
-
-      {/* 1. Header with Title & Actions */}
-      <ResumeReportHeader
-        report={report}
-        onOpenStudio={handleOpenStudio}
-      />
-
-      {/* 2. ATS Score Overview & Breakdown */}
-      <ResumeScoreOverview report={report} />
-
-      {/* 3. General AI ATS Assessment & Executive Summary */}
-      <ResumeGeneralAssessment report={report} />
-
-
-      {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
-      <ResumeActionPlan
-        bulletPointRewrites={report.bulletPointRewrites}
-      />
-
-      {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
-      <ResumeSuggestedQuestions
-        questions={report.suggestedQuestions}
-      />
-    </div>
+    </ErrorBoundary>
   );
 };

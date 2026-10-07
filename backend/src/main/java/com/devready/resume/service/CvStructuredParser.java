@@ -1,5 +1,6 @@
 package com.devready.resume.service;
 
+import com.devready.ai.cv.CvStructureAnalyzer;
 import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.service.AiService;
 import com.devready.resume.dto.response.CvEducationDto;
@@ -44,6 +45,7 @@ public class CvStructuredParser {
             try {
                 CvStructuredContentDto cached = objectMapper.readValue(cvData.getStructuredContent(), CvStructuredContentDto.class);
                 if (!isLegacyMockData(cached)) {
+                    normalizeAndCategorizeSkills(cached);
                     return cached;
                 }
                 log.info(">>> [CvStructuredParser] Phát hiện structuredContent cũ là dữ liệu mẫu giả định (mock), tiến hành bóc tách lại chính xác từ CV gốc.");
@@ -57,17 +59,20 @@ public class CvStructuredParser {
             return new CvStructuredContentDto();
         }
 
-        // 2. Bóc tách nhanh và độc lập qua Heuristic Parser (Regex & cấu trúc chuẩn ATS, không phụ thuộc vào LLM)
-        CvStructuredContentDto heuristicResult = parseHeuristic(rawText, cvData);
-        if (isValidParsedResult(heuristicResult)) {
-            return heuristicResult;
-        }
-
-        // 3. Dự phòng qua AI Gateway nếu văn bản quá đặc thù
+        // 2. ƯU TIÊN SỐ 1: Bóc tách chính xác tuyệt đối từ văn bản gốc CV bằng AI
         if (aiService != null && aiService.isAvailable()) {
             try {
+                log.info(">>> [CvStructuredParser] Tiến hành bóc tách CV chính xác bằng AI từ văn bản gốc...");
                 CvStructuredContentDto aiParsed = parseWithAi(rawText);
                 if (aiParsed != null && isValidParsedResult(aiParsed)) {
+                    if (aiParsed.getSoftSkills() == null || aiParsed.getSoftSkills().isEmpty()) {
+                        CvStructureAnalyzer.StructureAnalysisResult structAnalysis = CvStructureAnalyzer.analyze(rawText);
+                        if (structAnalysis != null && structAnalysis.getFoundSoftSkills() != null && !structAnalysis.getFoundSoftSkills().isEmpty()) {
+                            aiParsed.setSoftSkills(new ArrayList<>(structAnalysis.getFoundSoftSkills()));
+                        }
+                    }
+                    normalizeAndCategorizeSkills(aiParsed);
+                    log.info(">>> [CvStructuredParser] Đã bóc tách thành công CV bằng AI với đúng dữ liệu thực tế của ứng viên.");
                     return aiParsed;
                 }
             } catch (Exception e) {
@@ -75,22 +80,75 @@ public class CvStructuredParser {
             }
         }
 
+        // 3. DỰ PHÒNG CUỐI CÙNG: Heuristic Parser CHỈ khi AI offline (giới hạn chặt chẽ trong mục Kỹ năng)
+        log.warn(">>> [CvStructuredParser] AI Gateway không khả dụng, sử dụng Heuristic Parser dự phòng có chọn lọc.");
+        CvStructuredContentDto heuristicResult = parseHeuristic(rawText, cvData);
+        normalizeAndCategorizeSkills(heuristicResult);
         return heuristicResult;
+    }
+
+    public void normalizeAndCategorizeSkills(CvStructuredContentDto dto) {
+        if (dto == null) return;
+
+        // Chuẩn hóa và loại bỏ trùng lặp kỹ năng mềm (Soft Skills)
+        if (dto.getSoftSkills() == null) {
+            dto.setSoftSkills(new ArrayList<>());
+        } else {
+            List<String> cleanSoft = new ArrayList<>();
+            for (String s : dto.getSoftSkills()) {
+                if (s != null && !s.isBlank()) {
+                    String trimmed = s.trim();
+                    if (!cleanSoft.stream().anyMatch(existing -> existing.equalsIgnoreCase(trimmed))) {
+                        cleanSoft.add(trimmed);
+                    }
+                }
+            }
+            dto.setSoftSkills(cleanSoft);
+        }
+
+        List<String> rawSkills = dto.getSkills();
+        if (rawSkills == null || rawSkills.isEmpty()) {
+            return;
+        }
+
+        // Phân nhóm kỹ năng qua TechStackMatcher
+        java.util.Map<String, List<String>> categorized = TechStackMatcher.categorizeSkills(rawSkills);
+        dto.setCategorizedSkills(categorized);
+
+        // Chuẩn hóa lại danh sách phẳng đã loại trừ trùng lặp
+        List<String> canonicalFlat = new ArrayList<>();
+        for (List<String> groupList : categorized.values()) {
+            canonicalFlat.addAll(groupList);
+        }
+        if (!canonicalFlat.isEmpty()) {
+            dto.setSkills(canonicalFlat);
+        }
     }
 
     private boolean isLegacyMockData(CvStructuredContentDto dto) {
         if (dto == null) return true;
 
-        // Kiểm tra xem có chứa dự án mock "Hệ Thống Phần Mềm Chính" không
+        // 1. Kiểm tra xem có chứa dự án mock "Hệ Thống Phần Mềm Chính" hoặc bullet point mẫu của heuristic cũ không
         if (dto.getProjects() != null) {
             for (CvProjectDto p : dto.getProjects()) {
                 if (p.getName() != null && (p.getName().contains("Hệ Thống Phần Mềm Chính") || p.getName().contains("Hệ Thống Phần Mềm"))) {
                     return true;
                 }
+                if (p.getBulletPoints() != null && p.getBulletPoints().contains("Phát triển các module chức năng cốt lõi và tối ưu hóa hệ thống")) {
+                    return true;
+                }
             }
         }
 
-        // Kiểm tra xem họ tên có bị gán nhầm thành tiêu đề file/văn bản không
+        // 2. Kiểm tra danh sách kỹ năng bị nhồi nhét quá đà từ heuristic cũ (chứa toàn bộ chữ thường hoặc danh sách quá dài bất thường từ regex scan cũ)
+        if (dto.getSkills() != null && dto.getSkills().size() >= 10) {
+            long lowercaseCount = dto.getSkills().stream().filter(s -> s.equals(s.toLowerCase())).count();
+            if (lowercaseCount >= 8) {
+                return true;
+            }
+        }
+
+        // 3. Kiểm tra xem họ tên có bị gán nhầm thành tiêu đề file/văn bản không
         if (dto.getFullName() != null) {
             String upper = dto.getFullName().trim().toUpperCase();
             if (upper.contains("CURRICULUM") || upper.contains("RESUME") || upper.contains("HỒ SƠ") || upper.contains("PROFILE") || upper.contains("THÔNG TIN")) {
@@ -98,7 +156,7 @@ public class CvStructuredParser {
             }
         }
 
-        // Kiểm tra nếu summary chỉ là đoạn cắt dán thô chứa cả email/phone và kết thúc bằng "..."
+        // 4. Kiểm tra nếu summary chỉ là đoạn cắt dán thô chứa cả email/phone và kết thúc bằng "..."
         if (dto.getSummary() != null && dto.getSummary().endsWith("...") && (dto.getSummary().contains("@") || dto.getSummary().contains("09") || dto.getSummary().contains("+84"))) {
             return true;
         }
@@ -136,7 +194,14 @@ public class CvStructuredParser {
                - Nếu CV không có mục này, hãy tổng hợp 2-3 câu súc tích, chuyên nghiệp dựa trên kinh nghiệm và kỹ năng của ứng viên.
                - TUYỆT ĐỐI KHÔNG đưa số điện thoại, email, địa chỉ vào phần summary.
             5. skills (Kỹ năng chuyên môn):
-               - Trích xuất danh sách tất cả ngôn ngữ lập trình, framework, cơ sở dữ liệu, công cụ DevOps, thư viện kỹ thuật có trong CV (dưới dạng mảng String).
+               - BẮT BUỘC CHỈ trích xuất các kỹ năng, ngôn ngữ lập trình, framework, cơ sở dữ liệu, công cụ mà ứng viên THỰC TẾ ĐÃ VIẾT trong CV (trong mục Kỹ năng / Skills / Technical Skills hoặc các công nghệ đã thực hiện trong Dự án / Kinh nghiệm).
+               - TUYỆT ĐỐI KHÔNG tự tiện suy đoán, KHÔNG tự ý thêm bất kỳ kỹ năng hay công cụ nào mà ứng viên KHÔNG NÊU trong CV. Ứng viên có kỹ năng gì thì CHỈ ghi đúng kỹ năng đó.
+               - Chuẩn hóa viết hoa đúng chính tả công nghệ (ví dụ: "Java", "Spring Boot", "React", "PostgreSQL", "Docker", "Git", "Agile").
+               - Phân nhóm kỹ năng vào trường "categorizedSkills" theo các nhóm thực tế:
+                 "Ngôn ngữ lập trình", "Frameworks & Thư viện", "Cơ sở dữ liệu & Caching", "DevOps & Công cụ", "Quy trình & Khác".
+            5.1. softSkills (Kỹ năng mềm):
+               - BẮT BUỘC trích xuất tất cả các kỹ năng mềm có trong CV (như Làm việc nhóm / Teamwork, Giao tiếp / Communication, Giải quyết vấn đề / Problem Solving, Quản lý thời gian / Time Management, Thuyết trình / Presentation, Tư duy phản biện / Critical Thinking, Thích ứng / Adaptability, Tinh thần chủ động / Proactivity, Tự học / Self-learning, Tiếng Anh / English,...).
+               - Trả về danh sách chuỗi trong trường "softSkills". Nếu CV không có kỹ năng mềm, trả về mảng rỗng [].
             6. projects (Dự án thực tế):
                - Trích xuất TẤT CẢ các dự án thực tế có trong CV:
                  + name: Tên dự án thực tế (TUYỆT ĐỐI KHÔNG bịa đặt dự án mẫu "Hệ Thống Phần Mềm Chính").
@@ -179,6 +244,14 @@ public class CvStructuredParser {
               "github": "...",
               "summary": "...",
               "skills": ["..."],
+              "categorizedSkills": {
+                "Ngôn ngữ lập trình": ["..."],
+                "Frameworks & Thư viện": ["..."],
+                "Cơ sở dữ liệu & Caching": ["..."],
+                "DevOps & Công cụ": ["..."],
+                "Quy trình & Khác": ["..."]
+              },
+              "softSkills": ["Làm việc nhóm", "Giao tiếp", "Giải quyết vấn đề"],
               "projects": [
                 {
                   "name": "...",
@@ -256,7 +329,20 @@ public class CvStructuredParser {
 
         if (dto.getSkills() != null && !dto.getSkills().isEmpty()) {
             sb.append("\nKỸ NĂNG CHUYÊN MÔN / SKILLS:\n");
-            sb.append(String.join(", ", dto.getSkills())).append("\n");
+            java.util.Map<String, List<String>> categorized = (dto.getCategorizedSkills() != null && !dto.getCategorizedSkills().isEmpty())
+                    ? dto.getCategorizedSkills()
+                    : TechStackMatcher.categorizeSkills(dto.getSkills());
+            for (java.util.Map.Entry<String, List<String>> entry : categorized.entrySet()) {
+                if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                    sb.append("• ").append(entry.getKey()).append(": ")
+                      .append(String.join(", ", entry.getValue())).append("\n");
+                }
+            }
+        }
+
+        if (dto.getSoftSkills() != null && !dto.getSoftSkills().isEmpty()) {
+            sb.append("\nKỸ NĂNG MỀM / SOFT SKILLS:\n");
+            sb.append("• Kỹ năng mềm: ").append(String.join(", ", dto.getSoftSkills())).append("\n");
         }
 
         if (dto.getProjects() != null && !dto.getProjects().isEmpty()) {
@@ -377,10 +463,31 @@ public class CvStructuredParser {
             dto.setLocation(cityMatcher.group());
         }
 
-        // 7. Trích xuất Skills bằng TechStackMatcher
-        Set<String> techMatch = TechStackMatcher.extractTechnologies(rawText);
+        // 7. Trích xuất Skills: CHỈ quét trong phần KỸ NĂNG thực tế của CV, tuyệt đối không quét bừa toàn bộ văn bản
+        Pattern skillSectionPattern = Pattern.compile("(?i)(?:kỹ năng|skills|technical skills|công nghệ|chuyên môn)[\\s:–-]*\\n?([\\s\\S]*?)(?=\\n\\s*(?:kinh nghiệm|dự án|học vấn|chứng chỉ|giải thưởng|experience|projects|education|certifications|[A-ZÀ-Ỹ\\s]{4,}:)|\\Z)");
+        Matcher skillSectionMatcher = skillSectionPattern.matcher(rawText);
+        Set<String> techMatch;
+        if (skillSectionMatcher.find()) {
+            String skillSectionText = skillSectionMatcher.group(1).trim();
+            techMatch = TechStackMatcher.extractTechnologies(skillSectionText);
+        } else {
+            // Nếu không có phần mục Kỹ năng riêng, chỉ tìm các dòng có từ khóa 'công nghệ' hoặc liệt kê kỹ thuật
+            techMatch = new LinkedHashSet<>();
+            Pattern linePattern = Pattern.compile("(?i)(?:công nghệ|technologies|tech stack|skills?)[:\\s]+([^\\r\\n]+)");
+            Matcher lineMatcher = linePattern.matcher(rawText);
+            while (lineMatcher.find()) {
+                techMatch.addAll(TechStackMatcher.extractTechnologies(lineMatcher.group(1)));
+            }
+        }
         List<String> foundSkills = new ArrayList<>(techMatch);
         dto.setSkills(foundSkills);
+        dto.setCategorizedSkills(TechStackMatcher.categorizeSkills(foundSkills));
+
+        // 7.1 Trích xuất Kỹ năng mềm (Soft Skills) dự phòng qua CvStructureAnalyzer
+        CvStructureAnalyzer.StructureAnalysisResult structResult = CvStructureAnalyzer.analyze(rawText);
+        if (structResult != null && structResult.getFoundSoftSkills() != null && !structResult.getFoundSoftSkills().isEmpty()) {
+            dto.setSoftSkills(new ArrayList<>(structResult.getFoundSoftSkills()));
+        }
 
         // 8. Trích xuất Tóm tắt nghề nghiệp (Summary) chuẩn mục, không lấy rác
         Pattern summarySection = Pattern.compile("(?i)(?:tóm tắt|mục tiêu nghề nghiệp|mục tiêu|summary|objective|about me|giới thiệu)[\\s:–-]*\\n?([\\s\\S]*?)(?=\\n\\s*(?:kỹ năng|kinh nghiệm|dự án|học vấn|skills|experience|projects|education|[A-ZÀ-Ỹ\\s]{4,}:)|\\Z)");

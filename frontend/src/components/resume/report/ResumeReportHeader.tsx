@@ -14,15 +14,37 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  const formattedDate = report.analyzedAt
-    ? new Date(report.analyzedAt).toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : 'Gần đây';
+  let formattedDate = 'Gần đây';
+  try {
+    if (report?.analyzedAt) {
+      const d = new Date(report.analyzedAt);
+      if (!isNaN(d.getTime())) {
+        formattedDate = d.toLocaleDateString('vi-VN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+    }
+  } catch {
+    formattedDate = 'Gần đây';
+  }
+
+  const handleGoToInterview = () => {
+    navigate('/interview', {
+      state: {
+        position: report.targetPosition,
+        level: report.targetLevel,
+        techStack: report.targetTechStack
+          ? report.targetTechStack.split(/[,;+]/).map((s) => s.trim()).filter(Boolean)
+          : [],
+        cvId: report.cvId,
+        jobDescription: report.jobDescription || '',
+      },
+    });
+  };
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
@@ -47,7 +69,7 @@ export const ResumeReportHeader: React.FC<ResumeReportHeaderProps> = ({
         <div className="flex items-center flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => navigate('/interview')}
+            onClick={handleGoToInterview}
             className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 cursor-pointer"
           >
             <Mic className="w-4 h-4 text-blue-600 dark:text-blue-400" />

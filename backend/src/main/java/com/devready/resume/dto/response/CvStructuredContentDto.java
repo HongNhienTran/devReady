@@ -31,6 +31,14 @@ public class CvStructuredContentDto {
     @Builder.Default
     private List<String> skills = new ArrayList<>();
 
+    // 3.1 Categorized Skills (Phân nhóm kỹ năng kỹ thuật)
+    @Builder.Default
+    private java.util.Map<String, List<String>> categorizedSkills = new java.util.LinkedHashMap<>();
+
+    // 3.2 Soft Skills (Kỹ năng mềm)
+    @Builder.Default
+    private List<String> softSkills = new ArrayList<>();
+
     // 4. Projects
     @Builder.Default
     private List<CvProjectDto> projects = new ArrayList<>();

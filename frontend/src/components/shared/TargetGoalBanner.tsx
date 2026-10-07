@@ -84,7 +84,15 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
       );
     }
 
-    if (matchScore === undefined || matchScore === null) {
+    const effectiveScore = (matchScoreBreakdown?.hasCv && matchScoreBreakdown?.hasInterview && matchScoreBreakdown?.cvScore != null && matchScoreBreakdown?.interviewScore != null)
+      ? Math.round(0.5 * matchScoreBreakdown.cvScore + 0.5 * matchScoreBreakdown.interviewScore)
+      : (matchScoreBreakdown?.hasCv && matchScoreBreakdown?.cvScore != null)
+        ? Math.round(matchScoreBreakdown.cvScore)
+        : (matchScoreBreakdown?.hasInterview && matchScoreBreakdown?.interviewScore != null)
+          ? Math.round(matchScoreBreakdown.interviewScore)
+          : matchScore;
+
+    if (effectiveScore === undefined || effectiveScore === null) {
       return (
         <div className="inline-flex items-center gap-2">
           <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
@@ -111,7 +119,7 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
           title="Xem chi tiết cách tính điểm và nhận định từ Devie"
         >
           <span className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
-            {matchScore}/100
+            {effectiveScore}/100
           </span>
           <span className="text-slate-300 dark:text-slate-600">|</span>
           <span className="font-semibold text-slate-600 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 underline decoration-slate-300 underline-offset-2">

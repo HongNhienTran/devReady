@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { CvStructuredContentDto } from '@/types/resumeEditor';
 import { Printer, Globe } from 'lucide-react';
+import { categorizeSkills } from '@/utils/skillCategorizer';
 
 interface Props {
   data: CvStructuredContentDto;
@@ -167,18 +168,46 @@ export const ResumePdfPreview: React.FC<Props> = ({ data }) => {
           </div>
         )}
 
-        {/* 2. Technical Skills */}
-        {data.skills && data.skills.length > 0 && (
-          <div className="space-y-1.5">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1">
-              {t.skills}
-            </h2>
-            <p className="text-xs text-slate-800 leading-relaxed">
-              <span className="font-bold">{t.skillsSubtitle} </span>
-              {data.skills.join(', ')}
-            </p>
-          </div>
-        )}
+        {/* 2. Skills (Technical & Soft Skills) */}
+        {((data.skills && data.skills.length > 0) || (data.softSkills && data.softSkills.length > 0)) && (() => {
+          const grouped = data.skills ? categorizeSkills(data.skills) : [];
+          const isEn = detectedLanguage === 'en';
+
+          return (
+            <div className="space-y-1.5">
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1">
+                {t.skills}
+              </h2>
+              <div className="space-y-1 text-xs text-slate-800 leading-relaxed">
+                {grouped.length > 0 ? (
+                  grouped.map((group) => (
+                    <div key={group.meta.id} className="flex flex-wrap items-baseline gap-1">
+                      <span className="font-bold text-slate-900 whitespace-nowrap">
+                        • {isEn ? group.meta.titleEn : group.meta.titleVi}:
+                      </span>
+                      <span>{group.skills.join(', ')}</span>
+                    </div>
+                  ))
+                ) : data.skills && data.skills.length > 0 ? (
+                  <p className="text-xs text-slate-800 leading-relaxed">
+                    <span className="font-bold">{t.skillsSubtitle} </span>
+                    {data.skills.join(', ')}
+                  </p>
+                ) : null}
+
+                {/* Soft Skills Line */}
+                {data.softSkills && data.softSkills.length > 0 && (
+                  <div className="flex flex-wrap items-baseline gap-1 pt-0.5">
+                    <span className="font-bold text-slate-900 whitespace-nowrap">
+                      • {isEn ? 'Soft Skills' : 'Kỹ năng mềm'}:
+                    </span>
+                    <span>{data.softSkills.join(', ')}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 3. Projects */}
         {data.projects && data.projects.length > 0 && (

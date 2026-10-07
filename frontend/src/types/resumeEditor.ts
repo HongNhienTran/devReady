@@ -32,6 +32,8 @@ export interface CvStructuredContentDto {
   github?: string;
   summary?: string;
   skills?: string[];
+  categorizedSkills?: Record<string, string[]>;
+  softSkills?: string[];
   projects?: CvProjectDto[];
   experience?: CvExperienceDto[];
   education?: CvEducationDto[];

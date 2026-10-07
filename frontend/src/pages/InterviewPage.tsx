@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Position, CandidateLevel, InterviewSession } from '@/types';
 import { InterviewHeader } from '@/components/interview/InterviewHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
@@ -14,23 +14,108 @@ import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
 import { Play, Check } from 'lucide-react';
 
+interface InterviewNavigationState {
+  position?: string;
+  level?: string;
+  techStack?: string[];
+  cvId?: string;
+  jobDescription?: string;
+}
+
+const normalizePosition = (rawPos?: string): Position | '' => {
+  if (!rawPos) return '';
+  const trimmed = rawPos.trim();
+  const upper = trimmed.toUpperCase();
+  const upperUnderscore = upper.replace(/[\s\-/]+/g, '_');
+
+  const validPositions: Position[] = [
+    'FRONTEND_DEVELOPER',
+    'BACKEND_DEVELOPER',
+    'FULLSTACK_DEVELOPER',
+    'MOBILE_DEVELOPER',
+    'DEVOPS_ENGINEER',
+    'DATA_ENGINEER',
+    'AI_ENGINEER',
+    'QA_AUTOMATION',
+  ];
+
+  if (validPositions.includes(upperUnderscore as Position)) {
+    return upperUnderscore as Position;
+  }
+
+  if (upperUnderscore.includes('FRONTEND') || upperUnderscore.includes('FRONT_END')) return 'FRONTEND_DEVELOPER';
+  if (upperUnderscore.includes('BACKEND') || upperUnderscore.includes('BACK_END')) return 'BACKEND_DEVELOPER';
+  if (upperUnderscore.includes('FULLSTACK') || upperUnderscore.includes('FULL_STACK')) return 'FULLSTACK_DEVELOPER';
+  if (upperUnderscore.includes('MOBILE') || upperUnderscore.includes('ANDROID') || upperUnderscore.includes('IOS') || upperUnderscore.includes('FLUTTER')) return 'MOBILE_DEVELOPER';
+  if (upperUnderscore.includes('DEVOPS') || upperUnderscore.includes('CLOUD')) return 'DEVOPS_ENGINEER';
+  if (upperUnderscore.includes('DATA')) return 'DATA_ENGINEER';
+  if (upperUnderscore.includes('AI') || upperUnderscore.includes('MACHINE_LEARNING') || upperUnderscore.includes('ML')) return 'AI_ENGINEER';
+  if (upperUnderscore.includes('QA') || upperUnderscore.includes('TESTER') || upperUnderscore.includes('TESTING')) return 'QA_AUTOMATION';
+
+  return '';
+};
+
+const normalizeLevel = (rawLevel?: string): CandidateLevel | '' => {
+  if (!rawLevel) return '';
+  const upper = rawLevel.trim().toUpperCase();
+  if (upper.includes('INTERN')) return 'INTERN';
+  if (upper.includes('FRESHER') || upper.includes('JUNIOR')) return 'FRESHER';
+  return '';
+};
+
 export const InterviewPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as InterviewNavigationState | null;
 
-  // Form State - Khởi tạo trống, người dùng tự chọn
-  const [position, setPosition] = useState<Position | ''>('');
-  const [level, setLevel] = useState<CandidateLevel | ''>('');
-  const [techStack, setTechStack] = useState<string[]>([]);
-  const [jobDescription, setJobDescription] = useState<string>('');
+  // Form State - Nhận dữ liệu pre-fill từ Báo cáo đánh giá CV nếu có
+  const [position, setPosition] = useState<Position | ''>(() => normalizePosition(navState?.position));
+  const [level, setLevel] = useState<CandidateLevel | ''>(() => normalizeLevel(navState?.level));
+  const [techStack, setTechStack] = useState<string[]>(() => {
+    if (Array.isArray(navState?.techStack)) return navState.techStack;
+    if (typeof (navState as any)?.techStack === 'string') {
+      return ((navState as any).techStack as string).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
+    }
+    return [];
+  });
+  const [jobDescription, setJobDescription] = useState<string>(() => navState?.jobDescription || '');
 
   const [resumes, setResumes] = useState<CvItem[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [useExistingCv, setUseExistingCv] = useState<boolean>(false);
-  const [selectedCvId, setSelectedCvId] = useState<string | undefined>(undefined);
+  const [useExistingCv, setUseExistingCv] = useState<boolean>(() => Boolean(navState?.cvId));
+  const [selectedCvId, setSelectedCvId] = useState<string | undefined>(() => navState?.cvId || undefined);
 
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
+
+  // Cập nhật state nếu location.state thay đổi
+  useEffect(() => {
+    if (navState) {
+      if (navState.position) {
+        const normPos = normalizePosition(navState.position);
+        if (normPos) setPosition(normPos);
+      }
+      if (navState.level) {
+        const normLvl = normalizeLevel(navState.level);
+        if (normLvl) setLevel(normLvl);
+      }
+      if (navState.techStack) {
+        const techs = Array.isArray(navState.techStack)
+          ? navState.techStack
+          : String(navState.techStack).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
+        if (techs.length > 0) setTechStack(techs);
+      }
+      if (navState.jobDescription !== undefined) {
+        setJobDescription(navState.jobDescription);
+      }
+      if (navState.cvId) {
+        setSelectedCvId(navState.cvId);
+        setUseExistingCv(true);
+        setSelectedFile(null);
+      }
+    }
+  }, [location.state]);
 
   // Trạng thái hoàn thành từng bước để kết nối đường line và đánh dấu nhắc nhở
   const isStep1Done = Boolean(position && level);
@@ -61,13 +146,19 @@ export const InterviewPage: React.FC = () => {
           if (Array.isArray(cvPayload)) {
             setResumes(cvPayload);
             if (cvPayload.length > 0) {
-              const foundDefault = cvPayload.find((c: CvItem) => c.isDefault);
-              if (foundDefault) {
-                setSelectedCvId(foundDefault.id);
+              const navCvId = navState?.cvId || selectedCvId;
+              if (navCvId && cvPayload.some((c: CvItem) => c.id === navCvId)) {
+                setSelectedCvId(navCvId);
                 setUseExistingCv(true);
-              } else {
-                setSelectedCvId(cvPayload[0].id);
-                setUseExistingCv(true);
+              } else if (!selectedCvId && !navCvId) {
+                const foundDefault = cvPayload.find((c: CvItem) => c.isDefault);
+                if (foundDefault) {
+                  setSelectedCvId(foundDefault.id);
+                  setUseExistingCv(true);
+                } else {
+                  setSelectedCvId(cvPayload[0].id);
+                  setUseExistingCv(true);
+                }
               }
             }
           }
@@ -224,7 +315,13 @@ export const InterviewPage: React.FC = () => {
       <InterviewHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Hãy cấu hình vị trí ứng tuyển, tải CV và thực hiện kiểm tra thiết bị để bắt đầu buổi phỏng vấn cùng AI Devie nhé!" />
+      <DevieGuidanceBar
+        message={
+          Boolean(navState?.position || navState?.cvId)
+            ? 'Chào bạn! Devie đã tự động liên kết vị trí ứng tuyển, cấp bậc, CV và JD từ kết quả Đánh giá CV của bạn. Hãy chọn hình thức phỏng vấn ở Bước 3 để bắt đầu ngay nhé!'
+            : 'Chào bạn! Hãy cấu hình vị trí ứng tuyển, tải CV và thực hiện kiểm tra thiết bị để bắt đầu buổi phỏng vấn cùng AI Devie nhé!'
+        }
+      />
 
       {/* 3. Main 2-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

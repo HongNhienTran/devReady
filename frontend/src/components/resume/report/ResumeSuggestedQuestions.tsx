@@ -1,17 +1,40 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mic } from 'lucide-react';
+import { CvAnalysisResult } from '@/services/resumeService';
 
 interface ResumeSuggestedQuestionsProps {
   questions?: string[];
+  report?: CvAnalysisResult;
 }
 
 export const ResumeSuggestedQuestions: React.FC<ResumeSuggestedQuestionsProps> = ({
-  questions = [],
+  questions,
+  report,
 }) => {
   const navigate = useNavigate();
 
-  if (!questions.length) return null;
+  const safeQuestions = Array.isArray(questions)
+    ? questions
+    : typeof questions === 'string'
+      ? [questions]
+      : [];
+
+  const handleGoToInterview = () => {
+    navigate('/interview', {
+      state: {
+        position: report?.targetPosition,
+        level: report?.targetLevel,
+        techStack: report?.targetTechStack
+          ? report.targetTechStack.split(/[,;+]/).map((s) => s.trim()).filter(Boolean)
+          : [],
+        cvId: report?.cvId,
+        jobDescription: report?.jobDescription || '',
+      },
+    });
+  };
+
+  if (!safeQuestions.length) return null;
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
@@ -27,7 +50,7 @@ export const ResumeSuggestedQuestions: React.FC<ResumeSuggestedQuestionsProps> =
 
         <button
           type="button"
-          onClick={() => navigate('/interview')}
+          onClick={handleGoToInterview}
           className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition flex items-center gap-2 cursor-pointer shrink-0"
         >
           <Mic className="w-3.5 h-3.5" />
@@ -36,7 +59,7 @@ export const ResumeSuggestedQuestions: React.FC<ResumeSuggestedQuestionsProps> =
       </div>
 
       <div className="space-y-3">
-        {questions.map((question, index) => (
+        {safeQuestions.map((question, index) => (
           <div
             key={index}
             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed flex items-start gap-3"
