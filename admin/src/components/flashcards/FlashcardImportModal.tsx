@@ -1,103 +1,248 @@
 import React, { useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Download, Info, Upload, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  CopyX,
+  Download,
+  Info,
+  Upload,
+  X,
+} from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/Button';
 import { downloadFlashcardsXlsx } from '@/utils/flashcardTemplateUtils';
 
+// Mô tả một lỗi validation.
 interface ImportError {
-  row: number;
-  column: string;
-  message: string;
+  row: number;       // Lỗi nằm ở dòng Excel nào
+  column: string;    // Lỗi thuộc cột nào
+  message: string;   // Nội dung lỗi
 }
 
+// Một dòng Excel hợp lệ sau khi parse.
 interface ImportedRow {
+  row: number;             // Số dòng trong Excel
+  title: string;           // Tên bộ flashcard
+  topic: string;           // Chủ đề
+  targetPosition: string;  // Vị trí mục tiêu
+  term: string;            // Thuật ngữ
+  definition: string;      // Định nghĩa
+}
+
+// Dòng bị phát hiện trùng.
+interface DuplicateRow {
   row: number;
   title: string;
   topic: string;
   targetPosition: string;
   term: string;
   definition: string;
+  duplicateOfRow: number;// Cho biết dòng này trùng với dòng nào trước đó.
 }
 
+// Thống kê sau khi xử lý file.
+export interface FlashcardImportSummary {
+  totalRows: number;               // Tổng số dòng
+  validRowsCount: number;          // Bao nhiêu dòng hợp lệ
+  removedDuplicatesCount: number;  // Bao nhiêu dòng trùng bị bỏ
+}
+// Props mà component cha truyền vào modal.
 interface FlashcardImportModalProps {
   isOpen: boolean;
-  onClose: () => void;
-  onImport: (file: File) => Promise<void>;
+  onClose: () => void;// Hàm đóng modal.
+
+  // Hàm thực hiện import.
+  // Component cha sẽ quyết định gửi file tới API nào.
+  onImport: (
+    file: File,
+    summary?: FlashcardImportSummary
+  ) => Promise<void>;
+
+  // Tên bộ flashcard mục tiêu.
+  // Hiện tại component này không sử dụng prop này.
   targetSetName?: string;
 }
 
 const HEADERS = ['Tên bộ flashcard', 'Chủ đề', 'Vị trí mục tiêu', 'Thuật ngữ', 'Định nghĩa'];
 
 export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOpen, onClose, onImport }) => {
-  const [file, setFile] = useState<File | null>(null);
-  const [rows, setRows] = useState<ImportedRow[]>([]);
+  const [file, setFile] = useState<File | null>(null);// File Excel mà user đã chọn.
+  const [rawMatrix, setRawMatrix] = useState<unknown[][] | null>(null);
+  const [rows, setRows] = useState<ImportedRow[]>([]);// Các dòng hợp lệ.
+  const [duplicates, setDuplicates] = useState<DuplicateRow[]>([]);// Các dòng bị trùng.
   const [errors, setErrors] = useState<ImportError[]>([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [autoDeduplicate, setAutoDeduplicate] = useState(true);
+  const [activePreviewTab, setActivePreviewTab] = useState<'VALID' | 'DUPLICATES'>('VALID');
+  const [isProcessing, setIsProcessing] = useState(false);// Đang đọc/phân tích Excel.
+  const [isSubmitting, setIsSubmitting] = useState(false);// Đang gửi dữ liệu import.
+  const inputRef = useRef<HTMLInputElement>(null); // Tham chiếu tới <input type="file">
 
   if (!isOpen) return null;
 
   const reset = () => {
-    setFile(null);
-    setRows([]);
-    setErrors([]);
-    setIsSubmitting(false);
+    setFile(null);// Xóa file đang chọn.
+    setRawMatrix(null);// Xóa dữ liệu Excel đã đọc.
+    setRows([]); // Xóa các dòng hợp lệ.
+    setDuplicates([]); // Xóa các dòng trùng.
+    setErrors([]); // Xóa lỗi.
+    setActivePreviewTab('VALID'); // Chuyển về tab hợp lệ.
+    setIsSubmitting(false);// Không còn trạng thái đang submit.
   };
 
+  const processMatrix = (matrix: unknown[][], shouldDedup: boolean) => {
+    const validationErrors: ImportError[] = [];// Tạo mảng chứa tất cả lỗi tìm được.
+    const actualHeaders = (matrix[0] || []). // lấy dòng đầu tiên
+      slice(0, HEADERS.length)// lấy 5 ô đầu
+      .map((value) =>
+        String(value).trim()// chuyển thành string + bỏ khoảng trắng
+      );
+    // So sánh từng header thực tế với header mong muốn.
+    HEADERS.forEach((header, index) => {
+      // Nếu khác thì thêm lỗi.
+      if (actualHeaders[index] !== header) {
+        validationErrors.push({ row: 1, column: header, message: `Header phải đúng là '${header}'` });
+      }
+    });
+    // Nếu có lỗi header
+    if (validationErrors.length > 0) {
+      setRows([]); // Không có dữ liệu hợp lệ.
+      setDuplicates([]); // Không có dữ liệu trùng.
+      setErrors(validationErrors); // Set lỗi.
+      return; // Trả về.
+    }
+
+    const parsed: ImportedRow[] = [];// Chứa các dòng hợp lệ.
+    const dupList: DuplicateRow[] = [];// Chứa các dòng trùng.
+    // Dùng để ghi nhớ các thuật ngữ đã xuất hiện
+    // trong từng bộ flashcard.
+    const termsBySet = new Map<string, { term: string; row: number }[]>();
+    // matrix.slice(1) bỏ dòng header.
+    // Sau đó duyệt từng dòng dữ liệu.
+    matrix.slice(1).forEach((values, index) => {
+      // Với mỗi dòng, lấy đúng 5 cột tương ứng HEADERS.
+      const cells = HEADERS.map((_, cellIndex) => String(values[cellIndex] ?? '').trim());
+      // Nếu tất cả ô đều rỗng thì bỏ qua dòng này.
+      if (cells.every((value) => !value)) return;
+
+      const [title, topic, targetPosition, term, definition] = cells;
+      const rowNumber = index + 2;
+      const addError = (column: string, message: string) => validationErrors.push({ row: rowNumber, column, message });
+
+      // Validate dữ liệu
+      if (!title) addError(HEADERS[0], 'Tên bộ flashcard không được để trống');
+      if (title.length > 255) addError(HEADERS[0], 'Không được vượt quá 255 ký tự');
+      if (topic.length > 255) addError(HEADERS[1], 'Không được vượt quá 255 ký tự');
+      if (targetPosition.length > 255) addError(HEADERS[2], 'Không được vượt quá 255 ký tự');
+      if (!term) addError(HEADERS[3], 'Thuật ngữ không được để trống');
+      if (!definition) addError(HEADERS[4], 'Định nghĩa không được để trống');
+
+      // tạo ID tạm đại diện cho một bộ flashcard dựa vào tên bộ + chủ đề + vị trí mục tiêu.
+      const setKey = `${title}\u0000${topic}\u0000${targetPosition}`;
+      // Lấy danh sách thuật ngữ đã xuất hiện trong bộ flashcard này.
+      const existingList = termsBySet.get(setKey) || [];
+      // Tìm thuật ngữ trùng
+      const match = term ? existingList.find((item) => item.term.toLowerCase() === term.toLowerCase()) : null;
+
+      if (match) {
+        // Nếu user bật tự động lọc trùng.
+        if (shouldDedup) {
+          // Đưa dòng này vào danh sách duplicate.
+          dupList.push({
+            row: rowNumber,
+            title,
+            topic,
+            targetPosition,
+            term,
+            definition,
+            duplicateOfRow: match.row,// Ghi lại nó trùng với dòng nào.
+          });
+          return; // Dừng xử lý dòng này, không đưa vào parsed.
+        } else {
+          addError(HEADERS[3], `Thuật ngữ bị trùng với dòng ${match.row} trong cùng một bộ flashcard`);
+        }
+      }//Nếu không trùng
+      else if (term) {
+        // Ghi nhận thuật ngữ này đã xuất hiện.
+        existingList.push({ term, row: rowNumber });
+        // Cập nhật lại Map.
+        termsBySet.set(setKey, existingList);
+      }
+
+      parsed.push({ row: rowNumber, title, topic, targetPosition, term, definition });
+    });
+    // Nếu Excel không có dữ liệu
+    if (parsed.length === 0 && dupList.length === 0) {
+      validationErrors.push({ row: 0, column: 'File', message: 'Không tìm thấy dòng dữ liệu' });
+    }
+    // Sau đó lưu toàn bộ kết quả vào state
+    setRows(parsed);
+    setDuplicates(dupList);
+    setErrors(validationErrors);
+  };
+
+  // đọc Excel
   const readFile = async (selectedFile: File) => {
-    setIsProcessing(true);
-    setFile(selectedFile);
+    setIsProcessing(true);// Bắt đầu trạng thái loading.
+    setFile(selectedFile);// Lưu file user chọn.
+    // Xóa kết quả của file trước.
     setRows([]);
+    setDuplicates([]);
     setErrors([]);
     try {
+      // Kiểm tra loại file
       const extension = selectedFile.name.split('.').pop()?.toLowerCase();
       if (extension !== 'xlsx' && extension !== 'xls') {
         setErrors([{ row: 0, column: 'File', message: 'Chỉ hỗ trợ file Excel .xlsx hoặc .xls' }]);
         return;
       }
+      // Đọc file thành ArrayBuffer rồi parse bằng XLSX.
       const workbook = XLSX.read(await selectedFile.arrayBuffer(), { type: 'array' });
+      // Lấy sheet đầu tiên
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      // Chuyển đổi toàn bộ sheet thành mảng 2 chiều (matrix)
       const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as unknown[][];
-      const validationErrors: ImportError[] = [];
-      const actualHeaders = (matrix[0] || []).slice(0, HEADERS.length).map((value) => String(value).trim());
-      HEADERS.forEach((header, index) => {
-        if (actualHeaders[index] !== header) validationErrors.push({ row: 1, column: header, message: `Header phải đúng là '${header}'` });
-      });
-      if (validationErrors.length > 0) {
-        setErrors(validationErrors);
-        return;
-      }
-      const parsed: ImportedRow[] = [];
-      const termsBySet = new Map<string, Set<string>>();
-      matrix.slice(1).forEach((values, index) => {
-        const cells = HEADERS.map((_, cellIndex) => String(values[cellIndex] ?? '').trim());
-        if (cells.every((value) => !value)) return;
-        const [title, topic, targetPosition, term, definition] = cells;
-        const rowNumber = index + 2;
-        const addError = (column: string, message: string) => validationErrors.push({ row: rowNumber, column, message });
-        if (!title) addError(HEADERS[0], 'Tên bộ flashcard không được để trống');
-        if (title.length > 255) addError(HEADERS[0], 'Không được vượt quá 255 ký tự');
-        if (topic.length > 255) addError(HEADERS[1], 'Không được vượt quá 255 ký tự');
-        if (targetPosition.length > 255) addError(HEADERS[2], 'Không được vượt quá 255 ký tự');
-        if (!term) addError(HEADERS[3], 'Thuật ngữ không được để trống');
-        if (!definition) addError(HEADERS[4], 'Định nghĩa không được để trống');
-        const setKey = `${title}\u0000${topic}\u0000${targetPosition}`;
-        const terms = termsBySet.get(setKey) || new Set<string>();
-        if (term && terms.has(term.toLowerCase())) addError(HEADERS[3], 'Thuật ngữ bị trùng trong cùng một bộ flashcard');
-        terms.add(term.toLowerCase());
-        termsBySet.set(setKey, terms);
-        parsed.push({ row: rowNumber, title, topic, targetPosition, term, definition });
-      });
-      if (parsed.length === 0) validationErrors.push({ row: 0, column: 'File', message: 'Không tìm thấy dòng dữ liệu' });
-      setRows(parsed);
-      setErrors(validationErrors);
+      // Lưu dữ liệu Excel gốc để xử lý lại nếu user bật/tắt lọc trùng
+      setRawMatrix(matrix);
+      // Xử lý matrix
+      processMatrix(matrix, autoDeduplicate);
     } catch (error: any) {
       setErrors([{ row: 0, column: 'File', message: error?.message || 'Không thể đọc file Excel' }]);
     } finally {
       setIsProcessing(false);
       if (inputRef.current) inputRef.current.value = '';
     }
+  };
+  // Bật/tắt tự động loại duplicate
+  const handleToggleAutoDeduplicate = (checked: boolean) => {
+    // Cập nhật checkbox.
+    setAutoDeduplicate(checked);
+    // Nếu vừa tắt lọc trùng nhưng đang đứng
+    // ở tab DUPLICATES thì chuyển về VALID.
+    if (!checked && activePreviewTab === 'DUPLICATES') {
+      setActivePreviewTab('VALID');
+    }
+    // Nếu đã có Excel trong bộ nhớ,
+    // xử lý lại toàn bộ dữ liệu.
+    if (rawMatrix) {
+      processMatrix(rawMatrix, checked);
+    }
+  };
+
+  const downloadCleanedXlsx = () => {
+    if (rows.length === 0) return;
+    const worksheetData = [
+      HEADERS,
+      ...rows.map((d) => [d.title, d.topic, d.targetPosition, d.term, d.definition]),
+    ];
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    worksheet['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 24 }, { wch: 25 }, { wch: 70 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Flashcards');
+    const cleanFileName = file?.name
+      ? file.name.replace(/\.(xlsx|xls)$/i, '_loc_trung.xlsx')
+      : 'flashcards_da_loc_trung.xlsx';
+    XLSX.writeFile(workbook, cleanFileName);
   };
 
   const groupedCount = new Set(rows.map((row) => `${row.title}\u0000${row.topic}\u0000${row.targetPosition}`)).size;
@@ -107,7 +252,29 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
     if (!file || !canSubmit) return;
     setIsSubmitting(true);
     try {
-      await onImport(file);
+      let fileToSubmit = file;
+      if (autoDeduplicate && duplicates.length > 0) {
+        const worksheetData = [
+          HEADERS,
+          ...rows.map((d) => [d.title, d.topic, d.targetPosition, d.term, d.definition]),
+        ];
+        const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Flashcards');
+        const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        fileToSubmit = new File([blob], file.name, {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+      }
+
+      await onImport(fileToSubmit, {
+        totalRows: rows.length + duplicates.length,
+        validRowsCount: rows.length,
+        removedDuplicatesCount: duplicates.length,
+      });
       onClose();
       reset();
     } catch (error: any) {
@@ -121,105 +288,300 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
       <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Upload className="h-5 w-5" />
-                </div>
-            <div>
-                <h2 className="text-lg font-bold text-slate-900">Import Flashcard từ Excel</h2>
-                <p className="text-xs text-slate-500">Tạo một hoặc nhiều bộ flashcard từ file .xlsx hoặc .xls</p>
+              <Upload className="h-5 w-5" />
             </div>
-        </div>
-        <button onClick={() => { reset(); onClose(); }} 
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Import Flashcard từ Excel</h2>
+              <p className="text-xs text-slate-500">Tạo một hoặc nhiều bộ flashcard từ file .xlsx hoặc .xls</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              reset();
+              onClose();
+            }}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+          >
             <X className="h-5 w-5" />
-        </button>
+          </button>
         </div>
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
+
+        {/* Content Body */}
+        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+          {/* Sample template notice */}
           <div className="flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-                <Info className="h-5 w-5 shrink-0 text-indigo-600" />
-                <div className="text-xs text-slate-700">
-                    <span className="font-semibold text-slate-900">Dùng đúng file mẫu</span>
-                    <p className="mt-0.5 text-slate-500">
-                        Gồm các cột: Tên bộ flashcard, Chủ đề, Vị trí mục tiêu, Thuật ngữ, Định nghĩa.</p>
-                </div>
+              <Info className="h-5 w-5 shrink-0 text-indigo-600" />
+              <div className="text-xs text-slate-700">
+                <span className="font-semibold text-slate-900">Dùng đúng file mẫu</span>
+                <p className="mt-0.5 text-slate-500">
+                  Gồm các cột: Tên bộ flashcard, Chủ đề, Vị trí mục tiêu, Thuật ngữ, Định nghĩa.
+                </p>
+              </div>
             </div>
 
-            <Button 
-                variant="outline" 
-                onClick={() => downloadFlashcardsXlsx()} 
-                className="flex items-center gap-2 px-4"
+            <Button
+              variant="outline"
+              onClick={() => downloadFlashcardsXlsx()}
+              className="flex items-center gap-2 px-4 cursor-pointer"
+            >
+              <span className="flex flex-row gap-2 items-center">
+                Mẫu <Download className="h-4 w-4 shrink-0" />
+              </span>
+            </Button>
+          </div>
+
+          {!file ? (
+            <div
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const dropped = event.dataTransfer.files[0];
+                if (dropped) void readFile(dropped);
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-10 text-center hover:border-indigo-400 transition-colors"
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={(event) => {
+                  const selected = event.target.files?.[0];
+                  if (selected) void readFile(selected);
+                }}
+              />
+              <Upload className="mb-3 h-10 w-10 text-indigo-600" />
+              <p className="text-sm font-semibold text-slate-800">
+                Kéo thả file vào đây hoặc <span className="text-indigo-600 underline">chọn từ máy tính</span>
+              </p>
+              {isProcessing && (
+                <p className="mt-2 text-xs text-indigo-600 font-medium">Đang phân tích dữ liệu...</p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* File Info Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{file.name}</p>
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                      <span>{groupedCount} bộ</span>
+                      <span>•</span>
+                      <span>{rows.length} flashcard hợp lệ</span>
+                      {duplicates.length > 0 && autoDeduplicate && (
+                        <>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 text-[11px]">
+                            <CopyX className="h-3 w-3" /> Đã loại bỏ {duplicates.length} trùng
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={reset}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
-                    <span className='flex flex-row gap-2'>Mẫu <Download className="h-4 w-4 shrink-0" /></span>
-                
-                </Button>
+                  Chọn file khác
+                </button>
+              </div>
+
+              {/* Deduplication Option & Clean Download */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoDeduplicate}
+                    onChange={(e) => handleToggleAutoDeduplicate(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-800">Tự động loại bỏ các dòng trùng lặp</span>
+                      <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                        Khuyên dùng
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Tự động giữ lại dòng đầu tiên và bỏ qua các thuật ngữ trùng trong cùng bộ thẻ để import diễn ra suôn sẻ.
+                    </p>
+                  </div>
+                </label>
+
+                {autoDeduplicate && duplicates.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadCleanedXlsx}
+                    className="flex items-center gap-1.5 text-xs bg-white shrink-0 cursor-pointer border-slate-200 hover:bg-slate-100"
+                    title="Tải file Excel đã lọc trùng"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-600" />
+                    <span>Tải file đã lọc ({rows.length} thẻ)</span>
+                  </Button>
+                )}
+              </div>
+
+              {/* Notice when duplicates removed */}
+              {autoDeduplicate && duplicates.length > 0 && (
+                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900">
+                  <div className="flex items-center gap-2">
+                    <Info className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>
+                      Đã tự động loại bỏ <strong>{duplicates.length} dòng trùng lặp</strong> (giữ bản ghi đầu tiên).
+                      Sẵn sàng import <strong>{rows.length} flashcard hợp lệ</strong>.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Table Preview Tabs */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActivePreviewTab('VALID')}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${activePreviewTab === 'VALID'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                    >
+                      Dữ liệu hợp lệ ({rows.length})
+                    </button>
+                    {autoDeduplicate && duplicates.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActivePreviewTab('DUPLICATES')}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${activePreviewTab === 'DUPLICATES'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
+                          }`}
+                      >
+                        <CopyX className="h-3.5 w-3.5" />
+                        <span>Dòng trùng đã bỏ qua ({duplicates.length})</span>
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    {activePreviewTab === 'VALID'
+                      ? `Hiển thị ${rows.length} thẻ sẽ được tạo`
+                      : `Hiển thị ${duplicates.length} dòng bị bỏ qua`}
+                  </span>
+                </div>
+
+                {/* Table Data */}
+                <div className="max-h-[280px] overflow-auto rounded-xl border border-slate-200">
+                  {activePreviewTab === 'VALID' ? (
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 font-semibold text-slate-700">
+                        <tr>
+                          <th className="px-3 py-2 w-16">Dòng</th>
+                          <th className="px-3 py-2">Bộ flashcard</th>
+                          <th className="px-3 py-2">Thuật ngữ</th>
+                          <th className="px-3 py-2">Định nghĩa</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {rows.map((row) => (
+                          <tr key={row.row} className="hover:bg-slate-50/50">
+                            <td className="px-3 py-2 text-slate-400 font-mono text-[11px]">{row.row}</td>
+                            <td className="px-3 py-2 font-semibold text-slate-900">{row.title}</td>
+                            <td className="px-3 py-2 font-medium text-indigo-700">{row.term}</td>
+                            <td className="max-w-md truncate px-3 py-2 text-slate-600" title={row.definition}>
+                              {row.definition}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-amber-50 font-semibold text-amber-900 border-b border-amber-100">
+                        <tr>
+                          <th className="px-3 py-2 w-16">Dòng gốc</th>
+                          <th className="px-3 py-2">Bộ flashcard</th>
+                          <th className="px-3 py-2">Thuật ngữ trùng</th>
+                          <th className="px-3 py-2">Trạng thái</th>
+                          <th className="px-3 py-2">Định nghĩa</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {duplicates.map((dup, index) => (
+                          <tr key={`${dup.row}-${index}`} className="hover:bg-amber-50/30">
+                            <td className="px-3 py-2 text-slate-400 font-mono text-[11px]">{dup.row}</td>
+                            <td className="px-3 py-2 text-slate-800">{dup.title}</td>
+                            <td className="px-3 py-2 font-semibold text-amber-800">{dup.term}</td>
+                            <td className="px-3 py-2">
+                              <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                                Trùng dòng #{dup.duplicateOfRow}
+                              </span>
+                            </td>
+                            <td className="max-w-md truncate px-3 py-2 text-slate-500" title={dup.definition}>
+                              {dup.definition}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
             </div>
-          {!file ? <div onClick={() => inputRef.current?.click()} 
-                        onDragOver={(event) => event.preventDefault()} 
-                        onDrop={(event) => { event.preventDefault(); 
-                        const dropped = event.dataTransfer.files[0]; 
-                        if (dropped) void readFile(dropped); }} 
-                        className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-10 text-center hover:border-indigo-400">
-                            <input ref={inputRef} 
-                                    type="file" 
-                                    accept=".xlsx,.xls" 
-                                    className="hidden" 
-                                    onChange={(event) => { 
-                                        const selected = event.target.files?.[0]; 
-                                        if (selected) void readFile(selected); }} />
-                                        <Upload className="mb-3 h-10 w-10 text-indigo-600" />
-                                        <p className="text-sm font-semibold text-slate-800">
-                                            Kéo thả file vào đây hoặc <span className="text-indigo-600 underline">chọn từ máy tính</span>
-                                        </p>
-                                        {isProcessing && <p className="mt-2 text-xs text-indigo-600">
-                                            Đang phân tích file...</p>}
-                                        </div> : <div className="space-y-4">
-                                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                                                <div className="flex items-center gap-3">
-                                                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                                                    <div>
-                                                        <p className="text-sm font-bold text-slate-900">{file.name}</p>
-                                                        <p className="text-xs text-slate-500">
-                                                            {groupedCount} bộ, {rows.length} flashcard
-                                                         </p>
-                                                    </div>
-                                                </div>
-                                                <button onClick={reset} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
-                                                    Chọn file khác
-                                                </button>
-                                            </div>
-                                            <div className="max-h-[300px] overflow-auto rounded-xl border border-slate-200">
-                                                <table className="w-full text-left text-xs">
-                                                    <thead className="sticky top-0 bg-slate-100 font-semibold text-slate-700">
-                                                        <tr>
-                                                            <th className="px-3 py-2">Dòng</th>
-                                                            <th className="px-3 py-2">Bộ flashcard</th>
-                                                            <th className="px-3 py-2">Thuật ngữ</th>
-                                                            <th className="px-3 py-2">Định nghĩa</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody className="divide-y divide-slate-100">{rows.map((row) => 
-                                                        <tr key={row.row}>
-                                                            <td className="px-3 py-2 text-slate-400">{row.row}</td>
-                                                            <td className="px-3 py-2 font-semibold text-slate-900">{row.title}</td>
-                                                            <td className="px-3 py-2">{row.term}</td>
-                                                            <td className="max-w-md truncate px-3 py-2 text-slate-600">{row.definition}</td>
-                                                            </tr>)}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>}
-          {errors.length > 0 && 
-          <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-            <div className="flex items-center gap-2 font-bold">
-                <AlertCircle className="h-4 w-4 text-rose-600" />File có {errors.length} lỗi, không thể xác nhận import
+          )}
+
+          {/* Validation Errors */}
+          {errors.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertCircle className="h-4 w-4 text-rose-600" />
+                File có {errors.length} lỗi, không thể xác nhận import
+              </div>
+              <div className="max-h-32 overflow-y-auto space-y-1">
+                {errors.map((error, index) => (
+                  <div key={`${error.row}-${error.column}-${index}`}>
+                    Dòng {error.row || '-'} | {error.column}: {error.message}
+                  </div>
+                ))}
+              </div>
             </div>
-            {errors.map(
-                (error, index) => <div key={`${error.row}-${error.column}-${index}`}>Dòng {error.row || '-'} | {error.column}: {error.message}</div>)}</div>}
+          )}
         </div>
-        <div className="flex items-center justify-between rounded-b-2xl border-t border-slate-200 bg-slate-50/50 px-6 py-4"><Button variant="outline" onClick={() => { reset(); onClose(); }}>Hủy</Button><Button variant="primary" onClick={() => void confirmImport()} disabled={!canSubmit || isSubmitting} className="flex items-center gap-2"><span className='flex flex-row'>{isSubmitting ? 'Đang import...' : 'Xác nhận'}<ArrowRight className="h-4 w-4" /></span></Button></div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between rounded-b-2xl border-t border-slate-200 bg-slate-50/50 px-6 py-4">
+          <Button
+            variant="outline"
+            onClick={() => {
+              reset();
+              onClose();
+            }}
+            className="cursor-pointer"
+          >
+            Hủy
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void confirmImport()}
+            disabled={!canSubmit || isSubmitting}
+            className="flex items-center gap-2 cursor-pointer"
+          >
+            <span className="flex flex-row items-center gap-1.5">
+              {isSubmitting ? 'Đang import...' : `Xác nhận import (${rows.length} thẻ)`}
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </Button>
+        </div>
       </div>
     </div>
   );
