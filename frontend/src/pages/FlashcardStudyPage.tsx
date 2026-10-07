@@ -451,11 +451,13 @@ export const FlashcardStudyPage: React.FC = () => {
                         <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
                       </div>
 
-                      <div className="my-auto max-h-[240px] sm:max-h-[270px] w-full overflow-y-auto px-1 text-center">
-                        <h3 className={`${(currentCard.term.length > 40 || currentCard.term.includes('```')) ? 'text-xs sm:text-sm font-semibold' : 'text-lg sm:text-2xl font-bold'} leading-snug text-slate-900 dark:text-white`}>
+                      <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 text-center">
+                        <h3 className={`w-full text-center ${currentCard.term.includes('```') ? 'text-xs sm:text-sm font-semibold leading-snug' : 'text-xl sm:text-3xl font-bold leading-relaxed'} text-slate-900 dark:text-white`}>
                           <InlineCodeText text={currentCard.term} />
                         </h3>
                       </div>
+
+                      <div className="h-4 invisible" aria-hidden="true" />
                     </div>
 
                     <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-200 bg-white p-4 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] [transform:rotateY(180deg)] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-6">
@@ -466,8 +468,8 @@ export const FlashcardStudyPage: React.FC = () => {
                         <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
                       </div>
 
-                      <div className="my-auto max-h-[190px] sm:max-h-[210px] w-full overflow-y-auto px-1 text-center">
-                        <div className={`${(currentCard.definition.length > 40 || currentCard.definition.includes('```')) ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-medium leading-relaxed text-slate-800 dark:text-slate-200`}>
+                      <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 py-2 text-center">
+                        <div className={`w-full text-center ${currentCard.definition.includes('```') ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'} font-medium leading-relaxed text-slate-800 dark:text-slate-200`}>
                           <InlineCodeText text={currentCard.definition} />
                         </div>
                       </div>

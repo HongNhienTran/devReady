@@ -65,13 +65,13 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                   <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
-                <div className="my-auto max-h-[240px] sm:max-h-[270px] w-full overflow-y-auto px-1 text-center">
-                  <h3 className={`${(currentPreviewCard.term?.length > 40 || currentPreviewCard.term?.includes('```')) ? 'text-xs sm:text-sm font-semibold' : 'text-lg sm:text-2xl font-bold'} leading-snug text-slate-900`}>
+                <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 text-center">
+                  <h3 className={`w-full text-center ${currentPreviewCard.term?.includes('```') ? 'text-xs sm:text-sm font-semibold leading-snug' : 'text-xl sm:text-3xl font-bold leading-relaxed'} text-slate-900`}>
                     <InlineCodeText text={currentPreviewCard.term || '(Chưa có thuật ngữ)'} />
                   </h3>
                 </div>
 
-                
+                <div className="h-6 invisible" aria-hidden="true" />
               </div>
 
               {/* Back: White / Soft */}
@@ -83,12 +83,13 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                   <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
-                <div className="my-auto max-h-[200px] w-full overflow-y-auto px-1 text-center">
-                  <div className={`${(currentPreviewCard.definition?.length > 40 || currentPreviewCard.definition?.includes('```')) ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-medium leading-relaxed text-slate-800`}>
+                <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 py-2 text-center">
+                  <div className={`w-full text-center ${currentPreviewCard.definition?.includes('```') ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'} font-medium leading-relaxed text-slate-800`}>
                     <InlineCodeText text={currentPreviewCard.definition || '(Chưa có định nghĩa)'} />
                   </div>
                 </div>
 
+                <div className="h-6 invisible" aria-hidden="true" />
               </div>
             </div>
           </div>

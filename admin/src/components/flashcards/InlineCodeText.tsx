@@ -64,7 +64,7 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
   if (!text.includes('```')) {
     const inlineNodes = renderInlineSegment(text, 'inline-only');
     if (text.includes('\n')) {
-      return <span className={`whitespace-pre-wrap text-xs sm:text-sm leading-snug ${className}`}>{inlineNodes}</span>;
+      return <span className={`whitespace-pre-wrap ${className}`}>{inlineNodes}</span>;
     }
     return <span className={className}>{inlineNodes}</span>;
   }
@@ -72,7 +72,7 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
   const segments = text.split(CODE_BLOCK_SPLIT_REGEX);
 
   return (
-    <span className={`block w-full text-left text-xs sm:text-sm font-normal leading-snug ${className}`}>
+    <span className={`block w-full text-inherit ${className}`}>
       {segments.map((segment, segIdx) => {
         if (!segment) return null;
 
