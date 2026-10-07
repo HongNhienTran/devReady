@@ -29,7 +29,7 @@ export const FlashcardSingleCardModal: React.FC<FlashcardSingleCardModalProps> =
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Thuật ngữ / Câu hỏi mặt trước <span className="text-rose-500">*</span>
+            Thuật ngữ  <span className="text-rose-500">*</span>
           </label>
           <Input
             value={card?.term || card?.frontQuestion || ''}
@@ -47,7 +47,7 @@ export const FlashcardSingleCardModal: React.FC<FlashcardSingleCardModalProps> =
 
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Định nghĩa / Câu trả lời mặt sau <span className="text-rose-500">*</span>
+            Giải thích<span className="text-rose-500">*</span>
           </label>
           <textarea
             rows={3}
@@ -61,24 +61,6 @@ export const FlashcardSingleCardModal: React.FC<FlashcardSingleCardModalProps> =
             }
             placeholder="Nhập giải thích chi tiết..."
             className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Công nghệ / Nhãn
-          </label>
-          <Input
-            value={card?.tech || card?.technology || ''}
-            onChange={(e) =>
-              onCardChange({
-                ...card,
-                tech: e.target.value,
-                technology: e.target.value,
-              })
-            }
-            placeholder="VD: Java, React, SQL..."
-            className="bg-white"
           />
         </div>
 

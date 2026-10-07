@@ -1,5 +1,22 @@
 import { apiClient } from '@/config/axiosClient';
-import { ApiResponse, Career, Position } from '@/types';
+import { ApiResponse, Position } from '@/types';
+
+export interface MatchScoreBreakdown {
+  overallScore: number;
+  cvScore?: number | null;
+  interviewScore?: number | null;
+  quizScore?: number | null;
+  flashcardMastery?: number | null;
+  learningScore?: number | null;
+  realityGap?: number | null;
+  penalty?: number | null;
+  formulaDescription: string;
+  hasCv: boolean;
+  hasInterview: boolean;
+  hasLearning: boolean;
+  ratingLabel: string;
+  evaluationSummary: string;
+}
 
 export interface CandidateProfile {
   id: string;
@@ -7,8 +24,9 @@ export interface CandidateProfile {
   fullName: string;
   phone?: string;
   avatar?: string;
-  careerGoal?: Career;
   positionGoal?: Position;
+  matchScore?: number | null;
+  matchScoreBreakdown?: MatchScoreBreakdown | null;
   address?: string;
   bio?: string;
   education?: string;
@@ -26,7 +44,6 @@ export interface UpdateProfilePayload {
 }
 
 export interface SetCareerGoalPayload {
-  careerGoal: Career;
   positionGoal: Position;
 }
 

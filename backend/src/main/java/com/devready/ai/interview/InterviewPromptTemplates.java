@@ -62,56 +62,46 @@ public final class InterviewPromptTemplates {
             """;
 
     public static final String EVALUATE_ANSWER_PROMPT = """
-            Hãy đánh giá câu trả lời của ứng viên cho câu hỏi phỏng vấn dưới đây:
-
-            Vị trí ứng tuyển: "%s"
-            Câu hỏi phỏng vấn: "%s"
+            [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời phỏng vấn:
+            Vị trí: "%s", Cấp bậc: "%s"
+            Câu hỏi: "%s"
             Câu trả lời của ứng viên: "%s"
-            Loại câu hỏi: %s
+            Loại: %s
 
-            Quy tắc chấm điểm CHẶT CHẼ & CÔNG TÂM:
-            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời không có nội dung kỹ thuật: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao khi ứng viên không trả lời được.
-            2. NẾU TRẢ LỜI ĐẠT MỨC CƠ BẢN: Trả lời đúng một phần nhưng còn sơ sài, thiếu giải thích nguyên lý: Chấm từ 40.0 đến 65.0 điểm.
-            3. NẾU TRẢ LỜI TỐT / XUẤT SẮC: Nắm vững bản chất, trả lời mạch lạc, đúng trọng tâm và có ví dụ: Chấm từ 80.0 đến 100.0 điểm.
-            4. CƠ CHẾ HỎI XOÁY ĐÁP XOAY (Follow-up Question): Nếu câu hỏi này là câu hỏi chính và ứng viên trả lời tốt (Score >= 80), hãy sinh 1 câu hỏi phụ đào sâu. Nếu ứng viên không biết hoặc câu trả lời quá ngắn, đặt followUpQuestion là null.
+            Yêu cầu:
+            - Trả lời đúng, đủ ý, có phân tích: Chấm 70.0 - 95.0 điểm.
+            - Trả lời ngắn (< 20 từ) hoặc sơ sài: Chấm 25.0 - 45.0 điểm.
+            - Trả lời sai hoặc không biết: Chấm 0.0 - 20.0 điểm.
+            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) đào sâu ngắn gọn; nếu không đặt null.
 
-            BẮT BUỘC trả về kết quả dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
-              "score": 85.0,
-              "feedback": "Nhận xét chi tiết bằng tiếng Việt...",
-              "suggestedAnswer": "Mẫu câu trả lời gợi ý tối ưu nhất bằng tiếng Việt...",
-              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+              "score": 75.0,
+              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "followUpQuestion": null
             }
             """;
 
     public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
-            Hãy đánh giá câu trả lời của ứng viên dựa trên ĐÁP ÁN CHUẨN KỸ THUẬT (Ground Truth) dưới đây:
+            [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời đối chiếu với Barem:
+            Vị trí: "%s", Cấp bậc: "%s"
+            Câu hỏi: "%s"
+            Câu trả lời ứng viên: "%s"
+            Loại: %s
+            Barem cốt lõi: %s
 
-            Vị trí ứng tuyển: "%s"
-            Cấp bậc mục tiêu: "%s" (Intern/Fresher)
-            Câu hỏi phỏng vấn: "%s"
-            Câu trả lời của ứng viên: "%s"
-            Loại câu hỏi: %s
+            Quy tắc:
+            - Khớp > 70%% ý cốt lõi: 75.0 - 95.0 điểm.
+            - Khớp 30%% - 70%% ý: 50.0 - 70.0 điểm.
+            - Trả lời dưới 25 từ hoặc sơ sài: 25.0 - 40.0 điểm.
+            - Trả lời sai hoặc bỏ qua: 0.0 - 20.0 điểm.
+            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) ngắn gọn; nếu không đặt null.
 
-            ĐÁP ÁN CHUẨN & LƯU Ý KỸ THUẬT TỪ CHUYÊN GIA:
-            - Tóm tắt cốt lõi: %s
-            - Phân tích chi tiết & Các điểm bẫy hay sai: %s
-            - Code mẫu minh họa: %s
-
-            Quy tắc chấm điểm đối chiếu CHẶT CHẼ & CHÍNH XÁC:
-            1. NẾU ỨNG VIÊN KHÔNG BIẾT / TRẢ LỜI SAI: Nếu ứng viên trả lời "Tôi không biết", "Em chưa biết", "Không rõ", "Chưa học", "Bỏ qua", hoặc câu trả lời sai lệch: BẮT BUỘC chấm điểm từ 0.0 đến 20.0 điểm. TUYỆT ĐỐI KHÔNG cho điểm cao.
-            2. So sánh câu trả lời của ứng viên với ĐÁP ÁN CHUẨN ở trên:
-               - Trả lời đúng một phần, thiếu ý quan trọng hoặc vướng vào "Điểm hay sai": Chấm từ 40.0 đến 65.0 điểm.
-               - Trả lời đầy đủ, bám sát tóm tắt cốt lõi và phân tích chi tiết: Chấm từ 80.0 đến 100.0 điểm.
-            3. Đưa ra câu trả lời mẫu tối ưu đầy đủ, rõ ràng bằng tiếng Việt.
-            4. Nếu câu trả lời xuất sắc (Score >= 85) và là câu hỏi chính, hãy đặt 1 câu hỏi phụ (followUpQuestion) đào sâu thêm. Nếu ứng viên không biết, đặt followUpQuestion là null.
-
-            BẮT BUỘC trả về kết quả dưới định dạng JSON sau:
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
-              "score": 85.0,
-              "feedback": "Nhận xét chi tiết đối chiếu với đáp án chuẩn...",
-              "suggestedAnswer": "Câu trả lời gợi ý chuẩn xác...",
-              "followUpQuestion": "Câu hỏi phụ đào sâu (hoặc null nếu không cần)"
+              "score": 75.0,
+              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "followUpQuestion": null
             }
             """;
 
@@ -126,13 +116,22 @@ public final class InterviewPromptTemplates {
             Lịch sử buổi phỏng vấn:
             %s
 
+            QUY TẮC TÍNH ĐIỂM CHI TIẾT TỪNG PHẦN (WEIGHTED CALCULATION):
+            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn (TECHNICAL / WARM_UP). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            2. problemSolvingScore (0-100): Đánh giá năng lực xử lý sự cố thực tế từ câu hỏi tình huống (SITUATIONAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            3. communicationScore (0-100): Đánh giá kỹ năng lập luận, cấu trúc diễn đạt STAR từ câu hỏi hành vi (BEHAVIORAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            4. NẾU ỨNG VIÊN CHƯA TRẢ LỜI CÂU NÀO TRONG PHIÊN: BẮT BUỘC toàn bộ điểm = 0.0 và recommendation = "NO_HIRE". Tuyệt đối không tự bịa điểm.
+            5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
+               - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
+               - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
+
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
-              "overallScore": 82.5,
-              "technicalScore": 85.0,
-              "problemSolvingScore": 80.0,
-              "communicationScore": 82.0,
-              "confidenceScore": 80.0,
+              "overallScore": 0.0,
+              "technicalScore": 0.0,
+              "problemSolvingScore": 0.0,
+              "communicationScore": 0.0,
+              "confidenceScore": 0.0,
               "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
               "strengths": [
                 "Điểm mạnh thứ nhất...",
@@ -153,6 +152,47 @@ public final class InterviewPromptTemplates {
                 "Bước 1: Ôn luyện thêm kiến thức về...",
                 "Bước 2: Thực hành bài thi Quiz về...",
                 "Bước 3: Luyện tập trả lời mạch lạc theo cấu trúc STAR"
+              ]
+            }
+            """;
+
+    public static final String GENERATE_SCENARIO_BEHAVIORAL_PROMPT = """
+            Dựa trên thông tin ứng viên:
+            - Vị trí ứng tuyển: "%s"
+            - Cấp bậc: "%s" (Intern/Fresher)
+            - Kỹ năng & Tech Stack trong CV: "%s"
+            - Dự án thực tế trong CV: "%s"
+
+            Hãy suy luận và tạo ra chính xác 2 câu hỏi phỏng vấn ĐẶC TRÙNG THEO VỊ TRÍ, THỰC TẾ, CỤ THỂ và TUYỆT ĐỐI KHÔNG DÙNG CÂU HỎI MẪU CHUNG CHUNG:
+            1. Câu 1 (Loại: SITUATIONAL - Xử lý sự cố kỹ thuật thực tế):
+               - Phải đặt một bài toán sự cố kỹ thuật ĐẶC THÙ của vị trí %s và gắn liền với tech stack / dự án của ứng viên.
+               - NẾU LÀ FRONTEND: Đặt sự cố về layout shift (CLS), rò rỉ bộ nhớ (memory leak do unmounted components/event listeners), giật lag do re-render vô hạn, vỡ layout trên mobile/cross-browser, bundle size quá nặng làm chậm First Load, hoặc CORS/xử lý API fail.
+               - NẾU LÀ BACKEND: Đặt sự cố về deadlock cơ sở dữ liệu, slow query làm nghẽn connection pool, tràn bộ nhớ Heap (OutOfMemoryError), race condition khi nhiều request đồng thời, hoặc microservice cascading timeout.
+               - NẾU LÀ MOBILE: Đặt sự cố về crash app trên Android phân mảnh, memory footprint cao bị OS kill ngầm, frame drop / lag giật khi render FlatList/RecyclerView, hoặc mất mạng đột ngột khi đang sync dữ liệu offline.
+               - NẾU LÀ DEVOPS: Đặt sự cố Pod Kubernetes bị CrashLoopBackOff/OOMKilled, pipeline CI/CD fail giờ chót trước khi release, hoặc traffic spike làm sập hệ thống.
+               - NẾU LÀ AI / DATA: Đặt sự cố về Out of Memory khi train/inference, inference latency quá cao trên production, data drift hoặc mô hình bị hallucination.
+
+            2. Câu 2 (Loại: BEHAVIORAL - Kỹ năng mềm, làm việc nhóm theo mô hình STAR):
+               - Phải đặt tình huống làm việc nhóm THỰC TẾ, ĐẶC THÙ cho vị trí %s khi tương tác với các vai trò khác (như phối hợp giữa Frontend với Backend/UI-UX Designer, hoặc Backend với DevOps/Product Owner, v.v.).
+               - Tình huống về bất đồng quan điểm kỹ thuật, tiếp nhận code review khắt khe, hoặc xử lý áp lực khi dự án bị trễ tiến độ. Yêu cầu ứng viên chia sẻ theo mô hình STAR (Situation, Task, Action, Result).
+
+            BẮT BUỘC trả về định dạng JSON thuần túy (không kèm văn bản giải thích bên ngoài):
+            {
+              "questions": [
+                {
+                  "orderIndex": 1,
+                  "content": "Nội dung câu hỏi tình huống xử lý sự cố cụ thể...",
+                  "questionType": "SITUATIONAL",
+                  "category": "Tên chủ đề sự cố cụ thể",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 2,
+                  "content": "Nội dung câu hỏi làm việc nhóm STAR...",
+                  "questionType": "BEHAVIORAL",
+                  "category": "Làm việc nhóm & Phối hợp kỹ thuật",
+                  "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả"
+                }
               ]
             }
             """;

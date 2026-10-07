@@ -1,0 +1,778 @@
+[
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa var, dynamic, và final trong Dart là gì?",
+    "expectedKeywords": "var, dynamic, final, suy luận kiểu, runtime, không gán lại",
+    "sampleAnswer": "var cho phép Dart tự suy luận kiểu dữ liệu một lần lúc khai báo và không thể thay đổi kiểu sau đó. dynamic cho phép kiểu thay đổi trong runtime, bỏ qua kiểm tra kiểu tĩnh. final tạo biến không thể gán lại sau khi khởi tạo.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Null safety trong Dart là gì và tại sao nó quan trọng?",
+    "expectedKeywords": "null safety, ?, nullable, non-nullable, Dart",
+    "sampleAnswer": "Null safety nghĩa là các biến không thể chứa null trừ khi được đánh dấu nullable bằng ?.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Toán tử null assertion (!) là gì và khi nào nên dùng?",
+    "expectedKeywords": "null assertion, !, nullable, non-nullable, kiểm tra",
+    "sampleAnswer": "Toán tử ! yêu cầu Dart xử lý biến nullable như non-nullable mà không kiểm tra.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Các toán tử null-aware trong Dart là gì? Nêu ba ví dụ.",
+    "expectedKeywords": "null-aware, ?., ??, ??=, giá trị mặc định",
+    "sampleAnswer": "Toán tử null-aware giúp xử lý giá trị nullable an toàn. ?. truy cập thuộc tính chỉ khi đối tượng khác null: person?.name. ?? cung cấp giá trị mặc định nếu bên trái là null: name ?? \"Unknown\". ??= chỉ gán nếu biến đang là null: count ??= 0.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Giải thích sự khác nhau giữa List, Set và Map trong Dart.",
+    "expectedKeywords": "List, Set, Map, có thứ tự, trùng lặp, key-value",
+    "sampleAnswer": "List là collection có thứ tự và cho phép trùng lặp: [1, 2, 2, 3]. Set là collection không có thứ tự với các phần tử duy nhất: {1, 2, 3}. Map lưu trữ cặp key-value: {\"name\": \"John\", \"age\": 30}.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Future trong Dart là gì và khác Stream như thế nào?",
+    "expectedKeywords": "Future, Stream, một giá trị, nhiều sự kiện, bất đồng bộ",
+    "sampleAnswer": "Future đại diện cho một giá trị bất đồng bộ duy nhất sẽ có trong tương lai — giống như một lời hứa cho một kết quả. Stream đại diện cho nhiều sự kiện bất đồng bộ theo thời gian — như một chuỗi các giá trị liên tục.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Cú pháp async/await trong Dart hoạt động như thế nào?",
+    "expectedKeywords": "async await, Future, tạm dừng, hàm bất đồng bộ",
+    "sampleAnswer": "async đánh dấu hàm là bất đồng bộ; await tạm dừng thực thi cho đến khi Future hoàn thành.",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "Future<String> fetchData() async {\n  String data = await api.get();\n  return data;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Type promotion trong Dart là gì?",
+    "expectedKeywords": "type promotion, thu hẹp kiểu, luồng điều khiển, Dart",
+    "sampleAnswer": "Type promotion là khi Dart tự động thu hẹp kiểu của biến dựa trên luồng điều khiển.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Named parameters và positional parameters trong hàm Dart khác nhau như thế nào?",
+    "expectedKeywords": "named parameters, positional, {}, [], Dart",
+    "sampleAnswer": "Positional parameters được truyền theo thứ tự: void greet(String name, int age) gọi là greet(\"John\", 30).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Closure trong Dart là gì?",
+    "expectedKeywords": "closure, capture, biến, hàm ngoài, kết thúc",
+    "sampleAnswer": "Closure là một hàm \"đóng gói\" (capture) các biến từ phạm vi bao quanh và có thể truy cập chúng ngay cả sau khi hàm ngoài đã kết thúc.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa extends, implements, và with (mixin) trong Dart là gì?",
+    "expectedKeywords": "extends, implements, with, mixin, kế thừa, interface",
+    "sampleAnswer": "extends kế thừa từ lớp cha, tái sử dụng code: class Dog extends Animal. implements coi lớp như một interface và buộc override tất cả method (không tái sử dụng code): class Dog implements Animal. with thêm hành vi mixin mà không cần kế thừa: class Dog with Sound.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa StatelessWidget và StatefulWidget là gì?",
+    "expectedKeywords": "StatelessWidget, StatefulWidget, immutable, setState, thay đổi",
+    "sampleAnswer": "StatelessWidget là immutable — sau khi build xong, nó không thể thay đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "BuildContext là gì và tại sao nó quan trọng?",
+    "expectedKeywords": "BuildContext, vị trí widget, Theme, MediaQuery, Navigator",
+    "sampleAnswer": "BuildContext là tham chiếu đến vị trí của widget trong cây widget, cung cấp quyền truy cập vào các dịch vụ như Theme, MediaQuery, Navigator và ScaffoldState.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Tree-shaking trong Flutter release build là gì và tại sao nó giảm kích thước app?",
+    "expectedKeywords": "tree-shaking, loại bỏ code, release build, main(), kích thước",
+    "sampleAnswer": "Tree-shaking là quá trình tự động loại bỏ code, class, method không được dùng trong quá trình build. Flutter chỉ giữ lại code reachable từ main().",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Giải thích widget tree, element tree và render tree trong Flutter.",
+    "expectedKeywords": "widget tree, element tree, render tree, blueprint, bất biến",
+    "sampleAnswer": "Widget tree mô tả cấu trúc UI (blueprint bất biến).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Mục đích của widget Key là gì và khi nào nên dùng?",
+    "expectedKeywords": "Key, bảo tồn state, thứ tự danh sách, rebuild, danh sách",
+    "sampleAnswer": "Key giúp bảo tồn state của widget khi thứ tự danh sách con thay đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa ValueKey, ObjectKey và UniqueKey là gì?",
+    "expectedKeywords": "ValueKey, ObjectKey, UniqueKey, giá trị, tham chiếu, duy nhất",
+    "sampleAnswer": "ValueKey xác định widget bằng một giá trị cụ thể; hai widget cùng giá trị được coi là giống nhau. ObjectKey dùng tham chiếu danh tính của đối tượng; mỗi đối tượng duy nhất có key riêng. UniqueKey luôn tạo danh tính duy nhất, hữu ích khi muốn mỗi instance khác biệt.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "const constructor là gì và tại sao quan trọng cho hiệu năng Flutter?",
+    "expectedKeywords": "const constructor, compile-time, bất biến, tái sử dụng, hiệu năng",
+    "sampleAnswer": "const constructor tạo hằng số compile-time, bất biến và có thể tái sử dụng.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Hệ thống layout của Flutter hoạt động thế nào: Column, Row, Expanded và Flexible dùng ra sao?",
+    "expectedKeywords": "Column, Row, Expanded, Flexible, layout, chiều",
+    "sampleAnswer": "Row xếp widget theo chiều ngang; Column xếp theo chiều dọc.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "setState() là gì và tại sao gọi nó lại kích hoạt rebuild?",
+    "expectedKeywords": "setState, rebuild, subtree, UI cục bộ, animation",
+    "sampleAnswer": "setState() lên lịch rebuild subtree cho frame tiếp theo — chỉ dùng cho state UI cục bộ đơn giản, không dùng cho animation hay stream.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Vòng đời của StatefulWidget là gì? Liệt kê các method quan trọng.",
+    "expectedKeywords": "StatefulWidget lifecycle, initState, build, didUpdateWidget, dispose",
+    "sampleAnswer": "initState() — gọi một lần khi widget được thêm vào (khởi tạo controller, listener). didChangeDependencies() — gọi sau initState và khi dependency thay đổi. build() — gọi thường xuyên, trả về widget tree. didUpdateWidget() — gọi khi parent rebuild với thuộc tính khác. dispose() — gọi một lần khi xóa (dọn dẹp tài nguyên, đóng stream).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Tại sao dispose() quan trọng và nên dọn dẹp gì trong đó?",
+    "expectedKeywords": "dispose, dọn tài nguyên, controller, stream, một lần",
+    "sampleAnswer": "dispose() được gọi khi widget bị xóa vĩnh viễn khỏi cây.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Mục đích của RepaintBoundary là gì và khi nào nên dùng?",
+    "expectedKeywords": "RepaintBoundary, cô lập, vẽ lại, subtree, hiệu năng",
+    "sampleAnswer": "RepaintBoundary cô lập một subtree để nó vẽ lại độc lập mà không ảnh hưởng toàn bộ cây.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "State management là gì và tại sao quan trọng?",
+    "expectedKeywords": "state management, dữ liệu thay đổi, input, API, UI",
+    "sampleAnswer": "State management là cách xử lý dữ liệu thay đổi trong app (input người dùng, kết quả API).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Những vấn đề gì khi dùng setState() cho app phức tạp?",
+    "expectedKeywords": "setState app phức tạp, rebuild, cây widget lớn, hiệu năng",
+    "sampleAnswer": "setState() rebuild toàn bộ cây con của widget đó, gây vấn đề hiệu năng với cây widget lớn.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Provider pattern là gì và hoạt động như thế nào?",
+    "expectedKeywords": "Provider, ChangeNotifier, state management, listener",
+    "sampleAnswer": "Provider là thư viện state management dùng ChangeNotifier để thông báo listener khi state thay đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Riverpod là gì và khác Provider như thế nào?",
+    "expectedKeywords": "Riverpod, type-safe, không BuildContext, functional provider",
+    "sampleAnswer": "Riverpod (kế thừa tinh thần của Provider, cùng tác giả) hoàn toàn type-safe, không phụ thuộc BuildContext, và dùng functional provider.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Giải thích pattern BLoC và tại sao interviewer hay hỏi về nó.",
+    "expectedKeywords": "BLoC, Business Logic Component, event-in/state-out, tách logic",
+    "sampleAnswer": "BLoC (Business Logic Component) tách logic nghiệp vụ khỏi UI thông qua kiến trúc event-in/state-out.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "So sánh Provider, Riverpod và BLoC: khi nào dùng cái nào?",
+    "expectedKeywords": "Provider, Riverpod, BLoC, so sánh, khi nào dùng",
+    "sampleAnswer": "Provider: app đơn giản, setup nhanh, hỗ trợ chính thức.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "ChangeNotifier là gì và khi nào dùng nó?",
+    "expectedKeywords": "ChangeNotifier, notifyListeners, observable, extend, thay đổi",
+    "sampleAnswer": "ChangeNotifier là class đơn giản thông báo listener khi state thay đổi thông qua notifyListeners(). extend ChangeNotifier để tạo đối tượng observable.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Selector trong Provider là gì và tại sao dùng nó thay vì Consumer?",
+    "expectedKeywords": "Selector, Consumer, theo dõi một phần, rebuild, tối ưu",
+    "sampleAnswer": "Consumer theo dõi toàn bộ provider và rebuild bất cứ khi nào nó thay đổi. Selector cho phép chỉ theo dõi một phần cụ thể của state: Selector<UserProvider, String>(selector: (_, user) => user.name, ...) chỉ rebuild khi name thay đổi, không phải khi age thay đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "GetIt là gì và liên quan đến state management như thế nào?",
+    "expectedKeywords": "GetIt, service locator, dependency injection, registerSingleton",
+    "sampleAnswer": "GetIt là service locator cho dependency injection.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Làm thế nào để test code state management (Provider/Riverpod/BLoC)?",
+    "expectedKeywords": "test state management, mock, ProviderContainer, BLoC test",
+    "sampleAnswer": "Provider: Mock ChangeNotifier, dùng ProviderContainer để test.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa Navigator cũ (v1) và các cách tiếp cận routing hiện đại là gì?",
+    "expectedKeywords": "Navigator v1, push, pop, imperative, routing hiện đại",
+    "sampleAnswer": "Navigator v1 dùng lệnh imperative Navigator.push() và Navigator.pop() — bạn quản lý navigation stack thủ công.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "GoRouter là gì và giải quyết vấn đề gì?",
+    "expectedKeywords": "GoRouter, routing, chính thức, declarative, deep link",
+    "sampleAnswer": "GoRouter là routing package được Flutter chính thức khuyến nghị.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Làm thế nào để truyền dữ liệu giữa các màn hình trong Flutter?",
+    "expectedKeywords": "truyền dữ liệu, constructor, Navigator.push, MaterialPageRoute",
+    "sampleAnswer": "Cách 1 (Navigator cũ): Truyền qua constructor:",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "Navigator.push(context, MaterialPageRoute(builder: (_) => DetailPage(item: item)))"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Deep linking là gì và GoRouter hỗ trợ nó như thế nào?",
+    "expectedKeywords": "deep linking, URL, myapp://, GoRouter, mở màn hình",
+    "sampleAnswer": "Deep linking là mở app tại màn hình cụ thể thông qua URL (như myapp://detail/123).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Làm thế nào để xử lý navigation state với GoRouter?",
+    "expectedKeywords": "GoRouterState, location, pathParameters, extra, navigation state",
+    "sampleAnswer": "GoRouter cung cấp GoRouterState với location, parameter, extra data: String id = state.pathParameters['id']!.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "ShellRoute trong GoRouter là gì và khi nào dùng?",
+    "expectedKeywords": "ShellRoute, parent route, bottom navigation, GoRouter, bọc",
+    "sampleAnswer": "ShellRoute bọc nhiều route với một parent chia sẻ (như bottom navigation bar).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Làm thế nào để triển khai authentication guard với GoRouter?",
+    "expectedKeywords": "authentication guard, redirect, state auth, GoRouter, bảo vệ",
+    "sampleAnswer": "Dùng callback redirect để kiểm tra state auth trước khi build route.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Những vấn đề gì xảy ra với Navigator 1.0 named routes khi app lớn?",
+    "expectedKeywords": "Navigator 1.0, named routes, app lớn, thủ công, back stack",
+    "sampleAnswer": "Navigator 1.0 yêu cầu quản lý navigation state và back stack thủ công.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Clean architecture là gì và tại sao quan trọng cho app lớn?",
+    "expectedKeywords": "clean architecture, Presentation, Domain, Data, tách layer",
+    "sampleAnswer": "Clean architecture tách code thành các layer: Presentation (UI, widget), Domain (logic nghiệp vụ, entity, use case), Data (repository, data source).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Repository pattern là gì và hoạt động như thế nào?",
+    "expectedKeywords": "Repository, abstraction, domain logic, data source, lớp",
+    "sampleAnswer": "Repository là lớp abstraction giữa domain logic và data source.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Dependency injection là gì và cách triển khai trong Flutter?",
+    "expectedKeywords": "DI, dependency injection, truyền vào, UserBloc, UserRepository",
+    "sampleAnswer": "Dependency injection là truyền dependency (service, repository) vào class thay vì tạo chúng bên trong.",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "class UserBloc { UserBloc(this.repo); final UserRepository repo; }"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Giải thích sự khác nhau giữa singleton và factory pattern trong Flutter.",
+    "expectedKeywords": "singleton, factory, registerSingleton, registerFactory, GetIt",
+    "sampleAnswer": "Singleton tạo một instance cho toàn bộ app: getIt.registerSingleton<Repository>(Repository()).",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "getIt.registerFactory<UserBloc>(() => UserBloc(repo))"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "MVVM architecture trong Flutter là gì và khác MVC như thế nào?",
+    "expectedKeywords": "MVVM, Model-View-ViewModel, MVC, Controller, UI",
+    "sampleAnswer": "MVC (Model-View-Controller): Controller xử lý input và cập nhật Model, View hiển thị Model.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Use-case layer trong clean architecture là gì và tại sao cần nó?",
+    "expectedKeywords": "use case, logic nghiệp vụ, GetUserUseCase, LoginUseCase",
+    "sampleAnswer": "Use case đóng gói logic nghiệp vụ cho một tính năng: GetUserUseCase, LoginUseCase.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Cách tổ chức folder/package trong app Flutter clean architecture như thế nào?",
+    "expectedKeywords": "folder, presentation, domain, data, config, clean architecture",
+    "sampleAnswer": "Cấu trúc phổ biến: lib/presentation/ (UI, widget, BLoC/ViewModel), lib/domain/ (entity, repository interface, use case), lib/data/ (API client, local DB, repository implementation), lib/config/ (cấu hình app, constant).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Sự khác nhau giữa entity và model trong Flutter architecture là gì?",
+    "expectedKeywords": "entity, model, khái niệm domain, DTO, toJson fromJson",
+    "sampleAnswer": "Entity đại diện cho khái niệm domain (đối tượng nghiệp vụ cốt lõi): User(id, name, email).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Records trong Dart là gì và chúng giúp ích thế nào khi cần trả về nhiều giá trị từ một hàm?",
+    "expectedKeywords": "Records, nhiều giá trị, không cần class, bất biến, Dart 3",
+    "sampleAnswer": "Records là kiểu dữ liệu nhẹ, bất biến, cho phép nhóm nhiều giá trị lại mà không cần tạo class.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Pattern matching trong Dart 3 hoạt động như thế nào? Cho ví dụ thực tế.",
+    "expectedKeywords": "pattern matching, Dart 3, switch, guard clause, record",
+    "sampleAnswer": "Pattern matching trong Dart 3 hoạt động như thế nào? Cho ví dụ thực tế.",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "switch (shape) {\n  case Circle(radius: var r) => print('Circle r=$r');\n  case Rectangle(width: var w, height: var h) => print('Rect ${w}x${h}');\n}\n\n// guard clause thêm điều kiện\ncase (int a, int b) when a > b => print('$a lớn hơn $b');\n\n// pattern dùng được cả trong khai báo biến\nvar (x, y) = getPoint();"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Switch expression trong Dart khác switch statement như thế nào và khi nào nên dùng?",
+    "expectedKeywords": "switch expression, trả về giá trị, exhaustive, arrow",
+    "sampleAnswer": "Switch expression trả về giá trị trực tiếp và bắt buộc phải exhaustive (phủ hết mọi trường hợp).",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "String grade = score switch { > 90 => 'A', > 80 => 'B', _ => 'F' };"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Impeller là gì và tại sao Flutter chuyển sang dùng nó làm rendering engine mặc định?",
+    "expectedKeywords": "Impeller, rendering engine, Skia, shader, mượt",
+    "sampleAnswer": "Impeller là rendering engine mới của Flutter, thay thế Skia.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "WebAssembly (WASM) cải thiện hiệu năng Flutter Web như thế nào?",
+    "expectedKeywords": "WASM, Flutter Web, JavaScript, parser, hiệu năng",
+    "sampleAnswer": "Mặc định Flutter Web compile Dart sang JavaScript, phải qua parser và interpreter của trình duyệt.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Signals trong Flutter là gì và khi nào nên dùng thay vì Riverpod?",
+    "expectedKeywords": "Signals, reactive, SolidJS, fine-grained, rebuild",
+    "sampleAnswer": "Signals là hệ thống reactive nguyên bản lấy cảm hứng từ SolidJS, cho phép cập nhật UI theo kiểu fine-grained—chỉ widget nào phụ thuộc vào signal đó mới rebuild, không phải cả cây widget.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Những điểm khác biệt chính khi build Flutter Web so với các framework web truyền thống là gì?",
+    "expectedKeywords": "Flutter Web, Dart, Canvas, DOM, tái sử dụng code",
+    "sampleAnswer": "Flutter Web compile Dart ra JS (hoặc WASM) và render vào Canvas/HTML, không phải DOM thực. Lợi thế: tái sử dụng code với mobile, không cần học JS ecosystem.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Những điểm cần chú ý khi xây dựng Flutter Desktop (Windows, macOS)?",
+    "expectedKeywords": "Flutter Desktop, keyboard, mouse, window, không có trên mobile",
+    "sampleAnswer": "Desktop yêu cầu xử lý keyboard, mouse, window management—không có trên mobile.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Dio khác gì với package http mặc định và khi nào nên dùng Dio?",
+    "expectedKeywords": "Dio, package http, interceptor, upload, HTTP client",
+    "sampleAnswer": "Package http là HTTP client đơn giản, đủ dùng cho request cơ bản.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Làm thế nào để tích hợp Firebase Authentication vào Flutter và những lỗi phổ biến là gì?",
+    "expectedKeywords": "Firebase Auth, signInWithEmailAndPassword, firebase_auth, lỗi",
+    "sampleAnswer": "Dùng package firebase_auth:",
+    "codeExamples": [
+      {
+        "language": "",
+        "code": "await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "InheritedWidget là gì và nó truyền state xuống cây widget như thế nào? (nền tảng của Provider)",
+    "expectedKeywords": "InheritedWidget, truyền state, cây widget, dependOnInheritedWidgetOfExactType, Provider",
+    "sampleAnswer": "InheritedWidget là widget đặc biệt cho phép các widget con đọc dữ liệu từ tổ tiên mà không phải truyền tay qua từng cấp constructor. Nó là cơ chế nền tảng mà Provider, Theme, MediaQuery đều dựng trên đó.",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "class ThemeScope extends InheritedWidget {\n  const ThemeScope({required this.color, required super.child, super.key});\n  final Color color;\n\n  static ThemeScope of(BuildContext context) =>\n      context.dependOnInheritedWidgetOfExactType<ThemeScope>()!;\n\n  @override\n  bool updateShouldNotify(ThemeScope old) => color != old.color;\n}"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://api.flutter.dev/flutter/widgets/InheritedWidget-class.html",
+        "label": "Flutter API — InheritedWidget"
+      }
+    ]
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Phân biệt StreamBuilder và FutureBuilder. Khi nào dùng cái nào?",
+    "expectedKeywords": "StreamBuilder, FutureBuilder, một giá trị, nhiều giá trị, ConnectionState",
+    "sampleAnswer": "Cả hai là widget \"tự rebuild theo dữ liệu bất đồng bộ\", khác nhau ở nguồn dữ liệu phát ra bao nhiêu giá trị:",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "StreamBuilder<int>(\n  stream: counterStream,\n  builder: (context, snapshot) {\n    if (snapshot.connectionState == ConnectionState.waiting) {\n      return const CircularProgressIndicator();\n    }\n    if (snapshot.hasError) return Text('Lỗi: ${snapshot.error}');\n    return Text('Giá trị: ${snapshot.data}');\n  },\n)"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://api.flutter.dev/flutter/widgets/StreamBuilder-class.html",
+        "label": "Flutter API — StreamBuilder"
+      },
+      {
+        "url": "https://api.flutter.dev/flutter/widgets/FutureBuilder-class.html",
+        "label": "Flutter API — FutureBuilder"
+      }
+    ]
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "Hero widget là gì và shared-element animation hoạt động thế nào khi chuyển màn hình?",
+    "expectedKeywords": "Hero, tag, shared element, animation, Navigator",
+    "sampleAnswer": "Hero tạo hiệu ứng một phần tử chung \"bay\" liền mạch giữa hai màn hình khi điều hướng — ví dụ ảnh thumbnail nhỏ ở danh sách phóng to thành ảnh lớn ở trang chi tiết. Người dùng cảm nhận đó là cùng một đối tượng di chuyển, chứ không phải hai widget khác nhau.",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "// Màn danh sách\nHero(tag: 'avatar-42', child: Image.network(thumbUrl))\n\n// Màn chi tiết (sau khi Navigator.push)\nHero(tag: 'avatar-42', child: Image.network(fullUrl))"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://docs.flutter.dev/ui/animations/hero-animations",
+        "label": "Flutter Docs — Hero animations"
+      }
+    ]
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "Flutter",
+    "content": "MediaQuery là gì và dùng nó để làm layout responsive/adaptive ra sao?",
+    "expectedKeywords": "MediaQuery, sizeOf, orientation, responsive, adaptive, tablet",
+    "sampleAnswer": "MediaQuery cung cấp thông tin về môi trường hiển thị hiện tại: kích thước màn hình (size), hướng xoay (orientation), tỉ lệ pixel (devicePixelRatio), padding an toàn (notch, thanh trạng thái qua padding/viewPadding), độ phóng chữ (textScaler).",
+    "codeExamples": [
+      {
+        "language": "DART",
+        "code": "final width = MediaQuery.sizeOf(context).width;\nreturn width >= 600\n    ? const TwoColumnLayout()   // tablet\n    : const SingleColumnLayout(); // phone"
+      }
+    ],
+    "references": [
+      {
+        "url": "https://api.flutter.dev/flutter/widgets/MediaQuery-class.html",
+        "label": "Flutter API — MediaQuery"
+      },
+      {
+        "url": "https://docs.flutter.dev/ui/adaptive-responsive",
+        "label": "Flutter Docs — Adaptive & responsive design"
+      }
+    ]
+  }
+]

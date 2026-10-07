@@ -1,0 +1,843 @@
+[
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "React Native khác gì so với ReactJS?",
+    "expectedKeywords": "React Native, ReactJS, native UI, DOM, UIView, JSX",
+    "sampleAnswer": "ReactJS là thư viện JavaScript render ra DOM trong browser, output là HTML/CSS. React Native là framework dùng cùng model component + JSX nhưng render ra native UI components (UIView trên iOS, ViewGroup/Android.View trên Android), không có DOM, không có HTML tag.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "JSX trong React Native khác JSX web ra sao?",
+    "expectedKeywords": "JSX, RN, tag hợp lệ, react-native, className không tồn tại",
+    "sampleAnswer": "Cú pháp JSX giống hệt — {} cho expression, className không tồn tại (RN dùng style), nhưng set tag hợp lệ khác hoàn toàn. Web JSX cho phép mọi HTML element vì cuối cùng compile ra DOM. RN JSX chỉ chấp nhận các component được export từ react-native hoặc do bạn viết — không có <div>, <span>, <p>, <button>, <input>, <a>, <ul>/<li>.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Vì sao mọi text trong RN phải nằm trong <Text>?",
+    "expectedKeywords": "Text, string, UIView, UILabel, native component, bắt buộc",
+    "sampleAnswer": "Trên iOS và Android, string không phải là một loại view. UIView không biết cách render ký tự — chỉ UILabel/TextView mới làm được. RN buộc bạn bao text trong <Text> để binding sang đúng native component.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Component lifecycle trong RN giống/khác React web ra sao?",
+    "expectedKeywords": "lifecycle, hooks, useEffect, giống web, RN core",
+    "sampleAnswer": "Giống: RN dùng cùng React core nên hooks (useEffect, useLayoutEffect, useRef...) và class lifecycle (componentDidMount, componentWillUnmount) hoạt động y hệt web. Mount/update/unmount cycle giống.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Props vs State trong RN có khác biệt nào so với React web không?",
+    "expectedKeywords": "props, state, không khác, React core, immutable",
+    "sampleAnswer": "Hoàn toàn không khác — đây là React core, RN không can thiệp. Props vẫn là dữ liệu cha truyền xuống, immutable từ phía con. State vẫn local, mutable qua setState/useState, trigger re-render khi đổi.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "StyleSheet.create vs inline style — khác gì, khi nào dùng?",
+    "expectedKeywords": "StyleSheet.create, inline style, validate, reference ổn định",
+    "sampleAnswer": "StyleSheet.create({ ... }) validate keys lúc dev (warn nếu sai tên prop, vd colour), freeze object trả về để giữ reference ổn định giữa các render. Lịch sử (RN <0.59) còn thay object bằng integer id để tối ưu bridge — tối ưu này đã bị bỏ trong RN hiện đại nên đừng nhớ nhầm.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Vì sao RN không dùng đơn vị px mà dùng \"density-independent pixels\"?",
+    "expectedKeywords": "DIP, density-independent pixel, PixelRatio, dp, pt",
+    "sampleAnswer": "Số trong style: { width: 100 } không phải physical pixel — đó là DIP (density-independent pixel), tương tự dp Android hay pt iOS. RN tự nhân với PixelRatio.get() để ra physical pixel khi render.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Khác biệt giữa View, Text, Image, ScrollView — mỗi cái dùng khi nào?",
+    "expectedKeywords": "View, Text, Image, ScrollView, container, native",
+    "sampleAnswer": "<View> là container cơ bản — tương đương <div> web, không có default text rendering. Dùng cho mọi layout block (row/column).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "keyExtractor trong FlatList quan trọng thế nào?",
+    "expectedKeywords": "keyExtractor, FlatList, index, bug, item.id, shift",
+    "sampleAnswer": "Nếu không cung cấp, FlatList fallback dùng item.key rồi item.id, cuối cùng là index. Dùng index gây bugs nghiêm trọng:\n- Xóa item ở giữa → các item sau \"shift\" key, RN tưởng là item cũ đổi nội dung → state internal (textinput, animation, scroll position con) chuyển nhầm sang item khác.\n- Animation transition không match: item mới fade-in trông như item cũ đổi data.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<FlatList\n  data={users}\n  keyExtractor={(item) => item.id.toString()}\n  renderItem={({ item }) => <UserRow user={item} />}\n/>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "TextInput controlled vs uncontrolled — pattern nào dùng trong RN?",
+    "expectedKeywords": "TextInput, controlled, uncontrolled, value, defaultValue",
+    "sampleAnswer": "Lợi thế: validate/format on-the-fly, sync với store toàn cục, easy reset.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "const [name, setName] = useState('')\n<TextInput value={name} onChangeText={setName} />"
+      },
+      {
+        "language": "TSX",
+        "code": "const valueRef = useRef('')\n<TextInput\n  defaultValue=\"\"\n  onChangeText={(t) => { valueRef.current = t }}\n/>\n// Lúc submit:\nconsole.log(valueRef.current)"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Flexbox trong RN khác CSS web ra sao?",
+    "expectedKeywords": "Flexbox, Yoga, RN, column mặc định, subset",
+    "sampleAnswer": "RN dùng Yoga engine của Meta — implement subset Flexbox. Khác biệt quan trọng:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "react-navigation v7 — Stack / Tab / Drawer khi nào dùng?",
+    "expectedKeywords": "Stack Navigator, Tab, Drawer, navigation v7, push pop",
+    "sampleAnswer": "Stack Navigator (@react-navigation/native-stack hoặc stack): điều hướng kiểu push/pop — màn hình mới đè lên màn cũ, có animation slide từ phải. Dùng cho: detail flow, wizard, checkout. Mỗi navigate('X') push thêm screen vào stack, goBack() pop ra.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "AsyncStorage vs MMKV vs SecureStore — chọn theo nhu cầu nào?",
+    "expectedKeywords": "AsyncStorage, MMKV, SecureStore, key-value, mã hóa, sync",
+    "sampleAnswer": "@react-native-async-storage/async-storage: key-value persistent, async API, dữ liệu lưu file (iOS) hoặc SQLite (Android). Cross-platform, ổn định, hệ sinh thái lớn. Nhược: async (Promise mỗi call) → block render khi data nhiều, plain text không mã hóa, limit ~6MB Android.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "const storage = new MMKV()\nstorage.set('token', 'abc') // sync, không await\nconst token = storage.getString('token')"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "LayoutAnimation — khi nào đủ dùng?",
+    "expectedKeywords": "LayoutAnimation, add remove, accordion, expand collapse, preset",
+    "sampleAnswer": "Use case phù hợp:\n- Add/remove item trong list ngắn (FlatList animation chuyển vị trí).\n- Expand/collapse accordion.\n- Show/hide UI block khi state đổi.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "import { LayoutAnimation, UIManager, Platform } from 'react-native'\n\nif (Platform.OS === 'android') {\n  UIManager.setLayoutAnimationEnabledExperimental?.(true)\n}\n\nconst toggle = () => {\n  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)\n  setExpanded(!expanded)\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Bridge cũ trong RN là gì? Tại sao 2024+ thay bằng JSI?",
+    "expectedKeywords": "Bridge, JSI, JSON serialize, async, JSC, TurboModule",
+    "sampleAnswer": "Bridge cũ (legacy) là hàng đợi message bất đồng bộ giữa JS thread và Native thread. Mỗi lần JS gọi native (vd setState → re-render UIView), payload được serialize JSON, đẩy qua bridge, deserialize bên kia. Đặc điểm:\n- Async-only: không thể gọi native sync; mọi tương tác phải qua callback/Promise.\n- Batched: message gom batch để giảm overhead, nhưng vẫn có lag visible khi list scroll nặng.\n- JSON serialization: dữ liệu lớn (image, blob) tốn nhiều CPU.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Hermes là gì, khác JSC ở đâu?",
+    "expectedKeywords": "Hermes, JSC, JavaScriptCore, engine, mobile, compile trước",
+    "sampleAnswer": "Hermes là JavaScript engine open-source do Meta viết cho RN, tối ưu cho mobile. JSC (JavaScriptCore) là engine mặc định cũ — chính là engine của Safari/iOS.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "RN render thế nào trên iOS vs Android?",
+    "expectedKeywords": "iOS, Android, UIView, ViewGroup, platform layer, JS không đổi",
+    "sampleAnswer": "JS code không thay đổi giữa platform, nhưng layer dưới khác hẳn:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Platform.OS / Platform.select — khi nào dùng, khi nào tách file .ios.tsx / .android.tsx?",
+    "expectedKeywords": "Platform.OS, Platform.select, tách file, .ios.tsx, .android.tsx",
+    "sampleAnswer": "Tách file (Component.ios.tsx + Component.android.tsx) dùng khi:\n- Code khác biệt nhiều (>30%) — vd map view dùng react-native-maps iOS gọi Apple Maps, Android gọi Google Maps qua key khác.\n- Native module chỉ tồn tại một bên.\n- Performance: tránh ship code không dùng — Metro bundler tự pick .ios.tsx cho iOS, .android.tsx cho Android, code platform khác không vào bundle.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "const styles = StyleSheet.create({\n  shadow: Platform.select({\n    ios: { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 },\n    android: { elevation: 4 },\n  }),\n})"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "FlatList vs SectionList vs ScrollView — khi nào chọn cái nào?",
+    "expectedKeywords": "FlatList, SectionList, ScrollView, virtualize, list dài",
+    "sampleAnswer": "ScrollView: render toàn bộ children ngay lập tức. Dùng cho UI ngắn (form, profile screen), không có pattern data-driven. Chậm và tốn memory với list >20 items.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "SafeAreaView built-in vs react-native-safe-area-context — vì sao team thường thay built-in?",
+    "expectedKeywords": "SafeAreaView, safe-area-context, iOS only, Android, insets",
+    "sampleAnswer": "RN core có <SafeAreaView>, hoạt động trên iOS only (đặt padding theo notch/home indicator). Trên Android render như <View> thường — không có effect. Bị deprecate-ish và không xử lý đúng khi rotate hay multi-window.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "const insets = useSafeAreaInsets()\n<View style={{ paddingTop: insets.top, paddingBottom: insets.bottom }} />"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "KeyboardAvoidingView — behavior chọn padding hay height?",
+    "expectedKeywords": "KeyboardAvoidingView, padding, height, iOS, Android, keyboardVerticalOffset",
+    "sampleAnswer": "<KeyboardAvoidingView> đẩy nội dung lên khi keyboard mở để không che TextInput. Prop behavior:",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<KeyboardAvoidingView\n  behavior={Platform.OS === 'ios' ? 'padding' : undefined}\n  style={{ flex: 1 }}\n  keyboardVerticalOffset={headerHeight}\n>\n  <ScrollView keyboardShouldPersistTaps=\"handled\">{...}</ScrollView>\n</KeyboardAvoidingView>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Image caching trong RN — khi nào dùng expo-image / FastImage?",
+    "expectedKeywords": "Image caching, expo-image, FastImage, disk cache, placeholder",
+    "sampleAnswer": "<Image> core trong RN có cache rất cơ bản: iOS dùng NSURLCache (limit 20MB default), Android dùng OkHttp memory cache. Không có disk cache mạnh, không có placeholder/blur, không có priority queue. Hậu quả: list ảnh lớn → reload từ network khi user scroll lên/xuống nhiều lần, RAM spike.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Pressable vs TouchableOpacity / TouchableHighlight — RN khuyến nghị 2026?",
+    "expectedKeywords": "Pressable, TouchableOpacity, TouchableHighlight, khuyến nghị, hitSlop",
+    "sampleAnswer": "Pressable (recommend từ RN 0.63+): API hiện đại, một component thay cho cả family Touchable*.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<Pressable\n  onPress={...}\n  style={({ pressed }) => [styles.btn, pressed && { opacity: 0.6 }]}\n  hitSlop={10}\n>\n  <Text>Submit</Text>\n</Pressable>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Modal built-in vs portal-based custom modal — chọn cái nào?",
+    "expectedKeywords": "Modal, portal, custom, native modal, animationType",
+    "sampleAnswer": "Built-in <Modal>: render qua native modal API (UIViewController iOS, Dialog Android).",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<Modal visible={open} animationType=\"slide\" onRequestClose={() => setOpen(false)}>\n  <SafeAreaView style={{ flex: 1 }}>{...}</SafeAreaView>\n</Modal>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Native stack (@react-navigation/native-stack) vs JS stack — khác biệt hiệu năng?",
+    "expectedKeywords": "native-stack, JS stack, animation, Reanimated, hiệu năng",
+    "sampleAnswer": "JS stack (@react-navigation/stack): toàn bộ animation và transition viết bằng JS qua Reanimated. Linh hoạt: custom transition, modal effect, gesture-driven dismiss. Nhược: animation chạy JS thread → có thể jank nếu thread busy lúc transition.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Deep linking config trong RN — setup ra sao?",
+    "expectedKeywords": "deep linking, prefixes, linking config, myapp://, NavigationContainer",
+    "sampleAnswer": "Deep link cho phép URL bên ngoài (web link, push notification) mở thẳng vào một screen cụ thể trong app.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "const linking = {\n  prefixes: ['myapp://', 'https://example.com'],\n  config: {\n    screens: {\n      HomeTab: { screens: { Detail: 'product/:id' } },\n    },\n  },\n}\n<NavigationContainer linking={linking}>...</NavigationContainer>"
+      },
+      {
+        "language": "",
+        "code": "adb shell am start -a android.intent.action.VIEW -d \"myapp://product/42\""
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "useNavigation / useRoute — typing với TypeScript ra sao?",
+    "expectedKeywords": "useNavigation, useRoute, TypeScript, RootStackParamList, generic",
+    "sampleAnswer": "react-navigation v7 cung cấp generic types để type-safe navigation prop và route params.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "type RootStackParamList = {\n  Home: undefined\n  Detail: { productId: string; from?: 'home' | 'search' }\n  Profile: { userId: number }\n}"
+      },
+      {
+        "language": "TSX",
+        "code": "import type { NativeStackScreenProps } from '@react-navigation/native-stack'\n\ntype Props = NativeStackScreenProps<RootStackParamList, 'Detail'>\nfunction DetailScreen({ route, navigation }: Props) {\n  const { productId, from } = route.params // typed\n  navigation.navigate('Profile', { userId: 42 }) // typed\n}"
+      },
+      {
+        "language": "TS",
+        "code": "declare global {\n  namespace ReactNavigation {\n    interface RootParamList extends RootStackParamList {}\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Truyền params giữa screens — những lỗi hay gặp?",
+    "expectedKeywords": "truyền params, navigate, non-serializable, route.params, lỗi",
+    "sampleAnswer": "navigation.navigate('Detail', { product }) truyền params qua route. Vài lỗi hay gặp:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Redux Toolkit vs Zustand vs Jotai trong RN 2026 — chọn cái nào?",
+    "expectedKeywords": "Redux Toolkit, Zustand, Jotai, RTK Query, devtools",
+    "sampleAnswer": "Redux Toolkit (RTK): full-featured. RTK Query thay axios cho server state, devtools tốt nhất, time-travel debugging. Phù hợp app lớn (10+ engineers), cần audit trail rõ ràng. Boilerplate vẫn nặng dù RTK đã giảm so với Redux cổ điển. Trên RN, devtools cần Reactotron hoặc Flipper plugin.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "TanStack Query trong RN — cấu hình persister thế nào?",
+    "expectedKeywords": "TanStack Query, persister, MMKV, hydrate, focusManager",
+    "sampleAnswer": "React Query lưu cache trong memory; reload app là mất. Persister cho phép serialize cache vào storage để hydrate khi mở lại app, UI hiển thị data ngay không chờ network.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import { QueryClient, focusManager } from '@tanstack/react-query'\nimport { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'\nimport { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'\nimport { MMKV } from 'react-native-mmkv'\nimport { AppState } from 'react-native'\n\nconst storage = new MMKV()\nconst persister = createSyncStoragePersister({\n  storage: {\n    getItem: (key) => storage.getString(key) ?? null,\n    setItem: (key, value) => storage.set(key, value),\n    removeItem: (key) => storage.delete(key),\n  },\n})\n\nconst queryClient = new QueryClient({\n  defaultOptions: { queries: { staleTime: 5 * 60_000, gcTime: 24 * 60 * 60_000 } },\n})\n\n// Bật refetch khi app trở về foreground\nfocusManager.setEventListener((handleFocus) => {\n  const sub = AppState.addEventListener('change', (s) => handleFocus(s === 'active'))\n  return () => sub.remove()\n})\n\n// Wrap root\nexport function App() {\n  return (\n    <PersistQueryClientProvider\n      client={queryClient}\n      persistOptions={{ persister, maxAge: 24 * 60 * 60_000 }}\n    >\n      <RootNavigator />\n    </PersistQueryClientProvider>\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Context API trong RN — lỗi re-render cụ thể là gì?",
+    "expectedKeywords": "Context, re-render, value object, reference, consumer",
+    "sampleAnswer": "Context không có shallow compare — bất kỳ consumer nào cũng re-render khi value object đổi reference, kể cả khi field họ đọc không đổi.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "function AuthProvider({ children }) {\n  const [user, setUser] = useState(null)\n  const [theme, setTheme] = useState('dark')\n  // value mới mỗi render → mọi consumer re-render\n  return (\n    <AuthContext.Provider value={{ user, setUser, theme, setTheme }}>\n      {children}\n    </AuthContext.Provider>\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Form library trong RN — vì sao react-hook-form thường được chọn?",
+    "expectedKeywords": "react-hook-form, Controller, form lớn, re-render, zodResolver",
+    "sampleAnswer": "Form lớn (5+ inputs) trong RN thường gặp 2 vấn đề:\n1. Controlled state ở cha → mỗi keystroke re-render toàn form, lag visible trên Android low-end.\n2. Validation phức tạp (cross-field, async) viết tay rất rối.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "import { useForm, Controller } from 'react-hook-form'\nimport { zodResolver } from '@hookform/resolvers/zod'\n\nfunction LoginForm() {\n  const { control, handleSubmit } = useForm({ resolver: zodResolver(schema) })\n  return (\n    <Controller\n      control={control}\n      name=\"email\"\n      render={({ field: { onChange, value } }) => (\n        <TextInput value={value} onChangeText={onChange} />\n      )}\n    />\n  )\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Networking trong RN — fetch vs axios, retry, offline detection ra sao?",
+    "expectedKeywords": "fetch, axios, retry, AbortController, NetInfo, offline",
+    "sampleAnswer": "fetch: built-in, đủ dùng cho 80% case. Yếu điểm: không timeout default (phải dùng AbortController), không retry, parse JSON cần .json() rời.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "const api = axios.create({ baseURL: 'https://api.example.com', timeout: 10_000 })\napi.interceptors.request.use((config) => {\n  config.headers.Authorization = `Bearer ${getToken()}`\n  return config\n})"
+      },
+      {
+        "language": "TS",
+        "code": "import NetInfo from '@react-native-community/netinfo'\nNetInfo.addEventListener((state) => console.log(state.isConnected, state.type))"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Vì sao FlatList với 10k items vẫn mượt? Tinh chỉnh windowSize/maxToRenderPerBatch/getItemLayout ra sao?",
+    "expectedKeywords": "FlatList, virtualization, windowSize, maxToRenderPerBatch, getItemLayout",
+    "sampleAnswer": "FlatList virtualize: chỉ mount items hiện đang trong \"window\" (vùng nhìn thấy + buffer hai phía), unmount items ngoài window khi scroll. Memory ổn định không phụ thuộc tổng số item.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "getItemLayout={(_, index) => ({ length: 80, offset: 80 * index, index })}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "useCallback / useMemo trong RN — khi nào thực sự cần?",
+    "expectedKeywords": "useCallback, useMemo, reference ổn định, re-render, bridge",
+    "sampleAnswer": "Quy tắc giống React web nhưng stake cao hơn vì re-render trong RN tốn hơn (bridge/UIView update).",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Hermes engine — bật bằng cách nào, đo improvement ra sao?",
+    "expectedKeywords": "Hermes, bật mặc định, RN 0.70, performance, đo",
+    "sampleAnswer": "Hermes là default từ RN 0.70 (Android) và 0.71 (iOS). Dự án mới Expo SDK 50+ và bare CLI đều bật sẵn.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import { Performance } from 'react-native'\n   // hoặc: const start = global.performance.now()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "InteractionManager.runAfterInteractions — use case là gì?",
+    "expectedKeywords": "InteractionManager, defer, animation, transition, runAfterInteractions",
+    "sampleAnswer": "InteractionManager là API cũ trong RN cho phép defer task nặng cho đến khi animation/transition hoàn thành. Mục đích: tránh block animation, giữ FPS smooth lúc transition.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "function DetailScreen() {\n  const [data, setData] = useState(null)\n  useEffect(() => {\n    // Đừng fetch ngay — wait until navigation animation done\n    const handle = InteractionManager.runAfterInteractions(() => {\n      fetchHeavyData().then(setData)\n    })\n    return () => handle.cancel()\n  }, [])\n}"
+      },
+      {
+        "language": "TSX",
+        "code": "const [pending, startTransition] = useTransition()\nstartTransition(() => setHeavyData(...))"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Image-related perf bugs — thumbnails, blur placeholder, prefetch xử lý ra sao?",
+    "expectedKeywords": "thumbnail, blurhash, placeholder, expo-image, prefetch",
+    "sampleAnswer": "List nhiều ảnh thường gặp:",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<Image\n  source={{ uri }}\n  placeholder={{ blurhash: 'L6PZfSi_.AyE_3t7t7R**0o#DgR4' }}\n  transition={200}\n/>"
+      },
+      {
+        "language": "TS",
+        "code": "import { Image } from 'expo-image'\nawait Image.prefetch([url1, url2, url3]) // download trước, vào disk cache"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "react-native-screens enableScreens(true) — tác dụng gì?",
+    "expectedKeywords": "react-native-screens, enableScreens, native screen, memory, stack",
+    "sampleAnswer": "Mặc định trong RN cũ, mỗi screen của react-navigation render thành một <View> trong cùng cây React. Tất cả screen trong stack đều mount → giữ nguyên React tree → tốn memory và slow xuống khi navigate sâu.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import { enableScreens } from 'react-native-screens'\nenableScreens()"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "New Architecture là gì, gồm những gì, mặc định từ RN version nào?",
+    "expectedKeywords": "New Architecture, JSI, Fabric, TurboModules, Hermes, RN 0.76",
+    "sampleAnswer": "New Architecture là tên gọi chung cho 3 phần Meta viết lại RN từ năm 2020:",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Khi nào cần viết Native Module thay vì tìm package có sẵn?",
+    "expectedKeywords": "Native Module, npm package, maintenance, cross-platform",
+    "sampleAnswer": "Quy tắc: luôn ưu tiên npm package trước. Lý do: lib có sẵn được test trên nhiều device, có CI cross-platform, được community fix bug. Tự viết = bạn own toàn bộ maintenance.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Expo Modules API — khác biệt với TurboModule và khi nào dùng?",
+    "expectedKeywords": "Expo Modules API, TurboModule, abstraction, Swift, Kotlin",
+    "sampleAnswer": "Expo Modules API là layer abstraction cao hơn TurboModule do Expo team viết. Cùng mục đích (gọi native từ JS) nhưng API gọn hơn nhiều, đặc biệt khi viết Swift/Kotlin idiomatic.",
+    "codeExamples": [
+      {
+        "language": "SWIFT",
+        "code": "// ios/MyModule/MyModule.swift\nimport ExpoModulesCore\n\npublic class MyModule: Module {\n  public func definition() -> ModuleDefinition {\n    Name(\"MyModule\")\n    Function(\"greet\") { (name: String) -> String in\n      \"Hello, \\(name)!\"\n    }\n    AsyncFunction(\"fetchData\") { (url: String) async throws -> [String: Any] in\n      // ...\n    }\n  }\n}"
+      },
+      {
+        "language": "KOTLIN",
+        "code": "// android/src/main/java/expo/modules/mymodule/MyModule.kt\nclass MyModule : Module() {\n  override fun definition() = ModuleDefinition {\n    Name(\"MyModule\")\n    Function(\"greet\") { name: String -> \"Hello, $name!\" }\n  }\n}"
+      },
+      {
+        "language": "TS",
+        "code": "import { requireNativeModule } from 'expo-modules-core'\nconst MyModule = requireNativeModule('MyModule')\nMyModule.greet('World')"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Animated API vs Reanimated 3 — chọn cái nào 2026?",
+    "expectedKeywords": "Animated API, Reanimated 3, useNativeDriver, worklet, shared value",
+    "sampleAnswer": "Animated API (built-in RN core):\n- Driver useNativeDriver: true đẩy animation lên native thread, smooth.\n- Hạn chế: chỉ animate được layout/style không đụng tới layout (opacity, transform, backgroundColor); animate width/height/top phải useNativeDriver: false → JS thread, dễ jank.\n- API verbose: Animated.timing, Animated.Value, interpolate chuỗi dài.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "const offset = useSharedValue(0)\nconst style = useAnimatedStyle(() => ({\n  transform: [{ translateX: withSpring(offset.value) }],\n}))\n\n<Animated.View style={style} />\n<Pressable onPress={() => offset.value = 200}>...</Pressable>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "react-native-gesture-handler — vì sao thay PanResponder?",
+    "expectedKeywords": "gesture-handler, PanResponder, native gesture, GestureDetector, conflict",
+    "sampleAnswer": "PanResponder (built-in):\n- Mỗi gesture event đi qua bridge → JS xử lý → có lag.\n- Không support gesture native (long-press riêng cho iOS, fling Android).\n- Conflict với ScrollView/Modal hay xảy ra (event không propagate đúng).",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "import { Gesture, GestureDetector } from 'react-native-gesture-handler'\nimport Animated, { useSharedValue, useAnimatedStyle } from 'react-native-reanimated'\n\nconst x = useSharedValue(0)\nconst pan = Gesture.Pan()\n  .onChange((e) => { x.value += e.changeX })\n  .onEnd(() => { x.value = withSpring(0) })\n\nconst style = useAnimatedStyle(() => ({\n  transform: [{ translateX: x.value }],\n}))\n\n<GestureDetector gesture={pan}>\n  <Animated.View style={style} />\n</GestureDetector>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Expo managed vs bare workflow vs vanilla CLI — quyết định 2026?",
+    "expectedKeywords": "Expo managed, bare, vanilla CLI, EAS, native module, eject",
+    "sampleAnswer": "Expo managed (npx create-expo-app):\n- Xcode/Android Studio không cần cài (build qua EAS Cloud).\n- Native config qua app.json + Expo plugins, không động ios//android/ folder.\n- Hot reload và OTA update mặc định.\n- Hạn chế: chỉ dùng module trong Expo SDK + module có Expo plugin. Native module custom phải eject hoặc dùng dev client.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Metro bundler — khác Webpack ra sao?",
+    "expectedKeywords": "Metro, Webpack, bundler, RN, hot reload, transformer",
+    "sampleAnswer": "Metro là bundler default của RN, viết bởi Meta. Tối ưu cho dev experience mobile (hot reload nhanh, source map cho native).",
+    "codeExamples": [
+      {
+        "language": "JS",
+        "code": "const { getDefaultConfig } = require('expo/metro-config')\n\nconst config = getDefaultConfig(__dirname)\nconfig.resolver.assetExts.push('lottie', 'glb') // custom asset\nconfig.transformer.babelTransformerPath = require.resolve('react-native-svg-transformer')\nmodule.exports = config"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "EAS Build vs build local — trade-off?",
+    "expectedKeywords": "EAS Build, build local, Xcode, keystore, signing, code signing",
+    "sampleAnswer": "Build local:\n- iOS: cần macOS + Xcode license.\n- Android: cần JDK + Android Studio + SDK.\n- Build time: 5–15 phút mỗi lần.\n- Code signing: tự manage cert/profile (iOS) và keystore (Android).\n- Pros: zero cost, debug build nhanh hơn (cache local), không phụ thuộc internet.\n- Cons: Mac-only cho iOS, manual setup, signing rủi ro nếu key mất.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "OTA updates — Expo Updates / EAS Update / CodePush — option nào 2026?",
+    "expectedKeywords": "OTA, Expo Updates, EAS Update, CodePush, JS bundle, hot-swap",
+    "sampleAnswer": "OTA (Over-The-Air) update cho phép push JS bundle mới mà không cần build/upload App Store/Play Store. User mở app → background fetch bundle → hot-swap.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import * as Updates from 'expo-updates'\n\nasync function checkForUpdate() {\n  const update = await Updates.checkForUpdateAsync()\n  if (update.isAvailable) {\n    await Updates.fetchUpdateAsync()\n    await Updates.reloadAsync()\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Jest + React Native Testing Library — viết unit test cho component thế nào?",
+    "expectedKeywords": "Jest, RNTL, testing-library, render, screen, fireEvent",
+    "sampleAnswer": "@testing-library/react-native (RNTL) cung cấp API tương tự @testing-library/react (web) nhưng adapt cho RN component tree.",
+    "codeExamples": [
+      {
+        "language": "BASH",
+        "code": "pnpm add -D jest @testing-library/react-native @testing-library/jest-native"
+      },
+      {
+        "language": "JS",
+        "code": "module.exports = {\n  preset: 'react-native',\n  setupFilesAfterEnv: ['@testing-library/jest-native/extend-expect'],\n  transformIgnorePatterns: [\n    'node_modules/(?!(react-native|@react-native|@react-navigation|expo|@expo)/)',\n  ],\n}"
+      },
+      {
+        "language": "TSX",
+        "code": "import { render, screen, fireEvent, waitFor } from '@testing-library/react-native'\nimport { LoginForm } from './LoginForm'\n\ntest('submit calls onLogin with email', async () => {\n  const onLogin = jest.fn()\n  render(<LoginForm onLogin={onLogin} />)\n\n  fireEvent.changeText(screen.getByPlaceholderText('Email'), 'a@b.com')\n  fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pass1234')\n  fireEvent.press(screen.getByRole('button', { name: /sign in/i }))\n\n  await waitFor(() => expect(onLogin).toHaveBeenCalledWith('a@b.com'))\n})"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Detox vs Maestro — chọn cho E2E?",
+    "expectedKeywords": "Detox, Maestro, E2E, Wix, YAML, cross-platform",
+    "sampleAnswer": "Detox (Wix):\n- E2E test framework cho RN/iOS/Android, viết bằng JS/TS.\n- Cài đặt phức tạp: cần custom build (detox-cli), config simulator/emulator, sync với JS thread qua RN.\n- Mạnh: tích hợp sâu RN (sync với animations, async ops), assertion mạnh.\n- Yếu: setup khó, fail flaky khi animation hoặc timing không đoán được, chậm chạy 5–10 phút mỗi suite.",
+    "codeExamples": [
+      {
+        "language": "YAML",
+        "code": "appId: com.myapp\n---\n- launchApp\n- tapOn: \"Sign in\"\n- inputText: \"a@b.com\"\n- tapOn: \"Password\"\n- inputText: \"pass1234\"\n- tapOn: \"Submit\"\n- assertVisible: \"Welcome\""
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "React Native DevTools (RN 0.76+) — thay Flipper ra sao?",
+    "expectedKeywords": "RN DevTools, Flipper, 0.76, debug, Chrome, deprecate",
+    "sampleAnswer": "Flipper là tool debug cũ do Meta xây cho RN — desktop app có console, network inspector, layout inspector, plugin ecosystem (database, AsyncStorage). Deprecated từ RN 0.74+ vì:\n- Khó maintain cross-platform (Java/Obj-C bridge).\n- Chậm và crash thường xuyên trên Apple Silicon.\n- Plugin ecosystem fragmented.",
+    "codeExamples": [
+      {
+        "language": "BASH",
+        "code": "pnpm start  # khởi Metro\n# Trong terminal: nhấn j → mở RN DevTools trong Chrome/Edge"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Snapshot testing trong RN — khi nào hữu ích, khi nào hại?",
+    "expectedKeywords": "snapshot testing, toMatchSnapshot, .snap, regression, review",
+    "sampleAnswer": "Snapshot test = render component, serialize tree thành text/JSON, lưu file .snap.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "test('Button renders correctly', () => {\n  const tree = render(<Button label=\"Submit\" />).toJSON()\n  expect(tree).toMatchSnapshot()\n})"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Permissions trong RN — react-native-permissions cross-platform pattern?",
+    "expectedKeywords": "react-native-permissions, PERMISSIONS.IOS, ANDROID, check, request",
+    "sampleAnswer": "react-native-permissions là lib chuẩn cho iOS/Android permission.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import { check, request, PERMISSIONS, RESULTS } from 'react-native-permissions'\n\nasync function requestCamera() {\n  const permission = Platform.select({\n    ios: PERMISSIONS.IOS.CAMERA,\n    android: PERMISSIONS.ANDROID.CAMERA,\n  })!\n\n  const status = await check(permission)\n\n  switch (status) {\n    case RESULTS.UNAVAILABLE:\n      // device không có camera\n      break\n    case RESULTS.DENIED:\n      // chưa được hỏi → request lần đầu\n      const result = await request(permission)\n      return result === RESULTS.GRANTED\n    case RESULTS.GRANTED:\n      return true\n    case RESULTS.BLOCKED:\n      // user từ chối permanent → mở Settings\n      Linking.openSettings()\n      break\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Accessibility trong RN — accessibilityLabel, accessibilityRole, screen reader thế nào?",
+    "expectedKeywords": "accessibilityLabel, accessibilityRole, VoiceOver, TalkBack, screen reader",
+    "sampleAnswer": "RN expose accessibility props từ iOS VoiceOver và Android TalkBack để screen reader mô tả UI cho user khiếm thị.",
+    "codeExamples": [
+      {
+        "language": "TSX",
+        "code": "<Pressable\n  onPress={handleLike}\n  accessible\n  accessibilityRole=\"button\"\n  accessibilityLabel={liked ? 'Unlike post' : 'Like post'}\n  accessibilityState={{ selected: liked }}\n  accessibilityHint=\"Toggles like status for this post\"\n>\n  <Icon name={liked ? 'heart-filled' : 'heart-outline'} />\n</Pressable>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "i18n trong RN — react-i18next / i18n-js, RTL support?",
+    "expectedKeywords": "react-i18next, i18n-js, expo-localization, RTL, I18nManager",
+    "sampleAnswer": "Library lựa chọn:\n- react-i18next: mạnh nhất, ecosystem React lớn. Hỗ trợ namespace, plural, interpolation, lazy load translation file.\n- i18n-js (cũ, FormatJS-style): nhẹ hơn, ít feature, vẫn dùng nhiều legacy.\n- expo-localization: detect locale từ device, dùng kèm react-i18next.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import i18n from 'i18next'\nimport { initReactI18next } from 'react-i18next'\nimport * as Localization from 'expo-localization'\nimport en from './locales/en.json'\nimport vi from './locales/vi.json'\n\ni18n.use(initReactI18next).init({\n  resources: { en: { translation: en }, vi: { translation: vi } },\n  lng: Localization.locale.split('-')[0],\n  fallbackLng: 'en',\n  interpolation: { escapeValue: false },\n})"
+      },
+      {
+        "language": "TSX",
+        "code": "import { useTranslation } from 'react-i18next'\n\nfunction Welcome() {\n  const { t, i18n } = useTranslation()\n  return (\n    <>\n      <Text>{t('welcome.title', { name: 'Linh' })}</Text>\n      <Pressable onPress={() => i18n.changeLanguage('vi')}>\n        <Text>VI</Text>\n      </Pressable>\n    </>\n  )\n}"
+      },
+      {
+        "language": "TS",
+        "code": "import { I18nManager } from 'react-native'\nimport * as Updates from 'expo-updates'\n\nasync function setRTL(rtl: boolean) {\n  if (I18nManager.isRTL !== rtl) {\n    I18nManager.allowRTL(rtl)\n    I18nManager.forceRTL(rtl)\n    await Updates.reloadAsync()  // RN cần reload để apply RTL\n  }\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "MOBILE_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "react-native",
+    "content": "Push notifications — FCM + APNs, Expo Notifications, setup ra sao?",
+    "expectedKeywords": "FCM, APNs, Expo Notifications, push token, background handler",
+    "sampleAnswer": "Hai dịch vụ native cần biết:\n- APNs (Apple Push Notification service): iOS push.\n- FCM (Firebase Cloud Messaging): Android push, có thể proxy iOS qua APNs.",
+    "codeExamples": [
+      {
+        "language": "TS",
+        "code": "import messaging from '@react-native-firebase/messaging'\n\nconst token = await messaging().getToken() // gửi lên backend\nmessaging().onMessage(async (msg) => console.log('foreground', msg))\nmessaging().setBackgroundMessageHandler(async (msg) => console.log('background', msg))"
+      },
+      {
+        "language": "TS",
+        "code": "import * as Notifications from 'expo-notifications'\n\nconst { status } = await Notifications.requestPermissionsAsync()\nconst token = (await Notifications.getExpoPushTokenAsync()).data\n// Gửi token lên backend, backend gọi Expo push API hoặc FCM\n\nNotifications.addNotificationReceivedListener((notification) => {...})\nNotifications.addNotificationResponseReceivedListener((response) => {\n  // user tap notification → navigate vào screen\n})"
+      },
+      {
+        "language": "TS",
+        "code": "await fetch('https://exp.host/--/api/v2/push/send', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    to: expoPushToken,\n    title: 'New message',\n    body: 'Hello!',\n    data: { screen: 'Chat', chatId: 42 },\n  }),\n})"
+      }
+    ],
+    "references": []
+  }
+]

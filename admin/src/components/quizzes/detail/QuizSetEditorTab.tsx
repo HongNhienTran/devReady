@@ -103,7 +103,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           size="sm"
           onClick={onAddNewQuestion}
           leftIcon={<Plus className="w-4 h-4" />}
-          className="bg-purple-600 hover:bg-purple-700 text-xs font-bold shadow-xs"
+          className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-xs"
         >
           Thêm Câu Hỏi
         </Button>
@@ -111,7 +111,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
       {questions.length === 0 ? (
         <div className="p-12 text-center rounded-3xl bg-white border-2 border-dashed border-slate-300 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
             <HelpCircle className="w-6 h-6" />
           </div>
           <h3 className="text-sm font-bold text-slate-900">Bộ đề chưa có câu hỏi nào</h3>
@@ -123,7 +123,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
             size="sm"
             onClick={onAddNewQuestion}
             leftIcon={<Plus className="w-4 h-4" />}
-            className="bg-purple-600 hover:bg-purple-700 text-xs font-bold mt-2"
+            className="bg-blue-600 hover:bg-blue-700 text-xs font-bold mt-2"
           >
             Thêm Câu Hỏi Đầu Tiên
           </Button>
@@ -133,12 +133,12 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           {questions.map((q, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:border-purple-300 transition-all space-y-4 group"
+              className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:border-blue-300 transition-all space-y-4 group"
             >
               {/* Question Header */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-xl bg-purple-100 text-purple-700 font-black text-xs flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-xl bg-blue-100 text-blue-700 font-black text-xs flex items-center justify-center">
                     {idx + 1}
                   </span>
                   <span className="text-xs font-bold text-slate-900">
@@ -188,7 +188,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   value={q.questionText}
                   onChange={(e) => handleQuestionTextChange(idx, e.target.value)}
                   placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition"
+                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                   required
                 />
               </div>
@@ -203,7 +203,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   value={q.codeSnippet || ''}
                   onChange={(e) => handleCodeSnippetChange(idx, e.target.value)}
                   placeholder="// const result = calculate();"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-purple-500/20 outline-none transition"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-blue-500/20 outline-none transition"
                 />
               </div>
 
@@ -240,7 +240,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                           handleOptionContentChange(idx, optIdx, e.target.value)
                         }
                         placeholder={`Phương án ${optionLabels[optIdx]}...`}
-                        className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-purple-500 outline-none"
+                        className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
                         required
                       />
                     </div>
@@ -258,7 +258,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   value={q.explanation || ''}
                   onChange={(e) => handleExplanationChange(idx, e.target.value)}
                   placeholder="Giải thích lý do phương án này là chính xác..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 outline-none transition"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 outline-none transition"
                 />
               </div>
             </div>
@@ -268,7 +268,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
             variant="secondary"
             onClick={onAddNewQuestion}
             leftIcon={<Plus className="w-4 h-4" />}
-            className="w-full py-3.5 rounded-3xl border-dashed border-2 border-slate-300 hover:border-purple-400 hover:bg-purple-50/50 text-slate-600 font-bold text-xs"
+            className="w-full py-3.5 rounded-3xl border-dashed border-2 border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 text-slate-600 font-bold text-xs"
           >
             + Thêm một câu hỏi trắc nghiệm mới vào bộ đề này
           </Button>

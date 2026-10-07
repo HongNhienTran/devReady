@@ -6,6 +6,7 @@ import {
   FlashcardStudySession,
   StudySessionSummary,
   FlashcardChallenge,
+  FlashcardId,
 } from '../types';
 
 export const flashcardApi = {
@@ -26,57 +27,116 @@ export const flashcardApi = {
     return res.data?.data || res.data;
   },
 
-  getFlashcardSetDetail: async (id: string): Promise<FlashcardSet> => {
+  getFlashcardSetDetail: async (id: FlashcardId): Promise<FlashcardSet> => {
     const res = await apiClient.get(API_CONFIG.endpoints.flashcards.setDetail(id));
     return res.data?.data || res.data;
   },
 
-  startStudySession: async (setId: string): Promise<FlashcardStudySession> => {
-    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startStudy, { setId });
-    return res.data?.data || res.data;
+  startStudySession: async (setId: FlashcardId): Promise<FlashcardStudySession> => {
+    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startStudy, {
+      flashcardSetId: setId,
+    });
+    const sessionData = res.data?.data || res.data;
+
+    // Fallback: nếu session chưa có cards, lấy danh sách cards từ chi tiết bộ thẻ
+    if (!sessionData?.cards || sessionData.cards.length === 0) {
+      try {
+        const detail = await flashcardApi.getFlashcardSetDetail(setId);
+        if (detail?.cards && detail.cards.length > 0) {
+          sessionData.cards = detail.cards;
+        }
+      } catch (err) {
+        console.log('Fallback getFlashcardSetDetail error:', err);
+      }
+    }
+
+    return sessionData;
   },
 
-  rateCard: async (attemptId: number, flashcardId: string, rating: 'EASY' | 'DIFFICULT' | 'MASTERED') => {
+  rateCard: async (
+    attemptId: number,
+    flashcardId: FlashcardId,
+    ratingOrIsDifficult: 'EASY' | 'DIFFICULT' | 'MASTERED' | boolean
+  ) => {
+    const isDifficult =
+      typeof ratingOrIsDifficult === 'boolean'
+        ? ratingOrIsDifficult
+        : ratingOrIsDifficult === 'DIFFICULT';
+
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.rateCard, {
       attemptId,
       flashcardId,
-      rating,
+      isDifficult,
     });
     return res.data?.data || res.data;
   },
 
-  saveStudyProgress: async (attemptId: number, lastFlashcardId: string) => {
+  saveStudyProgress: async (attemptId: number, flashcardId: FlashcardId) => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.saveProgress, {
       attemptId,
-      lastFlashcardId,
+      flashcardId,
     });
     return res.data?.data || res.data;
   },
 
-  finishStudySession: async (attemptId: number): Promise<StudySessionSummary> => {
-    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.finishStudy, { attemptId });
+  finishStudySession: async (
+    attemptId: number,
+    viewedFlashcardIds: (string | number)[] = []
+  ): Promise<StudySessionSummary> => {
+    const res = await apiClient.post(API_CONFIG.endpoints.flashcards.finishStudy, {
+      attemptId,
+      viewedFlashcardIds,
+    });
     return res.data?.data || res.data;
   },
 
   getTodayChallenge: async (): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.todayChallenge);
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
-  startChallenge: async (challengeId: string): Promise<FlashcardChallenge> => {
+  startChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.startChallenge(challengeId));
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
   reviewChallengeItem: async (itemId: number, isDifficult: boolean): Promise<FlashcardChallenge> => {
     const res = await apiClient.patch(API_CONFIG.endpoints.flashcards.reviewChallengeItem(itemId), {
       isDifficult,
     });
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.status === 'COMPLETED' ? data.totalCards : 0;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 
-  completeChallenge: async (challengeId: string): Promise<FlashcardChallenge> => {
+  completeChallenge: async (challengeId: FlashcardId): Promise<FlashcardChallenge> => {
     const res = await apiClient.post(API_CONFIG.endpoints.flashcards.completeChallenge(challengeId));
-    return res.data?.data || res.data;
+    const data = res.data?.data || res.data;
+    if (data) {
+      const items = data.items || [];
+      data.totalCards = items.length || data.itemCount || 0;
+      data.reviewedCards = data.totalCards;
+      data.correctCards = items.filter((it: any) => it.isDifficult === false).length;
+    }
+    return data;
   },
 };

@@ -66,7 +66,7 @@ export const SampleCvModal: React.FC<SampleCvModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={cv?.id ? 'Chỉnh sửa CV Mẫu Benchmark ATS' : 'Thêm CV Mẫu Benchmark Mới (RAG Knowledge)'}
+      title={cv?.id ? 'Chỉnh sửa Hồ Sơ Mẫu Benchmark' : 'Thêm Hồ Sơ Mẫu Benchmark Mới'}
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -165,7 +165,7 @@ export const SampleCvModal: React.FC<SampleCvModalProps> = ({
             rows={4}
             value={summaryExcerpt}
             onChange={(e) => setSummaryExcerpt(e.target.value)}
-            placeholder="Nhập đoạn tóm tắt kinh nghiệm hoặc các bullet points thành tựu nổi bật định dạng STAR để AI dùng đối sánh năng lực ứng viên..."
+            placeholder="Nhập đoạn tóm tắt kinh nghiệm hoặc các bullet points thành tựu nổi bật định dạng STAR để đối chiếu năng lực ứng viên..."
             className="w-full p-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 outline-none focus:border-blue-500 leading-relaxed"
           />
         </div>
@@ -175,7 +175,7 @@ export const SampleCvModal: React.FC<SampleCvModalProps> = ({
             Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={!title.trim()}>
-            {cv?.id ? 'Lưu Thay Đổi' : 'Tạo & Vector Hóa Ngay'}
+            {cv?.id ? 'Lưu Thay Đổi' : 'Tạo Hồ Sơ Mẫu'}
           </Button>
         </div>
       </form>

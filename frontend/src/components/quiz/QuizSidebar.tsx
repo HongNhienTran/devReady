@@ -1,121 +1,138 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { History, Award, RotateCcw } from 'lucide-react';
-
-interface QuizHistoryItem {
-  id: string;
-  title: string;
-  topic: string;
-  score: number;
-  total: number;
-  mode: 'EXAM' | 'PRACTICE';
-  timeSpent: string;
-  date: string;
-}
-
-const MOCK_QUIZ_HISTORY: QuizHistoryItem[] = [
-  {
-    id: 'h1',
-    title: 'Kiểm tra Kiến thức JavaScript Cốt Lõi',
-    topic: 'JavaScript',
-    score: 18,
-    total: 20,
-    mode: 'EXAM',
-    timeSpent: '14 phút',
-    date: '01/01/2026'
-  },
-  {
-    id: 'h2',
-    title: 'React Hooks & State Management Quiz',
-    topic: 'React',
-    score: 15,
-    total: 20,
-    mode: 'PRACTICE',
-    timeSpent: '20 phút',
-    date: '28/12/2025'
-  },
-  {
-    id: 'h3',
-    title: 'TypeScript Type System & Generics',
-    topic: 'TypeScript',
-    score: 19,
-    total: 20,
-    mode: 'EXAM',
-    timeSpent: '12 phút',
-    date: '25/12/2025'
-  }
-];
+import { quizService, QuizAttemptHistoryItem } from '@/services/quizService';
+import { useNavigate } from 'react-router-dom';
 
 interface QuizSidebarProps {
-  onRetake?: (quizId: string, mode: 'EXAM' | 'PRACTICE') => void;
+  onRetake?: (quizId: number | string, mode: 'EXAM' | 'PRACTICE') => void;
 }
 
 export const QuizSidebar: React.FC<QuizSidebarProps> = ({ onRetake }) => {
+  const navigate = useNavigate();
+  const [history, setHistory] = useState<QuizAttemptHistoryItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+    quizService.getMyHistory()
+      .then((data) => {
+        setHistory(data);
+      })
+      .catch((err) => {
+        console.warn('>>> Lỗi khi tải lịch sử quiz:', err);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, []);
+
+  const formatDate = (isoString?: string | null) => {
+    if (!isoString) return '--/--/----';
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch {
+      return '--/--/----';
+    }
+  };
+
+  const handleRetakeClick = (quizId: number | string) => {
+    if (onRetake) {
+      onRetake(quizId, 'EXAM');
+    } else {
+      navigate(`/quizzes/${quizId}/take?mode=EXAM`);
+    }
+  };
+
   return (
-    <div className="rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-5 space-y-4 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-        <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm sm:text-base">
-          <History className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-          <span>Lịch sử bài kiểm tra</span>
-        </div>
-        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-          {MOCK_QUIZ_HISTORY.length} lượt thi
-        </span>
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-xs">
+      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <History className="w-5 h-5 text-brand-600" />
+        <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+          Lịch sử bài thi gần đây
+        </h3>
       </div>
 
-      {/* History Items List */}
-      <div className="space-y-3 max-h-[600px] overflow-y-auto pr-0.5 custom-scrollbar">
-        {MOCK_QUIZ_HISTORY.map((item) => {
-          const percentage = Math.round((item.score / item.total) * 100);
-          const isPassed = percentage >= 80;
+      {isLoading ? (
+        <div className="py-8 text-center text-xs text-slate-400">
+          Đang tải lịch sử...
+        </div>
+      ) : history.length === 0 ? (
+        <div className="py-8 text-center space-y-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Chưa có lịch sử làm bài thi.
+          </p>
+          <p className="text-[11px] text-slate-400">
+            Hãy bắt đầu một bài quiz để theo dõi sự tiến bộ của bạn!
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+          {history.slice(0, 5).map((item) => {
+            const score = item.score !== undefined && item.score !== null ? Math.round(item.score) : 0;
+            const percentage = score;
+            const isPassed = percentage >= 70;
+            const correct = item.totalCorrect !== undefined ? item.totalCorrect : 0;
 
-          return (
-            <div
-              key={item.id}
-              className="p-3.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-2xs group hover:border-purple-400 transition"
-            >
-              <div>
-                <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                  {item.title}
-                </h5>
-                <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>{item.mode === 'EXAM' ? '⏱ Chế độ bài thi' : '💡 Luyện từng câu'}</span>
-                  <span>•</span>
-                  <span>{item.timeSpent}</span>
+            return (
+              <div
+                key={item.id}
+                className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:border-slate-300 dark:hover:border-slate-700 transition space-y-2"
+              >
+                {/* Title & Topic */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                      {item.quizTitle}
+                    </h4>
+                    {item.topic ? (
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        {item.topic}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Score & Badge */}
+                <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs">
+                  <span className="text-slate-600 dark:text-slate-400">Kết quả:</span>
+                  <span
+                    className={`font-bold flex items-center gap-1 text-xs px-2 py-0.5 rounded-md ${
+                      isPassed
+                        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                        : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                    }`}
+                  >
+                    <Award className="w-3 h-3" />
+                    {item.totalQuestions > 0
+                      ? `${correct}/${item.totalQuestions} (${percentage}%)`
+                      : `${percentage}%`}
+                  </span>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between pt-1 text-[11px]">
+                  <span className="text-slate-400">
+                    {formatDate(item.submittedAt || item.startedAt)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRetakeClick(item.quizId || item.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-brand-300 transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Làm lại</span>
+                  </button>
                 </div>
               </div>
-
-              {/* Score & Badge */}
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs">
-                <span className="text-slate-600 dark:text-slate-400">Kết quả:</span>
-                <span
-                  className={`font-bold flex items-center gap-1 text-xs px-2 py-0.5 rounded-md ${
-                    isPassed
-                      ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                      : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
-                  }`}
-                >
-                  <Award className="w-3 h-3" />
-                  {item.score}/{item.total} ({percentage}%)
-                </span>
-              </div>
-
-              {/* Footer */}
-              <div className="flex items-center justify-between pt-1 text-[11px]">
-                <span className="text-slate-400">Ngày: {item.date}</span>
-                <button
-                  type="button"
-                  onClick={() => onRetake?.(item.id, item.mode)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white dark:bg-slate-800 dark:hover:bg-purple-600 dark:text-purple-300 transition cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Làm lại</span>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

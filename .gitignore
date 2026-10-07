@@ -22,7 +22,12 @@ IMPLEMENTATION_*.md
 .env
 *.env
 .env.*
+.env.local
+.env.*.local
 !.env.example
+!frontend/.env.example
+!admin/.env.example
+!mobile/.env.example
 
 # Backend (Maven & Spring Boot)
 backend/target/
@@ -36,6 +41,7 @@ backend/logs/
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
+frontend/.vite/
 frontend/*.local
 frontend/.env.local
 frontend/.env.*.local
@@ -50,6 +56,7 @@ frontend/pnpm-debug.log*
 admin/node_modules/
 admin/dist/
 admin/dist-ssr/
+admin/.vite/
 admin/*.local
 admin/.env.local
 admin/.env.*.local
@@ -77,3 +84,5 @@ mobile/npm-debug.log*
 mobile/yarn-debug.log*
 mobile/yarn-error.log*
 mobile/pnpm-debug.log*
+
+/.agents/

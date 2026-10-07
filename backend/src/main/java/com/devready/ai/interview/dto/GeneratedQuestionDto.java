@@ -13,4 +13,5 @@ public class GeneratedQuestionDto {
     private String questionType; // WARM_UP, TECHNICAL, SITUATIONAL, BEHAVIORAL, WRAP_UP
     private String category;
     private String expectedKeywords;
+    private String sampleAnswer;
 }

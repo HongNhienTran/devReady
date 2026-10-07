@@ -39,7 +39,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       <Card className="p-6 bg-white border-slate-200 shadow-xs space-y-5">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-          <Settings className="w-5 h-5 text-purple-600" />
+          <Settings className="w-5 h-5 text-blue-600" />
           <div>
             <h3 className="text-sm font-black text-slate-900">Cấu Hình Chung Bộ Đề Thi</h3>
             <p className="text-xs text-slate-500">
@@ -69,7 +69,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
               <select
                 value={topic}
                 onChange={(e) => onTopicChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
               >
                 <option value="JavaScript">JavaScript</option>
                 <option value="React">React</option>
@@ -90,7 +90,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
               <select
                 value={level}
                 onChange={(e) => onLevelChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
               >
                 <option value="INTERN">Intern</option>
                 <option value="FRESHER">Fresher</option>
@@ -109,7 +109,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
               <select
                 value={targetPosition}
                 onChange={(e) => onTargetPositionChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none transition cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
               >
                 <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
                 <option value="BACKEND_DEVELOPER">Backend Developer</option>

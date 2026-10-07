@@ -42,7 +42,6 @@ export interface CandidateItem {
   phone?: string;
   avatar?: string;
   status: AccountStatus;
-  careerGoal?: string;
   positionGoal?: string;
   education?: string;
   experience?: string;
@@ -155,27 +154,30 @@ export interface AdminCvEvaluationDetail extends AdminCvEvaluationItem {
   suggestedQuestions?: string;
 }
 
+export type FlashcardId = string;
+
 export interface FlashcardCardItem {
-  id?: string;
+  id?: FlashcardId;
   term: string;
   definition: string;
   sortOrder?: number;
 }
 
 export interface FlashcardSetItem {
-  id: string;
+  id: FlashcardId;
   title: string;
   topic: string;
   targetPosition: string;
   total: number;
+  attemptCount?: number;
   cardsCount?: number;
   flashcards?: FlashcardCardItem[];
   cards?: FlashcardCardItem[];
 }
 
 export interface FlashcardItem {
-  id: string;
-  setId?: string;
+  id: FlashcardId;
+  setId?: FlashcardId;
   setTitle?: string;
   technology?: string;
   tech?: string;

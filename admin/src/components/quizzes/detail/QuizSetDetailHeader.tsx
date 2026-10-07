@@ -68,16 +68,16 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
 
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-md text-xs font-black bg-purple-50 text-purple-700 border border-purple-200/60">
+              <span className="px-2.5 py-0.5 rounded-md text-xs font-black bg-blue-50 text-blue-700 border border-blue-200/60">
                 {topic}
               </span>
               {level && (
-                <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                   {level}
                 </span>
               )}
               {targetPosition && (
-                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
                   {targetPosition.replace(/_/g, ' ')}
                 </span>
               )}
@@ -94,7 +94,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             variant="secondary"
             size="sm"
             onClick={onAddNewQuestion}
-            className="h-9 text-xs font-bold border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700"
+            className="h-9 text-xs font-bold border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700"
           >
             + Thêm Câu Hỏi
           </Button>
@@ -103,7 +103,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             variant="secondary"
             size="sm"
             onClick={onOpenPoolPicker}
-            leftIcon={<Library className="w-3.5 h-3.5 text-purple-600" />}
+            leftIcon={<Library className="w-3.5 h-3.5 text-blue-600" />}
             className="h-9 text-xs font-bold border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
           >
             Chọn từ Kho
@@ -134,7 +134,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             className={`h-9 text-xs font-bold transition-all shadow-md ${
               saveSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
-                : 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20'
+                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
             }`}
           >
             {isSaving ? 'Đang lưu...' : saveSuccess ? 'Đã Lưu Thành Công!' : 'Lưu Thay Đổi'}
@@ -151,7 +151,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             onClick={() => onTabChange('EDITOR')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'EDITOR'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -164,7 +164,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             onClick={() => onTabChange('PREVIEW')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'PREVIEW'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -177,7 +177,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             onClick={() => onTabChange('SETTINGS')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'SETTINGS'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -189,7 +189,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
         {/* Quick Specs */}
         <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
           <span className="flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-purple-600" /> {totalQuestions} câu hỏi
+            <HelpCircle className="w-3.5 h-3.5 text-blue-600" /> {totalQuestions} câu hỏi
           </span>
           <span className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-blue-600" /> {durationMinutes} phút

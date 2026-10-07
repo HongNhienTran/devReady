@@ -8,8 +8,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @Builder
@@ -19,6 +17,6 @@ import java.util.UUID;
 public class StartStudySessionRequest {
 
     @NotNull(message = "flashcardSetId không được để trống")
-    @Schema(description = "ID bộ flashcard cần học", example = "11111111-1111-1111-1111-111111111111")
-    private UUID flashcardSetId;
+    @Schema(description = "ID bộ flashcard cần học", example = "123")
+    private Long flashcardSetId;
 }

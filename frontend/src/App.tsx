@@ -15,25 +15,25 @@ import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewRoomPage } from '@/pages/InterviewRoomPage';
 import { InterviewReportPage } from '@/pages/InterviewReportPage';
 import { ResumePage } from '@/pages/ResumePage';
+import { ResumeReportPage } from '@/pages/ResumeReportPage';
+import { ResumeEditorPage } from '@/pages/ResumeEditorPage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
+import { QuizTakePage } from '@/pages/QuizTakePage';
+import { QuizResultPage } from '@/pages/QuizResultPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { useThemeStore } from '@/store/themeStore';
 import { useAuthStore } from '@/store/authStore';
 
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+
 export const App: React.FC = () => {
-  const { theme } = useThemeStore();
   const { fetchCurrentUser, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -42,9 +42,10 @@ export const App: React.FC = () => {
   }, [isAuthenticated, fetchCurrentUser]);
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<MainLayout />}>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainLayout />}>
           {/* Public Routes */}
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
@@ -68,12 +69,16 @@ export const App: React.FC = () => {
             
             {/* Resume & ATS Analysis Module */}
             <Route path="resume" element={<ResumePage />} />
+            <Route path="resume/report/:id" element={<ResumeReportPage />} />
+            <Route path="resume/editor/:id" element={<ResumeEditorPage />} />
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
             <Route path="flashcards/challenge/:id" element={<FlashcardStudyPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
+            <Route path="quizzes/:id/take" element={<QuizTakePage />} />
+            <Route path="quizzes/attempts/:attemptId/result" element={<QuizResultPage />} />
             <Route path="challenges" element={<FlashcardsPage />} />
             <Route path="admin" element={<DashboardPage />} />
             <Route path="admin/questions" element={<DashboardPage />} />
@@ -85,6 +90,7 @@ export const App: React.FC = () => {
         </Route>
       </Routes>
     </BrowserRouter>
+  </ErrorBoundary>
   );
 };
 

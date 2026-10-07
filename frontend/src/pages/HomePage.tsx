@@ -1,14 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  FileCheck2,
-  Video,
-  Layers,
-  Target,
-  ArrowRight
-} from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { TargetGoalBanner } from '@/components/shared/TargetGoalBanner';
 import { CandidateOverviewSection } from '@/components/dashboard/CandidateOverviewSection';
 import { ModeSelectorSection } from '@/components/shared/ModeSelectorSection';
@@ -17,8 +10,20 @@ import { candidateService, CandidateProfile } from '@/services/candidateService'
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuthStore();
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [profile, setProfile] = useState<CandidateProfile | null>(() => {
+    const updatedGoal = (location.state as any)?.updatedGoal;
+    if (updatedGoal) {
+      return {
+        id: '',
+        email: '',
+        fullName: '',
+        positionGoal: updatedGoal,
+      };
+    }
+    return null;
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -34,32 +39,24 @@ export const HomePage: React.FC = () => {
 
   const features = [
     {
-      icon: Video,
+      image: '/icons/feature_interview_ai.png',
       title: 'Phỏng Vấn Giả Lập AI Devie',
       description: 'Trợ lý ảo AI thông minh đặt câu hỏi đào sâu theo ngữ cảnh thực tế, hỗ trợ Voice/Video Call thời gian thực với độ trễ thấp.',
-      badge: 'Cốt lõi AI',
-      color: 'from-brand-600 to-blue-700',
     },
     {
-      icon: FileCheck2,
+      image: '/icons/feature_cv_ats.png',
       title: 'Phân Tích & Chấm Điểm CV Chuẩn ATS',
       description: 'Bóc tách thông tin tự động, phát hiện lỗ hổng kỹ năng, so khớp độ tương thích với vị trí mục tiêu và gợi ý tối ưu vượt qua các bộ lọc tự động.',
-      badge: 'Chuẩn ATS',
-      color: 'from-brand-500 to-devie-cyan',
     },
     {
-      icon: Layers,
+      image: '/icons/feature_flashcard_quiz.png',
       title: 'Rèn Luyện Flashcard & Quizzes',
       description: 'Hệ thống thẻ ghi nhớ thông minh theo thuật toán lặp lại ngắt quãng (Spaced Repetition), bộ câu hỏi trắc nghiệm bấm giờ kèm giải thích cặn kẽ.',
-      badge: 'Rèn luyện',
-      color: 'from-amber-500 to-amber-600',
     },
     {
-      icon: Target,
+      image: '/icons/feature_roadmap_eval.png',
       title: 'Lộ Trình Cá Nhân Hóa & Đánh Giá',
       description: 'Đánh giá chi tiết điểm kiến thức, phong thái giao tiếp, chuỗi ngày học tập (Streak) và gợi ý câu trả lời mẫu tối ưu từ các chuyên gia tuyển dụng.',
-      badge: 'Cá nhân hóa',
-      color: 'from-emerald-500 to-teal-600',
     },
   ];
 
@@ -80,9 +77,9 @@ export const HomePage: React.FC = () => {
           <section className="max-w-6xl mx-auto px-4">
             <TargetGoalBanner
               positionGoal={profile?.positionGoal}
-              careerGoal={profile?.careerGoal}
-              matchScore={profile?.positionGoal ? 85 : undefined}
-              onGoalChange={() => navigate('/onboarding')}
+              matchScore={profile?.matchScore}
+              matchScoreBreakdown={profile?.matchScoreBreakdown}
+              onGoalChange={() => navigate('/onboarding', { state: { from: '/' } })}
             />
           </section>
 
@@ -104,44 +101,24 @@ export const HomePage: React.FC = () => {
             {/* Cột trái (6 / 12): Text & Pill CTA */}
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
-                Chinh Phục Mọi Phỏng Vấn IT Cùng <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 bg-clip-text text-transparent">AI Devie</span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
-                Từ tối ưu CV đạt chuẩn ATS, luyện phỏng vấn giả lập giọng nói thời gian thực, đến củng cố kiến thức chuyên sâu với lộ trình may đo riêng cho bạn.
-              </p>
-
-              {/* Action Buttons: 2 nút đối xứng thanh lịch */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 leading-[1.42] sm:leading-[1.45] lg:leading-[1.48] tracking-normal pb-1">
+                Chinh Phục Mọi Phỏng Vấn IT Cùng{' '}
+                <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 bg-clip-text text-transparent">
+                  AI Devie
+                </span>{' '}
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-base font-bold text-white bg-slate-900 dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all duration-200 shadow-md cursor-pointer group"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full text-sm sm:text-base font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all duration-200 shadow-md cursor-pointer group align-middle ml-2 whitespace-nowrap"
                 >
                   <span>Bắt đầu miễn phí</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-full text-base font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200 cursor-pointer"
-                >
-                  Đăng nhập
-                </button>
-              </div>
+              </h1>
 
-              {/* Micro Metrics Pill */}
-              <div className="pt-4 flex items-center justify-center lg:justify-start gap-6 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>AI Real-time Feedback</span>
-                </div>
-                <span>•</span>
-                <div>8+ Vị trí chuyên sâu</div>
-                <span>•</span>
-                <div>Chuẩn ATS Quốc Tế</div>
-              </div>
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
+                Từ tối ưu CV đạt chuẩn ATS, luyện phỏng vấn giả lập giọng nói thời gian thực, đến củng cố kiến thức chuyên sâu với lộ trình may đo riêng cho bạn.
+              </p>
 
             </div>
 
@@ -172,46 +149,44 @@ export const HomePage: React.FC = () => {
         TÍNH NĂNG NỔI BẬT: 
         Giữ nguyên 4 Feature Cards với tone màu và gradient tương thích
       */}
-      <section className="max-w-6xl mx-auto px-4 space-y-12">
+      <section className="max-w-6xl mx-auto px-4 space-y-12 pt-12 sm:pt-20 pb-16 sm:pb-28">
         <div className="text-center space-y-3">
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
             Bộ Giải Pháp Tuyển Dụng & Đào Tạo Toàn Diện
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-            Kết hợp trí tuệ nhân tạo thế hệ mới và phương pháp học hiện đại để nâng tầm năng lực ứng viên IT
+          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+            Kết hợp trí tuệ nhân tạo và phương pháp học hiện đại hỗ trợ ứng viên IT
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <Card
-                key={index}
-                className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-800 p-6 sm:p-8"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white shadow-lg shrink-0 group-hover:scale-110 transition-transform`}
-                  >
-                    <Icon className="w-6 h-6" />
+          {features.map((feature, index) => (
+            <Card
+              key={index}
+              className="relative overflow-hidden group transition-all duration-300 border border-slate-200/90 bg-white/95 p-6 sm:p-7 flex flex-col justify-between hover:-translate-y-1 hover:border-devie-gold hover:ring-2 hover:ring-devie-amber/50 hover:shadow-xl hover:shadow-amber-500/10 cursor-pointer"
+            >
+              <div>
+                {/* Tiêu đề nằm cùng hàng với ảnh icon */}
+                <div className="flex items-center gap-4 sm:gap-5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 group-hover:scale-105 transition-transform duration-300 drop-shadow-sm">
+                    <img
+                      src={feature.image}
+                      alt={feature.title}
+                      className="w-full h-full object-contain"
+                    />
                   </div>
-                  <Badge variant="neutral" size="sm" className="font-semibold text-xs">
-                    {feature.badge}
-                  </Badge>
-                </div>
-
-                <div className="mt-5 space-y-2">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
                     {feature.title}
                   </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {feature.description}
-                  </p>
                 </div>
-              </Card>
-            );
-          })}
+
+                {/* Dưới là dòng chú thích / mô tả */}
+                <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
+                  {feature.description}
+                </p>
+              </div>
+            </Card>
+          ))}
         </div>
       </section>
     </div>

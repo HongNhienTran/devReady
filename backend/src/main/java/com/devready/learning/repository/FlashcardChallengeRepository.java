@@ -13,21 +13,20 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface FlashcardChallengeRepository extends JpaRepository<FlashcardChallenge, UUID> {
+public interface FlashcardChallengeRepository extends JpaRepository<FlashcardChallenge, Long> {
 
     Optional<FlashcardChallenge> findByCandidateIdAndChallengeDate(UUID candidateId, LocalDate challengeDate);
 
-    Optional<FlashcardChallenge> findByIdAndCandidateId(UUID id, UUID candidateId);
+    Optional<FlashcardChallenge> findByIdAndCandidateId(Long id, UUID candidateId);
 
     @Modifying
     @Query(value = """
             INSERT INTO flashcard_challenges
-                (id, candidate_id, title, description, status, generated_at, challenge_date)
-            VALUES (:id, :candidateId, :title, :description, :status, :generatedAt, :challengeDate)
+                (candidate_id, title, description, status, generated_at, challenge_date)
+            VALUES (:candidateId, :title, :description, :status, :generatedAt, :challengeDate)
             ON CONFLICT (candidate_id, challenge_date) DO NOTHING
             """, nativeQuery = true)
-    int insertIfAbsent(@Param("id") UUID id,
-                       @Param("candidateId") UUID candidateId,
+    int insertIfAbsent(@Param("candidateId") UUID candidateId,
                        @Param("title") String title,
                        @Param("description") String description,
                        @Param("status") String status,

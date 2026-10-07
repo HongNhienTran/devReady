@@ -10,8 +10,12 @@ import {
   BrainCircuit,
   Sparkles,
   Check,
+  Maximize,
+  AlertTriangle,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { FormattedInterviewContent } from './FormattedInterviewContent';
+import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
 
 interface TextInterviewRoomProps {
   session: InterviewSession;
@@ -21,6 +25,9 @@ interface TextInterviewRoomProps {
   onSubmitAnswer: (answerText: string, durationSeconds: number) => Promise<void>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
+  violationCount?: number;
+  focusScore?: number;
+  isFullscreen?: boolean;
 }
 
 interface ChatMessage {
@@ -40,9 +47,15 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   onSubmitAnswer,
   onFinishInterview,
   isSubmitting,
+  violationCount = 0,
+  focusScore = 100,
+  isFullscreen = true,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>('');
+  const [codeSnippet, setCodeSnippet] = useState<string>('');
+  const [codeLanguage, setCodeLanguage] = useState<string>('java');
+  const [showCodeInput, setShowCodeInput] = useState<boolean>(false);
   const [isMicOn, setIsMicOn] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
@@ -163,9 +176,12 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   };
 
   const handleSend = async () => {
-    if (!inputText.trim() || isSubmitting) return;
-    const textToSend = inputText.trim();
+    const textToSend = formatAnswerWithCode(inputText, codeSnippet, codeLanguage);
+    if (!textToSend.trim() || isSubmitting) return;
+
     setInputText('');
+    setCodeSnippet('');
+    setShowCodeInput(false);
 
     // 1. Optimistic candidate message (Realtime Instant Appearance like Zalo / Messenger)
     const optimisticMsg: ChatMessage = {
@@ -225,23 +241,25 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* F11 Anti-Cheat Indicator */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <Maximize className={`w-3.5 h-3.5 ${isFullscreen ? 'text-brand-500' : 'text-rose-500 animate-pulse'}`} />
+            <span>{isFullscreen ? 'F11 Toàn màn hình' : 'Mất F11'}</span>
+            <span className="text-[10px] text-slate-400">({Math.round(focusScore)}%)</span>
+            {violationCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3 text-rose-500" />
+                Vi phạm: {violationCount}/3
+              </span>
+            )}
+          </div>
+
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Clock className="w-4 h-4 text-brand-500" />
             <span>{formatTimer(questionDuration)}</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-brand-600 to-indigo-500 transition-all duration-500 rounded-full"
-                style={{ width: `${session.progressPercentage}%` }}
-              />
-            </div>
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-              {session.progressPercentage}%
-            </span>
-          </div>
 
           <button
             type="button"
@@ -292,7 +310,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                     <span>HỎI XOÁY ĐÀO SÂU KIẾN THỨC:</span>
                   </div>
                 )}
-                <p className="whitespace-pre-wrap">{msg.content}</p>
+                <FormattedInterviewContent content={msg.content} />
               </div>
 
               {msg.timestamp && (
@@ -345,7 +363,17 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
       </div>
 
       {/* Input Text Box Bar */}
-      <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-2">
+      <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-2.5">
+        {/* Code Snippet Input Component */}
+        <InterviewCodeSnippetInput
+          code={codeSnippet}
+          onChangeCode={setCodeSnippet}
+          language={codeLanguage}
+          onChangeLanguage={setCodeLanguage}
+          isOpen={showCodeInput}
+          onToggle={() => setShowCodeInput((prev) => !prev)}
+        />
+
         <div className="flex items-end gap-2">
           {/* Mic Button */}
           <button
@@ -376,7 +404,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           <button
             type="button"
             onClick={handleSend}
-            disabled={isSubmitting || !inputText.trim()}
+            disabled={isSubmitting || (!inputText.trim() && !codeSnippet.trim())}
             className="p-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white shadow-md shadow-brand-500/25 active:scale-95 transition disabled:opacity-50 shrink-0 cursor-pointer"
           >
             {isSubmitting ? (
@@ -389,7 +417,10 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-2">
           <span>{isMicOn ? '🎙️ Đang nghe giọng nói của bạn...' : '💡 Nhấn Enter để gửi tin nhắn nhanh chóng'}</span>
-          <span>{inputText.length} ký tự</span>
+          <span>
+            {inputText.length} ký tự
+            {codeSnippet.trim() && ` • ${codeSnippet.split('\n').length} dòng code`}
+          </span>
         </div>
       </div>
     </div>

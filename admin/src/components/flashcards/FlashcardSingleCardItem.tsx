@@ -1,17 +1,16 @@
 import React from 'react';
-import { Edit3, Trash2 } from 'lucide-react';
+import { Edit3 } from 'lucide-react';
 import { FlashcardItem } from '@/types';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 interface FlashcardSingleCardItemProps {
   card: FlashcardItem;
   onEdit: (card: FlashcardItem) => void;
-  onDelete: (id: string) => void;
 }
 
 export const FlashcardSingleCardItem: React.FC<FlashcardSingleCardItemProps> = ({
   card,
   onEdit,
-  onDelete,
 }) => {
   const displayTerm = card.term || card.frontQuestion || '';
   const displayDef = card.definition || card.backAnswer || '';
@@ -32,19 +31,12 @@ export const FlashcardSingleCardItem: React.FC<FlashcardSingleCardItemProps> = (
             >
               <Edit3 className="h-3.5 w-3.5" />
             </button>
-            <button
-              onClick={() => onDelete(card.id)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
-              title="Xóa thẻ"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
 
-        <h4 className="text-sm font-black text-slate-900">{displayTerm}</h4>
+        <h4 className="text-sm font-black text-slate-900"><InlineCodeText text={displayTerm} /></h4>
         <p className="mt-1.5 text-xs text-slate-600 line-clamp-3 leading-relaxed">
-          {displayDef}
+          <InlineCodeText text={displayDef} />
         </p>
       </div>
     </div>

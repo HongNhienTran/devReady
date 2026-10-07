@@ -2,11 +2,11 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/authStore';
 
 export const apiClient = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 180000, // 180 giây (3 phút) cho các tác vụ AI Local (Ollama/Docker) & phân tích hồ sơ chuyên sâu
 });
 
 // Request Interceptor: Tự động đính kèm JWT Bearer Token & xử lý Multipart FormData

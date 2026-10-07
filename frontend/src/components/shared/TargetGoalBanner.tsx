@@ -1,48 +1,50 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Career, Position } from '@/types';
+import { Position } from '@/types';
+import { MatchScoreBreakdown } from '@/services/candidateService';
+import { MatchScoreDetailModal } from '@/components/shared/MatchScoreDetailModal';
 
 interface TargetGoalBannerProps {
-  careerGoal?: Career;
   positionGoal?: Position;
   customTitle?: string;
   customDescription?: string;
-  matchScore?: number;
+  matchScore?: number | null;
+  matchScoreBreakdown?: MatchScoreBreakdown | null;
   onGoalChange?: () => void;
 }
 
 const POSITION_INFO_MAP: Record<Position, { title: string; desc: string }> = {
   MOBILE_DEVELOPER: {
-    title: 'Mobile Application Developer (React Native)',
-    desc: 'Lập trình viên React Native chịu trách nhiệm phát triển và tối ưu ứng dụng di động đa nền tảng (iOS & Android)',
+    title: 'Mobile Developer',
+    desc: 'Phát triển và tối ưu ứng dụng di động mượt mà, nâng cao trải nghiệm người dùng trên các nền tảng di động',
   },
   BACKEND_DEVELOPER: {
-    title: 'Backend Developer (Java / Spring Boot)',
-    desc: 'Kỹ sư phát triển hệ thống Backend hiệu năng cao, cơ sở dữ liệu PostgreSQL và kiến trúc Microservices / Modulith',
+    title: 'Backend Developer',
+    desc: 'Phát triển hệ thống máy chủ, xử lý nghiệp vụ, quản trị cơ sở dữ liệu và tối ưu hiệu năng các dịch vụ API',
   },
   FRONTEND_DEVELOPER: {
-    title: 'Frontend Developer (React / TypeScript)',
-    desc: 'Kỹ sư chuyên sâu phát triển giao diện Web tương tác cao, tối ưu trải nghiệm người dùng và responsive đa thiết bị',
+    title: 'Frontend Developer',
+    desc: 'Chuyên sâu xây dựng giao diện tương tác trực quan, tối ưu trải nghiệm người dùng và tính tương thích trên mọi thiết bị',
   },
   FULLSTACK_DEVELOPER: {
-    title: 'Fullstack Developer (Java + React)',
-    desc: 'Kỹ sư toàn diện phụ trách cả giao diện Frontend hiện đại và hệ thống Backend / API vững chắc',
+    title: 'Fullstack Developer',
+    desc: 'Làm chủ toàn diện từ giao diện người dùng đến hệ thống xử lý phía máy chủ và tích hợp cơ sở dữ liệu',
   },
   DATA_ENGINEER: {
-    title: 'Data Engineer (Python / SQL / ETL)',
-    desc: 'Kỹ sư thiết kế kiến trúc luồng dữ liệu lớn, xử lý ETL và xây dựng Data Warehouse cho doanh nghiệp',
+    title: 'Data Engineer',
+    desc: 'Thiết kế kiến trúc luồng dữ liệu, xử lý và tích hợp dữ liệu quy mô lớn phục vụ phân tích và kinh doanh',
   },
   AI_ENGINEER: {
-    title: 'AI / LLM Engineer (Spring AI / Ollama)',
-    desc: 'Kỹ sư tích hợp mô hình ngôn ngữ lớn LLM, RAG và phát triển các tác vụ AI thông minh',
+    title: 'AI Engineer',
+    desc: 'Nghiên cứu, tích hợp các mô hình trí tuệ nhân tạo, tối ưu thuật toán và triển khai ứng dụng thông minh',
   },
   DEVOPS_ENGINEER: {
-    title: 'DevOps / Cloud Engineer (Docker / K8s)',
-    desc: 'Kỹ sư quản lý hạ tầng đám mây, tự động hóa quy trình CI/CD và đảm bảo tính sẵn sàng cao của hệ thống',
+    title: 'DevOps Engineer',
+    desc: 'Quản trị hạ tầng vận hành, tự động hóa chu trình triển khai phần mềm và đảm bảo tính liên tục của hệ thống',
   },
   QA_AUTOMATION: {
-    title: 'QA / Automation Tester (Selenium / JUnit)',
-    desc: 'Kỹ sư đảm bảo chất lượng phần mềm thông qua kiểm thử tự động, tích hợp liên tục và tối ưu độ tin cậy',
+    title: 'QA Automation Tester',
+    desc: 'Đảm bảo chất lượng sản phẩm phần mềm thông qua các quy trình kiểm thử tự động và tiêu chuẩn kiểm định độ tin cậy',
   },
 };
 
@@ -50,15 +52,19 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
   positionGoal,
   customTitle,
   customDescription,
-  matchScore = 85,
+  matchScore,
+  matchScoreBreakdown,
   onGoalChange,
 }) => {
   const navigate = useNavigate();
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   const isGoalSet = Boolean(positionGoal || customTitle);
   const info = positionGoal ? POSITION_INFO_MAP[positionGoal] : null;
 
-  const displayTitle = customTitle || info?.title || 'Chưa thiết lập mục tiêu nghề nghiệp';
+  // Loại bỏ hoàn toàn dấu ngoặc đơn và nội dung bên trong nếu có (VD: "Frontend Developer (React / TypeScript)" -> "Frontend Developer")
+  const rawTitle = customTitle || info?.title || 'Chưa thiết lập mục tiêu nghề nghiệp';
+  const displayTitle = rawTitle.replace(/\s*\([^)]*\)/g, '').trim();
   const displayDesc = customDescription || info?.desc || 'Hãy thiết lập mục tiêu nghề nghiệp và vị trí ứng tuyển để AI Devie có thể đánh giá mức độ phù hợp và đề xuất lộ trình luyện tập chuẩn xác nhất cho bạn.';
 
   const handleChangeGoal = () => {
@@ -67,6 +73,61 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
     } else {
       navigate('/onboarding');
     }
+  };
+
+  const renderMatchScore = () => {
+    if (!isGoalSet) {
+      return (
+        <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+          Thiết lập mục tiêu để kích hoạt đánh giá
+        </span>
+      );
+    }
+
+    const effectiveScore = (matchScoreBreakdown?.hasCv && matchScoreBreakdown?.hasInterview && matchScoreBreakdown?.cvScore != null && matchScoreBreakdown?.interviewScore != null)
+      ? Math.round(0.5 * matchScoreBreakdown.cvScore + 0.5 * matchScoreBreakdown.interviewScore)
+      : (matchScoreBreakdown?.hasCv && matchScoreBreakdown?.cvScore != null)
+        ? Math.round(matchScoreBreakdown.cvScore)
+        : (matchScoreBreakdown?.hasInterview && matchScoreBreakdown?.interviewScore != null)
+          ? Math.round(matchScoreBreakdown.interviewScore)
+          : matchScore;
+
+    if (effectiveScore === undefined || effectiveScore === null) {
+      return (
+        <div className="inline-flex items-center gap-2">
+          <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+            Chưa đủ dữ liệu đánh giá
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsDetailModalOpen(true)}
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+            title="Xem cách tính điểm phù hợp"
+          >
+            <span>Cách tính</span>
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="inline-flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setIsDetailModalOpen(true)}
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold text-slate-800 dark:text-slate-100 hover:text-brand-600 dark:hover:text-brand-400 bg-slate-100/90 hover:bg-brand-50/80 dark:bg-slate-800 dark:hover:bg-slate-750 border border-slate-200/90 dark:border-slate-700 transition cursor-pointer group"
+          title="Xem chi tiết cách tính điểm và nhận định từ Devie"
+        >
+          <span className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
+            {effectiveScore}/100
+          </span>
+          <span className="text-slate-300 dark:text-slate-600">|</span>
+          <span className="font-semibold text-slate-600 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 underline decoration-slate-300 underline-offset-2">
+            Xem chi tiết
+          </span>
+        </button>
+      </div>
+    );
   };
 
   return (
@@ -79,12 +140,6 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
         
         {/* Cột trái (6 / 12): Text & Thông tin mục tiêu */}
         <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-          {/* Subtitle Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-slate-700 text-xs font-semibold shadow-sm backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            {isGoalSet ? 'Mục tiêu nghề nghiệp hiện tại' : 'Trạng thái hồ sơ ứng viên'}
-          </div>
-
           {/* Main Title */}
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
             {displayTitle}
@@ -99,9 +154,7 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
           <div className="pt-1 flex items-center justify-center lg:justify-start gap-3">
             <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-xs backdrop-blur-sm">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Đánh giá độ phù hợp:</span>
-              <span className={`text-sm font-extrabold ${isGoalSet ? 'text-brand-600 dark:text-brand-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                {isGoalSet ? `${matchScore}/100` : 'Hãy thiết lập để có thể đánh giá'}
-              </span>
+              {renderMatchScore()}
             </div>
           </div>
 
@@ -129,6 +182,15 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
         </div>
 
       </div>
+
+      {/* Modal Chi Tiết Đánh Giá Độ Phù Hợp */}
+      <MatchScoreDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        breakdown={matchScoreBreakdown}
+        overallScore={matchScore}
+        positionTitle={displayTitle}
+      />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Video, MessageSquare, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Video, MessageSquare, Clock, ShieldCheck, Info } from 'lucide-react';
 
 interface Step3ModeConfigProps {
   interviewType: 'VIDEO_CALL' | 'TEXT_CHAT' | 'TEXT' | '';
@@ -98,7 +98,7 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
 
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300 space-y-1">
               <p className="font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Lưu ý chuẩn bị trước khi vào phòng:
+                <Info className="w-3.5 h-3.5" /> Lưu ý chuẩn bị trước khi vào phòng:
               </p>
               <p className="leading-relaxed">
                 Chuẩn bị trang phục lịch sự, không gian yên tĩnh, đủ ánh sáng và kiểm tra quyền truy cập Camera/Mic trên trình duyệt.
@@ -124,7 +124,7 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
 
             <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 text-xs text-blue-800 dark:text-blue-300 space-y-1">
               <p className="font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Lưu ý chế độ Chat:
+                <Info className="w-3.5 h-3.5" /> Lưu ý chế độ Chat:
               </p>
               <p className="leading-relaxed">
                 Bạn có thể tập trung vào việc trình bày cấu trúc giải thuật, kiến trúc hệ thống và từ khóa chuyên môn chi tiết mà không cần mở Camera/Microphone.
@@ -133,7 +133,7 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
           </div>
         ) : (
           <div className="p-5 rounded-2xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2 transition-all">
-            <Sparkles className="w-5 h-5 mx-auto text-amber-500" />
+            <Info className="w-5 h-5 mx-auto text-slate-400" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
               Vui lòng chọn 1 trong 2 hình thức phỏng vấn phía trên
             </p>

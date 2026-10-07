@@ -7,6 +7,8 @@ export type CardSortOption = 'NEWEST' | 'OLDEST' | 'TERM_AZ' | 'TERM_ZA';
 interface FlashcardCardsFilterBarProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
+  topics: string[];
+  positions: string[];
   selectedTech: string;
   onTechChange: (val: string) => void;
   selectedPosition: string;
@@ -20,6 +22,8 @@ interface FlashcardCardsFilterBarProps {
 export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = ({
   searchQuery,
   onSearchChange,
+  topics,
+  positions,
   selectedTech,
   onTechChange,
   selectedPosition,
@@ -51,13 +55,7 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả chủ đề</option>
-          <option value="Java">Java</option>
-          <option value="Spring Boot">Spring Boot</option>
-          <option value="React">React</option>
-          <option value="TypeScript">TypeScript</option>
-          <option value="DevOps">DevOps</option>
-          <option value="Database">Database</option>
-          <option value="System Design">System Design</option>
+          {topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
         </select>
 
         <select
@@ -66,10 +64,7 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả vị trí</option>
-          <option value="BACKEND_DEVELOPER">Backend</option>
-          <option value="FRONTEND_DEVELOPER">Frontend</option>
-          <option value="FULLSTACK_DEVELOPER">Fullstack</option>
-          <option value="DEVOPS_ENGINEER">DevOps</option>
+          {positions.map((position) => <option key={position} value={position}>{position}</option>)}
         </select>
 
         <select
@@ -79,8 +74,6 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
         >
           <option value="NEWEST">Mới nhất</option>
           <option value="OLDEST">Cũ nhất</option>
-          <option value="TERM_AZ">Thuật ngữ A-Z</option>
-          <option value="TERM_ZA">Thuật ngữ Z-A</option>
         </select>
 
         <button
@@ -97,8 +90,8 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
           onClick={onAddNewCard}
           className="flex items-center gap-1.5 text-xs h-9 cursor-pointer"
         >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Thêm thẻ mới</span>
+          
+          <span className="flex flex-row gap-2"><Plus className="h-3.5 w-3.5" /> Thêm thẻ mới</span>
         </Button>
       </div>
     </div>

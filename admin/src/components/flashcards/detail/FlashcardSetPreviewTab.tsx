@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 interface PreviewCard {
   id?: string;
@@ -23,21 +24,22 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
   const currentPreviewCard = cards[previewIndex];
 
   return (
-    <div className="flex flex-col items-center justify-center py-4">
-      <div className="w-full max-w-xl">
+    <div className="flex min-h-[400px] flex-col items-center justify-center bg-gradient-to-b from-blue-50 via-slate-50 to-white px-3 py-3 sm:px-8">
+      <div className="w-full max-w-3xl">
         <div className="mb-3 flex items-center justify-between text-xs">
-          <span className="font-semibold text-blue-600">
-            Giao diện học viên (Click để lật)
+          <span className="flex items-center gap-2 font-bold text-blue-600">
+            <BookOpen className="h-4 w-4" />
+            Giao diện học viên 
           </span>
-          <span className="font-mono text-slate-500">
+          <span className="shrink-0 font-mono font-semibold text-slate-500">
             {cards.length > 0 ? `${previewIndex + 1} / ${cards.length}` : '0 / 0'}
           </span>
         </div>
 
         {/* Progress bar */}
-        <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+        <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-blue-100">
           <div
-            className="h-full bg-blue-600 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300"
             style={{
               width: `${cards.length === 0 ? 0 : ((previewIndex + 1) / cards.length) * 100}%`,
             }}
@@ -46,7 +48,7 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
 
         {currentPreviewCard ? (
           <div
-            className="perspective-[1000px] h-[280px] w-full cursor-pointer select-none"
+            className="perspective-[1000px] relative h-[320px] w-full cursor-pointer select-none sm:h-[360px]"
             onClick={() => setIsCardFlipped(!isCardFlipped)}
           >
             <div
@@ -55,53 +57,38 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               }`}
             >
               {/* Front: White Card */}
-              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm [backface-visibility:hidden]">
+              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-8 [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
-                  <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                    {topic} • Thuật ngữ
+                  <span className="rounded-lg bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">
+                    Thuật ngữ
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    #{previewIndex + 1}
-                  </span>
+                  <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
                 <div className="my-auto text-center px-4">
-                  <h3 className="text-xl font-black text-slate-900 leading-snug">
-                    {currentPreviewCard.term || '(Chưa có thuật ngữ)'}
+                  <h3 className="text-xl font-bold leading-relaxed text-slate-900 sm:text-3xl">
+                    <InlineCodeText text={currentPreviewCard.term || '(Chưa có thuật ngữ)'} />
                   </h3>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2">
-                  <span>Mặt trước</span>
-                  <span className="flex items-center gap-1 font-semibold text-blue-600">
-                    <RotateCw className="h-3 w-3" /> Lật xem đáp án
-                  </span>
-                </div>
+                
               </div>
 
               {/* Back: White / Soft */}
-              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-200 bg-white p-6 shadow-sm [transform:rotateY(180deg)] [backface-visibility:hidden]">
+              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-200 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-8 [transform:rotateY(180deg)] [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
-                  <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    Định nghĩa / Giải thích
+                  <span className="rounded-lg bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                    Định nghĩa
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    #{previewIndex + 1}
-                  </span>
+                  <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
                 <div className="my-auto max-h-[160px] overflow-y-auto px-2 text-center">
-                  <p className="text-sm font-medium text-slate-800 leading-relaxed">
-                    {currentPreviewCard.definition || '(Chưa có định nghĩa)'}
+                  <p className="text-base font-medium leading-8 text-slate-800 sm:text-lg">
+                    <InlineCodeText text={currentPreviewCard.definition || '(Chưa có định nghĩa)'} />
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2">
-                  <span>Mặt sau</span>
-                  <span className="flex items-center gap-1 font-semibold text-blue-600">
-                    <RotateCw className="h-3 w-3" /> Lật lại
-                  </span>
-                </div>
               </div>
             </div>
           </div>
@@ -112,7 +99,7 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
         )}
 
         {/* Navigation controls */}
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-5 flex items-center justify-between gap-3">
           <Button
             variant="outline"
             size="sm"
@@ -121,19 +108,23 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               setPreviewIndex((p) => Math.max(0, p - 1));
               setIsCardFlipped(false);
             }}
-            className="text-xs h-8"
+            leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+            className="h-9 bg-white/80 text-xs shadow-sm"
           >
-            ← Trước
+            Trước
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsCardFlipped(!isCardFlipped)}
-            className="flex items-center gap-1 text-xs border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 h-8"
+            className="h-10 min-w-[150px] border-0 bg-gradient-to-r from-blue-500 to-indigo-500 text-xs text-white shadow-lg shadow-blue-500/25 hover:from-blue-600 hover:to-indigo-600"
           >
-            <RotateCw className="h-3.5 w-3.5" />
-            <span>{isCardFlipped ? 'Xem thuật ngữ' : 'Xem đáp án'}</span>
+            <div className="flex flex-row flex-nowrap items-center justify-center gap-2" >
+              <RotateCw className="h-3.5 w-3.5" />
+              <span>{isCardFlipped ? 'Xem thuật ngữ' : 'Xem đáp án'}</span>
+            </div>
+            
           </Button>
 
           <Button
@@ -144,9 +135,10 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               setPreviewIndex((p) => Math.min(cards.length - 1, p + 1));
               setIsCardFlipped(false);
             }}
-            className="text-xs h-8"
+            rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+            className="h-9 bg-white/80 text-xs shadow-sm"
           >
-            Kế tiếp →
+            Kế tiếp
           </Button>
         </div>
       </div>

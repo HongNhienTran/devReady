@@ -1,5 +1,6 @@
 package com.devready.resume.service.impl;
 
+import com.devready.ai.cv.CvValidityValidator;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
@@ -55,6 +56,17 @@ public class ResumeServiceImpl implements ResumeService {
 
         // 1. Bóc tách text bằng Apache Tika
         String extractedText = cvExtractionService.extractText(file);
+
+        // 1.5. Cổng kiểm định tính hợp lệ của CV (CV Validity Gatekeeper)
+        CvValidityValidator.ValidationResult validity = CvValidityValidator.validate(extractedText);
+        if (!validity.isValid()) {
+            log.warn(">>> [ResumeService] Tệp tải lên không đạt tiêu chuẩn CV (isScannedOrImage={}): {}",
+                    validity.isScannedOrImage(), validity.getMessage());
+            ErrorCode errorCode = validity.isScannedOrImage()
+                    ? ErrorCode.RESUME_SCANNED_OR_IMAGE_ONLY
+                    : ErrorCode.INVALID_RESUME_CONTENT;
+            throw new BusinessException(errorCode, validity.getMessage());
+        }
 
         // 2. Lưu file lên MinIO Object Storage
         String objectKey = fileStorageService.uploadResumeFile(candidateId, file);
@@ -119,6 +131,8 @@ public class ResumeServiceImpl implements ResumeService {
         String suggestionsJson = toJson(result.getSuggestions());
         String matchedSkillsJson = toJson(result.getMatchedSkills());
         String missingSkillsJson = toJson(result.getMissingSkills());
+        String matchedSoftSkillsJson = toJson(result.getMatchedSoftSkills());
+        String missingSoftSkillsJson = toJson(result.getMissingSoftSkills());
         String bulletPointRewritesJson = toJson(result.getBulletPointRewrites());
         String suggestedQuestionsJson = toJson(result.getSuggestedQuestions());
 
@@ -132,8 +146,11 @@ public class ResumeServiceImpl implements ResumeService {
                 .targetPosition(request.getTargetPosition())
                 .targetLevel(request.getTargetLevel())
                 .targetTechStack(request.getTargetTechStack())
+                .jobDescription(request.getJobDescriptionText())
                 .matchedSkills(matchedSkillsJson)
                 .missingSkills(missingSkillsJson)
+                .matchedSoftSkills(matchedSoftSkillsJson)
+                .missingSoftSkills(missingSoftSkillsJson)
                 .suggestedJob(result.getSuggestedJob())
                 .cosineScore(result.getCosineScore())
                 .techMatchPercentage(result.getTechMatchPercentage())
@@ -159,11 +176,15 @@ public class ResumeServiceImpl implements ResumeService {
                 .suggestedJob(result.getSuggestedJob())
                 .cosineScore(result.getCosineScore())
                 .techMatchPercentage(result.getTechMatchPercentage())
+                .hasJd(result.getHasJd())
                 .targetPosition(request.getTargetPosition())
                 .targetLevel(request.getTargetLevel())
                 .targetTechStack(request.getTargetTechStack())
+                .jobDescription(request.getJobDescriptionText())
                 .matchedSkills(result.getMatchedSkills())
                 .missingSkills(result.getMissingSkills())
+                .matchedSoftSkills(result.getMatchedSoftSkills())
+                .missingSoftSkills(result.getMissingSoftSkills())
                 .strengths(result.getStrengths())
                 .weaknesses(result.getWeaknesses())
                 .suggestions(result.getSuggestions())
@@ -252,7 +273,7 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId) {
         cvRepository.findByIdAndCandidateId(cvId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
@@ -260,7 +281,15 @@ public class ResumeServiceImpl implements ResumeService {
         CvData cvData = cvDataRepository.findByCvId(cvId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
 
-        return cvStructuredParser.parse(cvData);
+        CvStructuredContentDto parsed = cvStructuredParser.parse(cvData);
+        String json = cvStructuredParser.toJsonString(parsed);
+        if (json != null && !json.equals(cvData.getStructuredContent())) {
+            cvData.setStructuredContent(json);
+            cvDataRepository.save(cvData);
+            log.info(">>> [ResumeService] Đã cập nhật và lưu trữ structuredContent chuẩn xác cho CV ID: {}", cvId);
+        }
+
+        return parsed;
     }
 
     @Override
@@ -330,8 +359,11 @@ public class ResumeServiceImpl implements ResumeService {
                 .targetPosition(request.getPosition())
                 .targetLevel(request.getLevel())
                 .targetTechStack(techStackStr)
+                .jobDescription(request.getJobDescription())
                 .matchedSkills(toJson(atsResult.getMatchedSkills()))
                 .missingSkills(toJson(atsResult.getMissingSkills()))
+                .matchedSoftSkills(toJson(atsResult.getMatchedSoftSkills()))
+                .missingSoftSkills(toJson(atsResult.getMissingSoftSkills()))
                 .strengths(toJson(atsResult.getStrengths()))
                 .weaknesses(toJson(atsResult.getWeaknesses()))
                 .suggestions(toJson(atsResult.getSuggestions()))
@@ -372,11 +404,15 @@ public class ResumeServiceImpl implements ResumeService {
                 .suggestedJob(analysis.getSuggestedJob())
                 .cosineScore(analysis.getCosineScore())
                 .techMatchPercentage(analysis.getTechMatchPercentage())
+                .hasJd(analysis.getSkillsScore() != null)
                 .targetPosition(analysis.getTargetPosition())
                 .targetLevel(analysis.getTargetLevel())
                 .targetTechStack(analysis.getTargetTechStack())
+                .jobDescription(analysis.getJobDescription())
                 .matchedSkills(fromJson(analysis.getMatchedSkills()))
                 .missingSkills(fromJson(analysis.getMissingSkills()))
+                .matchedSoftSkills(fromJson(analysis.getMatchedSoftSkills()))
+                .missingSoftSkills(fromJson(analysis.getMissingSoftSkills()))
                 .strengths(fromJson(analysis.getStrengths()))
                 .weaknesses(fromJson(analysis.getWeaknesses()))
                 .suggestions(fromJson(analysis.getSuggestions()))

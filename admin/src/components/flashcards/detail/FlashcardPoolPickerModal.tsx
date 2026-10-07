@@ -4,6 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FlashcardItem } from '@/types';
+import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 
 interface FlashcardPoolPickerModalProps {
   isOpen: boolean;
@@ -107,8 +108,8 @@ export const FlashcardPoolPickerModal: React.FC<FlashcardPoolPickerModalProps> =
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-900">{displayTerm}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600 line-clamp-2">{displayDef}</p>
+                    <p className="text-xs font-bold text-slate-900"><InlineCodeText text={displayTerm} /></p>
+                    <p className="mt-0.5 text-[11px] text-slate-600 line-clamp-2"><InlineCodeText text={displayDef} /></p>
                   </div>
                 </div>
               );

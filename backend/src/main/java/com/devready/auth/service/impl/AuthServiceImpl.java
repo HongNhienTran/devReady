@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 
@@ -52,13 +53,43 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail().toLowerCase().trim())) {
-            throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        Optional<User> existingUserOpt = userRepository.findByEmail(normalizedEmail);
+
+        if (existingUserOpt.isPresent()) {
+            User existingUser = existingUserOpt.get();
+            if (existingUser.getStatus() == AccountStatus.ACTIVE) {
+                throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
+            }
+
+            // Nếu tài khoản đã tồn tại nhưng CHƯA KÍCH HOẠT (INACTIVE):
+            // Cập nhật thông tin mới nhất và cấp lại mã OTP mới để người dùng tiếp tục xác thực
+            existingUser.setFullName(request.getFullName().trim());
+            existingUser.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+            User savedUser = userRepository.save(existingUser);
+
+            String otpCode = String.format("%06d", new Random().nextInt(1_000_000));
+            EmailVerification verification = EmailVerification.builder()
+                    .userId(savedUser.getId())
+                    .token(otpCode)
+                    .expiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
+                    .build();
+            emailVerificationRepository.save(verification);
+
+            eventPublisher.publishEvent(new UserRegisteredEvent(
+                    savedUser.getId(),
+                    savedUser.getEmail(),
+                    savedUser.getFullName(),
+                    otpCode
+            ));
+
+            log.info("User re-registered for inactive account ID: {}, new OTP generated: {}", savedUser.getId(), otpCode);
+            return mapToUserResponse(savedUser);
         }
 
         // 1. Tạo User mới với trạng thái INACTIVE (Bắt buộc xác thực mã OTP)
         User user = User.builder()
-                .email(request.getEmail().toLowerCase().trim())
+                .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
                 .status(AccountStatus.INACTIVE)

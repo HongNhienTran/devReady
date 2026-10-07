@@ -48,7 +48,7 @@ export const FlashcardSetDetailSidebar: React.FC<FlashcardSetDetailSidebarProps>
             <PanelLeftClose className="h-4 w-4 text-blue-600" />
           </button>
           <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-            Kho Bộ Thẻ
+            Kho Flashcard
           </span>
           <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] font-bold text-slate-600">
             {allSets.length}
@@ -57,7 +57,7 @@ export const FlashcardSetDetailSidebar: React.FC<FlashcardSetDetailSidebarProps>
 
         <button
           onClick={onOpenQuickCreate}
-          title="Tạo bộ thẻ mới"
+          title="Tạo bộ thẻ mới 123"
           className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />

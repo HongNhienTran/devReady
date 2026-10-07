@@ -9,10 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.UUID;
-
 @Repository
-public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, UUID>, JpaSpecificationExecutor<FlashcardSet> {
+public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, Long>, JpaSpecificationExecutor<FlashcardSet> {
 
     Page<FlashcardSet> findByTitleContainingIgnoreCase(String title, Pageable pageable);
 
@@ -25,6 +23,8 @@ public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, UUID
     Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTargetPositionIgnoreCase(String title, String targetPosition, Pageable pageable);
 
     Page<FlashcardSet> findByTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(String topic, String targetPosition, Pageable pageable);
+
+    boolean existsByTitleIgnoreCaseAndTopicIgnoreCaseAndTargetPositionIgnoreCase(String title, String topic, String targetPosition);
 
     Page<FlashcardSet> findByTitleContainingIgnoreCaseAndTopicContainingIgnoreCaseAndTargetPositionIgnoreCase(
             String title, String topic, String targetPosition, Pageable pageable);

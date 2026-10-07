@@ -8,7 +8,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.UUID;
 import java.util.List;
 
 @Getter
@@ -24,5 +23,5 @@ public class FinishStudySessionRequest {
     private Long attemptId;
 
     @Schema(description = "Các thẻ đã được xem trong phiên; các thẻ chưa đánh giá sẽ được ghi nhận là đã thuộc")
-    private List<UUID> viewedFlashcardIds;
+    private List<Long> viewedFlashcardIds;
 }

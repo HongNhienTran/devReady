@@ -42,6 +42,9 @@ public class InterviewQuestionResponse {
     @Schema(description = "Các từ khóa kỹ thuật kỳ vọng")
     private String expectedKeywords;
 
+    @Schema(description = "Câu trả lời mẫu / lời giải tham khảo chuẩn xác")
+    private String sampleAnswer;
+
     @Schema(description = "Câu trả lời của ứng viên (nếu đã trả lời)")
     private InterviewAnswerResponse answer;
 

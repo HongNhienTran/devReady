@@ -41,12 +41,9 @@ export const ModeSelectorSection: React.FC = () => {
         <div className="flex items-center justify-center gap-1.5 text-amber-500 text-xs font-bold tracking-widest uppercase">
           <span>• • • • •</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
           Chọn Chế Độ Luyện Tập
         </h2>
-        <p className="text-slate-600 dark:text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
-          Linh hoạt chuyển đổi giữa môi trường phòng thi áp lực cao và chế độ củng cố kiến thức theo nhu cầu của bạn.
-        </p>
       </div>
 
       {/* 2. Main Display Showcase Box */}
@@ -67,11 +64,6 @@ export const ModeSelectorSection: React.FC = () => {
 
           {/* Cột phải: Tiêu đề & Mô tả */}
           <div className="md:col-span-7 space-y-4 text-center md:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60">
-              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-              {activeMode === 'interview' ? 'Mô phỏng 1:1 Nhà tuyển dụng' : 'Active Recall & Ôn luyện'}
-            </div>
-
             <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {current.title}
             </h3>
@@ -101,10 +93,14 @@ export const ModeSelectorSection: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
 
         {/* Nút Chế độ 1: Phỏng vấn chuyên sâu */}
-        <div className="space-y-3">
+        <div 
+          className="space-y-3"
+          onMouseEnter={() => setActiveMode('interview')}
+        >
           <button
             type="button"
             onClick={() => setActiveMode('interview')}
+            onMouseEnter={() => setActiveMode('interview')}
             className={`w-full bg-white dark:bg-slate-900 border rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/60 ${activeMode === 'interview'
               ? 'border-brand-600 dark:border-brand-400 ring-4 ring-brand-500/15 shadow-brand-500/10 scale-[1.02]'
               : 'border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100'
@@ -137,10 +133,14 @@ export const ModeSelectorSection: React.FC = () => {
         </div>
 
         {/* Nút Chế độ 2: Rèn luyện kỹ năng */}
-        <div className="space-y-3">
+        <div 
+          className="space-y-3"
+          onMouseEnter={() => setActiveMode('practice')}
+        >
           <button
             type="button"
             onClick={() => setActiveMode('practice')}
+            onMouseEnter={() => setActiveMode('practice')}
             className={`w-full bg-white dark:bg-slate-900 border rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/60 ${activeMode === 'practice'
               ? 'border-brand-600 dark:border-brand-400 ring-4 ring-brand-500/15 shadow-brand-500/10 scale-[1.02]'
               : 'border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100'

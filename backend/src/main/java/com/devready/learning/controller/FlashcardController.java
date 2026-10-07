@@ -50,7 +50,7 @@ public class FlashcardController {
     @PostMapping("/challenges/{challengeId}/start")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Bắt đầu thử thách flashcard")
-    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> startChallenge(@PathVariable UUID challengeId) {
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> startChallenge(@PathVariable Long challengeId) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.startChallenge(candidateId, challengeId)));
     }
@@ -67,7 +67,7 @@ public class FlashcardController {
     @PostMapping("/challenges/{challengeId}/complete")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Hoàn thành thử thách flashcard")
-    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> completeChallenge(@PathVariable UUID challengeId) {
+    public ResponseEntity<ApiResponse<FlashcardChallengeResponse>> completeChallenge(@PathVariable Long challengeId) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(flashcardChallengeService.completeChallenge(candidateId, challengeId)));
     }
@@ -99,7 +99,7 @@ public class FlashcardController {
     @GetMapping("/sets/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy chi tiết một bộ flashcard kèm danh sách thẻ")
-    public ResponseEntity<ApiResponse<FlashcardSetResponse>> getFlashcardSetDetail(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<FlashcardSetResponse>> getFlashcardSetDetail(@PathVariable Long id) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         FlashcardSetResponse response = flashcardService.getFlashcardSetDetail(candidateId, id);
         return ResponseEntity.ok(ApiResponse.ok(response));
@@ -144,7 +144,7 @@ public class FlashcardController {
     @GetMapping("/sets/{id}/progress")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy tiến độ học cho một bộ flashcard của candidate hiện tại")
-    public ResponseEntity<ApiResponse<StudySessionProgressResponse>> getStudyProgress(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<StudySessionProgressResponse>> getStudyProgress(@PathVariable Long id) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
         StudySessionProgressResponse response = flashcardService.getStudyProgress(candidateId, id);
         return ResponseEntity.ok(ApiResponse.ok(response));

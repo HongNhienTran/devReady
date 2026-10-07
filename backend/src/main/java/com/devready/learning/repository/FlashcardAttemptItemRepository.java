@@ -14,17 +14,25 @@ import java.util.UUID;
 @Repository
 public interface FlashcardAttemptItemRepository extends JpaRepository<FlashcardAttemptItem, Long> {
 
-    Optional<FlashcardAttemptItem> findByAttemptIdAndFlashcardId(Long attemptId, UUID flashcardId);
+        Optional<FlashcardAttemptItem> findByAttemptIdAndFlashcardId(Long attemptId, Long flashcardId);
 
     List<FlashcardAttemptItem> findByAttemptId(Long attemptId);
 
-    boolean existsByAttemptIdAndFlashcardId(Long attemptId, UUID flashcardId);
+        boolean existsByAttemptIdAndFlashcardId(Long attemptId, Long flashcardId);
 
     @Modifying
     @Query(value = "UPDATE flashcard_attempt_items SET is_difficult = :isDifficult " +
             "WHERE flashcard_id = :flashcardId AND attempt_id IN " +
             "(SELECT id FROM flashcard_attempts WHERE candidate_id = :candidateId)", nativeQuery = true)
     int updateDifficultyForCandidateAndFlashcard(@Param("candidateId") UUID candidateId,
-                                                  @Param("flashcardId") UUID flashcardId,
+                                                  @Param("flashcardId") Long flashcardId,
                                                   @Param("isDifficult") boolean isDifficult);
+
+    @Query("SELECT COUNT(i) FROM FlashcardAttemptItem i JOIN i.attempt a WHERE a.candidateId = :candidateId AND i.isDifficult = false")
+    long countMasteredCardsByCandidate(@Param("candidateId") UUID candidateId);
+
+    @Query("SELECT COUNT(i) FROM FlashcardAttemptItem i JOIN i.attempt a WHERE a.candidateId = :candidateId")
+    long countTotalCardsLearnedByCandidate(@Param("candidateId") UUID candidateId);
+
+    long countByIsDifficultFalse();
 }

@@ -34,14 +34,15 @@ export interface User {
   role: Role;
   createdAt: string;
   updatedAt: string;
+  avatar?: string;
 }
 
 export interface Candidate {
   id: string;
   phone?: string;
   avatar?: string;
-  careerGoal?: Career;
   positionGoal?: Position;
+  matchScore?: number | null;
 }
 
 export interface ApiResponse<T> {
@@ -86,3 +87,4 @@ export interface CvAnalysisItem {
   suggestions?: string[];
 }
 export * from './interview';
+export * from './profile';

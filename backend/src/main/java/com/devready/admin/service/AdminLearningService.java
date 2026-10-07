@@ -8,30 +8,37 @@ import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
+import com.devready.admin.dto.response.FlashcardImportResponse;
+import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
 
 import java.util.UUID;
 
 public interface AdminLearningService {
 
-    // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
-    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, Pageable pageable);
+    FlashcardImportResponse importFlashcards(MultipartFile file);
 
-    AdminFlashcardSetResponse getFlashcardSetDetail(UUID id);
+    // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
+    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable);
+
+    FlashcardFilterOptionsResponse getFlashcardFilterOptions();
+
+    AdminFlashcardSetResponse getFlashcardSetDetail(Long id);
 
     AdminFlashcardSetResponse createFlashcardSet(AdminFlashcardSetRequest request);
 
-    AdminFlashcardSetResponse updateFlashcardSet(UUID id, AdminFlashcardSetRequest request);
+    AdminFlashcardSetResponse updateFlashcardSet(Long id, AdminFlashcardSetRequest request);
 
-    void deleteFlashcardSet(UUID id);
+    void deleteFlashcardSet(Long id);
 
     // Individual Flashcards (Tương thích)
     Page<AdminFlashcardResponse> getFlashcards(String tech, String level, Pageable pageable);
 
     AdminFlashcardResponse createFlashcard(AdminFlashcardRequest request);
 
-    AdminFlashcardResponse updateFlashcard(UUID id, AdminFlashcardRequest request);
+    AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request);
 
-    void deleteFlashcard(UUID id);
+    void deleteFlashcard(Long id);
 
     // Quizzes & Question Bank
     Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable);

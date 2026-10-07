@@ -20,9 +20,10 @@ public class CandidateEventListener {
         if (!candidateRepository.existsById(event.userId())) {
             Candidate candidate = Candidate.builder()
                     .id(event.userId())
+                    .avatar("/devie.svg")
                     .build();
             candidateRepository.save(candidate);
-            log.info("Candidate profile initialized via domain event for user ID: {}", event.userId());
+            log.info("Candidate profile initialized with default avatar /devie.svg for user ID: {}", event.userId());
         }
     }
 }

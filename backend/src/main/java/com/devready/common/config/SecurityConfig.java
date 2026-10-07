@@ -32,11 +32,14 @@ public class SecurityConfig {
             "/auth/login",
             "/auth/google",
             "/auth/verify-email",
+            "/auth/verify-otp",
             "/auth/resend-verification",
             "/auth/forgot-password",
             "/auth/reset-password",
             "/auth/refresh-token",
-            "/public/**"
+            "/public/**",
+            "/quizzes",
+            "/quizzes/**"
     };
 
     @Bean

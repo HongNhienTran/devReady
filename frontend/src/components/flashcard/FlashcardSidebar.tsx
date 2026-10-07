@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Target, History, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
-import { flashcardService, FlashcardChallengeResponse } from '@/services/flashcardService';
+import { flashcardService, FlashcardChallengeResponse, FlashcardId } from '@/services/flashcardService';
 
 interface FlashcardSidebarProps {
   inProgressSets?: FlashcardStudySet[];
   completedSets?: FlashcardStudySet[];
-  onStartStudy?: (setId: string) => void;
-  onStartChallenge?: (challengeId: string) => void;
+  onStartStudy?: (setId: FlashcardId) => void;
+  onStartChallenge?: (challengeId: FlashcardId) => void;
 }
 
 export interface FlashcardStudySet {
-  id: string;
+  id: FlashcardId;
   logo: string;
   title: string;
   total: number;
