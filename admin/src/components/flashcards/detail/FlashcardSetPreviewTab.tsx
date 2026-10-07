@@ -57,7 +57,7 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
               }`}
             >
               {/* Front: White Card */}
-              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-8 [backface-visibility:hidden]">
+              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-6 [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
                   <span className="rounded-lg bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">
                     Thuật ngữ
@@ -65,17 +65,17 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                   <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
-                <div className="my-auto text-center px-4">
-                  <h3 className="text-xl font-bold leading-relaxed text-slate-900 sm:text-3xl">
+                <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 text-center">
+                  <h3 className={`w-full text-center ${currentPreviewCard.term?.includes('```') ? 'text-xs sm:text-sm font-semibold leading-snug' : 'text-xl sm:text-3xl font-bold leading-relaxed'} text-slate-900`}>
                     <InlineCodeText text={currentPreviewCard.term || '(Chưa có thuật ngữ)'} />
                   </h3>
                 </div>
 
-                
+                <div className="h-6 invisible" aria-hidden="true" />
               </div>
 
               {/* Back: White / Soft */}
-              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-200 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-8 [transform:rotateY(180deg)] [backface-visibility:hidden]">
+              <div className="absolute inset-0 flex h-full w-full flex-col justify-between rounded-2xl border border-blue-200 bg-white p-4 shadow-[0_18px_45px_rgba(59,130,246,0.14)] sm:rounded-3xl sm:p-6 [transform:rotateY(180deg)] [backface-visibility:hidden]">
                 <div className="flex items-center justify-between">
                   <span className="rounded-lg bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                     Định nghĩa
@@ -83,12 +83,13 @@ export const FlashcardSetPreviewTab: React.FC<FlashcardSetPreviewTabProps> = ({
                   <span className="text-xs font-semibold text-slate-400">{topic || 'Flashcard'}</span>
                 </div>
 
-                <div className="my-auto max-h-[160px] overflow-y-auto px-2 text-center">
-                  <p className="text-base font-medium leading-8 text-slate-800 sm:text-lg">
+                <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 py-2 text-center">
+                  <div className={`w-full text-center ${currentPreviewCard.definition?.includes('```') ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'} font-medium leading-relaxed text-slate-800`}>
                     <InlineCodeText text={currentPreviewCard.definition || '(Chưa có định nghĩa)'} />
-                  </p>
+                  </div>
                 </div>
 
+                <div className="h-6 invisible" aria-hidden="true" />
               </div>
             </div>
           </div>

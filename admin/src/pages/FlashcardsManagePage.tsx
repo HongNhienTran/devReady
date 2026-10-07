@@ -359,9 +359,12 @@ export const FlashcardsManagePage: React.FC = () => {
     }
   };
 
-  const handleImportCards = async (file: File) => {
+  const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
     const result = await adminLearningService.importFlashcards(file);
-    alert(`Import thành công\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}`);
+    const dupNotice = summary?.removedDuplicatesCount
+      ? `\nĐã tự động loại bỏ: ${summary.removedDuplicatesCount} dòng trùng lặp.`
+      : '';
+    alert(`Import thành công!\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}${dupNotice}`);
     await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
   };
 
