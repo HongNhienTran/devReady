@@ -443,7 +443,7 @@ export const FlashcardStudyPage: React.FC = () => {
                       isFlipped ? '[transform:rotateY(180deg)]' : ''
                     }`}
                   >
-                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-8">
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-6">
                       <div className="flex items-center justify-between gap-3">
                         <span className="rounded-lg bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                           Thuật ngữ
@@ -451,12 +451,14 @@ export const FlashcardStudyPage: React.FC = () => {
                         <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
                       </div>
 
-                      <h3 className="my-auto px-4 text-center text-xl font-bold leading-relaxed text-slate-900 dark:text-white sm:text-3xl">
-                        <InlineCodeText text={currentCard.term} />
-                      </h3>
+                      <div className="my-auto max-h-[240px] sm:max-h-[270px] w-full overflow-y-auto px-1 text-center">
+                        <h3 className={`${(currentCard.term.length > 40 || currentCard.term.includes('```')) ? 'text-xs sm:text-sm font-semibold' : 'text-lg sm:text-2xl font-bold'} leading-snug text-slate-900 dark:text-white`}>
+                          <InlineCodeText text={currentCard.term} />
+                        </h3>
+                      </div>
                     </div>
 
-                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-200 bg-white p-6 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] [transform:rotateY(180deg)] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-8">
+                    <div className="absolute inset-0 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-200 bg-white p-4 shadow-[0_18px_45px_rgba(59,130,246,0.14)] [backface-visibility:hidden] [transform:rotateY(180deg)] dark:border-blue-900/60 dark:bg-slate-900 sm:rounded-3xl sm:p-6">
                       <div className="flex items-center justify-between gap-3">
                         <span className="rounded-lg bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                           Định nghĩa
@@ -464,11 +466,13 @@ export const FlashcardStudyPage: React.FC = () => {
                         <span className="max-w-[55%] truncate text-xs font-semibold text-slate-400">{title || 'Flashcard'}</span>
                       </div>
 
-                      <p className="my-4 max-h-[160px] overflow-y-auto px-2 text-center text-base font-medium leading-8 text-slate-800 dark:text-slate-200 sm:text-lg">
-                        <InlineCodeText text={currentCard.definition} />
-                      </p>
+                      <div className="my-auto max-h-[190px] sm:max-h-[210px] w-full overflow-y-auto px-1 text-center">
+                        <div className={`${(currentCard.definition.length > 40 || currentCard.definition.includes('```')) ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-medium leading-relaxed text-slate-800 dark:text-slate-200`}>
+                          <InlineCodeText text={currentCard.definition} />
+                        </div>
+                      </div>
 
-                      <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800" onClick={(event) => event.stopPropagation()}>
+                      <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-100 pt-3 dark:border-slate-800" onClick={(event) => event.stopPropagation()}>
                         {!isCompletedChallenge && (
                           <>
                             <button
