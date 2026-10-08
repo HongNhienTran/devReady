@@ -220,27 +220,6 @@ export const ResumeRadarChart: React.FC<ResumeRadarChartProps> = ({
           );
         })}
       </svg>
-
-      {/* Tooltip / Nhãn điểm chi tiết khi di chuột */}
-      <div className="min-h-[28px] mt-1 text-center">
-        {hoveredIndex !== null ? (
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-md animate-fadeIn">
-            <span
-              className="w-2.5 h-2.5 rounded-xs"
-              style={{ backgroundColor: metrics[hoveredIndex].color }}
-            />
-            <span>{metrics[hoveredIndex].label}:</span>
-            <span className="text-emerald-400 dark:text-emerald-600">{metrics[hoveredIndex].score}/100</span>
-            <span className="text-slate-400 dark:text-slate-500 font-normal text-[11px]">
-              • {metrics[hoveredIndex].description}
-            </span>
-          </div>
-        ) : (
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
-            * Rê chuột vào các điểm để xem chi tiết điểm từng tiêu chí
-          </span>
-        )}
-      </div>
     </div>
   );
 };

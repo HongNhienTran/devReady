@@ -30,7 +30,7 @@ export const ResumeBeforeAfterComparison: React.FC<Props> = ({
         </div>
         {isImproved && (
           <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            +{scoreDiff} Điểm ATS
+            +{scoreDiff} Điểm đánh giá
           </span>
         )}
       </div>

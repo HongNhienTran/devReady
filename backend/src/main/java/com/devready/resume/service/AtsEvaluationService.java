@@ -72,11 +72,13 @@ public class AtsEvaluationService {
             cosineScore = CosineSimilarity.calculate(cvVector, jdVector);
         }
 
-        // 3. Phân loại vị trí phù hợp nhất bằng thuật toán KNN Classifier
+        // 3. Phân loại vị trí phù hợp nhất bằng thuật toán KNN Classifier (chuẩn hóa theo Position của hệ thống)
         List<KnnClassifier.ClassificationResult> classificationResults = KnnClassifier.classify(cvTokens);
-        String suggestedJob = "Chưa xác định";
+        String suggestedJob = "Backend Developer";
         if (!classificationResults.isEmpty()) {
-            suggestedJob = classificationResults.get(0).getJobTitle();
+            suggestedJob = standardizePosition(classificationResults.get(0).getJobTitle());
+        } else if (position != null && !position.isBlank()) {
+            suggestedJob = standardizePosition(position);
         }
 
         // 4. So khớp công nghệ (Tech Stack Matcher)
@@ -233,6 +235,9 @@ public class AtsEvaluationService {
                          .replace("Accomplished X as measured by Y, by doing Z : ", "")
                          .replace("Accomplished X as measured by Y, by doing Z- ", "")
                          .replace("Accomplished X as measured by Y, by doing Z", "")
+                         .replace("Good metric but does not specify the process or tools used.", "Số liệu đo lường tốt nhưng chưa nêu rõ quy trình hoặc công cụ/công nghệ đã sử dụng.")
+                         .replace("Good metric but does not specify the process or tools used", "Số liệu đo lường tốt nhưng chưa nêu rõ quy trình hoặc công cụ/công nghệ đã sử dụng.")
+                         .replace("Passive phrasing, lacks measurable impact and tools used", "Cách diễn đạt còn thụ động, thiếu số liệu đo lường hiệu quả và công nghệ cụ thể.")
                          .trim();
 
         // 1. Nếu đã có cấu trúc Before / After hoặc Location hoặc Feedback hoặc định dạng phân cách, giữ nguyên
@@ -293,6 +298,39 @@ public class AtsEvaluationService {
         return totalChars > 0 && ((double) englishChars / totalChars) > 0.7;
     }
 
+    public static String standardizePosition(String title) {
+        if (title == null || title.isBlank() || title.equalsIgnoreCase("Chưa xác định")) {
+            return "Backend Developer";
+        }
+        String upper = title.trim().toUpperCase().replace("_", " ");
+
+        if (upper.contains("FULLSTACK") || upper.contains("FULL STACK")) {
+            return "Fullstack Developer";
+        }
+        if (upper.contains("FRONTEND") || upper.contains("FRONT END") || upper.contains("UI UX")) {
+            return "Frontend Developer";
+        }
+        if (upper.contains("MOBILE") || upper.contains("ANDROID") || upper.contains("IOS") || upper.contains("FLUTTER")) {
+            return "Mobile Developer";
+        }
+        if (upper.contains("DEVOPS") || upper.contains("CLOUD") || upper.contains("SRE")) {
+            return "DevOps Engineer";
+        }
+        if (upper.contains("DATA") || upper.contains("BIG DATA") || upper.contains("ANALYST")) {
+            return "Data Engineer";
+        }
+        if (upper.contains("AI") || upper.contains("MACHINE LEARNING") || upper.contains("DEEP LEARNING") || upper.contains("NLP")) {
+            return "AI Engineer";
+        }
+        if (upper.contains("QA") || upper.contains("QC") || upper.contains("TEST")) {
+            return "QA Automation";
+        }
+        if (upper.contains("BACKEND") || upper.contains("BACK END") || upper.contains("JAVA") || upper.contains("NODE") || upper.contains("SPRING") || upper.contains("GOLANG") || upper.contains(".NET")) {
+            return "Backend Developer";
+        }
+        return title;
+    }
+
     private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription, boolean hasUserJd) {
         boolean isEnglishCv = isEnglishText(sanitizedText);
 
@@ -334,13 +372,14 @@ public class AtsEvaluationService {
               * YÊU CẦU BẮT BUỘC CHO MỖI CÂU:
                 1. CHỈ RÕ VỊ TRÍ (Location): Ghi rõ câu đó nằm ở đâu trong CV để người dùng nhận ra ngay (ví dụ: "Mục Dự án: Hệ thống Chat Real-time (Projects) - Dòng 2" hoặc "Mục Kinh nghiệm: Công ty ABC - Vị trí Frontend Developer").
                 2. TRÍCH NGUYÊN VĂN CÂU CŨ (Before): Trích đúng câu gạch đầu dòng còn sơ sài trong CV.
-                3. NHẬN XÉT NGẮN GỌN (Feedback): Nhận xét súc tích trong 1 câu tại sao câu này chưa tốt (ví dụ: câu mô tả đầu việc thụ động, thiếu số liệu định lượng Y đo lường kết quả, chưa làm rõ công nghệ áp dụng Z).
+                3. NHẬN XÉT NGẮN GỌN (Feedback): BẮT BUỘC 100% VIẾT BẰNG TIẾNG VIỆT trong 1 câu tại sao câu này chưa tốt (ví dụ: 'Số liệu đo lường tốt nhưng chưa nêu rõ quy trình hoặc công cụ/công nghệ đã sử dụng', 'Câu mô tả đầu việc thụ động, thiếu số liệu định lượng Y đo lường kết quả, chưa làm rõ công nghệ áp dụng Z'). TUYỆT ĐỐI KHÔNG VIẾT FEEDBACK BẰNG TIẾNG ANH như 'Good metric but does not specify the process or tools used'.
                 4. ĐỀ XUẤT VIẾT LẠI HOÀN CHỈNH (After): Viết lại câu hoàn chỉnh theo chuẩn Google XYZ giàu số liệu và công nghệ ("Accomplished [X] as measured by [Y], by doing [Z]").
               * ĐỊNH DẠNG MỖI PHẦN TỬ TRONG bulletPointRewrites:
-                "Location: [Vị trí cụ thể trong CV] | Before: '[Trích nguyên văn câu trong CV]' | Feedback: '[Ghi chú ngắn gọn điểm cần sửa]' | After (Google XYZ): '[Câu viết lại hoàn chỉnh]'"
-              * LƯU Ý ĐẶC BIỆT:
+                "Location: [Vị trí cụ thể trong CV] | Before: '[Trích nguyên văn câu trong CV]' | Feedback: '[Ghi chú ngắn gọn điểm cần sửa bằng TIẾNG VIỆT]' | After (Google XYZ): '[Câu viết lại hoàn chỉnh]'"
+              * LƯU Ý ĐẶC BIỆT VỀ NGÔN NGỮ:
                 - TUYỆT ĐỐI KHÔNG chép lại chuỗi chữ nghĩa chung chung "Accomplished X as measured by Y" hay các từ "Chuẩn 1", "Chuẩn 2".
-                - Đồng bộ ngôn ngữ: Nếu CV là Tiếng Anh -> Before và After viết bằng TIẾNG ANH. Nếu CV là Tiếng Việt -> Toàn bộ viết bằng TIẾNG VIỆT.
+                - BẮT BUỘC 100% TẤT CẢ các nhận xét, đánh giá, điểm mạnh, điểm yếu, gợi ý và trường Feedback TRONG bulletPointRewrites PHẢI ĐƯỢC VIẾT HOÀN TOÀN BẰNG TIẾNG VIỆT (kể cả khi CV của ứng viên viết bằng Tiếng Anh).
+                - Riêng câu Before và After trong bulletPointRewrites: Nếu CV là Tiếng Anh -> Before và After viết bằng TIẾNG ANH (để ứng viên tiện copy vào CV tiếng Anh). Nếu CV là Tiếng Việt -> Before và After viết bằng TIẾNG VIỆT. Nhưng trường Feedback LUÔN LUÔN là TIẾNG VIỆT!
             
             BẮT BUỘC TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON HỢP LỆ:
             {

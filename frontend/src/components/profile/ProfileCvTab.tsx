@@ -41,7 +41,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
             <span>Kho Lưu Trữ & Quản Lý CV</span>
           </h3>
           <p className="text-xs text-slate-500">
-            Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc đối soát ATS.
+            Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc phân tích ATS.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
               Chưa có tệp CV nào được lưu trữ
             </h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành chấm điểm ATS đối soát tiêu chuẩn ngành.
+              Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành đánh giá theo tiêu chuẩn ngành.
             </p>
           </div>
           <button
@@ -135,7 +135,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-slate-500">
-                      Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm ATS:{' '}
+                      Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm đánh giá:{' '}
                       {cv.latestScore != null ? (
                         <strong className="text-emerald-600 font-semibold">
                           {cv.latestScore}/100

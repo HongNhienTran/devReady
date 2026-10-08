@@ -313,7 +313,7 @@ export const QuizResultScreen: React.FC = () => {
       <View style={styles.reviewSectionHeader}>
         <View style={styles.reviewTitleRow}>
           <Ionicons name="list-circle" size={24} color={COLORS.primary} />
-          <Text style={styles.reviewSectionTitle}>Đối soát chi tiết câu hỏi</Text>
+          <Text style={styles.reviewSectionTitle}>Xem lại chi tiết câu hỏi</Text>
         </View>
 
         <ScrollView

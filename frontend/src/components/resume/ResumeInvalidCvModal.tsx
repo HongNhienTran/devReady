@@ -389,12 +389,12 @@ export const ResumeInvalidCvModal: React.FC<ResumeInvalidCvModalProps> = ({
                 </div>
               )}
 
-              {/* 2. KHỐI ĐỐI SOÁT 5 DANH MỤC ATS BẮT BUỘC (HR OPEN STANDARDS) */}
+              {/* 2. KHỐI KIỂM TRA 5 DANH MỤC ATS BẮT BUỘC (HR OPEN STANDARDS) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                     <HelpCircle className="w-4 h-4 text-blue-500" />
-                    <span>Đối soát 5 phân mục cốt lõi chuẩn ATS:</span>
+                    <span>Kiểm tra 5 phân mục cốt lõi chuẩn ATS:</span>
                   </div>
                   {parsedData.landmarkCount !== undefined && (
                     <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">

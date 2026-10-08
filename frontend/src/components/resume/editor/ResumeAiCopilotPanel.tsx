@@ -434,7 +434,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
                     Đã hoàn thành áp dụng các gợi ý!
                   </p>
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                    Tất cả các câu đề xuất đã được đưa vào CV. Hãy nhấn &quot;Chấm điểm lại CV&quot; ở bên dưới để cập nhật điểm ATS mới nhất.
+                    Tất cả các câu đề xuất đã được đưa vào CV. Hãy nhấn &quot;Chấm điểm lại CV&quot; ở bên dưới để cập nhật điểm đánh giá mới nhất.
                   </p>
                 </div>
               </div>

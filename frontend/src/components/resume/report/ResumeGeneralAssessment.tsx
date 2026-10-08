@@ -12,11 +12,29 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   const targetLevel = String(report?.targetLevel || 'Fresher');
   const suggestedJob = typeof report?.suggestedJob === 'string' ? report.suggestedJob.trim() : '';
 
+  // Chuẩn hóa tên vị trí sang danh mục Position chính thức của hệ thống
+  const normalizePosition = (pos: string) => {
+    if (!pos) return '';
+    const upper = pos.trim().toUpperCase().replace(/_/g, ' ');
+    if (upper.includes('FULLSTACK') || upper.includes('FULL STACK')) return 'Fullstack Developer';
+    if (upper.includes('FRONTEND') || upper.includes('FRONT END')) return 'Frontend Developer';
+    if (upper.includes('MOBILE') || upper.includes('ANDROID') || upper.includes('IOS') || upper.includes('FLUTTER')) return 'Mobile Developer';
+    if (upper.includes('DEVOPS') || upper.includes('CLOUD')) return 'DevOps Engineer';
+    if (upper.includes('DATA') || upper.includes('ANALYST')) return 'Data Engineer';
+    if (upper.includes('AI') || upper.includes('MACHINE LEARNING')) return 'AI Engineer';
+    if (upper.includes('QA') || upper.includes('QC') || upper.includes('TEST')) return 'QA Automation';
+    if (upper.includes('BACKEND') || upper.includes('BACK END') || upper.includes('JAVA')) return 'Backend Developer';
+    return pos;
+  };
+
+  const displayTargetPosition = normalizePosition(targetPosition);
+  const displaySuggestedJob = normalizePosition(suggestedJob);
+
   // Kiểm tra độ tương thích giữa vị trí ứng tuyển mục tiêu và vị trí AI phân loại phù hợp nhất
   const cleanStr = (s: any) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const isCareerAligned = suggestedJob
-    ? cleanStr(suggestedJob).includes(cleanStr(targetPosition)) ||
-      cleanStr(targetPosition).includes(cleanStr(suggestedJob))
+  const isCareerAligned = displaySuggestedJob
+    ? cleanStr(displaySuggestedJob).includes(cleanStr(displayTargetPosition)) ||
+      cleanStr(displayTargetPosition).includes(cleanStr(displaySuggestedJob))
     : true;
 
   const missingSkillsArr = Array.isArray(report?.missingSkills)
@@ -33,23 +51,21 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   // Phân tích chuyên sâu về năng lực tổng thể theo chuẩn ATS & Cấp bậc
   const getCoreAssessment = () => {
     if (overallScore >= 80) {
-      return `Hồ sơ của bạn thể hiện nền tảng kỹ thuật rất vững chắc và độ tương thích cao với vị trí ${targetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực ATS, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng, giúp hồ sơ có tính cạnh tranh vượt trội và sẵn sàng chinh phục các nhà tuyển dụng công nghệ hàng đầu.`;
+      return `Hồ sơ của bạn thể hiện nền tảng kỹ thuật rất vững chắc và độ tương thích cao với vị trí ${displayTargetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực ATS, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng, giúp hồ sơ có tính cạnh tranh vượt trội và sẵn sàng chinh phục các nhà tuyển dụng công nghệ hàng đầu.`;
     } else if (overallScore >= 65) {
-      return `Hồ sơ có nền tảng tốt và đáp ứng được phần lớn yêu cầu cốt lõi của vị trí ${targetPosition} (${targetLevel}). Tuy nhiên, để tối đa hóa tỷ lệ vượt qua các bộ lọc tự động ATS và gây ấn tượng mạnh mẽ với Hiring Manager, bạn cần gia tăng thêm chiều sâu thực chiến, làm nổi bật rõ vai trò cá nhân và khắc phục các lỗ hổng công nghệ còn thiếu.`;
+      return `Hồ sơ có nền tảng tốt và đáp ứng được phần lớn yêu cầu cốt lõi của vị trí ${displayTargetPosition} (${targetLevel}). Tuy nhiên, để tối đa hóa tỷ lệ vượt qua các bộ lọc tự động ATS và gây ấn tượng mạnh mẽ với Hiring Manager, bạn cần gia tăng thêm chiều sâu thực chiến, làm nổi bật rõ vai trò cá nhân và khắc phục các lỗ hổng công nghệ còn thiếu.`;
     } else {
       return `Hồ sơ hiện tại đang đối mặt với rủi ro cao bị các hệ thống quét tự động ATS loại bỏ trước khi đến tay hội đồng tuyển dụng. Nguyên nhân chính là do độ phủ từ khóa công nghệ trọng tâm còn hạn chế, các gạch đầu dòng mô tả dự án còn chung chung và chưa phản ánh đủ chiều sâu kỹ thuật theo chuẩn cấp bậc ${targetLevel}.`;
     }
   };
 
-  // Phân tích định vị nghề nghiệp & vị trí phù hợp nhất sau khi đánh giá CV
+  // Phân tích định vị nghề nghiệp: Chỉ gợi ý khi hệ thống nhận định một vị trí khác phù hợp hơn với hồ sơ
   const getCareerFitAnalysis = () => {
-    if (!suggestedJob) return null;
-
-    if (isCareerAligned) {
-      return `Định hướng chuyên môn & Vị trí phù hợp: Hồ sơ của bạn thể hiện định hướng chuyên môn rất nhất quán khi toàn bộ kỹ năng và kinh nghiệm thực tế hoàn toàn đồng điệu với vị trí mục tiêu ${targetPosition} (hệ thống ATS cũng đánh giá vị trí phù hợp nhất chính là ${suggestedJob}). Bạn hoàn toàn có thể tự tin phát huy thế mạnh này và tiếp tục đào sâu thêm các dự án thực chiến để bứt phá.`;
-    } else {
-      return `Định hướng chuyên môn & Vị trí phù hợp: Đáng chú ý, qua phân tích tổng thể hồ sơ và kinh nghiệm thực chiến, hệ thống ATS nhận định năng lực hiện tại của bạn đang thể hiện thế mạnh rõ nét và phù hợp nhất với vị trí ${suggestedJob} (các kỹ năng và dự án đã tích lũy chủ yếu xoay quanh mảng này). Nếu bạn vẫn mong muốn theo đuổi vị trí mục tiêu ${targetPosition}, bạn nên chủ động trang bị thêm các công nghệ trọng tâm còn thiếu${missingSkillsSnippet} và bổ sung các dự án thực tế theo đúng định hướng này để tăng sức cạnh tranh trước nhà tuyển dụng.`;
+    if (!displaySuggestedJob || isCareerAligned) {
+      return null;
     }
+
+    return `Gợi ý định hướng nghề nghiệp: Qua phân tích tổng thể hồ sơ và kinh nghiệm thực tế, hệ thống nhận định năng lực hiện tại của bạn đang thể hiện thế mạnh rõ nét và phù hợp hơn với vị trí ${displaySuggestedJob} (các kỹ năng và dự án đã tích lũy chủ yếu xoay quanh mảng này). Nếu bạn vẫn mong muốn theo đuổi vị trí mục tiêu ${displayTargetPosition}, bạn nên chủ động trang bị thêm các công nghệ trọng tâm còn thiếu${missingSkillsSnippet} và bổ sung các dự án thực tế theo đúng định hướng này để tăng sức cạnh tranh trước nhà tuyển dụng.`;
   };
 
   const coreText = getCoreAssessment();
@@ -65,7 +81,7 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Nhận Xét & Đánh Giá Tổng Quan Từ Hệ Thống ATS
+              Nhận Xét & Đánh Giá Tổng Quan Hồ Sơ
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
               Phân tích chuyên sâu về tính cạnh tranh và mức độ sẵn sàng ứng tuyển thực tế

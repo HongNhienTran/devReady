@@ -35,7 +35,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
             <span>Lịch Sử Phỏng Vấn & Đánh Giá Năng Lực</span>
           </h3>
           <p className="text-xs text-slate-500">
-            Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả đối soát ATS
+            Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả phân tích ATS
           </p>
         </div>
       </div>
@@ -71,7 +71,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
           <p className="text-2xl font-bold text-slate-900">
             {cvAnalysisHistory.length}
           </p>
-          <span className="text-[10px] text-slate-500">Lượt đối soát CV</span>
+          <span className="text-[10px] text-slate-500">Lượt phân tích CV</span>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -200,7 +200,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
         <div className="flex items-center justify-between">
           <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-indigo-600" />
-            <span>Lịch Sử Đối Soát & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
+            <span>Lịch Sử Phân Tích & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
           </h4>
           <button
             type="button"

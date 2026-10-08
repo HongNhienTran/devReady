@@ -36,6 +36,31 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
     }, 2000);
   };
 
+  // Chuẩn hóa và bản địa hóa nhận xét/ghi chú sang tiếng Việt nếu AI trả về tiếng Anh
+  const normalizeFeedbackToVietnamese = (fb: string | null): string | null => {
+    if (!fb) return null;
+    const trimmed = fb.trim();
+    const lower = trimmed.toLowerCase();
+
+    if (lower.includes('good metric') && (lower.includes('not specify') || lower.includes('process') || lower.includes('tool'))) {
+      return 'Số liệu đo lường tốt nhưng chưa nêu rõ quy trình hoặc công cụ/công nghệ đã sử dụng.';
+    }
+    if (lower.includes('passive') && (lower.includes('phrasing') || lower.includes('responsible') || lower.includes('word') || lower.includes('verb'))) {
+      return 'Cách dùng từ còn thụ động, cần dùng động từ hành động mạnh và bổ sung số liệu đo lường định lượng.';
+    }
+    if (lower.includes('lack') && lower.includes('metric')) {
+      return 'Thiếu số liệu định lượng đo lường kết quả (Y) và chưa làm rõ công nghệ áp dụng (Z).';
+    }
+    if (lower.includes('lack') && (lower.includes('tool') || lower.includes('technolog'))) {
+      return 'Chưa nêu rõ công cụ hoặc công nghệ cụ thể được áp dụng để đạt kết quả.';
+    }
+    if (lower.startsWith('good metric') || lower === 'good metric but does not specify the process or tools used.' || lower === 'good metric but does not specify the process or tools used') {
+      return 'Số liệu đo lường tốt nhưng chưa nêu rõ quy trình hoặc công cụ/công nghệ đã sử dụng.';
+    }
+
+    return trimmed;
+  };
+
   // Phân tích câu viết lại: Vị trí (Location), Câu cũ (Before), Nhận xét/Ghi chú ngắn (Feedback), Đề xuất (After)
   const parseRewrite = (text: string): ParsedRewrite => {
     if (!text) {
@@ -52,7 +77,7 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
           raw: clean,
           location: obj.location || obj.section || 'Mục Dự án / Kinh nghiệm trong CV',
           beforeText: obj.before || obj.beforeText || null,
-          feedback: obj.feedback || obj.critique || 'Cần bổ sung số liệu đo lường định lượng và làm rõ công nghệ áp dụng.',
+          feedback: normalizeFeedbackToVietnamese(obj.feedback || obj.critique || 'Cần bổ sung số liệu đo lường định lượng và làm rõ công nghệ áp dụng.'),
           afterText: obj.after || obj.afterText || null,
         };
       }
@@ -75,7 +100,7 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
     // 2. Trích xuất Feedback / Nhận xét
     const fbMatch = clean.match(/(?:Feedback|Nhận xét|Ghi chú|Lý do|Điểm yếu|Critique):\s*['"“]?(.*?)['"”]?\s*(?=\s*(?:\||\n|->|After|Sau:|XYZ:|Detail:|$))/i);
     if (fbMatch) {
-      feedback = fbMatch[1].trim();
+      feedback = normalizeFeedbackToVietnamese(fbMatch[1].trim());
     }
 
     // 3. Trích xuất Before
@@ -136,6 +161,8 @@ export const ResumeActionPlan: React.FC<ResumeActionPlanProps> = ({
     // Ghi chú ngắn gọn mặc định nếu chưa có
     if (beforeText && !feedback) {
       feedback = "Thiếu chỉ số đo lường hiệu quả định lượng (Y) và chưa làm rõ công nghệ áp dụng (Z).";
+    } else if (feedback) {
+      feedback = normalizeFeedbackToVietnamese(feedback);
     }
 
     // Vị trí mặc định nếu chưa có

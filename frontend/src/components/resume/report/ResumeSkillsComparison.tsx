@@ -189,7 +189,7 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
                             <span>Kỹ năng này chưa có trong CV của bạn</span>
                           </p>
                           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                            Bản mô tả công việc (JD) có yêu cầu kỹ năng <strong>{row.cleanName}</strong> {row.isRequired ? '(bắt buộc)' : ''}. Bạn nên bổ sung kỹ năng này vào phần Kỹ năng hoặc lồng ghép vào mô tả dự án để nâng cao điểm ATS.
+                            Bản mô tả công việc (JD) có yêu cầu kỹ năng <strong>{row.cleanName}</strong> {row.isRequired ? '(bắt buộc)' : ''}. Bạn nên bổ sung kỹ năng này vào phần Kỹ năng hoặc lồng ghép vào mô tả dự án để nâng cao điểm đánh giá.
                           </p>
                         </div>
                       )}

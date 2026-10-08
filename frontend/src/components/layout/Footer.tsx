@@ -44,7 +44,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/resume" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
-                  Đánh giá CV & Chấm điểm ATS
+                  Đánh giá & Tối ưu CV
                 </Link>
               </li>
               <li>

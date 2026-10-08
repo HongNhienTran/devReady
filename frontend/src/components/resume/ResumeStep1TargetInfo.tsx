@@ -247,8 +247,8 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
           placeholder="Dán nội dung Job Description (JD), yêu cầu dự án hoặc tiêu chí tuyển dụng cụ thể tại đây..."
           className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 text-slate-900 dark:text-white text-sm font-medium placeholder-slate-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition resize-y leading-relaxed"
         />
-        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-          Cung cấp JD chi tiết sẽ giúp hệ thống đối soát độ khớp từ khóa ATS chính xác và gợi ý chỉnh sửa chuẩn mục tiêu nhất.
+        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+          ⚠️ <span className="text-amber-600 dark:text-amber-400 font-semibold">Lưu ý:</span> Nếu không cung cấp JD, hệ thống chỉ nhận xét và đánh giá chất lượng hồ sơ theo chuẩn chung (Định dạng, Kinh nghiệm, Mức độ tác động) và <span className="font-semibold text-slate-800 dark:text-slate-200">không tính được độ phù hợp kỹ năng</span> với một công việc cụ thể.
         </p>
       </div>
     </div>

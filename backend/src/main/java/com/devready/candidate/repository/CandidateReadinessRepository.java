@@ -40,7 +40,7 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
     Float findLatestCvScore(@Param("candidateId") UUID candidateId);
 
     @Query(value = """
-        SELECT AVG(ir.overall_score)
+        SELECT ir.overall_score
         FROM interview_reports ir
         JOIN interview_sessions ises ON ir.session_id = ises.id
         WHERE ises.candidate_id = :candidateId
@@ -51,10 +51,12 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
             OR REPLACE(UPPER(TRIM(ises.position)), '_', ' ') = REPLACE(:positionName, '_', ' ')
             OR (:positionPattern IS NOT NULL AND ises.position ILIKE :positionPattern)
           )
+        ORDER BY ir.evaluated_at DESC
+        LIMIT 1
         """, nativeQuery = true)
-    Double findAverageInterviewScoreByPosition(@Param("candidateId") UUID candidateId,
-                                               @Param("positionName") String positionName,
-                                               @Param("positionPattern") String positionPattern);
+    Double findLatestInterviewScoreByPosition(@Param("candidateId") UUID candidateId,
+                                              @Param("positionName") String positionName,
+                                              @Param("positionPattern") String positionPattern);
 
     @Query(value = """
         SELECT AVG(ir.overall_score)

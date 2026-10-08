@@ -98,7 +98,7 @@ export const ResumePage: React.FC = () => {
         id: 'position',
         step: 1,
         title: 'Vị trí ứng tuyển mục tiêu',
-        hint: 'Chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước 1 để AI đối soát tiêu chí',
+        hint: 'Chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước 1 để AI phân tích tiêu chí',
       });
     }
     if (!level) {
@@ -113,7 +113,7 @@ export const ResumePage: React.FC = () => {
       missing.push({
         id: 'resume',
         step: 2,
-        title: 'Tệp CV để đối soát',
+        title: 'Tệp CV để phân tích',
         hint: 'Chọn 1 CV có sẵn trong kho lưu trữ hoặc tải lên tệp mới (.pdf, .docx) tại Bước 2',
       });
     }
@@ -223,7 +223,7 @@ export const ResumePage: React.FC = () => {
       <ResumeHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Bạn hãy thiết lập vị trí mục tiêu và tải lên CV của mình để AI đối soát và phân tích nhé!" />
+      <DevieGuidanceBar message="Chào bạn! Bạn hãy thiết lập vị trí mục tiêu và tải lên CV của mình để AI phân tích và đánh giá nhé!" />
 
       {/* Error Alert Banner (chỉ hiển thị khi có lỗi API backend thực tế) */}
       {errorMessage && (
@@ -326,7 +326,7 @@ export const ResumePage: React.FC = () => {
               {isAnalyzing ? (
                 <>
                   <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Đang đọc và đối soát hồ sơ...</span>
+                  <span>Đang đọc và phân tích hồ sơ...</span>
                 </>
               ) : (
                 <>

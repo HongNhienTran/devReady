@@ -256,7 +256,7 @@ export const ResumeEditorPage: React.FC = () => {
 
       if (response.success && response.data) {
         setCurrentAnalysis(response.data);
-        setSuccessToast(`Đã chấm điểm lại! Điểm ATS mới: ${Math.round(response.data.overallScore)}/100`);
+        setSuccessToast(`Đã chấm điểm lại! Điểm đánh giá mới: ${Math.round(response.data.overallScore)}/100`);
         setTimeout(() => setSuccessToast(null), 4000);
       }
     } catch (err: any) {

@@ -170,14 +170,11 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Tổng Quan Điểm Đánh Giá ATS</span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              Biểu đồ Radar {hasSkillsScore ? '5 Chiều' : '4 Chiều'}
-            </span>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            Tổng Quan Điểm Đánh Giá
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Điểm số đối soát dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
+            Điểm số được phân tích dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
             {!hasSkillsScore && (
               <span className="block sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium sm:ml-2">
                 • Chưa nhập JD: Không tính điểm kỹ năng
@@ -232,32 +229,31 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         </div>
 
         {/* 3. 5 Dimension Breakdown Progress Bars (4 cols) */}
-        <div className="lg:col-span-4 p-5 rounded-2xl bg-slate-50/50 dark:bg-slate-800/30 border border-slate-200/70 dark:border-slate-700/60 min-h-[350px] flex flex-col justify-between">
+        <div className="lg:col-span-4 p-5 rounded-2xl bg-slate-50/50 dark:bg-slate-800/30 border border-slate-200/70 dark:border-slate-700/60 min-h-[350px] flex flex-col justify-center">
           <div>
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Chi Tiết Các Trục Đánh Giá
               </h3>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                (Rê chuột xem lý do)
-              </span>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {displayMetrics.map((item, idx) => {
                 const isHovered = hoveredIndex === idx;
+                const isBottomItem = idx >= 3;
+
                 return (
                   <div
                     key={item.key}
                     onMouseEnter={() => setHoveredIndex(idx)}
                     onMouseLeave={() => setHoveredIndex(null)}
-                    className={`p-2 rounded-xl transition-all duration-200 cursor-pointer ${
+                    className={`relative p-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
                       isHovered
                         ? 'bg-white dark:bg-slate-800 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
                         : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs mb-1">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
                       <div className="flex items-center gap-2">
                         <span
                           className="w-2.5 h-2.5 rounded-xs shrink-0 transition-transform duration-200"
@@ -301,37 +297,33 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
                         }}
                       />
                     </div>
+
+                    {/* Hộp thoại trả lời nổi trực tiếp tại từng mục khi trỏ chuột vào (không làm nhảy giao diện) */}
+                    {isHovered && (
+                      <div
+                        className={`absolute left-0 right-0 ${
+                          isBottomItem ? 'bottom-full mb-2' : 'top-full mt-2'
+                        } z-40 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl pointer-events-none animate-fadeIn`}
+                      >
+                        <div
+                          className="flex items-center gap-1.5 font-bold text-xs mb-1"
+                          style={{ color: item.color }}
+                        >
+                          <Info className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {item.label}{' '}
+                            {item.score !== null ? `(${item.score}/100)` : '(Chưa tính điểm)'}
+                          </span>
+                        </div>
+                        <p className="text-slate-600 dark:text-slate-300 text-[11.5px] leading-relaxed">
+                          {item.reason}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
-          </div>
-
-          {/* Hộp nhận xét giải thích ngắn gọn lý do tại sao đạt số điểm này */}
-          <div className="mt-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60 min-h-[78px] flex items-center">
-            {hoveredIndex !== null && hoveredIndex < displayMetrics.length ? (
-              <div className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs text-xs animate-fadeIn">
-                <div
-                  className="flex items-center gap-1.5 font-bold mb-1"
-                  style={{ color: displayMetrics[hoveredIndex].color }}
-                >
-                  <Info className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {displayMetrics[hoveredIndex].label}{' '}
-                    {displayMetrics[hoveredIndex].score !== null
-                      ? `(${displayMetrics[hoveredIndex].score}/100)`
-                      : '(Không tính điểm)'}
-                  </span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-300 text-[11.5px] leading-relaxed">
-                  {displayMetrics[hoveredIndex].reason}
-                </p>
-              </div>
-            ) : (
-              <div className="w-full flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 italic py-1 text-center">
-                <span>💡 Rê chuột vào điểm số để xem nhận xét ngắn gọn tại sao đạt số điểm này</span>
-              </div>
-            )}
           </div>
         </div>
 

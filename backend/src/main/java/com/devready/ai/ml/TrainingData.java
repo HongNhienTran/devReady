@@ -31,18 +31,18 @@ public class TrainingData {
     private static volatile List<Sample> loadedSamples = null;
 
     static {
-        // 1. Java Backend Developer
+        // 1. Backend Developer (BACKEND_DEVELOPER)
         DEFAULT_SAMPLES.add(new Sample(
-            "Java Backend Developer",
+            "Backend Developer",
             Arrays.asList(
                 "java", "spring boot", "spring mvc", "hibernate", "jpa", "mysql", "postgresql", 
                 "oracle", "sql", "rest api", "oop", "git", "github", "maven", "gradle", 
                 "database", "backend", "microservices", "docker", "data structure", "algorithm",
-                "lập trình java", "cơ sở dữ liệu", "phát triển backend"
+                "lập trình java", "cơ sở dữ liệu", "phát triển backend", "node.js", "express", "golang", "c#", ".net"
             )
         ));
 
-        // 2. Frontend Developer (React/Vue/Angular)
+        // 2. Frontend Developer (FRONTEND_DEVELOPER)
         DEFAULT_SAMPLES.add(new Sample(
             "Frontend Developer",
             Arrays.asList(
@@ -53,31 +53,18 @@ public class TrainingData {
             )
         ));
 
-        // 3. Python / AI / Machine Learning / Data Analyst
+        // 3. Fullstack Developer (FULLSTACK_DEVELOPER)
         DEFAULT_SAMPLES.add(new Sample(
-            "Python / AI / Data Engineer",
+            "Fullstack Developer",
             Arrays.asList(
-                "python", "machine learning", "deep learning", "pandas", "numpy", "matplotlib",
-                "scikit learn", "tensorflow", "pytorch", "keras", "sql", "data analyst", "data science",
-                "data visualization", "jupyter notebook", "ai", "nlp", "computer vision", 
-                "opencv", "git", "phân tích dữ liệu", "trí tuệ nhân tạo", "học máy"
+                "fullstack", "full stack", "react", "node.js", "spring boot", "javascript", "typescript",
+                "rest api", "postgresql", "mysql", "docker", "git", "html", "css", "mongodb", "frontend", "backend"
             )
         ));
 
-        // 4. QA / QC / Software Tester
+        // 4. Mobile Developer (MOBILE_DEVELOPER)
         DEFAULT_SAMPLES.add(new Sample(
-            "QA/QC / Software Tester",
-            Arrays.asList(
-                "testing", "tester", "qa", "qc", "manual test", "automation test", "selenium", 
-                "junit", "testng", "cucumber", "test case", "test plan", "bug", "jira", "trello",
-                "postman", "api testing", "sql", "regression testing", "performance testing", 
-                "kiểm thử phần mềm", "viết testcase", "kiểm thử tự động"
-            )
-        ));
-
-        // 5. Mobile App Developer (Android/iOS/Flutter)
-        DEFAULT_SAMPLES.add(new Sample(
-            "Mobile App Developer",
+            "Mobile Developer",
             Arrays.asList(
                 "dart", "flutter", "kotlin", "java", "swift", "objective c", "react native",
                 "android studio", "xcode", "mobile developer", "ios", "android", "app development",
@@ -85,13 +72,42 @@ public class TrainingData {
             )
         ));
 
-        // 6. DevOps & Cloud Engineer
+        // 5. DevOps Engineer (DEVOPS_ENGINEER)
         DEFAULT_SAMPLES.add(new Sample(
-            "DevOps / Cloud Engineer",
+            "DevOps Engineer",
             Arrays.asList(
                 "docker", "kubernetes", "k8s", "ci/cd", "jenkins", "github actions", "gitlab ci",
                 "aws", "azure", "gcp", "terraform", "ansible", "linux", "nginx", "prometheus",
                 "grafana", "helm", "shell scripting", "bash", "cloud computing"
+            )
+        ));
+
+        // 6. Data Engineer (DATA_ENGINEER)
+        DEFAULT_SAMPLES.add(new Sample(
+            "Data Engineer",
+            Arrays.asList(
+                "data engineer", "etl", "data pipeline", "sql", "spark", "hadoop", "airflow",
+                "kafka", "data warehouse", "big data", "postgresql", "python", "hive", "database"
+            )
+        ));
+
+        // 7. AI Engineer (AI_ENGINEER)
+        DEFAULT_SAMPLES.add(new Sample(
+            "AI Engineer",
+            Arrays.asList(
+                "python", "machine learning", "deep learning", "pandas", "numpy", "matplotlib",
+                "scikit learn", "tensorflow", "pytorch", "keras", "ai", "nlp", "computer vision", 
+                "opencv", "llm", "genai", "trí tuệ nhân tạo", "học máy"
+            )
+        ));
+
+        // 8. QA Automation (QA_AUTOMATION)
+        DEFAULT_SAMPLES.add(new Sample(
+            "QA Automation",
+            Arrays.asList(
+                "testing", "tester", "qa", "qc", "automation test", "selenium", "cypress", "playwright",
+                "junit", "testng", "cucumber", "test case", "test plan", "bug", "jira",
+                "postman", "api testing", "regression testing", "kiểm thử tự động"
             )
         ));
     }

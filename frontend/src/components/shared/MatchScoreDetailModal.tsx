@@ -252,7 +252,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    Đối soát CV ATS ({cleanPositionTitle})
+                    Phân tích CV ATS ({cleanPositionTitle})
                   </span>
                   <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold border border-blue-200/60 dark:border-blue-800/60">
                     {breakdown?.hasInterview ? 'Trọng số 50%' : 'Trọng số 100%'}
@@ -306,7 +306,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
 
                 <div className="flex items-baseline justify-between pt-1">
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {breakdown?.hasInterview ? 'TB các phiên phỏng vấn đã hoàn thành' : 'Chưa có phiên phỏng vấn cho vị trí này'}
+                    {breakdown?.hasInterview ? 'Phiên phỏng vấn gần nhất' : 'Chưa có phiên phỏng vấn cho vị trí này'}
                   </span>
                   <div>
                     <span className="text-xl font-black text-slate-900 dark:text-white">

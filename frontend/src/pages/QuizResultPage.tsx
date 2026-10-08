@@ -242,7 +242,7 @@ export const QuizResultPage: React.FC = () => {
         <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-brand-600" />
-            <span>Đối soát chi tiết toàn bộ câu hỏi</span>
+            <span>Xem chi tiết toàn bộ câu hỏi</span>
           </h2>
 
           {/* Filter Pills */}

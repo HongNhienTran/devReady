@@ -352,7 +352,7 @@ public class InterviewServiceImpl implements InterviewService {
         streamingService.sendEvent(sessionId, "EVALUATING_ANSWER", Map.of(
                 "questionId", question.getId().toString(),
                 "status", "ANALYZING",
-                "message", "AI Devie đang lắng nghe & đối soát câu trả lời với Barem Ground Truth..."
+                "message", "AI Devie đang lắng nghe & phân tích câu trả lời với Barem Ground Truth..."
         ));
 
         // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
