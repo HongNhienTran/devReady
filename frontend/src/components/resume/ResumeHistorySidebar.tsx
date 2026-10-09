@@ -72,8 +72,8 @@ export const ResumeHistorySidebar: React.FC<ResumeHistorySidebarProps> = ({
         <div className="space-y-3 max-h-[580px] overflow-y-auto pr-0.5 custom-scrollbar">
           {historyItems.map((item) => {
             const score = item.overallScore || 0;
-            const isHighScore = score >= 80;
-            const isMidScore = score >= 60 && score < 80;
+            const isHighScore = score >= 85;
+            const isMidScore = score >= 70 && score < 85;
 
             return (
               <div

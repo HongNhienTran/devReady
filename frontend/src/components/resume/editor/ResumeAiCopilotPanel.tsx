@@ -35,7 +35,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
   isReEvaluating,
 }) => {
   const overallScore = analysis?.overallScore ? Math.round(analysis.overallScore) : 75;
-  const matchLevel = analysis?.matchLevel || (overallScore >= 80 ? 'HIGH' : overallScore >= 60 ? 'MEDIUM' : 'LOW');
+  const matchLevel = analysis?.matchLevel || (overallScore >= 85 ? 'HIGH' : overallScore >= 70 ? 'MEDIUM' : 'LOW');
 
   const [scoreDelta, setScoreDelta] = useState<number | null>(null);
   const prevScoreRef = useRef<number>(overallScore);

@@ -529,7 +529,7 @@ export const QuizzesScreen: React.FC = () => {
                           styles.progressPercent,
                           prevScore >= 85
                             ? styles.progressPercentHigh
-                            : prevScore >= 65
+                            : prevScore >= 70
                               ? styles.progressPercentMed
                               : styles.progressPercentLow,
                         ]}
@@ -547,7 +547,7 @@ export const QuizzesScreen: React.FC = () => {
                             backgroundColor:
                               prevScore >= 85
                                 ? '#059669'
-                                : prevScore >= 65
+                                : prevScore >= 70
                                   ? COLORS.primary
                                   : '#D97706',
                           },

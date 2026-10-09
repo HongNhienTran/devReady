@@ -48,14 +48,14 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
       ? ` (${missingSkillsArr.slice(0, 3).join(', ')})`
       : '';
 
-  // Phân tích chuyên sâu về năng lực tổng thể theo chuẩn ATS & Cấp bậc
+  // Phân tích chuyên sâu về năng lực tổng thể theo chuẩn thang điểm >=85, 70-84, <70 & Cấp bậc
   const getCoreAssessment = () => {
-    if (overallScore >= 80) {
-      return `Hồ sơ của bạn thể hiện nền tảng kỹ thuật rất vững chắc và độ tương thích cao với vị trí ${displayTargetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực ATS, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng, giúp hồ sơ có tính cạnh tranh vượt trội và sẵn sàng chinh phục các nhà tuyển dụng công nghệ hàng đầu.`;
-    } else if (overallScore >= 65) {
-      return `Hồ sơ có nền tảng tốt và đáp ứng được phần lớn yêu cầu cốt lõi của vị trí ${displayTargetPosition} (${targetLevel}). Tuy nhiên, để tối đa hóa tỷ lệ vượt qua các bộ lọc tự động ATS và gây ấn tượng mạnh mẽ với Hiring Manager, bạn cần gia tăng thêm chiều sâu thực chiến, làm nổi bật rõ vai trò cá nhân và khắc phục các lỗ hổng công nghệ còn thiếu.`;
+    if (overallScore >= 85) {
+      return `Hồ sơ của bạn thể hiện nền tảng kỹ thuật rất vững chắc và độ tương thích cao với vị trí ${displayTargetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng, giúp hồ sơ có tính cạnh tranh vượt trội và sẵn sàng chinh phục các nhà tuyển dụng công nghệ hàng đầu.`;
+    } else if (overallScore >= 70) {
+      return `Hồ sơ có nền tảng tốt và đáp ứng được phần lớn yêu cầu cốt lõi của vị trí ${displayTargetPosition} (${targetLevel}). Tuy nhiên, để tối đa hóa tính cạnh tranh và gây ấn tượng mạnh mẽ với Hiring Manager, bạn cần gia tăng thêm chiều sâu thực chiến, làm nổi bật rõ vai trò cá nhân và trau dồi các kỹ năng công nghệ còn thiếu.`;
     } else {
-      return `Hồ sơ hiện tại đang đối mặt với rủi ro cao bị các hệ thống quét tự động ATS loại bỏ trước khi đến tay hội đồng tuyển dụng. Nguyên nhân chính là do độ phủ từ khóa công nghệ trọng tâm còn hạn chế, các gạch đầu dòng mô tả dự án còn chung chung và chưa phản ánh đủ chiều sâu kỹ thuật theo chuẩn cấp bậc ${targetLevel}.`;
+      return `Hồ sơ hiện tại đang đối mặt với rủi ro cao bị các bộ lọc tự động loại bỏ trước khi đến tay hội đồng tuyển dụng. Nguyên nhân chính là do độ phủ từ khóa công nghệ trọng tâm còn hạn chế, các gạch đầu dòng mô tả dự án còn chung chung và chưa phản ánh đủ chiều sâu kỹ thuật theo chuẩn cấp bậc ${targetLevel}.`;
     }
   };
 

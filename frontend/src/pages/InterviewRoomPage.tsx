@@ -26,6 +26,35 @@ export const InterviewRoomPage: React.FC = () => {
   const [streamingText, setStreamingText] = useState<string>('');
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
 
+  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
+  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
+  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
+  const [isTerminatedSession, setIsTerminatedSession] = useState<boolean>(false);
+
+  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
+    setVisionFocusScore(fScore);
+    setVisionAttireScore(aScore);
+  };
+
+  // Đình chỉ ngay lập tức khi phát hiện gian lận quá số lần quy định
+  const handleMaxViolationsReached = async (reason: string, count: number) => {
+    console.warn(`>>> [PROCTORING] Buổi phỏng vấn bị đình chỉ do vi phạm quy chế (${count}/3): ${reason}`);
+    setIsTerminatedSession(true);
+    if (!id) return;
+
+    try {
+      const isText = session?.mode === 'TEXT_CHAT';
+      await exitFullscreen().catch(() => {});
+      await interviewService.finishInterview(id, {
+        focusScore: 0,
+        attireScore: isText ? 0 : (visionAttireScore !== null ? Math.round(visionAttireScore) : 50.0),
+      });
+      setSession((prev) => (prev ? { ...prev, status: 'COMPLETED' } : null));
+    } catch (err) {
+      console.error('>>> Lỗi khi gửi kết quả đình chỉ buổi phỏng vấn:', err);
+    }
+  };
+
   // Fullscreen Anti-Cheat / Proctoring Hook
   const {
     isFullscreen,
@@ -33,11 +62,13 @@ export const InterviewRoomPage: React.FC = () => {
     violationCount,
     lastViolationReason,
     focusScore,
+    isTerminated: proctoringTerminated,
     exitFullscreen,
     resumeInterview,
   } = useFullscreenProctoring({
-    enabled: !isLoading && !error && session !== null,
+    enabled: !isLoading && !error && session !== null && session.status !== 'COMPLETED',
     maxViolations: 3,
+    onMaxViolationsReached: handleMaxViolationsReached,
   });
 
   // Helper kiểm tra câu hỏi đã được ứng viên trả lời thực sự
@@ -176,7 +207,7 @@ export const InterviewRoomPage: React.FC = () => {
 
   // 3. Submit Answer - Xử lý gửi câu trả lời và đối thoại liên tục không gián đoạn
   const handleSubmitAnswer = async (answerText: string, durationSeconds: number) => {
-    if (!id || !currentQuestion || isSubmitting) return;
+    if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
     setIsSubmitting(true);
 
     try {
@@ -219,15 +250,6 @@ export const InterviewRoomPage: React.FC = () => {
   // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
   const handleFinishInterview = async () => {
     setIsFinishConfirmOpen(true);
-  };
-
-  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
-  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
-  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
-
-  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
-    setVisionFocusScore(fScore);
-    setVisionAttireScore(aScore);
   };
 
   // 5. Xác nhận kết thúc và nhận báo cáo đánh giá
@@ -305,17 +327,28 @@ export const InterviewRoomPage: React.FC = () => {
     );
   }
 
+  const isTerminated = proctoringTerminated || isTerminatedSession || violationCount >= 3;
+
   return (
     <>
       {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận */}
       <FullscreenLockOverlay
-        isLocked={isLocked}
+        isLocked={isLocked || isTerminated}
         violationCount={violationCount}
         maxViolations={3}
         lastViolationReason={lastViolationReason}
-        focusScore={focusScore}
+        focusScore={isTerminated ? 0 : focusScore}
         onResume={resumeInterview}
         isInitialPrompt={!isFullscreen && violationCount === 0}
+        isTerminated={isTerminated}
+        onViewReport={() => {
+          exitFullscreen().catch(() => {});
+          navigate(`/interview/report/${id}`, { replace: true });
+        }}
+        onExitSession={() => {
+          exitFullscreen().catch(() => {});
+          navigate('/interview', { replace: true });
+        }}
       />
 
 
@@ -348,6 +381,7 @@ export const InterviewRoomPage: React.FC = () => {
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
+            isTerminated={isTerminated}
           />
         ) : (
           <VideoInterviewRoom
@@ -362,6 +396,7 @@ export const InterviewRoomPage: React.FC = () => {
             focusScore={focusScore}
             isFullscreen={isFullscreen}
             onVisionMetricsUpdate={handleVisionMetricsUpdate}
+            isTerminated={isTerminated}
           />
         )}
       </div>

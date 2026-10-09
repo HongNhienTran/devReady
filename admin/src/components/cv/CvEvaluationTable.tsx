@@ -54,7 +54,7 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
     if (score === undefined || score === null) {
       return <Badge variant="neutral">Chưa chấm</Badge>;
     }
-    if (score >= 80) {
+    if (score >= 85) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
           <Award className="w-3.5 h-3.5 text-emerald-600" />
@@ -62,7 +62,7 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
         </span>
       );
     }
-    if (score >= 65) {
+    if (score >= 70) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shadow-2xs">
           <Award className="w-3.5 h-3.5 text-blue-600" />
@@ -70,17 +70,9 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
         </span>
       );
     }
-    if (score >= 50) {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
-          <Award className="w-3.5 h-3.5 text-amber-600" />
-          {score.toFixed(1)} / 100
-        </span>
-      );
-    }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-        <Award className="w-3.5 h-3.5 text-rose-600" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+        <Award className="w-3.5 h-3.5 text-amber-600" />
         {score.toFixed(1)} / 100
       </span>
     );

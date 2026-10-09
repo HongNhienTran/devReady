@@ -90,7 +90,7 @@ class InterviewAiEngineTest {
     @Test
     @DisplayName("Should detect technical keywords and trigger Dynamic Follow-up (Hỏi xoáy)")
     void testEvaluateAnswerWithFollowUp() {
-        String answerWithRedis = "Trong dự án trước, tôi sử dụng Redis để làm Distributed Cache và giải quyết vấn đề nghẽn database.";
+        String answerWithRedis = "Trong dự án trước, tôi sử dụng Redis để làm Distributed Cache và giải quyết vấn đề nghẽn database khi có lượng lớn truy vấn đồng thời. Cụ thể tôi cấu hình cache-aside pattern kết hợp Redis cluster, đánh index tối ưu SQL query và xử lý bất đồng bộ async await bằng pipeline để giảm tải cho database chính, đảm bảo tính nhất quán dữ liệu.";
 
         AnswerEvaluationResult result = aiEngine.evaluateAnswer(
                 "Backend Engineer",

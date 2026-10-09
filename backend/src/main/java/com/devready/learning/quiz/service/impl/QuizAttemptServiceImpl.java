@@ -3,7 +3,7 @@ package com.devready.learning.quiz.service.impl;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.learning.enums.AttemptStatus;
-import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.enums.QuizMode;
 import com.devready.learning.quiz.dto.request.QuizAnswerRequest;
 import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;

@@ -158,12 +158,25 @@ class InterviewServiceTest {
     }
 
     @Test
-    @DisplayName("Should submit answer, evaluate it, and trigger dynamic follow-up when detected")
+    @DisplayName("Should submit answer, evaluate it, and adapt next technical question to intermediate level when score >= 85")
     void testSubmitAnswerWithFollowUp() {
         SubmitAnswerRequest request = SubmitAnswerRequest.builder()
                 .questionId(questionId)
                 .answerText("Tôi sử dụng Redis làm caching layer.")
                 .durationSeconds(30)
+                .build();
+
+        testQuestion.setQuestionType(QuestionType.TECHNICAL);
+        testQuestion.setContent("Bạn tối ưu hóa caching với Redis như thế nào?");
+        testQuestion.setOrderIndex(1);
+
+        InterviewQuestion nextQuestion = InterviewQuestion.builder()
+                .id(UUID.randomUUID())
+                .session(testSession)
+                .content("Spring Boot Bean Lifecycle hoạt động như thế nào?")
+                .questionType(QuestionType.TECHNICAL)
+                .category("Spring Boot")
+                .orderIndex(2)
                 .build();
 
         when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
@@ -185,18 +198,25 @@ class InterviewServiceTest {
                 .build();
         when(aiEngine.evaluateAnswer(any(), any(), any(), any(), anyBoolean(), any(), any(), any())).thenReturn(mockEval);
 
-        when(questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
-        when(questionRepository.save(any(InterviewQuestion.class))).thenAnswer(invocation -> {
-            InterviewQuestion q = invocation.getArgument(0);
-            if (q.getId() == null) q.setId(UUID.randomUUID());
-            return q;
-        });
+        InterviewQuestion reserveQuestion = InterviewQuestion.builder()
+                .id(UUID.randomUUID())
+                .session(testSession)
+                .content("Câu hỏi trung bình dự phòng")
+                .category("Spring Boot (Trung bình)")
+                .orderIndex(2)
+                .isReserve(true)
+                .parentQuestionId(nextQuestion.getId())
+                .build();
+
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion, nextQuestion));
+        when(questionRepository.findReserveBySessionIdAndCategory(eq(sessionId), any())).thenReturn(List.of(reserveQuestion));
+        when(questionRepository.save(any(InterviewQuestion.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId, request);
 
         assertNotNull(response);
         assertEquals(85.0f, response.getScore());
-        verify(questionRepository, times(1)).save(any(InterviewQuestion.class)); // Follow-up saved
+        verify(questionRepository, times(1)).save(nextQuestion); // Next technical question updated in-place
         verify(sessionRepository, times(1)).save(testSession);
     }
 
@@ -209,7 +229,7 @@ class InterviewServiceTest {
                 .build();
 
         when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
-        when(questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
         when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.of(
                 InterviewAnswer.builder().score(85.0f).transcriptText("Câu trả lời").build()
         ));

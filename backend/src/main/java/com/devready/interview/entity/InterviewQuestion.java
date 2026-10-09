@@ -45,6 +45,15 @@ public class InterviewQuestion {
     @Builder.Default
     private Boolean isFollowUp = false;
 
+    /**
+     * Đánh dấu câu hỏi dự phòng (pre-fetched) cấp độ Trung bình.
+     * Được load sẵn khi bắt đầu phỏng vấn, dùng để swap ngay khi ứng viên đạt >= 85đ.
+     * Câu reserve KHÔNG hiển thị với ứng viên cho đến khi được activate.
+     */
+    @Column(name = "is_reserve", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private Boolean isReserve = false;
+
     @Column(name = "parent_question_id")
     private UUID parentQuestionId;
 

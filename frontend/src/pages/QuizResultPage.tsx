@@ -69,7 +69,7 @@ export const QuizResultPage: React.FC = () => {
         desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và tiến tới các chủ đề chuyên sâu tiếp theo!',
       };
     }
-    if (val >= 65) {
+    if (val >= 70) {
       return {
         badge: 'Đạt yêu cầu',
         badgeColor: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300',

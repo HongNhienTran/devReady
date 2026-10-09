@@ -83,7 +83,7 @@ export const QuizResultScreen: React.FC = () => {
         desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và thử sức các chủ đề chuyên sâu tiếp theo nhé!',
       };
     }
-    if (score >= 65) {
+    if (score >= 70) {
       return {
         badge: 'Đạt yêu cầu',
         badgeVariant: 'blue' as const,
@@ -230,7 +230,7 @@ export const QuizResultScreen: React.FC = () => {
             ]}
           >
             <Ionicons
-              name={score >= 85 ? 'trophy' : score >= 65 ? 'ribbon' : 'bulb'}
+              name={score >= 85 ? 'trophy' : score >= 70 ? 'ribbon' : 'bulb'}
               size={14}
               color={assessment.badgeText}
               style={{ marginRight: 4 }}

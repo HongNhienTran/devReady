@@ -100,7 +100,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .position(request.getPosition())
                 .level(request.getLevel())
                 .topic(safeTopic)
-                .currentStage(InterviewStage.GREETING)
+                .currentStage(InterviewStage.WARM_UP)
                 .currentQuestionIndex(0)
                 .startedAt(Instant.now())
                 .build();
@@ -133,9 +133,9 @@ public class InterviewServiceImpl implements InterviewService {
                             .expectedKeywords("kinh nghiệm, dự án, mục tiêu, vai trò")
                             .build());
 
-                    // Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV lấy từ Question Bank
+                    // Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV: lấy chính xác 5 câu TECHNICAL nền tảng
                     int idx = 2;
-                    int maxTechQuestions = Math.min(6, blueprint.getPrioritizedQuestions().size());
+                    int maxTechQuestions = Math.min(5, blueprint.getPrioritizedQuestions().size());
                     for (int i = 0; i < maxTechQuestions; i++) {
                         InterviewQuestionBank b = blueprint.getPrioritizedQuestions().get(i);
                         String bankSampleAnswer = b.getAnswerDetail();
@@ -242,7 +242,62 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         questions = questionRepository.saveAll(questions);
-        
+
+        // === PRE-FETCH: Lưu sẵn 5 câu hỏi dự phòng TRUNG BÌNH tương ứng với 5 câu cơ bản ===
+        // Mục đích: khi ứng viên đạt >= 85đ, có thể swap ngay lập tức mà không cần DB query bổ sung
+        if (questionBankService != null) {
+            try {
+                List<InterviewQuestion> techQuestions = questions.stream()
+                        .filter(q -> q.getQuestionType() == QuestionType.TECHNICAL)
+                        .collect(Collectors.toList());
+
+                Set<String> allUsed = questions.stream()
+                        .map(InterviewQuestion::getContent)
+                        .collect(Collectors.toSet());
+
+                List<InterviewQuestion> reserveQuestions = new ArrayList<>();
+                for (InterviewQuestion techQ : techQuestions) {
+                    String baseCategory = techQ.getCategory() != null
+                            ? techQ.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
+                            : "";
+                    InterviewQuestionBank reserve = questionBankService.findReplacementQuestion(
+                            request.getPosition(),
+                            "TRUNG BÌNH",
+                            baseCategory,
+                            techQ.getExpectedKeywords(),
+                            allUsed
+                    );
+                    if (reserve != null) {
+                        allUsed.add(reserve.getQuestion()); // tránh trùng nhau giữa các reserve
+                        InterviewQuestion reserveQ = InterviewQuestion.builder()
+                                .session(session)
+                                .content(reserve.getQuestion())
+                                .questionType(QuestionType.TECHNICAL)
+                                .category(baseCategory + " (Trung bình)")
+                                .orderIndex(techQ.getOrderIndex()) // cùng orderIndex với câu cơ bản tương ứng
+                                .isFollowUp(false)
+                                .isReserve(true)          // đánh dấu là câu dự phòng
+                                .parentQuestionId(techQ.getId()) // liên kết với câu cơ bản tương ứng
+                                .expectedKeywords(reserve.getTags() != null ? reserve.getTags() : reserve.getCategory())
+                                .sampleAnswer(reserve.getAnswerDetail())
+                                .build();
+                        reserveQuestions.add(reserveQ);
+                        log.info(">>> [InterviewService] Pre-fetch câu Trung bình dự phòng cho order#{}: {}",
+                                techQ.getOrderIndex(), reserve.getQuestion());
+                    }
+                }
+
+                if (!reserveQuestions.isEmpty()) {
+                    questionRepository.saveAll(reserveQuestions);
+                    log.info(">>> [InterviewService] Đã lưu {} câu dự phòng Trung bình cho session {}",
+                            reserveQuestions.size(), session.getId());
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Pre-fetch câu Trung bình không thành công (không ảnh hưởng phỏng vấn): {}", e.getMessage());
+            }
+        }
+        // === Kết thúc Pre-fetch ===
+
         // Không thay thế instance ArrayList mới vào session.setQuestions() để tránh lỗi Hibernate orphanRemoval
         if (session.getQuestions() != null) {
             session.getQuestions().clear();
@@ -313,22 +368,21 @@ public class InterviewServiceImpl implements InterviewService {
         if (questionBankRepository != null) {
             try {
                 String qContent = question.getContent() != null ? question.getContent().trim() : "";
-                String category = question.getCategory() != null ? question.getCategory().trim() : "";
+                String category = question.getCategory() != null
+                        ? question.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
+                        : "";
 
-                // 2.1 Ưu tiên 1: So khớp chính xác nội dung câu hỏi
-                Optional<InterviewQuestionBank> exactMatch = questionBankRepository.findAll().stream()
-                        .filter(b -> b.getQuestion() != null && b.getQuestion().trim().equalsIgnoreCase(qContent))
-                        .findFirst();
+                // 2.1 Ưu tiên 1: So khớp chính xác qua DB query (không load toàn bộ bảng)
+                Optional<InterviewQuestionBank> exactMatch = questionBankRepository.findFirstByQuestionTrimmed(qContent);
 
                 if (exactMatch.isPresent() && exactMatch.get().getAnswerDetail() != null && !exactMatch.get().getAnswerDetail().isBlank()) {
                     groundTruthDetail = exactMatch.get().getAnswerDetail();
                     groundTruthCode = exactMatch.get().getCodeExamples();
                 } else {
-                    // 2.2 Ưu tiên 2: Tìm kiếm theo danh mục và so khớp gần đúng
-                    List<InterviewQuestionBank> matchedBank = questionBankRepository.findByCategoryIgnoreCase(category);
-                    if (matchedBank.isEmpty()) {
-                        matchedBank = questionBankRepository.findAll();
-                    }
+                    // 2.2 Ưu tiên 2: Tìm kiếm theo danh mục (đã có index theo category)
+                    List<InterviewQuestionBank> matchedBank = category.isBlank()
+                            ? List.of()
+                            : questionBankRepository.findByCategoryIgnoreCase(category);
 
                     String qLower = qContent.toLowerCase();
                     for (InterviewQuestionBank b : matchedBank) {
@@ -400,65 +454,144 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setSuggestedAnswer(optimalAnswer);
         answer = answerRepository.save(answer);
 
-        // 3. Xử lý tạo câu hỏi phụ đào sâu (Follow-up Question) nếu có
-        boolean hasFollowUp = Boolean.TRUE.equals(evaluation.getHasFollowUp())
-                && evaluation.getFollowUpQuestion() != null
-                && !Boolean.TRUE.equals(question.getIsFollowUp());
+        // 3. Xử lý nâng cấp độ khó câu hỏi kỹ thuật (Cơ bản -> Trung bình) khi trả lời điểm cao
+        // Luôn hỏi đúng 5 câu về tech, không chèn thêm câu hỏi phụ làm nở số lượng câu hỏi
+        if (question.getQuestionType() == QuestionType.TECHNICAL && evaluation.getScore() != null) {
+            float ansScore = evaluation.getScore();
+            List<InterviewQuestion> allQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
 
-        if (hasFollowUp) {
-            List<InterviewQuestion> allQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
-            int insertOrderIndex = question.getOrderIndex() + 1;
+            // Tìm câu hỏi kỹ thuật chưa trả lời tiếp theo trong phiên
+            InterviewQuestion nextTechQuestion = allQuestions.stream()
+                    .filter(q -> q.getQuestionType() == QuestionType.TECHNICAL)
+                    .filter(q -> q.getOrderIndex() > question.getOrderIndex())
+                    .filter(q -> answerRepository.findByQuestionId(q.getId()).isEmpty())
+                    .findFirst()
+                    .orElse(null);
 
-            // Dịch chuyển các câu hỏi phía sau lên 1 thứ tự để chèn câu hỏi phụ ngay sau câu vừa trả lời
-            for (InterviewQuestion q : allQuestions) {
-                if (q.getOrderIndex() >= insertOrderIndex) {
-                    q.setOrderIndex(q.getOrderIndex() + 1);
+            if (nextTechQuestion != null) {
+                Set<String> usedQuestions = allQuestions.stream()
+                        .map(InterviewQuestion::getContent)
+                        .collect(Collectors.toSet());
+
+                if (ansScore >= 85.0f) {
+                    // Nếu trả lời điểm cao (>= 85đ): Lấy câu dự phòng TRUNG BÌNH đã pre-fetch sẵn
+                    String baseCategory = nextTechQuestion.getCategory() != null
+                            ? nextTechQuestion.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
+                            : "";
+
+                    // Tìm trong pool reserve đã lưu sẵn (pre-fetched) — không cần DB query mới
+                    List<InterviewQuestion> reservePool = questionRepository.findReserveBySessionIdAndCategory(sessionId, baseCategory);
+                    InterviewQuestion reserveQ = reservePool.stream()
+                            .filter(r -> r.getOrderIndex().equals(nextTechQuestion.getOrderIndex())
+                                    || Objects.equals(r.getParentQuestionId(), nextTechQuestion.getId()))
+                            .findFirst()
+                            .orElse(reservePool.isEmpty() ? null : reservePool.get(0));
+
+                    if (reserveQ != null) {
+                        // Swap: copy nội dung từ câu reserve vào câu chính
+                        log.info(">>> [InterviewService] Swap (pre-fetched) câu #{} lên TRUNG BÌNH: {}",
+                                nextTechQuestion.getOrderIndex(), reserveQ.getContent());
+                        nextTechQuestion.setContent(reserveQ.getContent());
+                        nextTechQuestion.setCategory(reserveQ.getCategory());
+                        nextTechQuestion.setSampleAnswer(reserveQ.getSampleAnswer());
+                        nextTechQuestion.setExpectedKeywords(reserveQ.getExpectedKeywords());
+                        questionRepository.save(nextTechQuestion);
+                        // Xóa câu reserve đã dùng (tránh dùng lại)
+                        questionRepository.delete(reserveQ);
+
+                        streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
+                                "questionId", nextTechQuestion.getId().toString(),
+                                "orderIndex", nextTechQuestion.getOrderIndex(),
+                                "newContent", nextTechQuestion.getContent(),
+                                "level", "TRUNG BÌNH",
+                                "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
+                        ));
+                    } else {
+                        // Fallback: reserve pool rỗng, tìm on-demand từ Question Bank
+                        InterviewQuestionBank replacement = questionBankService != null
+                                ? questionBankService.findReplacementQuestion(
+                                        session.getPosition(), "TRUNG BÌNH",
+                                        baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions)
+                                : null;
+
+                        if (replacement != null) {
+                            log.info(">>> [InterviewService] Fallback on-demand: Nâng cấp câu #{} lên TRUNG BÌNH: {}",
+                                    nextTechQuestion.getOrderIndex(), replacement.getQuestion());
+                            nextTechQuestion.setContent(replacement.getQuestion());
+                            nextTechQuestion.setCategory(replacement.getCategory() + " (Trung bình)");
+                            nextTechQuestion.setSampleAnswer(replacement.getAnswerDetail());
+                            nextTechQuestion.setExpectedKeywords(replacement.getTags() != null ? replacement.getTags() : replacement.getCategory());
+                            questionRepository.save(nextTechQuestion);
+
+                            streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
+                                    "questionId", nextTechQuestion.getId().toString(),
+                                    "orderIndex", nextTechQuestion.getOrderIndex(),
+                                    "newContent", nextTechQuestion.getContent(),
+                                    "level", "TRUNG BÌNH",
+                                    "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
+                            ));
+                        } else if (evaluation.getFollowUpQuestion() != null && !evaluation.getFollowUpQuestion().isBlank()) {
+                            // Final fallback: dùng câu nâng cao từ AI
+                            log.info(">>> [InterviewService] AI fallback: Thay câu #{} bằng câu AI: {}",
+                                    nextTechQuestion.getOrderIndex(), evaluation.getFollowUpQuestion());
+                            nextTechQuestion.setContent(evaluation.getFollowUpQuestion());
+                            nextTechQuestion.setCategory(question.getCategory() + " (Trung bình)");
+                            nextTechQuestion.setExpectedKeywords("Nguyên lý hoạt động, tối ưu hiệu năng, kiến trúc nâng cao");
+                            questionRepository.save(nextTechQuestion);
+
+                            streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
+                                    "questionId", nextTechQuestion.getId().toString(),
+                                    "orderIndex", nextTechQuestion.getOrderIndex(),
+                                    "newContent", nextTechQuestion.getContent(),
+                                    "level", "TRUNG BÌNH",
+                                    "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
+                            ));
+                        }
+                    }
+                } else if (ansScore < 70.0f) {
+                    // Nếu trả lời dưới 70đ và câu tiếp theo đang gắn mác nâng cao/trung bình, đưa về lại câu Cơ bản
+                    if (nextTechQuestion.getCategory() != null && (nextTechQuestion.getCategory().contains("Trung bình") || nextTechQuestion.getCategory().contains("Nâng cao"))) {
+                        InterviewQuestionBank basicReplacement = null;
+                        if (questionBankService != null) {
+                            basicReplacement = questionBankService.findReplacementQuestion(
+                                    session.getPosition(),
+                                    "CƠ BẢN",
+                                    nextTechQuestion.getCategory(),
+                                    nextTechQuestion.getExpectedKeywords(),
+                                    usedQuestions
+                            );
+                        }
+                        if (basicReplacement != null) {
+                            log.info(">>> [InterviewService] Hạ câu hỏi {} về mức CƠ BẢN: {}",
+                                    nextTechQuestion.getOrderIndex(), basicReplacement.getQuestion());
+                            nextTechQuestion.setContent(basicReplacement.getQuestion());
+                            nextTechQuestion.setCategory(basicReplacement.getCategory() + " (Cơ bản)");
+                            nextTechQuestion.setSampleAnswer(basicReplacement.getAnswerDetail());
+                            nextTechQuestion.setExpectedKeywords(basicReplacement.getTags() != null ? basicReplacement.getTags() : basicReplacement.getCategory());
+                            questionRepository.save(nextTechQuestion);
+                        }
+                    }
                 }
-            }
-            questionRepository.saveAll(allQuestions);
-
-            InterviewQuestion followUpQuestion = InterviewQuestion.builder()
-                    .session(session)
-                    .content(evaluation.getFollowUpQuestion())
-                    .questionType(QuestionType.FOLLOW_UP)
-                    .category("Hỏi xoáy chuyên sâu (Follow-up)")
-                    .orderIndex(insertOrderIndex)
-                    .isFollowUp(true)
-                    .parentQuestionId(question.getId())
-                    .expectedKeywords("Thực tế, nguyên lý, tối ưu")
-                    .build();
-
-            followUpQuestion = questionRepository.save(followUpQuestion);
-
-            // Gửi câu hỏi Follow-up qua luồng SSE
-            streamingService.sendEvent(sessionId, "FOLLOW_UP_QUESTION", Map.of(
-                    "questionId", followUpQuestion.getId() != null ? followUpQuestion.getId().toString() : "",
-                    "orderIndex", followUpQuestion.getOrderIndex(),
-                    "content", followUpQuestion.getContent(),
-                    "parentQuestionId", question.getId() != null ? question.getId().toString() : ""
-            ));
-            try {
-                streamingService.streamTypewriter(sessionId, "FOLLOW_UP_QUESTION", followUpQuestion.getContent());
-            } catch (Exception streamEx) {
-                log.debug(">>> Lỗi stream typewriter follow-up: {}", streamEx.getMessage());
             }
         }
 
-        // 4. Cập nhật máy trạng thái FSM và kiểm tra kết thúc phiên phỏng vấn
+        // 4. Cập nhật máy trạng thái FSM và kiểm tra tiến trình 5 giai đoạn phỏng vấn
         int updatedIndex = session.getCurrentQuestionIndex() + 1;
         session.setCurrentQuestionIndex(updatedIndex);
 
-        List<InterviewQuestion> currentQuestions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        List<InterviewQuestion> currentQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
         if (session.getQuestions() != null) {
             session.getQuestions().clear();
             session.getQuestions().addAll(currentQuestions);
         }
 
-        long answeredCount = currentQuestions.stream()
-                .filter(q -> answerRepository.findByQuestionId(q.getId()).isPresent())
-                .count();
+        // Tìm câu hỏi chưa trả lời tiếp theo trong phiên
+        InterviewQuestion nextUnansweredQuestion = currentQuestions.stream()
+                .filter(q -> answerRepository.findByQuestionId(q.getId()).isEmpty())
+                .findFirst()
+                .orElse(null);
 
-        boolean allQuestionsAnswered = (answeredCount >= currentQuestions.size()) && !hasFollowUp;
+        boolean allQuestionsAnswered = (nextUnansweredQuestion == null);
 
         InterviewStage nextStage;
         if (allQuestionsAnswered) {
@@ -466,12 +599,16 @@ public class InterviewServiceImpl implements InterviewService {
             session.setCurrentStage(InterviewStage.COMPLETED);
             session.setStatus(InterviewStatus.COMPLETED);
             session.setEndedAt(Instant.now());
+        } else if (nextUnansweredQuestion != null) {
+            // Rẽ nhánh trực tiếp theo loại câu hỏi tiếp theo: WARM_UP, TECHNICAL_CORE, FOLLOW_UP_DEEP_DIVE, SYSTEM_SCENARIO, BEHAVIORAL_STAR
+            nextStage = stateMachine.determineStageByQuestionType(nextUnansweredQuestion.getQuestionType());
+            session.setCurrentStage(nextStage);
         } else {
             nextStage = stateMachine.determineNextStage(
                     session.getCurrentStage(),
                     updatedIndex,
                     currentQuestions.size(),
-                    hasFollowUp
+                    false
             );
             session.setCurrentStage(nextStage);
             if (stateMachine.isSessionCompleted(nextStage)) {
@@ -495,33 +632,30 @@ public class InterviewServiceImpl implements InterviewService {
         ));
 
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
-        // QUAN TRỌNG: Nếu có Follow-up, đã phát FOLLOW_UP_QUESTION ở trên. Tuyệt đối không phát QUESTION_READY đè lên!
-        if (!hasFollowUp) {
-            if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
-                InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
-                streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
-                        "questionId", nextQ.getId().toString(),
-                        "orderIndex", nextQ.getOrderIndex(),
-                        "content", nextQ.getContent(),
-                        "type", nextQ.getQuestionType().name(),
-                        "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
-                ));
-                try {
-                    streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
-                } catch (Exception streamEx) {
-                    log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
-                }
-            } else if (allQuestionsAnswered) {
-                // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
-                streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
-                        "sessionId", sessionId.toString(),
-                        "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
-                ));
-                streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
-                        "sessionId", sessionId.toString(),
-                        "message", "Phiên phỏng vấn đã hoàn tất thành công!"
-                ));
+        if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
+            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+            streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
+                    "questionId", nextQ.getId().toString(),
+                    "orderIndex", nextQ.getOrderIndex(),
+                    "content", nextQ.getContent(),
+                    "type", nextQ.getQuestionType().name(),
+                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+            ));
+            try {
+                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
+            } catch (Exception streamEx) {
+                log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
             }
+        } else if (allQuestionsAnswered) {
+            // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
+            streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
+                    "sessionId", sessionId.toString(),
+                    "message", "Bạn đã hoàn thành tất cả các câu hỏi phỏng vấn! Đang chuyển đến trang báo cáo tổng kết..."
+            ));
+            streamingService.sendEvent(sessionId, "INTERVIEW_COMPLETED", Map.of(
+                    "sessionId", sessionId.toString(),
+                    "message", "Phiên phỏng vấn đã hoàn tất thành công!"
+            ));
         }
 
         return mapToAnswerResponse(answer, question);
@@ -542,8 +676,8 @@ public class InterviewServiceImpl implements InterviewService {
         float focusScore = isTextChat ? 0.0f : (request != null && request.getFocusScore() != null ? request.getFocusScore() : 100.0f);
         float attireScore = isTextChat ? 0.0f : (request != null && request.getAttireScore() != null ? request.getAttireScore() : 100.0f);
 
-        // Tập hợp toàn bộ lịch sử câu hỏi & câu trả lời
-        List<InterviewQuestion> questions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        // Tập hợp toàn bộ lịch sử câu hỏi & câu trả lời (chỉ tính các câu chính thức, không tính câu dự phòng reserve)
+        List<InterviewQuestion> questions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
         List<InterviewLogEntry> logs = new ArrayList<>();
 
         for (InterviewQuestion q : questions) {
@@ -816,8 +950,12 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private InterviewSessionResponse mapToSessionResponse(InterviewSession session) {
-        List<InterviewQuestion> qList = session.getQuestions() != null ? session.getQuestions() :
-                questionRepository.findBySessionIdOrderByOrderIndexAsc(session.getId());
+        List<InterviewQuestion> rawList = session.getQuestions() != null ? session.getQuestions() :
+                questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(session.getId());
+
+        List<InterviewQuestion> qList = rawList.stream()
+                .filter(q -> !Boolean.TRUE.equals(q.getIsReserve()))
+                .toList();
 
         int total = qList.size();
         int progress = stateMachine.calculateProgressPercentage(session.getCurrentStage(), session.getCurrentQuestionIndex(), total);

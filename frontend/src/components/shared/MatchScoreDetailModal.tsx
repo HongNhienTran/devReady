@@ -38,9 +38,9 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
     navigate(path);
   };
 
-  // Tính toán màu sắc và trạng thái theo điểm số
+  // Tính toán màu sắc và trạng thái theo điểm số chuẩn (>= 85: Rất phù hợp, 70-84: Khá phù hợp, < 70: Cần cải thiện)
   const getScoreTheme = (val: number) => {
-    if (val >= 80) {
+    if (val >= 85) {
       return {
         stroke: '#10B981', // emerald-500
         text: 'text-emerald-600 dark:text-emerald-400',
@@ -51,7 +51,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
         label: 'Rất phù hợp',
       };
     }
-    if (val >= 65) {
+    if (val >= 70) {
       return {
         stroke: '#2563EB', // blue-600
         text: 'text-blue-600 dark:text-blue-400',
@@ -62,25 +62,14 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
         label: 'Khá phù hợp',
       };
     }
-    if (val >= 50) {
-      return {
-        stroke: '#F59E0B', // amber-500
-        text: 'text-amber-600 dark:text-amber-400',
-        bg: 'bg-amber-50 dark:bg-amber-950/40',
-        border: 'border-amber-200 dark:border-amber-800/60',
-        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-        bar: 'bg-amber-500',
-        label: 'Cần rèn luyện thêm',
-      };
-    }
     return {
-      stroke: '#EF4444', // rose-500
-      text: 'text-rose-600 dark:text-rose-400',
-      bg: 'bg-rose-50 dark:bg-rose-950/40',
-      border: 'border-rose-200 dark:border-rose-800/60',
-      badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
-      bar: 'bg-rose-500',
-      label: 'Cần bổ sung kiến thức',
+      stroke: '#F59E0B', // amber-500
+      text: 'text-amber-600 dark:text-amber-400',
+      bg: 'bg-amber-50 dark:bg-amber-950/40',
+      border: 'border-amber-200 dark:border-amber-800/60',
+      badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+      bar: 'bg-amber-500',
+      label: 'Cần cải thiện',
     };
   };
 
@@ -94,7 +83,7 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
 
     const { cvScore, interviewScore, hasCv, hasInterview } = breakdown;
 
-    if (score >= 80) {
+    if (score >= 85) {
       return `“Hồ sơ và năng lực của bạn rất sáng giá cho vị trí ${cleanPositionTitle}! ${
         hasInterview 
           ? 'Phong thái và câu trả lời phỏng vấn của bạn đã tạo được độ tin cậy cao.' 
@@ -102,26 +91,22 @@ export const MatchScoreDetailModal: React.FC<MatchScoreDetailModalProps> = ({
       } Cứ giữ vững phong độ này nhé!”`;
     }
 
-    if (score >= 65) {
+    if (score >= 70) {
       let advice = '';
       if (!hasInterview) advice = 'Bạn nên thử ngay 1 phiên phỏng vấn giả lập để xem khả năng ứng biến dưới áp lực thực tế.';
-      else if (!hasCv) advice = 'Bạn nên nộp bản CV mới nhất để mình rà soát từ khóa ATS chuẩn theo ngành.';
+      else if (!hasCv) advice = 'Bạn nên nộp bản CV mới nhất để mình rà soát từ khóa chuẩn theo ngành.';
       else if ((interviewScore || 0) < (cvScore || 0)) advice = 'Lý thuyết trong CV bạn viết khá tốt, chỉ cần tự tin hơn khi đối thoại trực tiếp.';
       else advice = 'Bạn nên tối ưu thêm phần kỹ năng và thành tựu trong CV để tăng độ tương thích.';
 
       return `“Bạn đã có nền móng rất tốt cho vị trí ${cleanPositionTitle}. ${advice} Chỉ cần tập trung rèn luyện thêm một chút nữa là bạn sẽ tự tin bước vào vòng phỏng vấn chính thức!”`;
     }
 
-    if (score >= 50) {
-      let focus = '';
-      if (!hasInterview) focus = 'Bước đi nhanh nhất lúc này là hoàn thành một buổi phỏng vấn thử cùng mình.';
-      else if (!hasCv) focus = 'Hãy bổ sung CV để mình kiểm tra mức độ khớp kỹ năng.';
-      else focus = 'Hãy trau dồi lại các câu trả lời tình huống thực tế và tối ưu CV theo chuẩn ATS.';
+    let focus = '';
+    if (!hasInterview) focus = 'Bước đi nhanh nhất lúc này là hoàn thành một buổi phỏng vấn thử cùng mình.';
+    else if (!hasCv) focus = 'Hãy bổ sung CV để mình kiểm tra mức độ khớp kỹ năng.';
+    else focus = 'Hãy trau dồi lại các câu trả lời tình huống thực tế và tối ưu CV để hoàn thiện hơn.';
 
-      return `“Tiềm năng của bạn đối với vị trí ${cleanPositionTitle} là rất rõ ràng, nhưng một số tiêu chí then chốt vẫn cần được mài giũa thêm. ${focus} Mình sẽ luôn đồng hành hỗ trợ bạn!”`;
-    }
-
-    return `“Đừng nản lòng nhé! Vị trí ${cleanPositionTitle} có yêu cầu chuyên môn cao, và chúng ta hoàn toàn có thể chinh phục từng nấc một. Hãy bắt đầu từ việc chuẩn hóa lại CV chuẩn ATS và hoàn thành một buổi phỏng vấn giả lập căn bản nhé!”`;
+    return `“Tiềm năng của bạn đối với vị trí ${cleanPositionTitle} là rất rõ ràng, nhưng một số tiêu chí then chốt vẫn cần được mài giũa thêm (< 70 điểm). ${focus} Mình sẽ luôn đồng hành hỗ trợ bạn!”`;
   };
 
   // Thông số vẽ SVG Circular Progress Ring

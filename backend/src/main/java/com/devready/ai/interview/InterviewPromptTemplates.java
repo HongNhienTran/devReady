@@ -12,22 +12,24 @@ public final class InterviewPromptTemplates {
 
     public static final String GENERATE_INITIAL_QUESTIONS_PROMPT = """
             Dựa trên vị trí ứng tuyển: "%s", cấp bậc: "%s", chủ đề chính: "%s", và danh sách kỹ năng bóc tách từ CV của ứng viên: "%s".
-            Hãy tạo ra chính xác 5 câu hỏi phỏng vấn theo đúng cấu trúc chuẩn sau:
-            1. Câu số 1 (Loại: WARM_UP): Chào hỏi nhẹ nhàng, mời ứng viên giới thiệu ngắn gọn về bản thân và dự án nổi bật nhất.
-            2. Câu số 2 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng cốt lõi theo đúng vị trí và tech stack của ứng viên.
-            3. Câu số 3 (Loại: TECHNICAL): Câu hỏi kỹ thuật chuyên sâu về tối ưu hiệu năng, cơ chế xử lý hoặc kiến trúc.
-            4. Câu số 4 (Loại: SITUATIONAL): Đặt một bài toán tình huống thực tế (ví dụ: debug sự cố production, tối ưu tải, xung đột dữ liệu).
-            5. Câu số 5 (Loại: BEHAVIORAL): Câu hỏi tình huống ứng xử khi làm việc nhóm, giao tiếp hoặc xử lý deadline gấp.
+            1. Câu số 1 (Loại: WARM_UP): Chào hỏi nhẹ nhàng, mời ứng viên giới thiệu ngắn gọn về bản thân, học vấn và định hướng nghề nghiệp (chỉ hỏi giới thiệu bản thân thuần túy, không hỏi dự án ở câu này).
+            2. Câu số 2 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 1 theo đúng vị trí và tech stack.
+            3. Câu số 3 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 2.
+            4. Câu số 4 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 3.
+            5. Câu số 5 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 4.
+            6. Câu số 6 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 5.
+            7. Câu số 7 (Loại: SITUATIONAL): Đặt bài toán tình huống sự cố kỹ thuật thực tế DỰA TRÊN NGỮ CẢNH DỰ ÁN ứng viên đã từng tham gia trong CV.
+            8. Câu số 8 (Loại: BEHAVIORAL): Câu hỏi tình huống ứng xử khi làm việc nhóm, giao tiếp hoặc xử lý deadline gấp theo chuẩn STAR.
 
             BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
             {
               "questions": [
                 {
                   "orderIndex": 1,
-                  "content": "Nội dung câu hỏi...",
+                  "content": "Nội dung câu hỏi giới thiệu bản thân...",
                   "questionType": "WARM_UP",
                   "category": "Giới thiệu bản thân",
-                  "expectedKeywords": "dự án, kinh nghiệm, điểm mạnh"
+                  "expectedKeywords": "giới thiệu, học vấn, kinh nghiệm, định hướng"
                 },
                 {
                   "orderIndex": 2,
@@ -40,18 +42,39 @@ public final class InterviewPromptTemplates {
                   "orderIndex": 3,
                   "content": "Nội dung câu hỏi...",
                   "questionType": "TECHNICAL",
-                  "category": "Kiến thức nâng cao",
+                  "category": "Kiến thức nền tảng",
                   "expectedKeywords": "từ khóa mong đợi"
                 },
                 {
                   "orderIndex": 4,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "TECHNICAL",
+                  "category": "Kiến thức nền tảng",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 5,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "TECHNICAL",
+                  "category": "Kiến thức nền tảng",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 6,
+                  "content": "Nội dung câu hỏi...",
+                  "questionType": "TECHNICAL",
+                  "category": "Kiến thức nền tảng",
+                  "expectedKeywords": "từ khóa mong đợi"
+                },
+                {
+                  "orderIndex": 7,
                   "content": "Nội dung câu hỏi...",
                   "questionType": "SITUATIONAL",
                   "category": "Tình huống thực tế",
                   "expectedKeywords": "từ khóa mong đợi"
                 },
                 {
-                  "orderIndex": 5,
+                  "orderIndex": 8,
                   "content": "Nội dung câu hỏi...",
                   "questionType": "BEHAVIORAL",
                   "category": "Hành vi STAR & Kỹ năng mềm",
@@ -66,13 +89,16 @@ public final class InterviewPromptTemplates {
             Vị trí: "%s", Cấp bậc: "%s"
             Câu hỏi: "%s"
             Câu trả lời của ứng viên: "%s"
-            Loại: %s
+            Loại câu hỏi: %s
 
-            Yêu cầu:
+            Quy tắc chấm điểm & rẽ nhánh câu hỏi:
             - Trả lời đúng, đủ ý, có phân tích: Chấm 70.0 - 95.0 điểm.
             - Trả lời ngắn (< 20 từ) hoặc sơ sài: Chấm 25.0 - 45.0 điểm.
             - Trả lời sai hoặc không biết: Chấm 0.0 - 20.0 điểm.
-            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) đào sâu ngắn gọn; nếu không đặt null.
+            - QUY CHẾ RẼ NHÁNH CÂU HỎI:
+              + Nếu là câu Kỹ thuật nền tảng (TECHNICAL) và ứng viên trả lời xuất sắc (score >= 85.0): Đặt 1 câu hỏi nâng cao (followUpQuestion) đào sâu về bản chất/tối ưu/trường hợp biên; nếu score < 85.0 thì đặt null.
+              + Nếu là câu Kỹ thuật nâng cao (FOLLOW_UP): Nếu ứng viên trả lời tốt (score >= 70.0): có thể hỏi sâu tiếp 1 câu nâng cao ngắn gọn; nếu score < 70.0: BẮT BUỘC đặt followUpQuestion: null để quay về câu kỹ thuật nền tảng.
+              + Các loại câu khác (WARM_UP, SITUATIONAL, BEHAVIORAL): BẮT BUỘC đặt followUpQuestion: null.
 
             BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
@@ -87,15 +113,18 @@ public final class InterviewPromptTemplates {
             Vị trí: "%s", Cấp bậc: "%s"
             Câu hỏi: "%s"
             Câu trả lời ứng viên: "%s"
-            Loại: %s
+            Loại câu hỏi: %s
             Barem cốt lõi: %s
 
-            Quy tắc:
+            Quy tắc chấm điểm & rẽ nhánh câu hỏi:
             - Khớp > 70%% ý cốt lõi: 75.0 - 95.0 điểm.
             - Khớp 30%% - 70%% ý: 50.0 - 70.0 điểm.
             - Trả lời dưới 25 từ hoặc sơ sài: 25.0 - 40.0 điểm.
             - Trả lời sai hoặc bỏ qua: 0.0 - 20.0 điểm.
-            - Nếu câu hỏi chính và ứng viên trả lời tốt (score >= 80), đặt 1 câu hỏi phụ (followUpQuestion) ngắn gọn; nếu không đặt null.
+            - QUY CHẾ RẼ NHÁNH CÂU HỎI:
+              + Nếu là câu Kỹ thuật nền tảng (TECHNICAL) và ứng viên trả lời xuất sắc (score >= 85.0): Đặt 1 câu hỏi nâng cao (followUpQuestion) đào sâu về bản chất/tối ưu; nếu score < 85.0 đặt null.
+              + Nếu là câu Kỹ thuật nâng cao (FOLLOW_UP): Nếu ứng viên trả lời tốt (score >= 70.0): có thể hỏi sâu tiếp; nếu score < 70.0: BẮT BUỘC đặt followUpQuestion: null để quay về câu kỹ thuật nền tảng.
+              + Các loại câu khác (WARM_UP, SITUATIONAL, BEHAVIORAL): BẮT BUỘC đặt followUpQuestion: null.
 
             BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
             {
@@ -164,13 +193,13 @@ public final class InterviewPromptTemplates {
             - Dự án thực tế trong CV: "%s"
 
             Hãy suy luận và tạo ra chính xác 2 câu hỏi phỏng vấn ĐẶC TRÙNG THEO VỊ TRÍ, THỰC TẾ, CỤ THỂ và TUYỆT ĐỐI KHÔNG DÙNG CÂU HỎI MẪU CHUNG CHUNG:
-            1. Câu 1 (Loại: SITUATIONAL - Xử lý sự cố kỹ thuật thực tế):
-               - Phải đặt một bài toán sự cố kỹ thuật ĐẶC THÙ của vị trí %s và gắn liền với tech stack / dự án của ứng viên.
-               - NẾU LÀ FRONTEND: Đặt sự cố về layout shift (CLS), rò rỉ bộ nhớ (memory leak do unmounted components/event listeners), giật lag do re-render vô hạn, vỡ layout trên mobile/cross-browser, bundle size quá nặng làm chậm First Load, hoặc CORS/xử lý API fail.
-               - NẾU LÀ BACKEND: Đặt sự cố về deadlock cơ sở dữ liệu, slow query làm nghẽn connection pool, tràn bộ nhớ Heap (OutOfMemoryError), race condition khi nhiều request đồng thời, hoặc microservice cascading timeout.
-               - NẾU LÀ MOBILE: Đặt sự cố về crash app trên Android phân mảnh, memory footprint cao bị OS kill ngầm, frame drop / lag giật khi render FlatList/RecyclerView, hoặc mất mạng đột ngột khi đang sync dữ liệu offline.
-               - NẾU LÀ DEVOPS: Đặt sự cố Pod Kubernetes bị CrashLoopBackOff/OOMKilled, pipeline CI/CD fail giờ chót trước khi release, hoặc traffic spike làm sập hệ thống.
-               - NẾU LÀ AI / DATA: Đặt sự cố về Out of Memory khi train/inference, inference latency quá cao trên production, data drift hoặc mô hình bị hallucination.
+            1. Câu 1 (Loại: SITUATIONAL - Xử lý sự cố kỹ thuật dựa trên ngữ cảnh dự án đã từng tham gia trong CV):
+               - BẮT BUỘC ĐẶT CÂU HỎI DỰA TRÊN NGỮ CẢNH DỰ ÁN THỰC TẾ TRONG CV MÀ ỨNG VIÊN ĐÃ TỪNG THAM GIA: "%s". Câu hỏi phải mở đầu gắn liền với dự án này (Ví dụ: "Trong dự án [Tên dự án] bạn từng tham gia phát triển sử dụng [Tech stack], khi...").
+               - NẾU LÀ FRONTEND: Đặt sự cố về layout shift (CLS), rò rỉ bộ nhớ (memory leak do unmounted components/event listeners), giật lag do re-render vô hạn, vỡ layout trên mobile/cross-browser, bundle size quá nặng làm chậm First Load, hoặc CORS/xử lý API fail trong dự án đó.
+               - NẾU LÀ BACKEND: Đặt sự cố về deadlock cơ sở dữ liệu, slow query làm nghẽn connection pool, tràn bộ nhớ Heap (OutOfMemoryError), race condition khi nhiều request đồng thời, hoặc microservice cascading timeout trong dự án đó.
+               - NẾU LÀ MOBILE: Đặt sự cố về crash app trên Android phân mảnh, memory footprint cao bị OS kill ngầm, frame drop / lag giật khi render FlatList/RecyclerView, hoặc mất mạng đột ngột khi đang sync dữ liệu offline trong dự án đó.
+               - NẾU LÀ DEVOPS: Đặt sự cố Pod Kubernetes bị CrashLoopBackOff/OOMKilled, pipeline CI/CD fail giờ chót trước khi release, hoặc traffic spike làm sập hệ thống của dự án đó.
+               - NẾU LÀ AI / DATA: Đặt sự cố về Out of Memory khi train/inference, inference latency quá cao trên production, data drift hoặc mô hình bị hallucination trong dự án đó.
 
             2. Câu 2 (Loại: BEHAVIORAL - Kỹ năng mềm, làm việc nhóm theo mô hình STAR):
                - Phải đặt tình huống làm việc nhóm THỰC TẾ, ĐẶC THÙ cho vị trí %s khi tương tác với các vai trò khác (như phối hợp giữa Frontend với Backend/UI-UX Designer, hoặc Backend với DevOps/Product Owner, v.v.).

@@ -10,7 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import com.devready.admin.dto.response.FlashcardImportResponse;
-import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
+import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
 
 import java.util.UUID;
 

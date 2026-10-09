@@ -9,7 +9,7 @@ import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
-import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
+import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

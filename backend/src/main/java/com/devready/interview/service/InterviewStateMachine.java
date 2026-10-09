@@ -1,12 +1,28 @@
 package com.devready.interview.service;
 
 import com.devready.interview.enums.InterviewStage;
+import com.devready.interview.enums.QuestionType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 public class InterviewStateMachine {
+
+    /**
+     * Xác định giai đoạn trực tiếp theo loại câu hỏi của câu kế tiếp trong phiên phỏng vấn.
+     */
+    public InterviewStage determineStageByQuestionType(QuestionType questionType) {
+        if (questionType == null) return InterviewStage.TECHNICAL_CORE;
+        return switch (questionType) {
+            case GREETING, WARM_UP -> InterviewStage.WARM_UP;
+            case TECHNICAL -> InterviewStage.TECHNICAL_CORE;
+            case FOLLOW_UP -> InterviewStage.FOLLOW_UP_DEEP_DIVE;
+            case SITUATIONAL -> InterviewStage.SYSTEM_SCENARIO;
+            case BEHAVIORAL -> InterviewStage.BEHAVIORAL_STAR;
+            case WRAP_UP -> InterviewStage.WRAP_UP;
+        };
+    }
 
     /**
      * Xác định giai đoạn tiếp theo của phiên phỏng vấn dựa trên trạng thái hiện tại,
@@ -26,12 +42,12 @@ public class InterviewStateMachine {
             return InterviewStage.FOLLOW_UP_DEEP_DIVE;
         }
 
-        // Chuyển pha tuần tự theo tiến trình 7 bước
+        // Chuyển pha tuần tự theo tiến trình 5 giai đoạn chính
         return switch (currentStage) {
             case GREETING -> InterviewStage.WARM_UP;
             case WARM_UP -> InterviewStage.TECHNICAL_CORE;
             case FOLLOW_UP_DEEP_DIVE -> {
-                int technicalThreshold = totalQuestions <= 5 ? 3 : Math.max(2, totalQuestions - 2);
+                int technicalThreshold = totalQuestions <= 5 ? 3 : Math.min(6, Math.max(2, totalQuestions - 2));
                 if (currentQuestionIndex < technicalThreshold) {
                     yield InterviewStage.TECHNICAL_CORE;
                 } else if (currentQuestionIndex < totalQuestions - 1) {
@@ -41,7 +57,7 @@ public class InterviewStateMachine {
                 }
             }
             case TECHNICAL_CORE -> {
-                int technicalThreshold = totalQuestions <= 5 ? 2 : Math.max(2, totalQuestions - 2);
+                int technicalThreshold = totalQuestions <= 5 ? 2 : Math.min(6, Math.max(2, totalQuestions - 2));
                 if (currentQuestionIndex >= technicalThreshold) {
                     yield InterviewStage.SYSTEM_SCENARIO;
                 }
@@ -69,24 +85,23 @@ public class InterviewStateMachine {
         if (stage == InterviewStage.COMPLETED) return 100;
         if (stage == InterviewStage.WRAP_UP) return 95;
 
-        if (totalQuestions <= 0) totalQuestions = 5;
+        if (totalQuestions <= 0) totalQuestions = 8;
         int safeIndex = Math.max(0, Math.min(currentQuestionIndex, totalQuestions));
         return Math.min(90, (int) Math.round(((double) safeIndex / totalQuestions) * 85.0 + 5.0));
     }
 
     /**
-     * Trả về tiêu đề hiển thị thân thiện của từng giai đoạn phỏng vấn.
+     * Trả về tiêu đề hiển thị thân thiện của 5 giai đoạn phỏng vấn chuẩn.
      */
     public String getStageTitle(InterviewStage stage) {
         if (stage == null) return "Khởi tạo";
         return switch (stage) {
-            case GREETING -> "1. Chào hỏi & Nhập cuộc";
-            case WARM_UP -> "2. Khởi động & Giới thiệu bản thân";
-            case TECHNICAL_CORE -> "3. Phỏng vấn Kỹ thuật Chuyên môn";
-            case FOLLOW_UP_DEEP_DIVE -> "4. Hỏi xoáy Đáp xoay (Deep-Dive)";
-            case SYSTEM_SCENARIO -> "5. Xử lý Sự cố & Tình huống Thực tế";
-            case BEHAVIORAL_STAR -> "6. Kỹ năng Mềm & Tình huống STAR";
-            case WRAP_UP -> "7. Tổng kết & Đặt câu hỏi cho Nhà tuyển dụng";
+            case GREETING, WARM_UP -> "1. Khởi động & Giới thiệu bản thân (Warm-up)";
+            case TECHNICAL_CORE -> "2. Phỏng vấn Kỹ thuật Nền tảng (Technical Core)";
+            case FOLLOW_UP_DEEP_DIVE -> "3. Kỹ thuật Nâng cao & Đào sâu (Deep-Dive)";
+            case SYSTEM_SCENARIO -> "4. Xử lý Tình huống & Sự cố (Situational)";
+            case BEHAVIORAL_STAR -> "5. Kỹ năng Mềm & Hành vi (Behavioral STAR)";
+            case WRAP_UP -> "Tổng kết phỏng vấn";
             case COMPLETED -> "Hoàn thành phỏng vấn";
         };
     }

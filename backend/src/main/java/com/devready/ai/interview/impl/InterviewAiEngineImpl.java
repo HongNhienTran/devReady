@@ -156,6 +156,19 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     String followUp = root.hasNonNull("followUpQuestion") && !root.get("followUpQuestion").asText().isBlank()
                             ? root.get("followUpQuestion").asText() : null;
 
+                    // Chốt chặn quy chế rẽ nhánh câu hỏi:
+                    if (!isFollowUp) {
+                        // Câu kỹ thuật nền tảng: Chỉ kích hoạt câu hỏi nâng cao khi điểm >= 85
+                        if (finalScore < 85.0f) {
+                            followUp = null;
+                        }
+                    } else {
+                        // Câu hỏi nâng cao: Nếu điểm < 70 thì dừng hỏi nâng cao để quay về câu kỹ thuật nền tảng
+                        if (finalScore < 70.0f) {
+                            followUp = null;
+                        }
+                    }
+
                     return AnswerEvaluationResult.builder()
                             .score(finalScore)
                             .feedback(feedback)
@@ -628,7 +641,13 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         String followUp = null;
 
         // Phân loại điểm số dựa trên độ khớp từ khóa và độ dài phân tích
-        if (matchedKeywordCount == 0 && wordCount < 30) {
+        if (matchedKeywordCount >= 5 && wordCount >= 50) {
+            score = isFresher ? 88.0f : 92.0f;
+            feedback = "Câu trả lời rất xuất sắc, làm chủ kiến thức, lập luận mạch lạc, có chiều sâu kỹ thuật và bao quát được các lưu ý chuyên môn.";
+        } else if (matchedKeywordCount >= 3 && wordCount >= 35) {
+            score = isFresher ? 75.0f : 82.0f;
+            feedback = "Ứng viên đã trả lời khá tốt, bám sát các ý chính của barem câu hỏi. Cần bổ sung ví dụ thực tế chuyên sâu để đạt điểm tối đa.";
+        } else if (matchedKeywordCount == 0 && wordCount < 30) {
             score = isFresher ? 28.0f : 35.0f;
             feedback = "Câu trả lời chưa đúng trọng tâm hoặc thiếu hoàn toàn các thuật ngữ kỹ thuật cốt lõi của chủ đề.";
         } else if (matchedKeywordCount <= 1 && wordCount < 30) {
@@ -637,26 +656,32 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         } else if (matchedKeywordCount <= 2 && wordCount < 45) {
             score = isFresher ? 58.0f : 65.0f;
             feedback = "Ứng viên trả lời đúng định hướng cơ bản. Tuy nhiên bạn cần phân tích sâu hơn về nguyên lý hoạt động bên dưới và các trường hợp lỗi thường gặp.";
-        } else if (matchedKeywordCount >= 3 && wordCount >= 35) {
-            score = isFresher ? 75.0f : 82.0f;
-            feedback = "Ứng viên đã trả lời khá tốt, bám sát các ý chính của barem câu hỏi. Cần bổ sung ví dụ thực tế chuyên sâu để đạt điểm tối đa.";
-        } else if (matchedKeywordCount >= 5 && wordCount >= 60) {
-            score = isFresher ? 88.0f : 92.0f;
-            feedback = "Câu trả lời rất xuất sắc, làm chủ kiến thức, lập luận mạch lạc, có chiều sâu kỹ thuật và bao quát được các lưu ý chuyên môn.";
         } else {
             // Mức trung bình
             score = isFresher ? 60.0f : 70.0f;
             feedback = "Ứng viên nắm được nội dung cơ bản nhưng phần trình bày còn cần thêm ví dụ minh họa và phân tích các trường hợp biên.";
         }
 
-        // Kích hoạt hỏi xoáy đào sâu (Dynamic Follow-up)
+        // Kích hoạt hỏi xoáy đào sâu (Dynamic Follow-up) theo quy chế ngưỡng điểm
         if (!isFollowUp) {
-            if (lowerAns.contains("redis")) {
-                followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis như thế nào?";
-            } else if (matchedKeywordCount >= 2 && wordCount >= 30) {
-                followUp = isFresher
-                        ? "Bạn có thể chia sẻ một bài học kinh nghiệm hoặc cách bạn debug khi gặp sự cố với vấn đề này trong dự án không?"
-                        : "Bạn có thể cho một ví dụ thực tế trong dự án về cách áp dụng vấn đề này không?";
+            // Câu kỹ thuật nền tảng: Chỉ chuyển sang câu hỏi nâng cao khi điểm >= 85.0f
+            if (score >= 85.0f) {
+                if (lowerAns.contains("redis")) {
+                    followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis ở quy mô lớn như thế nào?";
+                } else if (lowerAns.contains("sql") || lowerAns.contains("database")) {
+                    followUp = "Trong hệ cơ sở dữ liệu phân tán, bạn giải quyết bài toán Deadlock và Race Condition khi nhiều giao dịch ghi đồng thời ra sao?";
+                } else {
+                    followUp = isFresher
+                            ? "Rất tốt! Bạn có thể chia sẻ một bài học kinh nghiệm hoặc cách bạn debug khi gặp sự cố hiệu năng với vấn đề này trong dự án không?"
+                            : "Rất tốt! Vậy trong trường hợp hệ thống chịu tải cao và gặp giới hạn tài nguyên bộ nhớ/CPU, bạn sẽ tối ưu hóa vấn đề này như thế nào?";
+                }
+            }
+        } else {
+            // Câu hỏi nâng cao: Nếu trả lời >= 70.0f tốt thì có thể hỏi sâu tiếp, còn < 70.0f thì dừng để quay về câu nền tảng
+            if (score >= 70.0f && wordCount >= 35) {
+                followUp = "Bạn có thể phân tích thêm một trường hợp lỗi biên (edge case) phức tạp mà bạn từng xử lý với kiến trúc này không?";
+            } else {
+                followUp = null;
             }
         }
 
@@ -724,8 +749,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         }
         float overallScore = Math.round(weightedOverall * 10.0f) / 10.0f;
 
-        String rec = overallScore >= 80.0f ? "STRONG_HIRE" : (overallScore >= 65.0f ? "HIRE" : (overallScore >= 45.0f ? "TRAIN_MORE" : "NO_HIRE"));
-        String summary = overallScore >= 65.0f
+        String rec = overallScore >= 85.0f ? "STRONG_HIRE" : (overallScore >= 70.0f ? "HIRE" : (overallScore >= 50.0f ? "TRAIN_MORE" : "NO_HIRE"));
+        String summary = overallScore >= 70.0f
                 ? String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level)
                 : String.format("Ứng viên còn thiếu sót nhiều kiến thức nền tảng quan trọng cho vị trí %s (%s). Cần dành thời gian ôn tập và bổ sung kiến thức kỹ thuật.", position, level);
 

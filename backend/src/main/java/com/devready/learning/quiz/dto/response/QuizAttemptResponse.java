@@ -1,7 +1,7 @@
 package com.devready.learning.quiz.dto.response;
 
 import com.devready.learning.enums.AttemptStatus;
-import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.enums.QuizMode;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

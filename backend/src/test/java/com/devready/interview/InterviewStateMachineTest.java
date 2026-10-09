@@ -1,6 +1,7 @@
 package com.devready.interview;
 
 import com.devready.interview.enums.InterviewStage;
+import com.devready.interview.enums.QuestionType;
 import com.devready.interview.service.InterviewStateMachine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +19,7 @@ class InterviewStateMachineTest {
     }
 
     @Test
-    @DisplayName("Should transition smoothly through normal 7-stage interview lifecycle")
+    @DisplayName("Should transition smoothly through normal interview lifecycle")
     void testNormalLifecycleTransitions() {
         // 1. Initial / null -> GREETING
         assertEquals(InterviewStage.GREETING, stateMachine.determineNextStage(null, 0, 5, false));
@@ -32,7 +33,7 @@ class InterviewStateMachineTest {
         // 4. TECHNICAL_CORE -> TECHNICAL_CORE (when question index is 1)
         assertEquals(InterviewStage.TECHNICAL_CORE, stateMachine.determineNextStage(InterviewStage.TECHNICAL_CORE, 1, 5, false));
 
-        // 5. TECHNICAL_CORE -> SYSTEM_SCENARIO (when question index >= 2)
+        // 5. TECHNICAL_CORE -> SYSTEM_SCENARIO (when question index >= 2 in 5-question mode)
         assertEquals(InterviewStage.SYSTEM_SCENARIO, stateMachine.determineNextStage(InterviewStage.TECHNICAL_CORE, 2, 5, false));
 
         // 6. SYSTEM_SCENARIO -> BEHAVIORAL_STAR
@@ -62,14 +63,24 @@ class InterviewStateMachineTest {
     }
 
     @Test
+    @DisplayName("Should correctly determine stage directly by QuestionType")
+    void testDetermineStageByQuestionType() {
+        assertEquals(InterviewStage.WARM_UP, stateMachine.determineStageByQuestionType(QuestionType.WARM_UP));
+        assertEquals(InterviewStage.TECHNICAL_CORE, stateMachine.determineStageByQuestionType(QuestionType.TECHNICAL));
+        assertEquals(InterviewStage.FOLLOW_UP_DEEP_DIVE, stateMachine.determineStageByQuestionType(QuestionType.FOLLOW_UP));
+        assertEquals(InterviewStage.SYSTEM_SCENARIO, stateMachine.determineStageByQuestionType(QuestionType.SITUATIONAL));
+        assertEquals(InterviewStage.BEHAVIORAL_STAR, stateMachine.determineStageByQuestionType(QuestionType.BEHAVIORAL));
+    }
+
+    @Test
     @DisplayName("Should correctly identify session completion and calculate progress")
     void testProgressAndCompletion() {
         assertTrue(stateMachine.isSessionCompleted(InterviewStage.COMPLETED));
         assertFalse(stateMachine.isSessionCompleted(InterviewStage.TECHNICAL_CORE));
 
-        assertEquals(0, stateMachine.calculateProgressPercentage(InterviewStage.GREETING, 0, 5));
-        assertEquals(100, stateMachine.calculateProgressPercentage(InterviewStage.COMPLETED, 5, 5));
-        assertTrue(stateMachine.calculateProgressPercentage(InterviewStage.TECHNICAL_CORE, 2, 5) > 0);
+        assertEquals(0, stateMachine.calculateProgressPercentage(InterviewStage.GREETING, 0, 8));
+        assertEquals(100, stateMachine.calculateProgressPercentage(InterviewStage.COMPLETED, 8, 8));
+        assertTrue(stateMachine.calculateProgressPercentage(InterviewStage.TECHNICAL_CORE, 2, 8) > 0);
 
         assertNotNull(stateMachine.getStageTitle(InterviewStage.TECHNICAL_CORE));
     }

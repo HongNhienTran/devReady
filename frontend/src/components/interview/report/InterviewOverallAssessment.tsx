@@ -21,22 +21,15 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
     }
     if (score >= 70) {
       return {
-        label: 'Tốt / Đạt chuẩn',
+        label: 'Khá / Đạt chuẩn',
         color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800',
         description: 'Ứng viên đáp ứng tốt các yêu cầu kỹ thuật trọng tâm cho vị trí ứng tuyển.',
       };
     }
-    if (score >= 50) {
-      return {
-        label: 'Tiềm năng - Cần rèn luyện thêm',
-        color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800',
-        description: 'Ứng viên hiểu kiến thức căn bản nhưng cần trau dồi thêm kinh nghiệm thực chiến và bẫy kỹ thuật.',
-      };
-    }
     return {
-      label: 'Cần củng cố kiến thức',
-      color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800',
-      description: 'Ứng viên cần bổ sung nền tảng chuyên môn vững chắc trước khi tham gia phỏng vấn thực tế.',
+      label: 'Cần rèn luyện thêm',
+      color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800',
+      description: 'Ứng viên cần củng cố thêm kiến thức chuyên môn cốt lõi và rèn luyện kỹ năng thực chiến trước khi phỏng vấn chính thức.',
     };
   };
 

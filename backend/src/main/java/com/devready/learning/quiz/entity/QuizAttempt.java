@@ -1,7 +1,7 @@
 package com.devready.learning.quiz.entity;
 
 import com.devready.learning.enums.AttemptStatus;
-import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.enums.QuizMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

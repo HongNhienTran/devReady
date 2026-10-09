@@ -6,6 +6,7 @@ export interface FullscreenProctoringState {
   violationCount: number;
   lastViolationReason: string;
   focusScore: number;
+  isTerminated: boolean;
   enterFullscreen: () => Promise<void>;
   exitFullscreen: () => Promise<void>;
   resumeInterview: () => Promise<void>;
@@ -15,6 +16,7 @@ interface UseFullscreenProctoringOptions {
   enabled?: boolean;
   maxViolations?: number;
   onViolation?: (reason: string, count: number) => void;
+  onMaxViolationsReached?: (reason: string, count: number) => void;
 }
 
 export const useFullscreenProctoring = (
@@ -24,6 +26,7 @@ export const useFullscreenProctoring = (
     enabled = true,
     maxViolations = 3,
     onViolation,
+    onMaxViolationsReached,
   } = options;
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => {
@@ -36,7 +39,9 @@ export const useFullscreenProctoring = (
   const [violationCount, setViolationCount] = useState<number>(0);
   const [lastViolationReason, setLastViolationReason] = useState<string>('');
   const [focusScore, setFocusScore] = useState<number>(100);
+  const [isTerminated, setIsTerminated] = useState<boolean>(false);
 
+  const isTerminatedRef = useRef<boolean>(false);
   const isIntentionallyExiting = useRef<boolean>(false);
   const hasInitialized = useRef<boolean>(false);
 
@@ -46,7 +51,9 @@ export const useFullscreenProctoring = (
       const elem = document.documentElement;
       if (document.fullscreenElement) {
         setIsFullscreen(true);
-        setIsLocked(false);
+        if (!isTerminatedRef.current) {
+          setIsLocked(false);
+        }
         return;
       }
 
@@ -58,7 +65,9 @@ export const useFullscreenProctoring = (
         await (elem as any).msRequestFullscreen();
       }
       setIsFullscreen(true);
-      setIsLocked(false);
+      if (!isTerminatedRef.current) {
+        setIsLocked(false);
+      }
     } catch (err) {
       console.warn('>>> Không thể kích hoạt Fullscreen:', err);
     }
@@ -87,31 +96,48 @@ export const useFullscreenProctoring = (
   // Record a violation & update score
   const recordViolation = useCallback(
     (reason: string) => {
-      if (!enabled || isIntentionallyExiting.current) return;
+      if (!enabled || isIntentionallyExiting.current || isTerminatedRef.current) return;
 
       setViolationCount((prevCount) => {
         const nextCount = prevCount + 1;
         setLastViolationReason(reason);
         setIsLocked(true);
 
-        // Mỗi lần vi phạm trừ điểm dựa theo maxViolations, tối thiểu 20 điểm
-        const penaltyPerViolation = Math.round(80 / Math.max(1, maxViolations));
-        setFocusScore((prevScore) => Math.max(20, prevScore - penaltyPerViolation));
+        const hasExceeded = nextCount >= maxViolations;
+        if (hasExceeded) {
+          isTerminatedRef.current = true;
+          setIsTerminated(true);
+          // Vi phạm quá số lần cho phép: Trừ toàn bộ điểm tác phong (0 điểm)
+          setFocusScore(0);
+        } else {
+          // Mỗi lần vi phạm trừ điểm dựa theo maxViolations, tối thiểu 20 điểm
+          const penaltyPerViolation = Math.round(80 / Math.max(1, maxViolations));
+          setFocusScore((prevScore) => Math.max(20, prevScore - penaltyPerViolation));
+        }
 
         if (onViolation) {
           onViolation(reason, nextCount);
         }
+
+        if (hasExceeded && onMaxViolationsReached) {
+          onMaxViolationsReached(reason, nextCount);
+        }
+
         return nextCount;
       });
     },
-    [enabled, maxViolations, onViolation]
+    [enabled, maxViolations, onViolation, onMaxViolationsReached]
   );
 
   // Resume interview after user clicks button in overlay
   const resumeInterview = useCallback(async () => {
+    if (isTerminatedRef.current || violationCount >= maxViolations) {
+      console.warn('>>> Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá số lần cho phép.');
+      return;
+    }
     await enterFullscreen();
     setIsLocked(false);
-  }, [enterFullscreen]);
+  }, [enterFullscreen, violationCount, maxViolations]);
 
   // Lắng nghe sự kiện Fullscreen thay đổi
   useEffect(() => {
@@ -131,7 +157,9 @@ export const useFullscreenProctoring = (
         }
       } else {
         hasInitialized.current = true;
-        setIsLocked(false);
+        if (!isTerminatedRef.current) {
+          setIsLocked(false);
+        }
       }
     };
 
@@ -233,6 +261,7 @@ export const useFullscreenProctoring = (
     violationCount,
     lastViolationReason,
     focusScore,
+    isTerminated,
     enterFullscreen,
     exitFullscreen,
     resumeInterview,

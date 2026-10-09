@@ -91,7 +91,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         color: '#2563EB',
         description: 'Động từ hành động & số liệu kết quả đo lường',
         reason:
-          contentScore >= 80
+          contentScore >= 85
             ? 'Kinh nghiệm mô tả chi tiết, thể hiện rõ vai trò và đóng góp cụ thể trong các dự án thực tế.'
             : contentScore >= 70
             ? 'Đã nêu được các dự án chính, nhưng cần bổ sung thêm số liệu đo lường cụ thể (KPIs, % tăng trưởng, thời gian xử lý).'
@@ -117,7 +117,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         color: '#6366F1',
         description: 'Văn phong chuyên nghiệp, chuẩn mực Google XYZ',
         reason:
-          styleScore >= 80
+          styleScore >= 85
             ? 'Văn phong chuyên nghiệp, diễn đạt gãy gọn theo công thức chuẩn mực Google XYZ (Thực hiện X, đo lường bởi Y, bằng cách Z).'
             : styleScore >= 70
             ? 'Cách hành văn tương đối tốt; nên thay các câu bị động bằng động từ hành động chủ động, dứt khoát hơn.'
@@ -144,9 +144,9 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         description: 'Độ tương thích từ khóa công nghệ với JD vị trí',
         reason:
           hasSkillsScore && skillsScore !== null
-            ? skillsScore >= 80
+            ? skillsScore >= 85
               ? `Độ tương thích kỹ năng rất cao với vị trí ${report.targetPosition || 'ứng tuyển'}, khớp hầu hết các yêu cầu công nghệ${report.matchedSoftSkills && report.matchedSoftSkills.length > 0 ? ` và thể hiện tốt ${report.matchedSoftSkills.length} kỹ năng mềm cốt lõi` : ''}.`
-              : skillsScore >= 65
+              : skillsScore >= 70
               ? `Đã khớp ${report.matchedSkills?.length || 0} kỹ năng chính${report.matchedSoftSkills && report.matchedSoftSkills.length > 0 ? ` (${report.matchedSoftSkills.length} kỹ năng mềm)` : ''}; cần bổ sung thêm từ khóa chuyên sâu từ JD${report.missingSkills && report.missingSkills.length > 0 ? ` (${report.missingSkills.slice(0, 3).join(', ')})` : ''}.`
               : `Độ tương thích kỹ năng còn thấp so với yêu cầu công việc${report.missingSkills && report.missingSkills.length > 0 ? `; thiếu các từ khóa then chốt: ${report.missingSkills.slice(0, 3).join(', ')}` : ''}.`
             : 'Ứng viên chưa cung cấp Bản mô tả công việc (JD) cụ thể của doanh nghiệp. Để đảm bảo tính khách quan và tránh áp đặt tiêu chuẩn của JD mẫu chung chung, hệ thống không tính điểm kỹ năng vào điểm tổng thể.',

@@ -27,4 +27,9 @@ public interface InterviewQuestionBankService {
      * Xây dựng Bản đồ phỏng vấn thích ứng thông minh (CV-Driven Interview Blueprint)
      */
     InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, String cvExperience, String cvMissingSkills);
+
+    /**
+     * Tìm câu hỏi thay thế theo level (CƠ BẢN hoặc TRUNG BÌNH) từ Ngân hàng câu hỏi
+     */
+    InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, java.util.Set<String> excludedQuestions);
 }

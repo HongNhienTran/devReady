@@ -28,6 +28,7 @@ interface TextInterviewRoomProps {
   violationCount?: number;
   focusScore?: number;
   isFullscreen?: boolean;
+  isTerminated?: boolean;
 }
 
 interface ChatMessage {
@@ -50,6 +51,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   violationCount = 0,
   focusScore = 100,
   isFullscreen = true,
+  isTerminated = false,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>('');
@@ -364,6 +366,13 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
 
       {/* Input Text Box Bar */}
       <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-2.5">
+        {isTerminated && (
+          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+            <span>Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá số lần cho phép.</span>
+          </div>
+        )}
+
         {/* Code Snippet Input Component */}
         <InterviewCodeSnippetInput
           code={codeSnippet}
@@ -379,10 +388,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           <button
             type="button"
             onClick={toggleMic}
+            disabled={isSubmitting || isTerminated}
             className={`p-3 rounded-2xl transition shrink-0 ${
               isMicOn
                 ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30 animate-pulse'
-                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
+                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
             }`}
             title={isMicOn ? 'Tắt nhận diện giọng nói' : 'Bật nhận diện giọng nói (STT)'}
           >
@@ -394,17 +404,18 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             ref={textareaRef}
             rows={2}
             value={inputText}
+            disabled={isSubmitting || isTerminated}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Nhập câu trả lời của bạn... (Nhấn Enter để gửi ngay, Shift+Enter để xuống dòng)"
-            className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition"
+            placeholder={isTerminated ? "Buổi phỏng vấn đã bị đình chỉ..." : "Nhập câu trả lời của bạn... (Nhấn Enter để gửi ngay, Shift+Enter để xuống dòng)"}
+            className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition disabled:opacity-50"
           />
 
           {/* Send Button */}
           <button
             type="button"
             onClick={handleSend}
-            disabled={isSubmitting || (!inputText.trim() && !codeSnippet.trim())}
+            disabled={isSubmitting || isTerminated || (!inputText.trim() && !codeSnippet.trim())}
             className="p-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white shadow-md shadow-brand-500/25 active:scale-95 transition disabled:opacity-50 shrink-0 cursor-pointer"
           >
             {isSubmitting ? (
