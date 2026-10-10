@@ -27,7 +27,8 @@ public class StartInterviewRequest {
     @Schema(description = "Cấp bậc", example = "Junior")
     private String level;
 
-    @Schema(description = "Chủ đề trọng tâm muốn phỏng vấn", example = "Spring Boot, REST API & PostgreSQL")
+    @NotBlank(message = "Bản mô tả công việc (JD) hoặc chủ đề phỏng vấn không được để trống")
+    @Schema(description = "Bản mô tả công việc (JD) hoặc chủ đề trọng tâm muốn phỏng vấn", example = "Spring Boot, REST API & PostgreSQL")
     private String topic;
 
     @Schema(description = "Chế độ phỏng vấn (VIDEO_CALL hoặc TEXT_CHAT)", example = "VIDEO_CALL")

@@ -118,7 +118,7 @@ export const InterviewPage: React.FC = () => {
   }, [location.state]);
 
   // Trạng thái hoàn thành từng bước để kết nối đường line và đánh dấu nhắc nhở
-  const isStep1Done = Boolean(position && level);
+  const isStep1Done = Boolean(position && level && jobDescription.trim());
   const isStep2Done = Boolean(selectedFile || (useExistingCv && selectedCvId));
   const isStep3Done = Boolean(interviewType);
 
@@ -203,6 +203,14 @@ export const InterviewPage: React.FC = () => {
         hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước 1',
       });
     }
+    if (!jobDescription || !jobDescription.trim()) {
+      missing.push({
+        id: 'jobDescription',
+        step: 1,
+        title: 'Bản mô tả công việc (JD)',
+        hint: 'Vui lòng dán nội dung bản mô tả công việc (JD) mục tiêu tại Bước 1',
+      });
+    }
     if (!interviewType) {
       missing.push({
         id: 'interviewType',
@@ -260,9 +268,9 @@ export const InterviewPage: React.FC = () => {
           ? 'AI Engineer'
           : 'Software Engineer';
 
-      const rawTopic = techStack.length > 0 ? techStack.join(', ') : jobDescription;
+      const rawTopic = jobDescription.trim() || (techStack.length > 0 ? techStack.join(', ') : 'Kiến thức cốt lõi & Tình huống thực tế');
       // Giới hạn độ dài topic an toàn tối đa 240 ký tự (tránh vượt quá column topic varchar(255))
-      const safeTopic = (rawTopic || 'Kiến thức cốt lõi & Tình huống thực tế').slice(0, 240);
+      const safeTopic = rawTopic.slice(0, 240);
 
       const payload: any = {
         position: positionLabel,

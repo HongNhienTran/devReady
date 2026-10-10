@@ -59,13 +59,17 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
     }
   };
 
-  // Phân tích định vị nghề nghiệp: Chỉ gợi ý khi hệ thống nhận định một vị trí khác phù hợp hơn với hồ sơ
+  // Phân tích định vị nghề nghiệp: Luôn đưa ra nhận định vị trí phù hợp dựa theo kỹ năng có trong CV
   const getCareerFitAnalysis = () => {
-    if (!displaySuggestedJob || isCareerAligned) {
+    if (!displaySuggestedJob) {
       return null;
     }
 
-    return `Gợi ý định hướng nghề nghiệp: Qua phân tích tổng thể hồ sơ và kinh nghiệm thực tế, hệ thống nhận định năng lực hiện tại của bạn đang thể hiện thế mạnh rõ nét và phù hợp hơn với vị trí ${displaySuggestedJob} (các kỹ năng và dự án đã tích lũy chủ yếu xoay quanh mảng này). Nếu bạn vẫn mong muốn theo đuổi vị trí mục tiêu ${displayTargetPosition}, bạn nên chủ động trang bị thêm các công nghệ trọng tâm còn thiếu${missingSkillsSnippet} và bổ sung các dự án thực tế theo đúng định hướng này để tăng sức cạnh tranh trước nhà tuyển dụng.`;
+    if (!isCareerAligned) {
+      return `Gợi ý định hướng nghề nghiệp: Qua phân tích toàn diện các kỹ năng và kinh nghiệm thực tế trong CV, hệ thống nhận định năng lực của bạn đang thể hiện thế mạnh nổi trội và phù hợp hơn với vị trí ${displaySuggestedJob} (các kỹ năng và dự án đã tích lũy chủ yếu xoay quanh mảng này). Nếu bạn vẫn mong muốn theo đuổi vị trí mục tiêu ${displayTargetPosition}, bạn nên chủ động trang bị thêm các công nghệ trọng tâm còn thiếu${missingSkillsSnippet} và bổ sung các dự án thực tế theo đúng định hướng này để tăng sức cạnh tranh trước nhà tuyển dụng.`;
+    }
+
+    return `Định hướng nghề nghiệp phù hợp: Dựa trên phân tích các kỹ năng công nghệ và kinh nghiệm thực tế có trong CV, hồ sơ của bạn thể hiện thế mạnh rõ nét và rất phù hợp với vị trí ${displaySuggestedJob}. Bộ kỹ năng hiện tại là điểm tựa vững chắc để bạn tự tin ứng tuyển vị trí này.`;
   };
 
   const coreText = getCoreAssessment();

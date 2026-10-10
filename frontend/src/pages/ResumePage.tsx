@@ -17,7 +17,6 @@ export const ResumePage: React.FC = () => {
   // Form State - Khởi tạo trống, người dùng tự chọn
   const [position, setPosition] = useState<Position | ''>('');
   const [level, setLevel] = useState<CandidateLevel | ''>('');
-  const [techStack, setTechStack] = useState<string[]>([]);
   const [jobDescription, setJobDescription] = useState<string>('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -146,7 +145,7 @@ export const ResumePage: React.FC = () => {
       const evalRes = await resumeService.evaluateResume(targetCvId, {
         targetPosition: position.replace('_', ' '),
         targetLevel: level,
-        targetTechStack: techStack.join(', '),
+        targetTechStack: '',
         jobDescriptionText: jobDescription.trim() || undefined,
       });
 
@@ -274,8 +273,6 @@ export const ResumePage: React.FC = () => {
                   onPositionChange={setPosition}
                   level={level}
                   onLevelChange={setLevel}
-                  techStack={techStack}
-                  onTechStackChange={setTechStack}
                   jobDescription={jobDescription}
                   onJobDescriptionChange={setJobDescription}
                 />
