@@ -74,6 +74,9 @@ public class InterviewServiceImpl implements InterviewService {
         if (candidateId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Candidate ID không hợp lệ");
         }
+        if (request.getTopic() == null || request.getTopic().trim().isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Bản mô tả công việc (JD) hoặc chủ đề phỏng vấn không được để trống");
+        }
 
         // 0. Đảm bảo bản ghi Candidate tồn tại trong database (tránh lỗi khóa ngoại interview_sessions_candidate_id_fkey)
         if (candidateRepository != null && !candidateRepository.existsById(candidateId)) {
@@ -133,9 +136,25 @@ public class InterviewServiceImpl implements InterviewService {
                             .expectedKeywords("kinh nghiệm, dự án, mục tiêu, vai trò")
                             .build());
 
-                    // Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV: lấy chính xác 5 câu TECHNICAL nền tảng
+                    // Xác định số lượng câu hỏi kỹ thuật linh hoạt theo Cấp bậc và Độ rộng Kỹ năng trong CV:
+                    // - INTERN hoặc CV ít kỹ năng (<= 2 tech stack): 3 câu Technical cốt lõi
+                    // - FRESHER hoặc CV trung bình (3-4 tech stack): 4 câu Technical bao quát
+                    // - JUNIOR trở lên hoặc CV đa kỹ năng (>= 5 tech stack): 5 câu Technical chuyên sâu
+                    String candidateLvl = request.getLevel() != null ? request.getLevel().toUpperCase() : "FRESHER";
+                    int matchedSkillCount = blueprint.getMatchedTechStacks() != null ? blueprint.getMatchedTechStacks().size() : 0;
+                    int projectCount = blueprint.getDetectedProjects() != null ? blueprint.getDetectedProjects().size() : 0;
+
+                    int maxTechQuestions;
+                    if (candidateLvl.contains("INTERN")) {
+                        // INTERN: 2 câu kỹ thuật nếu CV mới bắt đầu (<= 2 skills & <= 1 dự án), 3 câu nếu có đồ án tốt
+                        maxTechQuestions = (matchedSkillCount <= 2 && projectCount <= 1) ? 2 : 3;
+                    } else {
+                        // FRESHER: 4 câu kỹ thuật nếu CV đa năng thực chiến (>= 4 skills & >= 2 dự án), 3 câu nếu tiêu chuẩn
+                        maxTechQuestions = (matchedSkillCount >= 4 && projectCount >= 2) ? 4 : 3;
+                    }
+                    maxTechQuestions = Math.min(maxTechQuestions, blueprint.getPrioritizedQuestions().size());
+
                     int idx = 2;
-                    int maxTechQuestions = Math.min(5, blueprint.getPrioritizedQuestions().size());
                     for (int i = 0; i < maxTechQuestions; i++) {
                         InterviewQuestionBank b = blueprint.getPrioritizedQuestions().get(i);
                         String bankSampleAnswer = b.getAnswerDetail();
@@ -184,7 +203,10 @@ public class InterviewServiceImpl implements InterviewService {
                     }
 
                     if (scenarioQuestions != null && !scenarioQuestions.isEmpty()) {
-                        for (GeneratedQuestionDto sq : scenarioQuestions) {
+                        // Đối với cấp bậc Intern: chỉ lấy 1 câu tình huống (SITUATIONAL) phù hợp để tránh làm ứng viên bị quá tải
+                        int maxScenario = candidateLvl.contains("INTERN") ? Math.min(1, scenarioQuestions.size()) : scenarioQuestions.size();
+                        for (int sIdx = 0; sIdx < maxScenario; sIdx++) {
+                            GeneratedQuestionDto sq = scenarioQuestions.get(sIdx);
                             generated.add(GeneratedQuestionDto.builder()
                                     .orderIndex(idx)
                                     .content(sq.getContent())
