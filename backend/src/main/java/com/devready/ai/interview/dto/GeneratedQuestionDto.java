@@ -14,4 +14,13 @@ public class GeneratedQuestionDto {
     private String category;
     private String expectedKeywords;
     private String sampleAnswer;
+
+    // Các trường nâng cao hỗ trợ module, competency, rubric và thời lượng
+    private String module; // FUNDAMENTALS, PROBLEM_SOLVING, CODE_READING, DEBUGGING, CODING, TESTING, PROJECT_EXPERIENCE, LEARNING_OWNERSHIP
+    private String competency;
+    private Double estimatedDurationMinutes;
+    private String rubric;
+    private String difficulty; // CƠ BẢN / TRUNG BÌNH
+    private String followUpQuestion;
+    private String source; // QUESTION_BANK / LLM_GENERATED
 }

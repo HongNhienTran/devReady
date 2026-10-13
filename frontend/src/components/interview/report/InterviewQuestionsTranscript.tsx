@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
 
@@ -75,6 +75,11 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      {q.module && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                          {q.module}
+                        </span>
+                      )}
                       {q.category && (
                         <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
                           {q.category}
@@ -123,7 +128,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               {isExpanded && (
                 <div className="p-5 sm:p-6 border-t border-slate-200/70 dark:border-slate-700/70 space-y-4">
                   {/* Full Question Text */}
-                  <div className="space-y-1.5 p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="space-y-2 p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80">
                     <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
                       <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
                       Nội dung câu hỏi:
@@ -131,6 +136,12 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                     <p className="text-slate-900 dark:text-slate-100 font-bold text-sm sm:text-base leading-relaxed">
                       {q.content}
                     </p>
+                    {q.rubric1To5 && (
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                        <strong className="text-slate-700 dark:text-slate-300">Tiêu chuẩn Rubric (1-5):</strong>{' '}
+                        <span>{q.rubric1To5}</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Khi ứng viên ĐÃ TRẢ LỜI */}
@@ -181,6 +192,29 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           </div>
                         </div>
                       </div>
+
+                      {/* Polished Answer & Key Improvements (Nâng cấp câu trả lời của bạn) */}
+                      {Boolean(q.answer?.polishedAnswer || q.answer?.keyImprovements) && (
+                        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-50/80 via-indigo-50/60 to-blue-50/60 dark:from-purple-950/30 dark:via-indigo-950/20 dark:to-blue-950/30 border border-purple-200/80 dark:border-purple-800/60 space-y-3">
+                          <div className="flex items-center gap-2">
+                            <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                            <h4 className="font-bold text-xs sm:text-sm text-purple-900 dark:text-purple-200 uppercase tracking-wide">
+                              Bản trau chuốt tối ưu từ câu trả lời của bạn (Polished Answer)
+                            </h4>
+                          </div>
+                          {q.answer?.polishedAnswer && (
+                            <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed bg-white/70 dark:bg-slate-900/60 p-3.5 rounded-xl border border-purple-100 dark:border-purple-900/40">
+                              <FormattedInterviewContent content={q.answer.polishedAnswer} />
+                            </div>
+                          )}
+                          {q.answer?.keyImprovements && (
+                            <div className="flex items-start gap-2 pt-1 text-xs text-purple-900 dark:text-purple-300">
+                              <span className="font-bold shrink-0">Điểm cải thiện đắt giá:</span>
+                              <span className="font-medium">{q.answer.keyImprovements}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </>
                   ) : (
                     /* Khi ứng viên CHƯA TRẢ LỜI: Hiển thị box đọc tham khảo câu trả lời mẫu */

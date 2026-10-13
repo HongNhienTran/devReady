@@ -75,6 +75,12 @@ public class InterviewReport {
     @Column(name = "action_plan", columnDefinition = "TEXT")
     private String actionPlan;
 
+    @Column(name = "recommended_resources", columnDefinition = "TEXT")
+    private String recommendedResources;
+
+    @Column(name = "unassessed_competencies", columnDefinition = "TEXT")
+    private String unassessedCompetencies;
+
     @CreationTimestamp
     @Column(name = "evaluated_at", nullable = false, updatable = false)
     private Instant evaluatedAt;

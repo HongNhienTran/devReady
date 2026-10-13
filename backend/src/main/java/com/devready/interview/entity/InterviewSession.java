@@ -57,6 +57,16 @@ public class InterviewSession {
     @Column(name = "topic", length = 255)
     private String topic;
 
+    @Column(name = "duration_minutes")
+    @Builder.Default
+    private Integer durationMinutes = 30;
+
+    @Column(name = "active_modules", columnDefinition = "TEXT")
+    private String activeModules;
+
+    @Column(name = "unassessed_competencies", columnDefinition = "TEXT")
+    private String unassessedCompetencies;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "current_stage", length = 50)
     @Builder.Default

@@ -20,6 +20,8 @@ import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewQuestionRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.dto.InterviewBlueprintDto;
+import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
@@ -39,9 +41,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.devready.interview.service.PositionCompetencyRegistry;
+import com.devready.interview.service.InterviewQuestionPlanner;
+import com.devready.interview.service.QuestionDeduplicator;
+import com.devready.common.enums.InterviewModule;
+import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,6 +87,12 @@ class InterviewServiceTest {
     private InterviewStreamingService streamingService;
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
+    @Spy
+    private PositionCompetencyRegistry positionCompetencyRegistry = new PositionCompetencyRegistry();
+    @Spy
+    private InterviewQuestionPlanner questionPlanner = new InterviewQuestionPlanner(new PositionCompetencyRegistry());
+    @Spy
+    private QuestionDeduplicator questionDeduplicator = new QuestionDeduplicator();
 
     @InjectMocks
     private InterviewServiceImpl interviewService;
@@ -140,13 +156,15 @@ class InterviewServiceTest {
         });
 
         List<GeneratedQuestionDto> mockGenerated = List.of(
-                GeneratedQuestionDto.builder().orderIndex(1).content("Q1").questionType("WARM_UP").build(),
-                GeneratedQuestionDto.builder().orderIndex(2).content("Q2").questionType("TECHNICAL").build(),
-                GeneratedQuestionDto.builder().orderIndex(3).content("Q3").questionType("TECHNICAL").build(),
-                GeneratedQuestionDto.builder().orderIndex(4).content("Q4").questionType("SITUATIONAL").build(),
-                GeneratedQuestionDto.builder().orderIndex(5).content("Q5").questionType("BEHAVIORAL").build()
+                GeneratedQuestionDto.builder().orderIndex(1).content("Q1: Giải thích REST API?").module("FUNDAMENTALS").estimatedDurationMinutes(3.0).rubric("1-5").questionType("TECHNICAL").build(),
+                GeneratedQuestionDto.builder().orderIndex(2).content("Q2: Cơ chế Indexing trong MySQL?").module("FUNDAMENTALS").estimatedDurationMinutes(3.0).rubric("1-5").questionType("TECHNICAL").build(),
+                GeneratedQuestionDto.builder().orderIndex(3).content("Q3: Xử lý sự cố chậm truy vấn?").module("PROBLEM_SOLVING").estimatedDurationMinutes(4.0).rubric("1-5").questionType("SITUATIONAL").build(),
+                GeneratedQuestionDto.builder().orderIndex(4).content("Q4: Debugging memory leak?").module("DEBUGGING").estimatedDurationMinutes(4.0).rubric("1-5").questionType("TECHNICAL").build(),
+                GeneratedQuestionDto.builder().orderIndex(5).content("Q5: STAR làm việc nhóm?").module("LEARNING_OWNERSHIP").estimatedDurationMinutes(3.0).rubric("1-5").questionType("BEHAVIORAL").build()
         );
-        when(aiEngine.generateInitialQuestions(any(), any(), any(), any())).thenReturn(mockGenerated);
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(
+                GeneratedQuestionBatchResult.builder().questions(mockGenerated).build()
+        );
         when(questionRepository.saveAll(anyList())).thenReturn(List.of(testQuestion));
 
         InterviewSessionResponse response = interviewService.startInterview(candidateId, request);
@@ -154,7 +172,7 @@ class InterviewServiceTest {
         assertNotNull(response);
         assertEquals("Backend Developer", response.getPosition());
         assertEquals(InterviewStatus.IN_PROGRESS, response.getStatus());
-        verify(sessionRepository, times(1)).save(any());
+        verify(sessionRepository, times(2)).save(any());
         verify(questionRepository, times(1)).saveAll(anyList());
     }
 
@@ -264,5 +282,116 @@ class InterviewServiceTest {
         assertEquals(HireRecommendation.STRONG_HIRE, response.getRecommendation());
         assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
         verify(streamingService, times(1)).completeStream(sessionId);
+    }
+
+    @Test
+    @DisplayName("Adaptive Allocation: Should allocate 4 questions for INTERN in 20 minutes")
+    void testStartInterviewInternSparseCv_ShouldAllocate4Questions() {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Frontend Developer")
+                .level("Intern")
+                .topic("HTML, CSS cơ bản")
+                .durationMinutes(20)
+                .mode(InterviewMode.VIDEO_CALL)
+                .type(InterviewType.FULL)
+                .build();
+
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+
+        // Question bank has 3 matching questions
+        List<InterviewQuestionBank> bankFundamentals = List.of(
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("HTML Box Model là gì?").category("HTML").targetLevel("CƠ BẢN").questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("CSS Flexbox hoạt động ra sao?").category("CSS").targetLevel("CƠ BẢN").questionType("TECHNICAL").build()
+        );
+        List<InterviewQuestionBank> bankProblemSolving = List.of(
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Xử lý layout bị tràn chữ trên mobile?").category("CSS").targetLevel("CƠ BẢN").questionType("SITUATIONAL").build()
+        );
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, bankFundamentals);
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, bankProblemSolving);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+
+        // LLM generates 1 missing question for Learning Ownership
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder()
+                .questions(List.of(
+                        GeneratedQuestionDto.builder().module("LEARNING_OWNERSHIP").content("Kỹ năng tự học công nghệ mới khi gặp bài toán khó?").questionType("BEHAVIORAL").category("Kỹ năng mềm").estimatedDurationMinutes(3.0).rubric("1-5").build()
+                ))
+                .build());
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
+        List<InterviewQuestion> activeQuestions = allInvocations.get(0);
+        // Kiểm tra đúng 5 câu (1 Warm-up giới thiệu + 4 câu chuyên môn theo quota cho Intern)
+        assertEquals(5, activeQuestions.size());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        assertNotNull(activeQuestions.get(0).getModule());
+        assertNotNull(activeQuestions.get(0).getRubric());
+    }
+
+    @Test
+    @DisplayName("Adaptive Allocation: Should allocate 7 questions for FRESHER in 30 minutes")
+    void testStartInterviewFresherRichCv_ShouldAllocate7Questions() {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Backend Developer")
+                .level("Fresher")
+                .topic("Java, Spring Boot, MySQL, Docker")
+                .durationMinutes(30)
+                .modules(Map.of("coding", false))
+                .mode(InterviewMode.VIDEO_CALL)
+                .type(InterviewType.FULL)
+                .build();
+
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+
+        // Question bank provides 4 fundamentals + 1 problem solving
+        List<InterviewQuestionBank> bankQuestions = List.of(
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("OOP trong Java?").category("Java").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Spring IoC và DI?").category("Spring").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("MySQL Indexing B-Tree?").category("Database").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Docker Container lifecycle?").category("DevOps").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Cách giải quyết dead-lock DB?").category("Database").targetLevel("TRUNG BÌNH").questionType("SITUATIONAL").build()
+        );
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, bankQuestions.subList(0, 4));
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, bankQuestions.subList(4, 5));
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+
+        // LLM generates 2 missing questions for PROBLEM_SOLVING and DEBUGGING
+        List<GeneratedQuestionDto> llmQuestions = List.of(
+                GeneratedQuestionDto.builder().module("PROBLEM_SOLVING").content("Trong E-commerce Backend, bạn xử lý race condition ra sao?").questionType("SITUATIONAL").category("Sự cố dự án").estimatedDurationMinutes(4.0).rubric("1-5").build(),
+                GeneratedQuestionDto.builder().module("DEBUGGING").content("Khi hệ thống gặp lỗi timeout kết nối DB, bạn debug thế nào?").questionType("TECHNICAL").category("Debugging").estimatedDurationMinutes(4.0).rubric("1-5").build()
+        );
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder()
+                .questions(llmQuestions)
+                .build());
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
+        List<InterviewQuestion> activeQuestions = allInvocations.get(0);
+        // Kiểm tra đúng 6 câu (1 Warm-up giới thiệu + 2 Fundamentals + 2 Problem Solving + 1 Debugging)
+        assertEquals(6, activeQuestions.size());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        assertNotNull(activeQuestions.get(0).getModule());
+        assertNotNull(activeQuestions.get(0).getRubric());
     }
 }

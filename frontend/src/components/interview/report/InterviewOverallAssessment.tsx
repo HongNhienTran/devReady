@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, MessageSquareQuote, Award, CheckCircle2, TrendingUp, Lightbulb } from 'lucide-react';
+import { Sparkles, MessageSquareQuote, Award, CheckCircle2, TrendingUp, Lightbulb, Info } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 
 interface InterviewOverallAssessmentProps {
@@ -158,6 +158,27 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
           </div>
         ) : null}
       </div>
+
+      {/* Unassessed Competencies Notice (NOT_ASSESSED) */}
+      {report.unassessedCompetencies && (
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+          <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <strong className="font-bold text-slate-800 dark:text-slate-200">
+              Năng lực chưa kiểm tra trực tiếp (NOT_ASSESSED):
+            </strong>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              Do giới hạn thời lượng phiên phỏng vấn ({session?.durationMinutes || 30} phút), các kỹ năng sau chưa được khảo sát:{' '}
+              <code className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-xs">
+                {report.unassessedCompetencies}
+              </code>.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400 text-xs italic">
+              * Hệ thống cam kết không tính điểm 0 cho những năng lực chưa khảo sát, bảo đảm điểm số phản ánh công bằng năng lực thực tế của ứng viên.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Advice / Career Orientation Note */}
       <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-amber-800 dark:text-amber-300 text-xs sm:text-sm">

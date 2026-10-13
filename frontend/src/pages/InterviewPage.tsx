@@ -71,13 +71,6 @@ export const InterviewPage: React.FC = () => {
   // Form State - Nhận dữ liệu pre-fill từ Báo cáo đánh giá CV nếu có
   const [position, setPosition] = useState<Position | ''>(() => normalizePosition(navState?.position));
   const [level, setLevel] = useState<CandidateLevel | ''>(() => normalizeLevel(navState?.level));
-  const [techStack, setTechStack] = useState<string[]>(() => {
-    if (Array.isArray(navState?.techStack)) return navState.techStack;
-    if (typeof (navState as any)?.techStack === 'string') {
-      return ((navState as any).techStack as string).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
-    }
-    return [];
-  });
   const [jobDescription, setJobDescription] = useState<string>(() => navState?.jobDescription || '');
 
   const [resumes, setResumes] = useState<CvItem[]>([]);
@@ -86,6 +79,7 @@ export const InterviewPage: React.FC = () => {
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(() => navState?.cvId || undefined);
 
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
+  const [includeCoding, setIncludeCoding] = useState<boolean>(false);
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
 
@@ -99,12 +93,6 @@ export const InterviewPage: React.FC = () => {
       if (navState.level) {
         const normLvl = normalizeLevel(navState.level);
         if (normLvl) setLevel(normLvl);
-      }
-      if (navState.techStack) {
-        const techs = Array.isArray(navState.techStack)
-          ? navState.techStack
-          : String(navState.techStack).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
-        if (techs.length > 0) setTechStack(techs);
       }
       if (navState.jobDescription !== undefined) {
         setJobDescription(navState.jobDescription);
@@ -268,9 +256,20 @@ export const InterviewPage: React.FC = () => {
           ? 'AI Engineer'
           : 'Software Engineer';
 
-      const rawTopic = jobDescription.trim() || (techStack.length > 0 ? techStack.join(', ') : 'Kiến thức cốt lõi & Tình huống thực tế');
+      const rawTopic = jobDescription.trim() || 'Kiến thức cốt lõi & Tình huống thực tế';
       // Giới hạn độ dài topic an toàn tối đa 240 ký tự (tránh vượt quá column topic varchar(255))
       const safeTopic = rawTopic.slice(0, 240);
+
+      const moduleMap: Record<string, boolean> = {
+        FUNDAMENTALS: true,
+        PROBLEM_SOLVING: true,
+        CODE_READING: true,
+        DEBUGGING: true,
+        TESTING: true,
+        PROJECT_EXPERIENCE: true,
+        LEARNING_OWNERSHIP: true,
+        CODING: Boolean(includeCoding),
+      };
 
       const payload: any = {
         position: positionLabel,
@@ -278,6 +277,9 @@ export const InterviewPage: React.FC = () => {
         topic: safeTopic,
         mode: interviewType === 'TEXT_CHAT' ? 'TEXT_CHAT' : 'VIDEO_CALL',
         type: 'FULL',
+        durationMinutes: 30,
+        includeCoding: includeCoding,
+        modules: moduleMap,
       };
 
       // Chỉ gửi cvId khi có UUID hợp lệ
@@ -365,8 +367,6 @@ export const InterviewPage: React.FC = () => {
                   onPositionChange={setPosition}
                   level={level}
                   onLevelChange={setLevel}
-                  techStack={techStack}
-                  onTechStackChange={setTechStack}
                   jobDescription={jobDescription}
                   onJobDescriptionChange={setJobDescription}
                 />
@@ -440,6 +440,8 @@ export const InterviewPage: React.FC = () => {
                 <Step3ModeConfig
                   interviewType={interviewType}
                   onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}
+                  includeCoding={includeCoding}
+                  onIncludeCodingChange={setIncludeCoding}
                 />
               </div>
             </div>
@@ -484,6 +486,7 @@ export const InterviewPage: React.FC = () => {
         onConfirm={handleConfirmStart}
         isLoading={isStarting}
         mode={interviewType || 'VIDEO_CALL'}
+        includeCoding={includeCoding}
       />
 
       {/* Missing Information Validation Pop-up Modal */}

@@ -1,14 +1,11 @@
-import React, { useState, KeyboardEvent } from 'react';
+import React from 'react';
 import { Position, CandidateLevel } from '@/types';
-import { X, Plus } from 'lucide-react';
 
 interface Step1BasicInfoProps {
   position: Position | '';
   onPositionChange: (pos: Position) => void;
   level: CandidateLevel | '';
   onLevelChange: (lvl: CandidateLevel) => void;
-  techStack: string[];
-  onTechStackChange: (techs: string[]) => void;
   jobDescription: string;
   onJobDescriptionChange: (jd: string) => void;
 }
@@ -29,64 +26,14 @@ const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
   { value: 'FRESHER', label: 'Fresher' },
 ];
 
-const POSITION_TECH_MAP: Record<Position, string[]> = {
-  FRONTEND_DEVELOPER: [
-    'React.js', 'TypeScript', 'Next.js', 'Tailwind CSS', 'JavaScript', 'HTML5', 'CSS3', 'Redux', 'Vue.js', 'Vite'
-  ],
-  BACKEND_DEVELOPER: [
-    'Java', 'Spring Boot', 'PostgreSQL', 'MySQL', 'Docker', 'RESTful API', 'Redis', 'Node.js', 'Kafka', 'Microservices'
-  ],
-  FULLSTACK_DEVELOPER: [
-    'React.js', 'Node.js', 'TypeScript', 'Spring Boot', 'Next.js', 'PostgreSQL', 'Docker', 'RESTful API', 'Tailwind CSS', 'Redis'
-  ],
-  MOBILE_DEVELOPER: [
-    'React Native', 'Flutter', 'iOS', 'Android', 'Kotlin', 'Swift', 'Dart', 'TypeScript', 'Firebase', 'RESTful API'
-  ],
-  DEVOPS_ENGINEER: [
-    'Docker', 'Kubernetes', 'CI/CD', 'AWS', 'Linux', 'Terraform', 'GitHub Actions', 'Prometheus', 'Grafana', 'Nginx'
-  ],
-  DATA_ENGINEER: [
-    'Python', 'SQL', 'Apache Spark', 'Kafka', 'Airflow', 'PostgreSQL', 'Hadoop', 'ETL', 'Data Warehouse', 'Snowflake'
-  ],
-  AI_ENGINEER: [
-    'Python', 'PyTorch', 'TensorFlow', 'Machine Learning', 'Deep Learning', 'NLP', 'LLM', 'Scikit-learn', 'Pandas', 'Computer Vision'
-  ],
-  QA_AUTOMATION: [
-    'Selenium', 'Cypress', 'Playwright', 'Postman', 'JUnit', 'API Testing', 'Java', 'Python', 'CI/CD', 'TestNG'
-  ],
-};
-
 export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
   position,
   onPositionChange,
   level,
   onLevelChange,
-  techStack,
-  onTechStackChange,
   jobDescription,
   onJobDescriptionChange
 }) => {
-  const [tagInput, setTagInput] = useState('');
-
-  const handleAddTag = (tag: string) => {
-    const trimmed = tag.trim();
-    if (trimmed && !techStack.includes(trimmed)) {
-      onTechStackChange([...techStack, trimmed]);
-      setTagInput('');
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    onTechStackChange(techStack.filter((t) => t !== tagToRemove));
-  };
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddTag(tagInput);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Step Header */}
@@ -159,94 +106,20 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Yêu cầu công nghệ */}
-      <div className="space-y-2">
-        <label className="block text-sm font-bold text-slate-900 dark:text-white">
-          Yêu cầu công nghệ (nếu có)
-        </label>
-
-        {/* Selected Tech Chips + Input box */}
-        <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 focus-within:ring-2 focus-within:ring-brand-500/15 focus-within:border-brand-500 min-h-[46px] transition">
-          {techStack.map((tech) => (
-            <span
-              key={tech}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600"
-            >
-              <span>{tech}</span>
-              <button
-                type="button"
-                onClick={() => handleRemoveTag(tech)}
-                className="hover:text-red-500 focus:outline-none transition-colors cursor-pointer"
-                title={`Xóa ${tech}`}
-              >
-                <X className="w-3.5 h-3.5 stroke-[2.5]" />
-              </button>
-            </span>
-          ))}
-
-          <input
-            type="text"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={techStack.length === 0 ? "Nhập tên công nghệ rồi nhấn Enter (VD: React Native, Docker, Java...)" : "Thêm công nghệ khác..."}
-            className="flex-1 min-w-[200px] bg-transparent text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 outline-none px-1 py-1"
-          />
-
-          {tagInput.trim() && (
-            <button
-              type="button"
-              onClick={() => handleAddTag(tagInput)}
-              className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" /> Thêm
-            </button>
-          )}
-        </div>
-
-        {/* Quick Suggestion Chips - Chỉ hiển thị khi người dùng đã chọn vị trí */}
-        {position ? (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-600 dark:text-slate-300">
-            <span className="font-bold text-slate-900 dark:text-white">
-              Gợi ý nhanh ({POSITION_OPTIONS.find((p) => p.value === position)?.label.split('(')[0].trim()}):
-            </span>
-            {(POSITION_TECH_MAP[position as Position] || []).map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                onClick={() => handleAddTag(tech)}
-                disabled={techStack.includes(tech)}
-                className={`px-2.5 py-1 rounded-md border text-xs font-semibold transition cursor-pointer ${
-                  techStack.includes(tech)
-                    ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800'
-                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400'
-                }`}
-              >
-                +{tech}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
-            Vui lòng chọn <span className="font-bold text-brand-600 dark:text-brand-400">Vị trí ứng tuyển</span> ở trên để xem các từ khóa công nghệ gợi ý tương ứng.
-          </div>
-        )}
-      </div>
-
-      {/* Row 3: Nhập mô tả công việc - JD */}
+      {/* Row 2: Nhập mô tả công việc - JD */}
       <div className="space-y-2">
         <label className="block text-sm font-bold text-slate-900 dark:text-white">
           Nhập mô tả công việc - JD <span className="text-red-500">*</span>
         </label>
         <textarea
-          rows={4}
+          rows={5}
           value={jobDescription}
           onChange={(e) => onJobDescriptionChange(e.target.value)}
           placeholder="Dán nội dung Job Description (JD), yêu cầu công việc hoặc tiêu chí tuyển dụng cụ thể tại đây..."
           className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 text-slate-900 dark:text-white text-sm font-medium placeholder-slate-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition resize-y leading-relaxed"
         />
-        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-          ⚠️ <span className="text-amber-600 dark:text-amber-400 font-semibold">Bắt buộc:</span> Vui lòng nhập bản mô tả công việc (JD) để AI Devie đối soát bám sát yêu cầu tuyển dụng và mô phỏng chính xác các câu hỏi phỏng vấn.
+        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+          💡 <span className="text-brand-600 dark:text-brand-400 font-semibold">Cơ chế tự động:</span> Hệ thống AI Devie sẽ tự động trích xuất các kỹ năng công nghệ và yêu cầu chuyên môn trực tiếp từ bản JD và đối soát với CV của bạn để mô phỏng bộ câu hỏi phỏng vấn sát thực tế nhất.
         </p>
       </div>
     </div>

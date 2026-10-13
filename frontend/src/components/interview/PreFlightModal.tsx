@@ -7,6 +7,7 @@ interface PreFlightModalProps {
   onConfirm: () => void;
   isLoading?: boolean;
   mode?: 'VIDEO_CALL' | 'TEXT_CHAT';
+  includeCoding?: boolean;
 }
 
 export const PreFlightModal: React.FC<PreFlightModalProps> = ({
@@ -15,6 +16,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
   onConfirm,
   isLoading = false,
   mode = 'VIDEO_CALL',
+  includeCoding = false,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -301,6 +303,26 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
               </p>
             </div>
           )}
+
+          {/* Configuration Summary Box */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs flex-wrap gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold text-slate-700 dark:text-slate-300">Quy chuẩn phiên:</span>
+              <span className="px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                Tiêu chuẩn ~30 - 40 phút
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-md font-semibold border ${
+                includeCoding
+                  ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                  : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+              }`}>
+                {includeCoding ? 'Live Coding: Có viết code' : 'Live Coding: Không viết code'}
+              </span>
+            </div>
+            <span className="font-bold text-slate-500 dark:text-slate-400">
+              {mode === 'VIDEO_CALL' ? 'Video Call' : 'Text Chat'}
+            </span>
+          </div>
 
           {/* Fullscreen Policy Box */}
           <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900/50 flex items-start gap-3">

@@ -14,6 +14,16 @@ export type InterviewStage =
 export type QuestionType = 'WARM_UP' | 'TECHNICAL' | 'SITUATIONAL' | 'BEHAVIORAL' | 'FOLLOW_UP';
 export type HireRecommendation = 'STRONG_HIRE' | 'HIRE' | 'TRAIN_MORE' | 'NO_HIRE';
 
+export type InterviewModuleType =
+  | 'FUNDAMENTALS'
+  | 'PROBLEM_SOLVING'
+  | 'CODE_READING'
+  | 'DEBUGGING'
+  | 'CODING'
+  | 'TESTING'
+  | 'PROJECT_EXPERIENCE'
+  | 'LEARNING_OWNERSHIP';
+
 export interface StartInterviewRequest {
   cvId?: string;
   position: string;
@@ -21,6 +31,9 @@ export interface StartInterviewRequest {
   topic?: string;
   mode?: InterviewMode;
   type?: InterviewType;
+  durationMinutes?: number;
+  includeCoding?: boolean;
+  modules?: string[];
 }
 
 export interface SubmitAnswerRequest {
@@ -35,6 +48,15 @@ export interface FinishInterviewRequest {
   attireScore?: number;
 }
 
+export interface RecommendedResource {
+  resourceType: 'QUIZ' | 'FLASHCARD' | string;
+  resourceId?: string;
+  title: string;
+  topic?: string;
+  targetUrl: string;
+  matchedWeakness?: string;
+}
+
 export interface InterviewAnswer {
   id: string;
   questionId: string;
@@ -44,6 +66,8 @@ export interface InterviewAnswer {
   score?: number;
   feedback?: string;
   suggestedAnswer?: string;
+  polishedAnswer?: string;
+  keyImprovements?: string;
   answeredAt: string;
 }
 
@@ -52,12 +76,15 @@ export interface InterviewQuestion {
   sessionId: string;
   content: string;
   questionType: QuestionType;
+  module?: InterviewModuleType | string;
   category?: string;
   orderIndex: number;
   isFollowUp: boolean;
   parentQuestionId?: string;
   expectedKeywords?: string;
   sampleAnswer?: string;
+  rubric1To5?: string;
+  estimatedDurationMinutes?: number;
   answer?: InterviewAnswer;
   createdAt: string;
 }
@@ -72,6 +99,9 @@ export interface InterviewSession {
   position: string;
   level: string;
   topic?: string;
+  durationMinutes?: number;
+  modules?: string;
+  unassessedCompetencies?: string;
   currentStage: InterviewStage;
   currentStageTitle?: string;
   currentQuestionIndex: number;
@@ -102,6 +132,8 @@ export interface InterviewReport {
   overallSummary: string;
   starBreakdown: string[];
   actionPlan: string[];
+  unassessedCompetencies?: string;
+  recommendedResources?: RecommendedResource[];
   evaluatedAt: string;
 }
 

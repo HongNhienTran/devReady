@@ -3,6 +3,6 @@
  */
 @org.springframework.modulith.ApplicationModule(
         type = org.springframework.modulith.ApplicationModule.Type.OPEN,
-        allowedDependencies = {"candidate", "ai", "common", "resume"}
+        allowedDependencies = {"candidate", "ai", "common", "resume", "learning"}
 )
 package com.devready.interview;
