@@ -142,6 +142,7 @@ class InterviewServiceTest {
         StartInterviewRequest request = StartInterviewRequest.builder()
                 .position("Backend Developer")
                 .level("Junior")
+                .topic("Spring Boot, REST API & MySQL")
                 .mode(InterviewMode.VIDEO_CALL)
                 .type(InterviewType.FULL)
                 .build();

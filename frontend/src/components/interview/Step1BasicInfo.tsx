@@ -109,13 +109,13 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
       {/* Row 2: Nhập mô tả công việc - JD */}
       <div className="space-y-2">
         <label className="block text-sm font-bold text-slate-900 dark:text-white">
-          Nhập mô tả công việc - JD (Nếu có)
+          Nhập mô tả công việc - JD <span className="text-red-500">*</span>
         </label>
         <textarea
           rows={5}
           value={jobDescription}
           onChange={(e) => onJobDescriptionChange(e.target.value)}
-          placeholder="Dán nội dung Job Description (JD), yêu cầu dự án hoặc tiêu chí tuyển dụng cụ thể tại đây..."
+          placeholder="Dán nội dung Job Description (JD), yêu cầu công việc hoặc tiêu chí tuyển dụng cụ thể tại đây..."
           className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 text-slate-900 dark:text-white text-sm font-medium placeholder-slate-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition resize-y leading-relaxed"
         />
         <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">

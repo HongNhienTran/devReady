@@ -89,6 +89,9 @@ public class InterviewServiceImpl implements InterviewService {
         if (candidateId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Candidate ID không hợp lệ");
         }
+        if (request.getTopic() == null || request.getTopic().trim().isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Bản mô tả công việc (JD) hoặc chủ đề phỏng vấn không được để trống");
+        }
 
         // 0. Đảm bảo bản ghi Candidate tồn tại trong database (tránh lỗi khóa ngoại interview_sessions_candidate_id_fkey)
         if (candidateRepository != null && !candidateRepository.existsById(candidateId)) {
