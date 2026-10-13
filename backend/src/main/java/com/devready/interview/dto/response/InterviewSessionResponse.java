@@ -75,4 +75,13 @@ public class InterviewSessionResponse {
 
     @Schema(description = "Danh sách tất cả các câu hỏi trong phiên")
     private List<InterviewQuestionResponse> questions;
+
+    @Schema(description = "Thời lượng phỏng vấn (phút)")
+    private Integer durationMinutes;
+
+    @Schema(description = "Danh sách các module đã thực hiện trong phiên")
+    private List<String> activeModules;
+
+    @Schema(description = "Danh sách năng lực chưa được đánh giá (NOT_ASSESSED)")
+    private List<String> unassessedCompetencies;
 }

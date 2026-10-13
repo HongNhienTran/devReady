@@ -15,4 +15,8 @@ public interface QuizRepository extends JpaRepository<Quiz, Long>, JpaSpecificat
     List<String> findDistinctTopics();
 
     Page<Quiz> findByIsActiveTrue(Pageable pageable);
+
+    List<Quiz> findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(String topic);
+
+    List<Quiz> findTop3ByIsActiveTrueAndTitleContainingIgnoreCase(String title);
 }

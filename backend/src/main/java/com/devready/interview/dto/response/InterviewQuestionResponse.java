@@ -45,6 +45,18 @@ public class InterviewQuestionResponse {
     @Schema(description = "Câu trả lời mẫu / lời giải tham khảo chuẩn xác")
     private String sampleAnswer;
 
+    @Schema(description = "Module phỏng vấn (FUNDAMENTALS, PROBLEM_SOLVING, CODE_READING, DEBUGGING, CODING, TESTING, PROJECT_EXPERIENCE, LEARNING_OWNERSHIP)")
+    private String module;
+
+    @Schema(description = "Mục tiêu đánh giá năng lực (Competency)")
+    private String competency;
+
+    @Schema(description = "Thời lượng dự kiến cho câu hỏi (phút)")
+    private Double estimatedDurationMinutes;
+
+    @Schema(description = "Rubric chấm điểm 1-5")
+    private String rubric;
+
     @Schema(description = "Câu trả lời của ứng viên (nếu đã trả lời)")
     private InterviewAnswerResponse answer;
 

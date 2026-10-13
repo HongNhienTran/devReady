@@ -32,4 +32,20 @@ public interface InterviewQuestionBankService {
      * Tìm câu hỏi thay thế theo level (CƠ BẢN hoặc TRUNG BÌNH) từ Ngân hàng câu hỏi
      */
     InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, java.util.Set<String> excludedQuestions);
+
+    /**
+     * Phân loại câu hỏi trong Ngân hàng vào một trong 8 Module phỏng vấn
+     */
+    com.devready.common.enums.InterviewModule classifyQuestionModule(InterviewQuestionBank question);
+
+    /**
+     * Tìm kiếm và phân nhóm câu hỏi theo từng module phù hợp từ Question Bank
+     */
+    java.util.Map<com.devready.common.enums.InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
+            String position,
+            String level,
+            String topic,
+            String cvSkills,
+            java.util.Set<com.devready.common.enums.InterviewModule> enabledModules
+    );
 }

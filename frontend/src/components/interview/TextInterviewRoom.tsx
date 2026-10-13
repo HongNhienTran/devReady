@@ -274,6 +274,37 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
         </div>
       </div>
 
+      {/* Active Question Banner with Module & Estimated Duration */}
+      {currentQuestion && (
+        <div className="p-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 font-bold text-xs border border-brand-200 dark:border-brand-800">
+              Câu hỏi #{currentQuestion.orderIndex || session.currentQuestionIndex + 1}
+            </span>
+            {currentQuestion.questionType === 'WARM_UP' ? (
+              <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                👋 Khởi động & Giới thiệu bản thân
+              </span>
+            ) : currentQuestion.module ? (
+              <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-xs border border-blue-200 dark:border-blue-800">
+                Module: {currentQuestion.module}
+              </span>
+            ) : null}
+            {currentQuestion.category && currentQuestion.questionType !== 'WARM_UP' && (
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {currentQuestion.category}
+              </span>
+            )}
+          </div>
+          {currentQuestion.estimatedDurationMinutes && (
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-brand-500" />
+              Thời gian dự kiến: ~{currentQuestion.estimatedDurationMinutes} phút
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Chat Messages Feed Container - isolated internal scroll like Messenger/Zalo */}
       <div
         ref={chatContainerRef}

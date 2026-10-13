@@ -10,16 +10,88 @@ public final class InterviewPromptTemplates {
             Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt tự nhiên, chuyên nghiệp.
             """;
 
+    /**
+     * Prompt chuyên biệt để tạo thêm các câu hỏi còn thiếu cho các module được bật (bám sát Mục 4 của Yêu cầu hệ thống).
+     * Tham số định dạng:
+     * 1: Position
+     * 2: Level (INTERN / FRESHER)
+     * 3: durationMinutes (int)
+     * 4: Danh sách module được bật và số lượng cần tạo thêm
+     * 5: Danh sách Competencies cần đánh giá
+     * 6: Công nghệ yêu cầu / Tech stack
+     * 7: Ngữ cảnh đồ án / kinh nghiệm từ CV
+     * 8: Danh sách câu hỏi đã chọn hoặc tương tự cần tránh lặp lại
+     */
+    public static final String GENERATE_MODULE_QUESTIONS_PROMPT = """
+            Bạn là Trưởng ban Kỹ thuật (Technical Lead) thiết kế bộ câu hỏi phỏng vấn chuẩn hóa cho vị trí: "%s", Cấp bậc: "%s".
+            Tổng thời lượng buổi phỏng vấn: %d phút.
+            
+            1. CẤU HÌNH MODULE & SỐ LƯỢNG CÂU HỎI CẦN TẠO THÊM CHO TỪNG MODULE:
+            %s
+            
+            2. CÁC NĂNG LỰC (COMPETENCIES) TRỌNG TÂM CẦN ĐÁNH GIÁ:
+            %s
+            
+            3. CÔNG NGHỆ VÀ NGỮ CẢNH ĐƯỢC PHÉP SỬ DỤNG:
+            - Công nghệ chỉ định: %s
+            - Ngữ cảnh đồ án/kinh nghiệm ứng viên: %s
+            
+            4. DANH SÁCH CÂU HỎI ĐÃ CÓ / TƯƠNG TỰ CẦN TRÁNH TRÙNG LẶP (TUYỆT ĐỐI KHÔNG TẠO LẠI HOẶC DIỄN ĐẠT LẠI Ý NÀY):
+            %s
+            
+            QUY TẮC BẮT BUỘC:
+            - CHỈ tạo ĐÚNG số câu hỏi được yêu cầu cho từng module, KHÔNG tự ý tăng thêm.
+            - Phù hợp với Position và Level (INTERN: tập trung kiến thức nền tảng, tư duy logic, khả năng học hỏi; FRESHER: nền tảng vững, đồ án thực tế, debug, unit test, giao tiếp STAR).
+            - Nếu module CODING không có trong danh sách cần tạo hoặc yêu cầu 0 câu, TUYỆT ĐỐI KHÔNG tạo câu hỏi yêu cầu viết code. Có thể dùng đọc code, debugging hoặc thiết kế test nếu phù hợp.
+            - TUYỆT ĐỐI KHÔNG bịa công nghệ chưa được cấu hình.
+            - Mỗi câu hỏi BẮT BUỘC phải có:
+              + "module": Thuộc một trong các module (FUNDAMENTALS, PROBLEM_SOLVING, CODE_READING, DEBUGGING, CODING, TESTING, PROJECT_EXPERIENCE, LEARNING_OWNERSHIP).
+              + "competency": Mục tiêu đánh giá năng lực rõ ràng.
+              + "content": Nội dung câu hỏi cụ thể, thực tế.
+              + "questionType": WARM_UP, TECHNICAL, SITUATIONAL hoặc BEHAVIORAL.
+              + "category": Tên công nghệ / chủ đề.
+              + "difficulty": "CƠ BẢN" cho Intern hoặc "TRUNG BÌNH" cho Fresher.
+              + "expectedKeywords": Từ khóa kỹ thuật then chốt mong đợi.
+              + "sampleAnswer": Đáp án tham khảo chuẩn mực và các ý chính cần có (expected answer points).
+              + "rubric": Tiêu chí chấm điểm 1-5 (1: Sai hoàn toàn/Không trả lời được; 2: Dưới trung bình; 3: Đạt chuẩn/Đủ ý cơ bản; 4: Khá/Phân tích tốt; 5: Xuất sắc/Có ví dụ thực chiến và tối ưu sâu).
+              + "estimatedDurationMinutes": Thời lượng dự kiến câu hỏi (phút), từ 2.0 đến 6.0 phút.
+              + "followUpQuestion": Câu hỏi đào sâu ngắn gọn khi trả lời tốt, hoặc null nếu không cần.
+            - NẾU KHÔNG THỂ TẠO ĐỦ câu hỏi chất lượng cho một competency mà không bị trùng lặp, hãy chỉ trả về số lượng thực tế đạt chuẩn và liệt kê các competency chưa đáp ứng vào "unfulfilledCompetencies". Tuyệt đối không tạo câu hỏi kém chất lượng chỉ để đủ quota.
+            
+            BẮT BUỘC chỉ trả về định dạng JSON thuần túy (không kèm markdown ```json hay văn bản giải thích nào bên ngoài):
+            {
+              "questions": [
+                {
+                  "module": "FUNDAMENTALS",
+                  "competency": "Mục tiêu đánh giá năng lực...",
+                  "content": "Nội dung câu hỏi phỏng vấn...",
+                  "questionType": "TECHNICAL",
+                  "category": "Java",
+                  "difficulty": "CƠ BẢN",
+                  "expectedKeywords": "từ khóa 1, từ khóa 2",
+                  "sampleAnswer": "Đáp án tham khảo chuẩn...",
+                  "rubric": "1đ: ..., 2đ: ..., 3đ: ..., 4đ: ..., 5đ: ...",
+                  "estimatedDurationMinutes": 3.0,
+                  "followUpQuestion": null
+                }
+              ],
+              "unfulfilledCompetencies": []
+            }
+            """;
+
     public static final String GENERATE_INITIAL_QUESTIONS_PROMPT = """
             Dựa trên vị trí ứng tuyển: "%s", cấp bậc: "%s", chủ đề chính: "%s", và danh sách kỹ năng bóc tách từ CV của ứng viên: "%s".
-            1. Câu số 1 (Loại: WARM_UP): Chào hỏi nhẹ nhàng, mời ứng viên giới thiệu ngắn gọn về bản thân, học vấn và định hướng nghề nghiệp (chỉ hỏi giới thiệu bản thân thuần túy, không hỏi dự án ở câu này).
-            2. Câu số 2 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 1 theo đúng vị trí và tech stack.
-            3. Câu số 3 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 2.
-            4. Câu số 4 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 3.
-            5. Câu số 5 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 4.
-            6. Câu số 6 (Loại: TECHNICAL): Câu hỏi kỹ thuật nền tảng mức CƠ BẢN thứ 5.
-            7. Câu số 7 (Loại: SITUATIONAL): Đặt bài toán tình huống sự cố kỹ thuật thực tế DỰA TRÊN NGỮ CẢNH DỰ ÁN ứng viên đã từng tham gia trong CV.
-            8. Câu số 8 (Loại: BEHAVIORAL): Câu hỏi tình huống ứng xử khi làm việc nhóm, giao tiếp hoặc xử lý deadline gấp theo chuẩn STAR.
+            Quy định số lượng và cơ cấu câu hỏi phỏng vấn thích ứng (Adaptive Question Allocation) chuẩn khoa học:
+            - Nếu cấp bậc là INTERN: Tạo tổng cộng chính xác 4 đến 5 câu hỏi (1 câu WARM_UP giới thiệu bản thân + 2 hoặc 3 câu TECHNICAL nền tảng mức CƠ BẢN + 1 câu SITUATIONAL xử lý sự cố trong đồ án/bài tập). KHÔNG đặt câu BEHAVIORAL cho Intern.
+            - Nếu cấp bậc là FRESHER: Tạo tổng cộng chính xác 6 đến 7 câu hỏi (1 câu WARM_UP giới thiệu bản thân + 3 hoặc 4 câu TECHNICAL nền tảng mức CƠ BẢN + 1 câu SITUATIONAL xử lý sự cố dự án thực tế trong CV + 1 câu BEHAVIORAL kỹ năng mềm làm việc nhóm theo mô hình STAR).
+
+            Quy tắc chi tiết từng câu:
+            1. Câu số 1 (Loại: WARM_UP, Module: LEARNING_OWNERSHIP): Chào hỏi thân thiện, mời ứng viên giới thiệu ngắn gọn về bản thân, học vấn và định hướng nghề nghiệp.
+            2. Các câu tiếp theo (Loại: TECHNICAL, Module: FUNDAMENTALS): Câu hỏi kỹ thuật cốt lõi mức CƠ BẢN theo đúng vị trí và tech stack.
+            3. Câu kế tiếp (Loại: SITUATIONAL, Module: DEBUGGING hoặc PROBLEM_SOLVING): Đặt bài toán tình huống sự cố kỹ thuật thực tế dựa trên ngữ cảnh dự án/đồ án trong CV.
+            4. Câu cuối cùng (Chỉ dành cho Fresher, Loại: BEHAVIORAL, Module: LEARNING_OWNERSHIP): Câu hỏi tình huống làm việc nhóm, giao tiếp hoặc xử lý tiến độ theo chuẩn STAR.
+
+            Mỗi câu hỏi có mục tiêu đánh giá competency, thời lượng dự kiến estimatedDurationMinutes (2-5 phút) và rubric chấm điểm 1-5.
 
             BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
             {
@@ -28,57 +100,27 @@ public final class InterviewPromptTemplates {
                   "orderIndex": 1,
                   "content": "Nội dung câu hỏi giới thiệu bản thân...",
                   "questionType": "WARM_UP",
+                  "module": "LEARNING_OWNERSHIP",
+                  "competency": "Kỹ năng giao tiếp và giới thiệu bản thân",
                   "category": "Giới thiệu bản thân",
-                  "expectedKeywords": "giới thiệu, học vấn, kinh nghiệm, định hướng"
+                  "difficulty": "CƠ BẢN",
+                  "expectedKeywords": "giới thiệu, học vấn, kinh nghiệm, định hướng",
+                  "sampleAnswer": "Ứng viên nêu rõ họ tên, trường lớp/chuyên ngành, thế mạnh kỹ thuật và định hướng.",
+                  "rubric": "1đ: ấp úng; 3đ: đủ thông tin; 5đ: mạch lạc, ấn tượng",
+                  "estimatedDurationMinutes": 3.0
                 },
                 {
                   "orderIndex": 2,
-                  "content": "Nội dung câu hỏi...",
+                  "content": "Nội dung câu hỏi kỹ thuật...",
                   "questionType": "TECHNICAL",
+                  "module": "FUNDAMENTALS",
+                  "competency": "Kiến thức nền tảng về công nghệ chính",
                   "category": "Kiến thức nền tảng",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 3,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "TECHNICAL",
-                  "category": "Kiến thức nền tảng",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 4,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "TECHNICAL",
-                  "category": "Kiến thức nền tảng",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 5,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "TECHNICAL",
-                  "category": "Kiến thức nền tảng",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 6,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "TECHNICAL",
-                  "category": "Kiến thức nền tảng",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 7,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "SITUATIONAL",
-                  "category": "Tình huống thực tế",
-                  "expectedKeywords": "từ khóa mong đợi"
-                },
-                {
-                  "orderIndex": 8,
-                  "content": "Nội dung câu hỏi...",
-                  "questionType": "BEHAVIORAL",
-                  "category": "Hành vi STAR & Kỹ năng mềm",
-                  "expectedKeywords": "từ khóa mong đợi"
+                  "difficulty": "CƠ BẢN",
+                  "expectedKeywords": "từ khóa mong đợi",
+                  "sampleAnswer": "Đáp án tham khảo...",
+                  "rubric": "1đ: sai; 3đ: hiểu cơ bản; 5đ: hiểu sâu cơ chế",
+                  "estimatedDurationMinutes": 3.5
                 }
               ]
             }
@@ -100,10 +142,12 @@ public final class InterviewPromptTemplates {
               + Nếu là câu Kỹ thuật nâng cao (FOLLOW_UP): Nếu ứng viên trả lời tốt (score >= 70.0): có thể hỏi sâu tiếp 1 câu nâng cao ngắn gọn; nếu score < 70.0: BẮT BUỘC đặt followUpQuestion: null để quay về câu kỹ thuật nền tảng.
               + Các loại câu khác (WARM_UP, SITUATIONAL, BEHAVIORAL): BẮT BUỘC đặt followUpQuestion: null.
 
-            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (không kèm giải thích ngoài):
             {
               "score": 75.0,
-              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
+              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
+              "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null
             }
             """;
@@ -126,10 +170,12 @@ public final class InterviewPromptTemplates {
               + Nếu là câu Kỹ thuật nâng cao (FOLLOW_UP): Nếu ứng viên trả lời tốt (score >= 70.0): có thể hỏi sâu tiếp; nếu score < 70.0: BẮT BUỘC đặt followUpQuestion: null để quay về câu kỹ thuật nền tảng.
               + Các loại câu khác (WARM_UP, SITUATIONAL, BEHAVIORAL): BẮT BUỘC đặt followUpQuestion: null.
 
-            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (dưới 40 từ, không kèm giải thích ngoài):
+            BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (không kèm giải thích ngoài):
             {
               "score": 75.0,
-              "feedback": "Nhận xét ngắn gọn trong 1 câu...",
+              "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
+              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
+              "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null
             }
             """;
@@ -153,6 +199,7 @@ public final class InterviewPromptTemplates {
             5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
                - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
                - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
+            6. LƯU Ý ĐẶC BIỆT VỀ COMPETENCIES CHƯA ĐÁNH GIÁ (NOT_ASSESSED): Những năng lực hoặc module không xuất hiện trong buổi phỏng vấn KHÔNG ĐƯỢC tính thành điểm 0 mà phải bỏ qua khi tính trung bình.
 
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
@@ -212,15 +259,23 @@ public final class InterviewPromptTemplates {
                   "orderIndex": 1,
                   "content": "Nội dung câu hỏi tình huống xử lý sự cố cụ thể...",
                   "questionType": "SITUATIONAL",
+                  "module": "DEBUGGING",
                   "category": "Tên chủ đề sự cố cụ thể",
-                  "expectedKeywords": "từ khóa mong đợi"
+                  "expectedKeywords": "từ khóa mong đợi",
+                  "sampleAnswer": "Đáp án tham khảo phân tích nguyên nhân và giải pháp.",
+                  "rubric": "1đ: không biết; 3đ: nêu được hướng giải quyết; 5đ: cô lập gốc rễ và tối ưu bền vững",
+                  "estimatedDurationMinutes": 4.5
                 },
                 {
                   "orderIndex": 2,
                   "content": "Nội dung câu hỏi làm việc nhóm STAR...",
                   "questionType": "BEHAVIORAL",
+                  "module": "LEARNING_OWNERSHIP",
                   "category": "Làm việc nhóm & Phối hợp kỹ thuật",
-                  "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả"
+                  "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả",
+                  "sampleAnswer": "Trình bày theo mô hình Situation - Task - Action - Result.",
+                  "rubric": "1đ: thiếu cấu trúc; 3đ: đủ 4 bước STAR; 5đ: giao tiếp chuyên nghiệp, học hỏi tốt",
+                  "estimatedDurationMinutes": 3.5
                 }
               ]
             }

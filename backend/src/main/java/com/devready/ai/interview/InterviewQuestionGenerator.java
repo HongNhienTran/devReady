@@ -1,6 +1,8 @@
 package com.devready.ai.interview;
 
+import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.interview.dto.GeneratedQuestionDto;
+import com.devready.ai.interview.dto.QuestionGenerationContext;
 
 import java.util.List;
 
@@ -10,7 +12,7 @@ import java.util.List;
 public interface InterviewQuestionGenerator {
 
     /**
-     * Sinh danh sách 3-5 câu hỏi phỏng vấn chuẩn hóa bám sát vị trí, cấp bậc và kỹ năng trích xuất từ CV.
+     * Sinh danh sách câu hỏi phỏng vấn chuẩn hóa bám sát vị trí, cấp bậc và kỹ năng trích xuất từ CV.
      */
     List<GeneratedQuestionDto> generateInitialQuestions(String position, String level, String topic, String cvSkills);
 
@@ -24,4 +26,9 @@ public interface InterviewQuestionGenerator {
             List<String> techStacks,
             List<String> detectedProjects
     );
+
+    /**
+     * Sinh bộ câu hỏi phỏng vấn bổ sung cho các module còn thiếu theo quota, thời lượng và competency.
+     */
+    GeneratedQuestionBatchResult generateMissingModuleQuestions(QuestionGenerationContext context);
 }

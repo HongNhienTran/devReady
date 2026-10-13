@@ -36,6 +36,17 @@ import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.entity.CvData;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvDataRepository;
+import com.devready.interview.dto.response.RecommendedResourceDto;
+import com.devready.learning.quiz.entity.Quiz;
+import com.devready.learning.quiz.repository.QuizRepository;
+import com.devready.learning.flashcard.entity.FlashcardSet;
+import com.devready.learning.flashcard.repository.FlashcardSetRepository;
+import org.springframework.data.domain.PageRequest;
+import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
+import com.devready.ai.interview.dto.QuestionGenerationContext;
+import com.devready.common.enums.InterviewModule;
+import com.devready.interview.service.InterviewQuestionPlanner;
+import com.devready.interview.service.QuestionDeduplicator;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -62,11 +73,15 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewQuestionBankService questionBankService;
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
+    private final QuizRepository quizRepository;
+    private final FlashcardSetRepository flashcardSetRepository;
 
     private final InterviewAiEngine aiEngine;
     private final InterviewStateMachine stateMachine;
     private final InterviewStreamingService streamingService;
     private final ObjectMapper objectMapper;
+    private final InterviewQuestionPlanner questionPlanner;
+    private final QuestionDeduplicator questionDeduplicator;
 
     @Override
     @Transactional
@@ -91,6 +106,20 @@ public class InterviewServiceImpl implements InterviewService {
                 ? request.getTopic().substring(0, 250)
                 : request.getTopic();
 
+        Map<String, Boolean> effectiveModules = request.getModules() != null ? new java.util.HashMap<>(request.getModules()) : new java.util.HashMap<>();
+        if (request.getIncludeCoding() != null) {
+            effectiveModules.put("CODING", request.getIncludeCoding());
+            effectiveModules.put("coding", request.getIncludeCoding());
+        }
+
+        // 1. Xác định số lượng câu hỏi và phân bổ theo module (Mục 1 & 3)
+        InterviewQuestionPlanner.InterviewPlan plan = questionPlanner.planInterview(
+                request.getPosition(),
+                request.getLevel(),
+                request.getDurationMinutes(),
+                effectiveModules
+        );
+
         InterviewSession session = InterviewSession.builder()
                 .candidateId(candidateId)
                 .cvId(request.getCvId())
@@ -100,6 +129,9 @@ public class InterviewServiceImpl implements InterviewService {
                 .position(request.getPosition())
                 .level(request.getLevel())
                 .topic(safeTopic)
+                .durationMinutes(plan.getDurationMinutes())
+                .activeModules(writeJsonString(plan.getModulePlans().keySet().stream().map(Enum::name).toList()))
+                .unassessedCompetencies(writeJsonString(plan.getUnassessedCompetencies()))
                 .currentStage(InterviewStage.WARM_UP)
                 .currentQuestionIndex(0)
                 .startedAt(Instant.now())
@@ -107,11 +139,12 @@ public class InterviewServiceImpl implements InterviewService {
 
         session = sessionRepository.save(session);
 
-        // Xây dựng Bản đồ phỏng vấn thích ứng động bám sát CV (CV-Driven Interview Blueprint)
-        List<GeneratedQuestionDto> generated = null;
+        // 2. Truy vấn question bank và chọn các câu hỏi phù hợp cho từng module (Mục 2 - Bước 2)
+        Map<InterviewModule, List<InterviewQuestionBank>> bankQuestionsByModule = Collections.emptyMap();
+        InterviewBlueprintDto blueprint = null;
         if (questionBankService != null) {
             try {
-                InterviewBlueprintDto blueprint = questionBankService.buildInterviewBlueprint(
+                blueprint = questionBankService.buildInterviewBlueprint(
                         request.getPosition(),
                         request.getLevel(),
                         request.getTopic(),
@@ -119,91 +152,185 @@ public class InterviewServiceImpl implements InterviewService {
                         cvExperience,
                         cvMissingSkills
                 );
-
-                if (blueprint != null && blueprint.getPrioritizedQuestions() != null && !blueprint.getPrioritizedQuestions().isEmpty()) {
-                    generated = new ArrayList<>();
-
-                    // Câu 1: Warm-up chào hỏi & bám sát dự án thực tế trong CV
-                    generated.add(GeneratedQuestionDto.builder()
-                            .orderIndex(1)
-                            .content(blueprint.getWarmUpContext() != null ? blueprint.getWarmUpContext() :
-                                    String.format("Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân và kinh nghiệm lập trình nổi bật nhất nhé?", request.getPosition(), request.getLevel()))
-                            .questionType("WARM_UP")
-                            .category("Giới thiệu bản thân")
-                            .expectedKeywords("kinh nghiệm, dự án, mục tiêu, vai trò")
-                            .build());
-
-                    // Các câu hỏi chuyên môn cốt lõi bám sát đúng Tech Stacks trong CV: lấy chính xác 5 câu TECHNICAL nền tảng
-                    int idx = 2;
-                    int maxTechQuestions = Math.min(5, blueprint.getPrioritizedQuestions().size());
-                    for (int i = 0; i < maxTechQuestions; i++) {
-                        InterviewQuestionBank b = blueprint.getPrioritizedQuestions().get(i);
-                        String bankSampleAnswer = b.getAnswerDetail();
-                        if (b.getCodeExamples() != null && !b.getCodeExamples().isBlank() && !b.getCodeExamples().equals("[]")) {
-                            try {
-                                JsonNode codeNode = objectMapper.readTree(b.getCodeExamples());
-                                if (codeNode.isArray() && codeNode.size() > 0) {
-                                    StringBuilder sb = new StringBuilder(bankSampleAnswer != null ? bankSampleAnswer.trim() : "");
-                                    for (JsonNode cn : codeNode) {
-                                        String lang = cn.path("language").asText("code");
-                                        String codeSnippet = cn.path("code").asText("");
-                                        if (!codeSnippet.isBlank()) {
-                                            sb.append("\n\n*Ví dụ mã nguồn minh họa (").append(lang).append("):*\n```")
-                                              .append(lang.toLowerCase()).append("\n").append(codeSnippet.trim()).append("\n```");
-                                        }
-                                    }
-                                    bankSampleAnswer = sb.toString();
-                                }
-                            } catch (Exception ignored) {}
-                        }
-
-                        generated.add(GeneratedQuestionDto.builder()
-                                .orderIndex(idx)
-                                .content(b.getQuestion())
-                                .questionType("TECHNICAL")
-                                .category(b.getCategory())
-                                .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
-                                .sampleAnswer(bankSampleAnswer)
-                                .build());
-                        idx++;
-                    }
-
-                    // Tự suy luận câu hỏi xử lý sự cố (SITUATIONAL) và làm việc nhóm (BEHAVIORAL) bằng AI theo đúng vị trí và CV
-                    List<GeneratedQuestionDto> scenarioQuestions = null;
-                    if (aiEngine != null) {
-                        try {
-                            scenarioQuestions = aiEngine.generateScenarioAndBehavioralQuestions(
-                                    request.getPosition(),
-                                    request.getLevel(),
-                                    blueprint.getMatchedTechStacks(),
-                                    blueprint.getDetectedProjects()
-                            );
-                        } catch (Exception ex) {
-                            log.warn(">>> [InterviewService] Lỗi suy luận câu hỏi tình huống từ AI: {}", ex.getMessage());
-                        }
-                    }
-
-                    if (scenarioQuestions != null && !scenarioQuestions.isEmpty()) {
-                        for (GeneratedQuestionDto sq : scenarioQuestions) {
-                            generated.add(GeneratedQuestionDto.builder()
-                                    .orderIndex(idx)
-                                    .content(sq.getContent())
-                                    .questionType(sq.getQuestionType())
-                                    .category(sq.getCategory())
-                                    .expectedKeywords(sq.getExpectedKeywords())
-                                    .sampleAnswer(sq.getSampleAnswer())
-                                    .build());
-                            idx++;
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.warn(">>> [InterviewService] Lỗi tạo Interview Blueprint từ Question Bank: {}", e.getMessage());
+                bankQuestionsByModule = questionBankService.findQuestionsByModules(
+                        request.getPosition(),
+                        request.getLevel(),
+                        request.getTopic(),
+                        cvSkills,
+                        plan.getEnabledModules()
+                );
+            } catch (Exception ex) {
+                log.warn(">>> [InterviewService] Lỗi truy vấn câu hỏi theo module từ Question Bank: {}", ex.getMessage());
             }
         }
 
-        if (generated == null || generated.isEmpty()) {
-            generated = aiEngine.generateInitialQuestions(
+        List<GeneratedQuestionDto> chosenQuestions = new ArrayList<>();
+        Map<InterviewModule, Integer> neededCountPerModule = new EnumMap<>(InterviewModule.class);
+        Map<InterviewModule, List<String>> missingCompetenciesPerModule = new EnumMap<>(InterviewModule.class);
+        Set<String> chosenQuestionContents = new HashSet<>();
+
+        String candidateLvl = request.getLevel() != null ? request.getLevel().toUpperCase() : "FRESHER";
+        boolean isIntern = candidateLvl.contains("INTERN");
+
+        for (Map.Entry<InterviewModule, InterviewQuestionPlanner.ModulePlan> entry : plan.getModulePlans().entrySet()) {
+            InterviewModule mod = entry.getKey();
+            int targetCount = entry.getValue().getTargetQuestionCount();
+            List<String> targetComps = entry.getValue().getTargetCompetencies();
+
+            // Nếu module CODING không được bật (coding=false), tuyệt đối không chọn câu CODING
+            if (mod == InterviewModule.CODING && !plan.getEnabledModules().contains(InterviewModule.CODING)) {
+                continue;
+            }
+
+            List<InterviewQuestionBank> availableInBank = bankQuestionsByModule.getOrDefault(mod, Collections.emptyList());
+            int pickedCount = 0;
+
+            for (InterviewQuestionBank b : availableInBank) {
+                if (pickedCount >= targetCount) break;
+                if (!questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents)) {
+                    String comp = (targetComps != null && pickedCount < targetComps.size())
+                            ? targetComps.get(pickedCount) : mod.getDescription();
+
+                    chosenQuestions.add(GeneratedQuestionDto.builder()
+                            .content(b.getQuestion())
+                            .module(mod.name())
+                            .competency(comp)
+                            .questionType(b.getQuestionType() != null ? b.getQuestionType() : "TECHNICAL")
+                            .category(b.getCategory())
+                            .difficulty(b.getTargetLevel() != null ? b.getTargetLevel() : (isIntern ? "CƠ BẢN" : "TRUNG BÌNH"))
+                            .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
+                            .sampleAnswer(formatBankSampleAnswer(b))
+                            .rubric("1đ: Chưa đạt/Sai cơ bản; 2đ: Dưới trung bình; 3đ: Đạt chuẩn/Đủ ý cơ bản; 4đ: Phân tích tốt; 5đ: Xuất sắc, giải thích chuyên sâu")
+                            .estimatedDurationMinutes(mod.getEstimatedDuration(candidateLvl))
+                            .source("QUESTION_BANK")
+                            .build());
+
+                    chosenQuestionContents.add(b.getQuestion());
+                    pickedCount++;
+                }
+            }
+
+            // 3. Tính số câu hỏi còn thiếu cho từng module (Mục 2 - Bước 3)
+            int missing = targetCount - pickedCount;
+            if (missing > 0) {
+                neededCountPerModule.put(mod, missing);
+                if (targetComps != null && pickedCount < targetComps.size()) {
+                    missingCompetenciesPerModule.put(mod, targetComps.subList(pickedCount, targetComps.size()));
+                } else {
+                    missingCompetenciesPerModule.put(mod, List.of(mod.getDescription()));
+                }
+            }
+        }
+
+        // 4. Chỉ gọi LLM để tạo phần còn thiếu (Mục 2 - Bước 4)
+        int totalMissing = neededCountPerModule.values().stream().mapToInt(Integer::intValue).sum();
+        if (totalMissing > 0 && aiEngine != null) {
+            try {
+                List<String> detectedProjects = (blueprint != null && blueprint.getDetectedProjects() != null)
+                        ? blueprint.getDetectedProjects() : Collections.emptyList();
+                List<String> matchedTechStacks = (blueprint != null && blueprint.getMatchedTechStacks() != null)
+                        ? blueprint.getMatchedTechStacks()
+                        : Arrays.stream(cvSkills.split("[,;]+")).map(String::trim).filter(s -> !s.isBlank()).toList();
+
+                QuestionGenerationContext genContext = QuestionGenerationContext.builder()
+                        .position(request.getPosition())
+                        .level(request.getLevel())
+                        .durationMinutes(plan.getDurationMinutes())
+                        .enabledModules(plan.getEnabledModules())
+                        .neededCountPerModule(neededCountPerModule)
+                        .targetCompetenciesPerModule(missingCompetenciesPerModule)
+                        .techStacks(matchedTechStacks)
+                        .detectedProjects(detectedProjects)
+                        .existingQuestionContentsToAvoid(new ArrayList<>(chosenQuestionContents))
+                        .build();
+
+                GeneratedQuestionBatchResult batchResult = aiEngine.generateMissingModuleQuestions(genContext);
+                if (batchResult != null && batchResult.getQuestions() != null) {
+                    for (GeneratedQuestionDto llmQ : batchResult.getQuestions()) {
+                        InterviewModule m = InterviewModule.fromString(llmQ.getModule());
+                        // Tuyệt đối không chọn câu CODING nếu coding=false
+                        if (m == InterviewModule.CODING && !plan.getEnabledModules().contains(InterviewModule.CODING)) {
+                            continue;
+                        }
+
+                        // 5. Kiểm tra câu hỏi mới trùng lặp với database và câu hỏi đã chọn (Mục 2 - Bước 5)
+                        if (!questionDeduplicator.isDuplicate(llmQ.getContent(), chosenQuestionContents)) {
+                            // 6. Validate nội dung, Position, Level, module, độ khó, đáp án, rubric, thời lượng (Mục 2 - Bước 6)
+                            if (llmQ.getContent() != null && llmQ.getContent().trim().length() >= 15) {
+                                if (llmQ.getEstimatedDurationMinutes() == null || llmQ.getEstimatedDurationMinutes() <= 0) {
+                                    llmQ.setEstimatedDurationMinutes(m.getEstimatedDuration(candidateLvl));
+                                }
+                                if (llmQ.getRubric() == null || llmQ.getRubric().isBlank()) {
+                                    llmQ.setRubric("1đ: Chưa đạt; 3đ: Đạt chuẩn; 5đ: Xuất sắc");
+                                }
+                                if (llmQ.getCompetency() == null || llmQ.getCompetency().isBlank()) {
+                                    llmQ.setCompetency(m.getDescription());
+                                }
+                                llmQ.setSource("LLM_GENERATED");
+                                chosenQuestions.add(llmQ);
+                                chosenQuestionContents.add(llmQ.getContent());
+                            }
+                        }
+                    }
+
+                    if (batchResult.getUnfulfilledCompetencies() != null) {
+                        for (String unfulfilled : batchResult.getUnfulfilledCompetencies()) {
+                            plan.getUnassessedCompetencies().add(unfulfilled + " - NOT_ASSESSED");
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn(">>> [InterviewService] Lỗi sinh câu hỏi bổ sung từ LLM: {}", ex.getMessage());
+            }
+        }
+
+        // 7. Chỉ trả về bộ câu hỏi nằm trong giới hạn thời gian và số lượng mục tiêu (Mục 2 - Bước 7)
+        double totalMinutes = 0.0;
+        List<GeneratedQuestionDto> finalQuestions = new ArrayList<>();
+        Set<String> assessedModules = new LinkedHashSet<>();
+
+        // 7.1. CÂU HỎI #1: Luôn là câu hỏi Khởi động & Giới thiệu bản thân (WARM_UP)
+        String warmUpContent = (blueprint != null && blueprint.getWarmUpContext() != null && !blueprint.getWarmUpContext().isBlank())
+                ? blueprint.getWarmUpContext()
+                : String.format(
+                        "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân, quá trình học tập/kinh nghiệm lập trình và mục tiêu nghề nghiệp của bạn nhé?",
+                        request.getPosition(), request.getLevel()
+                );
+
+        GeneratedQuestionDto warmUpDto = GeneratedQuestionDto.builder()
+                .orderIndex(1)
+                .content(warmUpContent)
+                .questionType("WARM_UP")
+                .module("FUNDAMENTALS")
+                .competency("Giao tiếp, phong thái và giới thiệu tổng quan bản thân")
+                .category("Khởi động & Giới thiệu")
+                .difficulty("CƠ BẢN")
+                .expectedKeywords("Giới thiệu bản thân, học vấn, kỹ năng cốt lõi, kinh nghiệm dự án, mục tiêu nghề nghiệp")
+                .sampleAnswer("Khung câu trả lời giới thiệu bản thân mẫu:\n" +
+                        "Trình bày mạch lạc trong 2-3 phút: Tên, học vấn/chuyên ngành, các công nghệ và kỹ năng cốt lõi sở trường, 1-2 dự án tiêu biểu bạn đã trực tiếp xây dựng (nêu bật vai trò, giải pháp kỹ thuật và kết quả đạt được), cùng định hướng phát triển và mục tiêu cống hiến cho vị trí ứng tuyển.")
+                .rubric("1đ: Chưa rõ ràng/quá ngắn; 2đ: Dưới trung bình; 3đ: Đủ thông tin cơ bản; 4đ: Tự tin, mạch lạc, nêu bật được dự án; 5đ: Xuất sắc, phong thái chuyên nghiệp, liên kết chặt chẽ với vị trí ứng tuyển")
+                .estimatedDurationMinutes(2.5)
+                .source("SYSTEM_WARMUP")
+                .build();
+
+        finalQuestions.add(warmUpDto);
+        totalMinutes += 2.5;
+
+        for (GeneratedQuestionDto q : chosenQuestions) {
+            double qDur = (q.getEstimatedDurationMinutes() != null && q.getEstimatedDurationMinutes() > 0)
+                    ? q.getEstimatedDurationMinutes() : 3.0;
+
+            if (totalMinutes + qDur <= plan.getDurationMinutes() || finalQuestions.size() < 4) {
+                totalMinutes += qDur;
+                finalQuestions.add(q);
+                if (q.getModule() != null) assessedModules.add(q.getModule());
+            } else {
+                plan.getUnassessedCompetencies().add(q.getModule() + ": " + q.getCompetency() + " - NOT_ASSESSED");
+            }
+        }
+
+        if (finalQuestions.isEmpty() && aiEngine != null) {
+            finalQuestions = aiEngine.generateInitialQuestions(
                     request.getPosition(),
                     request.getLevel(),
                     request.getTopic(),
@@ -211,26 +338,35 @@ public class InterviewServiceImpl implements InterviewService {
             );
         }
 
+        // Cập nhật trạng thái module và năng lực vào session
+        session.setActiveModules(writeJsonString(new ArrayList<>(assessedModules)));
+        session.setUnassessedCompetencies(writeJsonString(plan.getUnassessedCompetencies()));
+        sessionRepository.save(session);
+
         List<InterviewQuestion> questions = new ArrayList<>();
         int defaultIdx = 1;
-        for (GeneratedQuestionDto dto : generated) {
+        for (GeneratedQuestionDto dto : finalQuestions) {
             String safeContent = dto.getContent() != null && !dto.getContent().isBlank()
                     ? dto.getContent()
                     : "Hãy chia sẻ về kinh nghiệm lập trình và kỹ năng thế mạnh của bạn.";
             String safeCategory = dto.getCategory() != null && dto.getCategory().length() > 90
                     ? dto.getCategory().substring(0, 90)
                     : dto.getCategory();
-            int safeOrder = dto.getOrderIndex() != null ? dto.getOrderIndex() : defaultIdx;
+            int safeOrder = defaultIdx;
 
             InterviewQuestion q = InterviewQuestion.builder()
                     .session(session)
                     .content(safeContent)
                     .questionType(parseQuestionType(dto.getQuestionType()))
+                    .module(dto.getModule() != null ? dto.getModule() : "FUNDAMENTALS")
+                    .competency(dto.getCompetency())
                     .category(safeCategory)
                     .orderIndex(safeOrder)
                     .isFollowUp(false)
                     .expectedKeywords(dto.getExpectedKeywords())
                     .sampleAnswer(dto.getSampleAnswer())
+                    .rubric(dto.getRubric())
+                    .estimatedDurationMinutes(dto.getEstimatedDurationMinutes())
                     .build();
 
             if (q.getSampleAnswer() == null || q.getSampleAnswer().isBlank()) {
@@ -452,6 +588,8 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setScore(evaluation.getScore());
         answer.setFeedback(evaluation.getFeedback());
         answer.setSuggestedAnswer(optimalAnswer);
+        answer.setPolishedAnswer(evaluation.getPolishedAnswer());
+        answer.setKeyImprovements(evaluation.getKeyImprovements());
         answer = answerRepository.save(answer);
 
         // 3. Xử lý nâng cấp độ khó câu hỏi kỹ thuật (Cơ bản -> Trung bình) khi trả lời điểm cao
@@ -782,6 +920,10 @@ public class InterviewServiceImpl implements InterviewService {
         report.setStarBreakdown(writeJsonString(reportResult.getStarBreakdown()));
         report.setActionPlan(writeJsonString(reportResult.getActionPlan()));
 
+        List<RecommendedResourceDto> recommendedResources = buildRecommendedResources(session, reportResult.getWeaknesses());
+        report.setRecommendedResources(writeJsonString(recommendedResources));
+        report.setUnassessedCompetencies(session.getUnassessedCompetencies());
+
         report = reportRepository.save(report);
 
         // Đóng luồng kết nối SSE
@@ -993,6 +1135,9 @@ public class InterviewServiceImpl implements InterviewService {
                 .endedAt(session.getEndedAt())
                 .createdAt(session.getCreatedAt())
                 .questions(qResponses)
+                .durationMinutes(session.getDurationMinutes())
+                .activeModules(readJsonList(session.getActiveModules()))
+                .unassessedCompetencies(readJsonList(session.getUnassessedCompetencies()))
                 .build();
     }
 
@@ -1022,6 +1167,10 @@ public class InterviewServiceImpl implements InterviewService {
                 .content(q.getContent())
                 .questionType(q.getQuestionType())
                 .category(q.getCategory())
+                .module(q.getModule())
+                .competency(q.getCompetency())
+                .estimatedDurationMinutes(q.getEstimatedDurationMinutes())
+                .rubric(q.getRubric())
                 .orderIndex(q.getOrderIndex())
                 .isFollowUp(q.getIsFollowUp())
                 .parentQuestionId(q.getParentQuestionId())
@@ -1049,6 +1198,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .score(a.getScore())
                 .feedback(a.getFeedback())
                 .suggestedAnswer(suggestedAnswer)
+                .polishedAnswer(a.getPolishedAnswer())
+                .keyImprovements(a.getKeyImprovements())
                 .answeredAt(a.getAnsweredAt())
                 .build();
     }
@@ -1118,6 +1269,18 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private InterviewReportResponse mapToReportResponse(InterviewReport r) {
+        List<RecommendedResourceDto> recommendedResourcesList = Collections.emptyList();
+        if (r.getRecommendedResources() != null && !r.getRecommendedResources().isBlank()) {
+            try {
+                recommendedResourcesList = objectMapper.readValue(
+                        r.getRecommendedResources(),
+                        new TypeReference<List<RecommendedResourceDto>>() {}
+                );
+            } catch (Exception e) {
+                log.debug(">>> [Interview] Lỗi đọc JSON recommendedResources: {}", e.getMessage());
+            }
+        }
+
         return InterviewReportResponse.builder()
                 .id(r.getId())
                 .sessionId(r.getSession().getId())
@@ -1136,8 +1299,111 @@ public class InterviewServiceImpl implements InterviewService {
                 .overallSummary(r.getOverallSummary())
                 .starBreakdown(readJsonList(r.getStarBreakdown()))
                 .actionPlan(readJsonList(r.getActionPlan()))
+                .recommendedResources(recommendedResourcesList)
+                .unassessedCompetencies(readJsonList(r.getUnassessedCompetencies()))
                 .evaluatedAt(r.getEvaluatedAt())
                 .build();
+    }
+
+    private List<RecommendedResourceDto> buildRecommendedResources(InterviewSession session, List<String> weaknesses) {
+        List<RecommendedResourceDto> resources = new ArrayList<>();
+        Set<String> searchKeywords = new LinkedHashSet<>();
+
+        // 1. Thu thập từ khóa từ vị trí ứng tuyển
+        if (session.getPosition() != null && !session.getPosition().isBlank()) {
+            searchKeywords.add(session.getPosition().trim());
+        }
+
+        // 2. Thu thập từ khóa từ điểm yếu
+        if (weaknesses != null) {
+            for (String w : weaknesses) {
+                if (w != null && !w.isBlank()) {
+                    String clean = w.replaceAll("(?i)(lỗ hổng|kiến thức về|kỹ năng|cần cải thiện|cần ôn tập|chưa nắm vững|yếu về|về)\\s*", "").trim();
+                    if (!clean.isBlank() && clean.length() < 30) {
+                        searchKeywords.add(clean);
+                    }
+                }
+            }
+        }
+
+        // 3. Tìm Quizzes phù hợp
+        if (quizRepository != null) {
+            for (String kw : searchKeywords) {
+                if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
+                try {
+                    List<Quiz> quizzes = quizRepository.findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(kw);
+                    if (quizzes.isEmpty()) {
+                        quizzes = quizRepository.findTop3ByIsActiveTrueAndTitleContainingIgnoreCase(kw);
+                    }
+                    for (Quiz q : quizzes) {
+                        boolean alreadyAdded = resources.stream()
+                                .anyMatch(r -> "QUIZ".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), q.getId()));
+                        if (!alreadyAdded) {
+                            resources.add(RecommendedResourceDto.builder()
+                                    .resourceType("QUIZ")
+                                    .resourceId(q.getId())
+                                    .title(q.getTitle())
+                                    .topic(q.getTopic())
+                                    .targetUrl("/quizzes/" + q.getId() + "/take")
+                                    .matchedWeakness("Luyện trắc nghiệm củng cố: " + (q.getTopic() != null ? q.getTopic() : kw))
+                                    .build());
+                        }
+                        if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
+                    }
+                } catch (Exception ex) {
+                    log.debug(">>> Lỗi query Quiz cho từ khóa {}: {}", kw, ex.getMessage());
+                }
+            }
+
+            // Fallback: Nếu chưa có Quiz nào, lấy 2 quiz active bất kỳ để ứng viên luyện tập
+            if (resources.stream().noneMatch(r -> "QUIZ".equals(r.getResourceType()))) {
+                try {
+                    var defaultQuizzes = quizRepository.findByIsActiveTrue(PageRequest.of(0, 2)).getContent();
+                    for (Quiz q : defaultQuizzes) {
+                        resources.add(RecommendedResourceDto.builder()
+                                .resourceType("QUIZ")
+                                .resourceId(q.getId())
+                                .title(q.getTitle())
+                                .topic(q.getTopic())
+                                .targetUrl("/quizzes/" + q.getId() + "/take")
+                                .matchedWeakness("Đề xuất luyện tập tổng hợp")
+                                .build());
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        // 4. Tìm Flashcard Sets phù hợp
+        if (flashcardSetRepository != null) {
+            for (String kw : searchKeywords) {
+                if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
+                try {
+                    var flashcards = flashcardSetRepository.findByTopicContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
+                    if (flashcards.isEmpty()) {
+                        flashcards = flashcardSetRepository.findByTitleContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
+                    }
+                    for (FlashcardSet fs : flashcards) {
+                        boolean alreadyAdded = resources.stream()
+                                .anyMatch(r -> "FLASHCARD".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), fs.getId()));
+                        if (!alreadyAdded) {
+                            resources.add(RecommendedResourceDto.builder()
+                                    .resourceType("FLASHCARD")
+                                    .resourceId(fs.getId())
+                                    .title(fs.getTitle())
+                                    .topic(fs.getTopic())
+                                    .targetUrl("/flashcards/" + fs.getId() + "/study")
+                                    .matchedWeakness("Bộ thẻ ghi nhớ thuật ngữ: " + (fs.getTopic() != null ? fs.getTopic() : kw))
+                                    .build());
+                        }
+                        if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
+                    }
+                } catch (Exception ex) {
+                    log.debug(">>> Lỗi query Flashcard cho từ khóa {}: {}", kw, ex.getMessage());
+                }
+            }
+        }
+
+        return resources;
     }
 
     private QuestionType parseQuestionType(String str) {
@@ -1158,10 +1424,10 @@ public class InterviewServiceImpl implements InterviewService {
         }
     }
 
-    private String writeJsonString(List<String> list) {
-        if (list == null || list.isEmpty()) return "[]";
+    private String writeJsonString(Object obj) {
+        if (obj == null) return "[]";
         try {
-            return objectMapper.writeValueAsString(list);
+            return objectMapper.writeValueAsString(obj);
         } catch (Exception e) {
             return "[]";
         }
@@ -1174,5 +1440,18 @@ public class InterviewServiceImpl implements InterviewService {
         } catch (Exception e) {
             return Collections.emptyList();
         }
+    }
+
+    private String formatBankSampleAnswer(InterviewQuestionBank b) {
+        if (b == null) return "";
+        StringBuilder sb = new StringBuilder();
+        if (b.getAnswerDetail() != null && !b.getAnswerDetail().isBlank()) {
+            sb.append(b.getAnswerDetail().trim());
+        }
+        if (b.getCodeExamples() != null && !b.getCodeExamples().isBlank()) {
+            if (!sb.isEmpty()) sb.append("\n\nVí dụ code:\n");
+            sb.append(b.getCodeExamples().trim());
+        }
+        return sb.toString();
     }
 }

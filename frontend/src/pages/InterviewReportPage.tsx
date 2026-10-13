@@ -6,6 +6,10 @@ import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
+import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
+import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
+import { InterviewActionPlan } from '@/components/interview/report/InterviewActionPlan';
+import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
 export const InterviewReportPage: React.FC = () => {
@@ -117,7 +121,22 @@ export const InterviewReportPage: React.FC = () => {
       {/* 3. Overall General Assessment */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 4. Question-by-Question Transcript */}
+      {/* 4. Strengths & Weaknesses */}
+      <InterviewStrengthsWeaknesses
+        strengths={report.strengths}
+        weaknesses={report.weaknesses}
+      />
+
+      {/* 5. STAR Framework Analysis */}
+      <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
+
+      {/* 6. Action Plan */}
+      <InterviewActionPlan actionPlan={report.actionPlan} />
+
+      {/* 7. AI Recommended Learning Resources (Quizzes & Flashcards) */}
+      <InterviewRecommendedResources resources={report.recommendedResources} />
+
+      {/* 8. Question-by-Question Transcript */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

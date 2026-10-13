@@ -2,6 +2,7 @@ package com.devready.interview.service.impl;
 
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
+import com.devready.common.enums.InterviewModule;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.service.InterviewQuestionBankService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -535,5 +536,69 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
 
         return projects;
+    }
+
+    @Override
+    public InterviewModule classifyQuestionModule(InterviewQuestionBank question) {
+        if (question == null) return InterviewModule.FUNDAMENTALS;
+        String text = (question.getQuestion() != null ? question.getQuestion() : "").toLowerCase();
+        String cat = (question.getCategory() != null ? question.getCategory() : "").toLowerCase();
+        String tags = (question.getTags() != null ? question.getTags() : "").toLowerCase();
+        String type = (question.getQuestionType() != null ? question.getQuestionType() : "").toUpperCase();
+
+        if (type.contains("WARM_UP")) {
+            return InterviewModule.LEARNING_OWNERSHIP;
+        }
+        if (type.contains("BEHAVIORAL") || text.contains("làm việc nhóm") || text.contains("bất đồng") || text.contains("star")) {
+            return InterviewModule.LEARNING_OWNERSHIP;
+        }
+        if (text.contains("viết hàm") || text.contains("cài đặt thuật toán") || text.contains("implement") || text.contains("viết code") || text.contains("viết class")) {
+            return InterviewModule.CODING;
+        }
+        if (text.contains("đoạn code sau") || text.contains("đoạn mã sau") || text.contains("kết quả in ra") || text.contains("output") || text.contains("đọc code") || text.contains("in ra màn hình")) {
+            return InterviewModule.CODE_READING;
+        }
+        if (text.contains("lỗi gì") || text.contains("debug") || text.contains("sửa lỗi") || text.contains("deadlock") || text.contains("memory leak") || text.contains("exception") || text.contains("sự cố") || text.contains("khắc phục") || text.contains("fix bug")) {
+            return InterviewModule.DEBUGGING;
+        }
+        if (text.contains("unit test") || text.contains("kiểm thử") || cat.contains("test") || tags.contains("test") || text.contains("test case") || text.contains("mock") || text.contains("assert")) {
+            return InterviewModule.TESTING;
+        }
+        if (text.contains("dự án") || text.contains("project") || text.contains("đồ án") || text.contains("thực tế bạn đã")) {
+            return InterviewModule.PROJECT_EXPERIENCE;
+        }
+        if (text.contains("bài toán") || text.contains("tối ưu") || text.contains("độ phức tạp") || text.contains("thuật toán") || text.contains("algorithm") || text.contains("concurrency")) {
+            return InterviewModule.PROBLEM_SOLVING;
+        }
+
+        return InterviewModule.FUNDAMENTALS;
+    }
+
+    @Override
+    public Map<InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
+            String position,
+            String level,
+            String topic,
+            String cvSkills,
+            Set<InterviewModule> enabledModules
+    ) {
+        Map<InterviewModule, List<InterviewQuestionBank>> result = new EnumMap<>(InterviewModule.class);
+        if (enabledModules == null || enabledModules.isEmpty()) {
+            return result;
+        }
+
+        List<InterviewQuestionBank> candidateQuestions = findQuestionsForSession(position, level, topic, cvSkills, 40);
+
+        for (InterviewQuestionBank q : candidateQuestions) {
+            InterviewModule m = classifyQuestionModule(q);
+            if (m == InterviewModule.CODING && !enabledModules.contains(InterviewModule.CODING)) {
+                continue;
+            }
+            if (enabledModules.contains(m)) {
+                result.computeIfAbsent(m, k -> new ArrayList<>()).add(q);
+            }
+        }
+
+        return result;
     }
 }

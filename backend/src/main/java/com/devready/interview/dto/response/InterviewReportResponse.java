@@ -67,6 +67,12 @@ public class InterviewReportResponse {
     @Schema(description = "Lộ trình khắc phục kỹ năng 3 bước (Personalized Action Plan)")
     private List<String> actionPlan;
 
+    @Schema(description = "Danh sách tài nguyên học tập đề xuất (Quiz, Flashcard) giúp bù đắp lỗ hổng kiến thức")
+    private List<RecommendedResourceDto> recommendedResources;
+
     @Schema(description = "Thời điểm hoàn tất đánh giá")
     private Instant evaluatedAt;
+
+    @Schema(description = "Danh sách năng lực chưa được đánh giá trong buổi phỏng vấn (NOT_ASSESSED)")
+    private List<String> unassessedCompetencies;
 }

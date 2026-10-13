@@ -63,6 +63,18 @@ public class InterviewQuestion {
     @Column(name = "sample_answer", columnDefinition = "TEXT")
     private String sampleAnswer;
 
+    @Column(name = "module", length = 50)
+    private String module;
+
+    @Column(name = "competency", columnDefinition = "TEXT")
+    private String competency;
+
+    @Column(name = "estimated_duration_minutes")
+    private Double estimatedDurationMinutes;
+
+    @Column(name = "rubric", columnDefinition = "TEXT")
+    private String rubric;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

@@ -44,6 +44,12 @@ public class InterviewAnswer {
     @Column(name = "suggested_answer", columnDefinition = "TEXT")
     private String suggestedAnswer;
 
+    @Column(name = "polished_answer", columnDefinition = "TEXT")
+    private String polishedAnswer;
+
+    @Column(name = "key_improvements", columnDefinition = "TEXT")
+    private String keyImprovements;
+
     @CreationTimestamp
     @Column(name = "answered_at", nullable = false, updatable = false)
     private Instant answeredAt;
