@@ -23,19 +23,6 @@ public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttem
 
         Optional<FlashcardAttempt> findByIdAndCandidateId(Long id, UUID candidateId);
 
-        Optional<FlashcardAttempt> findByChallengeIdAndCandidateId(Long challengeId, UUID candidateId);
-
-            @Modifying
-            @Query(value = """
-                INSERT INTO flashcard_attempts (candidate_id, challenge_id, started_at, status)
-                VALUES (:candidateId, :challengeId, :startedAt, :status)
-                ON CONFLICT (challenge_id) DO NOTHING
-                """, nativeQuery = true)
-            int insertForChallengeIfAbsent(@Param("candidateId") UUID candidateId,
-                            @Param("challengeId") Long challengeId,
-                            @Param("startedAt") java.time.Instant startedAt,
-                            @Param("status") String status);
-
         boolean existsByIdAndCandidateId(Long id, UUID candidateId);
 
     long countByCandidateIdAndFlashcardSetIdAndStatus(UUID candidateId, Long flashcardSetId, AttemptStatus status);

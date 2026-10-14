@@ -6,14 +6,18 @@ import { QuizSidebar } from '@/components/quiz/QuizSidebar';
 import { quizService, QuizItem } from '@/services/quizService';
 import { flashcardService } from '@/services/flashcardService';
 import { Clock, HelpCircle, ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || searchParams.get('topic') || searchParams.get('tech') || '';
+  const initialCareer = searchParams.get('career') || searchParams.get('position') || '';
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [sortBy, setSortBy] = useState<string>('NEWEST');
   const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>(initialCareer ? [initialCareer] : []);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<string>('');

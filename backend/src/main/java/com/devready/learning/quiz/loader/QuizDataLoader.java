@@ -210,7 +210,7 @@ public class QuizDataLoader implements ApplicationRunner {
         int orderIdx = 1;
         for (JsonNode qNode : questionNodes) {
             String stem = qNode.path("stem").asText("");
-            String shortAnswer = qNode.path("shortAnswer").asText("");
+            String shortAnswer = qNode.has("answerSummary") ? qNode.path("answerSummary").asText("") : qNode.path("shortAnswer").asText("");
             String referencesUrl = "";
             if (qNode.has("references")) {
                 referencesUrl = qNode.get("references").toString();
@@ -226,7 +226,6 @@ public class QuizDataLoader implements ApplicationRunner {
                     codeSnippet,
                     shortAnswer,
                     referencesUrl,
-                    null,
                     orderIdx++
             );
             question = questionRepository.save(question);

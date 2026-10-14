@@ -100,4 +100,15 @@ public class InterviewController {
         List<InterviewSessionResponse> response = interviewService.getCandidateInterviewHistory(currentUserId);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
+
+    @GetMapping("/analytics/progression")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí")
+    public ResponseEntity<ApiResponse<com.devready.interview.dto.response.InterviewProgressionResponse>> getProgressionAnalytics(
+            @RequestParam(value = "position", required = false) String position
+    ) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        com.devready.interview.dto.response.InterviewProgressionResponse response = interviewService.getProgressionAnalytics(currentUserId, position);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
 }

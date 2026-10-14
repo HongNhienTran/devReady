@@ -25,8 +25,16 @@ public class QuizAttemptHistoryResponse {
     private Integer totalQuestions;
     private Integer totalCorrect;
     private Integer durationMinutes;
-    private Integer timeSpentSeconds;
+    private Integer durationSeconds;
     private AttemptStatus status;
     private Instant startedAt;
     private Instant submittedAt;
+
+    public Integer getTimeSpentSeconds() {
+        return durationSeconds;
+    }
+
+    public void setTimeSpentSeconds(Integer timeSpentSeconds) {
+        this.durationSeconds = timeSpentSeconds;
+    }
 }

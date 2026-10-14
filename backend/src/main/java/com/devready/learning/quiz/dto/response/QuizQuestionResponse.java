@@ -17,9 +17,16 @@ public class QuizQuestionResponse {
     private Long id;
     private String content;
     private String codeSnippet;
-    private String shortAnswer;
+    private String answerSummary;
     private String referencesUrl;
-    private String explanation;
     private Integer orderIndex;
     private List<QuizOptionResponse> options;
+
+    public String getShortAnswer() {
+        return answerSummary;
+    }
+
+    public void setShortAnswer(String shortAnswer) {
+        this.answerSummary = shortAnswer;
+    }
 }

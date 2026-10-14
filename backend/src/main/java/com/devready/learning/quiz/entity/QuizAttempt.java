@@ -50,7 +50,7 @@ public class QuizAttempt {
     private Integer totalQuestions = 0;
 
     @Column(name = "time_spent_seconds", nullable = false)
-    private Integer timeSpentSeconds = 0;
+    private Integer durationSeconds = 0;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -69,7 +69,7 @@ public class QuizAttempt {
     private Instant lastSavedAt;
 
     public QuizAttempt(Long id, UUID candidateId, Long quizId, QuizMode mode, Float score,
-                       Integer totalCorrect, Integer totalQuestions, Integer timeSpentSeconds,
+                       Integer totalCorrect, Integer totalQuestions, Integer durationSeconds,
                        Instant startedAt, Instant submittedAt, AttemptStatus status,
                        Integer currentQuestionIndex, Instant lastSavedAt) {
         this.id = id;
@@ -79,12 +79,20 @@ public class QuizAttempt {
         this.score = score;
         this.totalCorrect = totalCorrect != null ? totalCorrect : 0;
         this.totalQuestions = totalQuestions != null ? totalQuestions : 0;
-        this.timeSpentSeconds = timeSpentSeconds != null ? timeSpentSeconds : 0;
+        this.durationSeconds = durationSeconds != null ? durationSeconds : 0;
         this.startedAt = startedAt != null ? startedAt : Instant.now();
         this.submittedAt = submittedAt;
         this.status = status != null ? status : AttemptStatus.IN_PROGRESS;
         this.currentQuestionIndex = currentQuestionIndex != null ? currentQuestionIndex : 0;
         this.lastSavedAt = lastSavedAt != null ? lastSavedAt : Instant.now();
+    }
+
+    public Integer getTimeSpentSeconds() {
+        return durationSeconds;
+    }
+
+    public void setTimeSpentSeconds(Integer timeSpentSeconds) {
+        this.durationSeconds = timeSpentSeconds != null ? timeSpentSeconds : 0;
     }
 
     @PrePersist
@@ -108,8 +116,8 @@ public class QuizAttempt {
         if (totalQuestions == null) {
             totalQuestions = 0;
         }
-        if (timeSpentSeconds == null) {
-            timeSpentSeconds = 0;
+        if (durationSeconds == null) {
+            durationSeconds = 0;
         }
         if (currentQuestionIndex == null) {
             currentQuestionIndex = 0;

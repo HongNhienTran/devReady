@@ -1,4 +1,4 @@
-package com.devready.learning.streak.entity;
+package com.devready.learning.progress.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,10 +28,6 @@ public class LearningProgress {
     @Column(name = "candidate_id", nullable = false, updatable = false)
     private UUID candidateId;
 
-    @Column(name = "streak", nullable = false)
-    @Builder.Default
-    private Integer streak = 0;
-
     @Column(name = "total_flashcards", nullable = false)
     @Builder.Default
     private Integer totalFlashcards = 0;
@@ -60,7 +56,6 @@ public class LearningProgress {
     }
 
     private void initializeCounters() {
-        if (streak == null) streak = 0;
         if (totalFlashcards == null) totalFlashcards = 0;
         if (totalQuizzes == null) totalQuizzes = 0;
         if (totalInterviews == null) totalInterviews = 0;

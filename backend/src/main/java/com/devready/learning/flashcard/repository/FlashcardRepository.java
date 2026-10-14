@@ -31,28 +31,4 @@ public interface FlashcardRepository extends JpaRepository<Flashcard, Long>, Jpa
             "(SELECT i.flashcardId FROM FlashcardAttemptItem i JOIN FlashcardAttempt a ON a.id = i.attemptId " +
             "WHERE a.candidateId = :candidateId AND a.flashcardSetId = :setId AND i.isDifficult = true)")
         List<Flashcard> findDifficultByCandidateAndSet(@Param("candidateId") UUID candidateId, @Param("setId") Long setId);
-
-                @Query(value = """
-                                                SELECT f.*
-                                                FROM flashcards f
-                                                WHERE NOT EXISTS (
-                                                                SELECT 1
-                                                                FROM flashcard_attempt_items i
-                                                                JOIN flashcard_attempts a ON a.id = i.attempt_id
-                                                                WHERE a.candidate_id = :candidateId
-                                                                        AND i.flashcard_id = f.id
-                                                )
-                                                OR COALESCE((
-                                                                SELECT i.is_difficult
-                                                                FROM flashcard_attempt_items i
-                                                                JOIN flashcard_attempts a ON a.id = i.attempt_id
-                                                                WHERE a.candidate_id = :candidateId
-                                                                        AND i.flashcard_id = f.id
-                                                                ORDER BY i.id DESC
-                                                                LIMIT 1
-                                                ), true) = true
-                                                ORDER BY f.sort_order ASC, f.id ASC
-                                                LIMIT 10
-                                                """, nativeQuery = true)
-                List<Flashcard> findEligibleForDailyChallenge(@Param("candidateId") UUID candidateId);
 }

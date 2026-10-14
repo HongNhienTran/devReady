@@ -22,8 +22,8 @@ import com.devready.learning.quiz.repository.QuizOptionRepository;
 import com.devready.learning.quiz.repository.QuizQuestionRepository;
 import com.devready.learning.quiz.repository.QuizRepository;
 import com.devready.learning.quiz.service.QuizAttemptService;
-import com.devready.learning.streak.entity.LearningProgress;
-import com.devready.learning.streak.repository.LearningProgressRepository;
+import com.devready.learning.progress.entity.LearningProgress;
+import com.devready.learning.progress.repository.LearningProgressRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,9 +102,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                             .id(q.getId())
                             .content(q.getContent())
                             .codeSnippet(q.getCodeSnippet())
-                            .shortAnswer(selectedMode == QuizMode.PRACTICE ? q.getShortAnswer() : null)
+                            .answerSummary(selectedMode == QuizMode.PRACTICE ? q.getAnswerSummary() : null)
                             .referencesUrl(selectedMode == QuizMode.PRACTICE ? q.getReferencesUrl() : null)
-                            .explanation(selectedMode == QuizMode.PRACTICE ? q.getExplanation() : null)
                             .orderIndex(q.getOrderIndex())
                             .options(optionResponses)
                             .build();
@@ -247,9 +246,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                     .questionId(q.getId())
                     .content(q.getContent())
                     .codeSnippet(q.getCodeSnippet())
-                    .shortAnswer(q.getShortAnswer())
+                    .answerSummary(q.getAnswerSummary())
                     .referencesUrl(q.getReferencesUrl())
-                    .explanation(q.getExplanation())
                     .orderIndex(q.getOrderIndex())
                     .selectedOptionId(selectedOptionId)
                     .correctOptionId(correctOptionId)
@@ -264,15 +262,15 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 : 0.0f;
 
         Instant now = Instant.now();
-        int timeSpent = (request != null && request.getTimeSpentSeconds() != null && request.getTimeSpentSeconds() > 0)
-                ? request.getTimeSpentSeconds()
+        int timeSpent = (request != null && request.getDurationSeconds() != null && request.getDurationSeconds() > 0)
+                ? request.getDurationSeconds()
                 : (int) Math.max(1, Duration.between(attempt.getStartedAt(), now).toSeconds());
 
         attempt.setStatus(AttemptStatus.COMPLETED);
         attempt.setScore(score);
         attempt.setTotalCorrect(totalCorrect);
         attempt.setTotalQuestions(totalQuestions);
-        attempt.setTimeSpentSeconds(timeSpent);
+        attempt.setDurationSeconds(timeSpent);
         attempt.setSubmittedAt(now);
         attempt.setLastSavedAt(now);
         attemptRepository.save(attempt);
@@ -289,7 +287,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .score(score)
                 .totalQuestions(totalQuestions)
                 .totalCorrect(totalCorrect)
-                .timeSpentSeconds(timeSpent)
+                .durationSeconds(timeSpent)
                 .startedAt(attempt.getStartedAt())
                 .submittedAt(now)
                 .status(attempt.getStatus())
@@ -345,9 +343,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                     .questionId(q.getId())
                     .content(q.getContent())
                     .codeSnippet(q.getCodeSnippet())
-                    .shortAnswer(q.getShortAnswer())
+                    .answerSummary(q.getAnswerSummary())
                     .referencesUrl(q.getReferencesUrl())
-                    .explanation(q.getExplanation())
                     .orderIndex(q.getOrderIndex())
                     .selectedOptionId(selectedOptionId)
                     .correctOptionId(correctOptionId)
@@ -366,7 +363,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .score(attempt.getScore())
                 .totalQuestions(attempt.getTotalQuestions())
                 .totalCorrect(attempt.getTotalCorrect())
-                .timeSpentSeconds(attempt.getTimeSpentSeconds())
+                .durationSeconds(attempt.getDurationSeconds())
                 .startedAt(attempt.getStartedAt())
                 .submittedAt(attempt.getSubmittedAt())
                 .status(attempt.getStatus())
@@ -398,7 +395,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                             .totalQuestions(a.getTotalQuestions())
                             .totalCorrect(a.getTotalCorrect())
                             .durationMinutes(quiz != null ? quiz.getDurationMinutes() : null)
-                            .timeSpentSeconds(a.getTimeSpentSeconds())
+                            .durationSeconds(a.getDurationSeconds())
                             .status(a.getStatus())
                             .startedAt(a.getStartedAt())
                             .submittedAt(a.getSubmittedAt())
@@ -411,7 +408,6 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         LearningProgress progress = learningProgressRepository.findById(candidateId)
                 .orElse(LearningProgress.builder()
                         .candidateId(candidateId)
-                        .streak(1)
                         .totalFlashcards(0)
                         .totalQuizzes(0)
                         .totalInterviews(0)

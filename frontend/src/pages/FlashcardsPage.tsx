@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
@@ -40,10 +40,14 @@ const getLogoFromTitle = (title: string, topic?: string) => {
 
 export const FlashcardsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || searchParams.get('topic') || searchParams.get('tech') || '';
+  const initialCareer = searchParams.get('career') || searchParams.get('position') || '';
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [sortBy, setSortBy] = useState<string>('DEFAULT');
   const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>(initialCareer ? [initialCareer] : []);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<string>('');
@@ -218,7 +222,7 @@ export const FlashcardsPage: React.FC = () => {
       <FlashcardHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ flashcard và học ngay nhé! Chinh phục thử thách của ngày hôm nay để ôn tập lại các nội dung khó nhớ của bạn!" />
+      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ flashcard phù hợp với chuyên môn của bạn để bắt đầu học ngay nhé!" />
 
       {/* 3. Filter Bar */}
       <FlashcardFilterBar
@@ -418,7 +422,6 @@ export const FlashcardsPage: React.FC = () => {
             inProgressSets={sidebarFlashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
             completedSets={sidebarFlashcardSets.filter((set) => set.status === 'COMPLETED')}
             onStartStudy={(setId) => handleStudy(setId)}
-            onStartChallenge={(challengeId) => navigate(`/flashcards/challenge/${challengeId}`)}
           />
         </div>
 

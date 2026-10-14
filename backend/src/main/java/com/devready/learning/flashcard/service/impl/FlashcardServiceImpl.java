@@ -21,7 +21,6 @@ import com.devready.learning.flashcard.repository.FlashcardAttemptRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
 import com.devready.learning.flashcard.repository.FlashcardSetRepository;
 import com.devready.learning.flashcard.service.FlashcardService;
-import com.devready.learning.streak.service.LearningProgressService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.persistence.criteria.Predicate;
@@ -48,7 +47,6 @@ public class FlashcardServiceImpl implements FlashcardService {
     private final FlashcardRepository flashcardRepository;
     private final FlashcardAttemptRepository flashcardAttemptRepository;
     private final FlashcardAttemptItemRepository flashcardAttemptItemRepository;
-        private final LearningProgressService learningProgressService;
 
     @Override
     public Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
@@ -125,8 +123,6 @@ public class FlashcardServiceImpl implements FlashcardService {
     public FlashcardSetResponse startStudySession(UUID candidateId, StartStudySessionRequest request) {
         FlashcardSet set = flashcardSetRepository.findById(request.getFlashcardSetId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ ghi nhớ với ID: " + request.getFlashcardSetId()));
-
-        learningProgressService.recordFlashcardStudy(candidateId);
 
         FlashcardAttempt attempt = flashcardAttemptRepository
                 .findByCandidateIdAndFlashcardSetIdAndStatus(candidateId, set.getId(), AttemptStatus.IN_PROGRESS)
@@ -241,8 +237,6 @@ public class FlashcardServiceImpl implements FlashcardService {
                 .totalStudied((int) items.size())
                 .masteredCount((int) masteredCount)
                 .difficultCount((int) difficultCount)
-                .streakCount(0L)
-                .isStreakUpdated(false)
                 .build();
     }
 

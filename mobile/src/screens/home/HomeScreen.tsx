@@ -16,7 +16,7 @@ import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { flashcardApi } from '../../api/flashcardApi';
 import { progressApi } from '../../api/progressApi';
-import { FlashcardChallenge, LearningProgress, FlashcardSet } from '../../types';
+import { LearningProgress, FlashcardSet } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -28,19 +28,12 @@ export const HomeScreen: React.FC = () => {
 
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [challenge, setChallenge] = useState<FlashcardChallenge | null>(null);
   const [progress, setProgress] = useState<LearningProgress | null>(null);
   const [recentSets, setRecentSets] = useState<FlashcardSet[]>([]);
 
   const loadData = useCallback(async () => {
     try {
       if (!user) return;
-      try {
-        const challengeData = await flashcardApi.getTodayChallenge();
-        setChallenge(challengeData);
-      } catch (e) {
-        console.log('Error loading challenge:', e);
-      }
 
       try {
         const progressData = await progressApi.getLearningProgress(user.id);
@@ -96,11 +89,6 @@ export const HomeScreen: React.FC = () => {
         <View>
           <Text style={styles.greetingName}>{user?.fullName || 'Ứng viên'}</Text>
         </View>
-        <View style={styles.streakBadge}>
-          <Ionicons name="flame" size={20} color="#D97706" />
-          <Text style={styles.streakNumber}>{progress?.streakCount || 0}</Text>
-          <Text style={styles.streakLabel}></Text>
-        </View>
       </View>
 
       {/* 2. Daily Goal & Streak Progress Card */}
@@ -143,8 +131,8 @@ export const HomeScreen: React.FC = () => {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: '#D97706' }]}>{progress?.longestStreak || 0} ngày</Text>
-            <Text style={styles.statLabel}>Kỷ lục chuỗi</Text>
+            <Text style={[styles.statValue, { color: '#D97706' }]}>{progress?.todayStudiedCards || 0}</Text>
+            <Text style={styles.statLabel}>Đã học hôm nay</Text>
           </View>
           <View style={styles.statDivider} />
           <TouchableOpacity
@@ -158,50 +146,7 @@ export const HomeScreen: React.FC = () => {
         </View>
       </Card>
 
-      {/* 3. Daily Challenge Banner */}
 
-      <View style={styles.challengeCard}>
-        <View style={styles.challengeIconRow}>
-          <View style={styles.challengeIcon}>
-            <Ionicons name="flash" size={22} color="#D97706" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.challengeTitle}>
-              {challenge?.title || 'Thử thách phản xạ kiến thức'}
-            </Text>
-            <Text style={styles.challengeDesc}>
-              {challenge?.description || '10 câu hỏi ngẫu nhiên kiểm tra nhanh kiến thức phỏng vấn'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.challengeMeta}>
-          <View style={styles.metaItem}>
-            <Ionicons name="layers-outline" size={15} color={COLORS.successDark} />
-            <Text style={[styles.metaText, { color: COLORS.successDark, fontWeight: '600' }]}>
-              {challenge?.reviewedCards || 0}/{challenge?.totalCards || 10} đã làm
-            </Text>
-          </View>
-        </View>
-
-        <Button
-          title={
-            challenge?.status === 'COMPLETED'
-              ? 'Đã Hoàn Thành'
-              : challenge?.status === 'IN_PROGRESS'
-                ? 'Tiếp Tục'
-                : 'Bắt Đầu'
-          }
-          variant={challenge?.status === 'COMPLETED' ? 'secondary' : 'primary'}
-          disabled={challenge?.status === 'COMPLETED'}
-          onPress={() => {
-            if (challenge) {
-              navigation.navigate('DailyChallengeStudy', { challengeId: challenge.id });
-            }
-          }}
-          style={{ marginTop: SPACING.sm }}
-        />
-      </View>
 
       {/* 4. Continue Learning (Tiếp tục học) */}
       <View style={[styles.sectionHeader, { marginTop: SPACING.xl }]}>
@@ -387,55 +332,7 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '600',
   },
-  challengeCard: {
-    backgroundColor: '#F0F9FF',
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    ...COLORS.shadow,
-  },
-  challengeIconRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  challengeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  challengeTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  challengeDesc: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  challengeMeta: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textSecondary,
-  },
+
 
   emptyCard: {
     padding: SPACING.lg,

@@ -146,9 +146,8 @@ public class QuizServiceImpl implements QuizService {
                             .id(q.getId())
                             .content(q.getContent())
                             .codeSnippet(q.getCodeSnippet())
-                            .shortAnswer(q.getShortAnswer())
+                            .answerSummary(q.getAnswerSummary())
                             .referencesUrl(q.getReferencesUrl())
-                            .explanation(q.getExplanation())
                             .orderIndex(q.getOrderIndex())
                             .options(optionResponses)
                             .build();

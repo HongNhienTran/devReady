@@ -12,7 +12,6 @@ import com.devready.learning.flashcard.repository.FlashcardAttemptRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
 import com.devready.learning.flashcard.repository.FlashcardSetRepository;
 import com.devready.learning.flashcard.service.impl.FlashcardServiceImpl;
-import com.devready.learning.streak.service.LearningProgressService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,9 +41,6 @@ class FlashcardServiceImplTest {
 
     @Mock
     private FlashcardAttemptItemRepository flashcardAttemptItemRepository;
-
-    @Mock
-    private LearningProgressService learningProgressService;
 
     @InjectMocks
     private FlashcardServiceImpl flashcardService;
@@ -80,7 +76,6 @@ class FlashcardServiceImplTest {
         assertEquals(difficult.getId(), response.getCards().get(0).getId());
         assertEquals(AttemptStatus.IN_PROGRESS.name(), response.getAttemptStatus());
         verify(flashcardAttemptRepository, times(1)).save(any(FlashcardAttempt.class));
-        verify(learningProgressService, times(1)).recordFlashcardStudy(candidateId);
     }
 
     @Test

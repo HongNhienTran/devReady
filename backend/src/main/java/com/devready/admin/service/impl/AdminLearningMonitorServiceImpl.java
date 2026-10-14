@@ -22,8 +22,8 @@ import com.devready.learning.flashcard.repository.FlashcardAttemptItemRepository
 import com.devready.learning.flashcard.repository.FlashcardAttemptRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
 import com.devready.learning.flashcard.repository.FlashcardSetRepository;
-import com.devready.learning.streak.entity.LearningProgress;
-import com.devready.learning.streak.repository.LearningProgressRepository;
+import com.devready.learning.progress.entity.LearningProgress;
+import com.devready.learning.progress.repository.LearningProgressRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +64,7 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
     @Override
     @Transactional(readOnly = true)
     public AdminLearningMonitorStatsResponse getMonitorStats() {
-        long activeStreakCandidates = learningProgressRepository.countByStreakGreaterThan(0);
+        long activeStreakCandidates = 0L;
         long totalFlashcardsReviewed = flashcardAttemptItemRepository.count();
         long quizzesCompleted = quizAttemptRepository.countBySubmittedAtIsNotNull();
         Double avgScoreObj = quizAttemptRepository.getAverageScore();
@@ -138,12 +138,6 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
         LearningProgress progress = learningProgressRepository.findById(candidateId).orElse(null);
 
         int currentStreak = 0;
-        if (progress != null && progress.getStreak() != null) {
-            currentStreak = progress.getStreak();
-            if (isBeforeYesterday(progress.getUpdatedAt())) {
-                currentStreak = 0;
-            }
-        }
 
         // Build 28-day activity heatmap
         LocalDate today = LocalDate.now();
@@ -200,23 +194,6 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
             }
         }
 
-        // Also check if candidate studied challenges
-        boolean hasChallenge = fcAttempts.stream().anyMatch(a -> a.getChallengeId() != null);
-        if (hasChallenge || studiedSets.isEmpty()) {
-            long totalLearned = flashcardAttemptItemRepository.countTotalCardsLearnedByCandidate(candidateId);
-            long mastered = flashcardAttemptItemRepository.countMasteredCardsByCandidate(candidateId);
-            if (totalLearned > 0 && studiedSets.isEmpty()) {
-                String masteryStr = ((mastered * 100) / totalLearned) + "%";
-                studiedSets.add(AdminLearnerDetailResponse.StudiedSetItem.builder()
-                        .title("Thử thách ôn tập Flashcard hàng ngày")
-                        .topic("Tổng hợp Kiến thức")
-                        .cardsLearned((int) totalLearned)
-                        .totalCards((int) Math.max(totalLearned, 20))
-                        .mastery(masteryStr)
-                        .build());
-            }
-        }
-
         // Recent Quizzes
         List<AdminLearnerDetailResponse.RecentQuizItem> recentQuizzes = new ArrayList<>();
         List<QuizAttempt> topQuizzes = qAttempts.stream().limit(5).toList();
@@ -260,12 +237,6 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
         LearningProgress progress = learningProgressRepository.findById(candidateId).orElse(null);
 
         int streak = 0;
-        if (progress != null && progress.getStreak() != null) {
-            streak = progress.getStreak();
-            if (isBeforeYesterday(progress.getUpdatedAt())) {
-                streak = 0;
-            }
-        }
 
         long totalFlashcardsLearned = flashcardAttemptItemRepository.countTotalCardsLearnedByCandidate(candidateId);
         long masteredCards = flashcardAttemptItemRepository.countMasteredCardsByCandidate(candidateId);
@@ -283,9 +254,9 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
 
         // Status Level
         String statusLevel = "NEEDS_REMINDER";
-        if (streak >= 5 || totalFlashcardsLearned >= 30 || (quizzesTaken >= 5 && averageScore >= 80.0)) {
+        if (totalFlashcardsLearned >= 30 || (quizzesTaken >= 5 && averageScore >= 80.0)) {
             statusLevel = "DILIGENT";
-        } else if (streak >= 1 || isWithinDays(lastActiveInstant, 7)) {
+        } else if (isWithinDays(lastActiveInstant, 7)) {
             statusLevel = "ACTIVE";
         }
 

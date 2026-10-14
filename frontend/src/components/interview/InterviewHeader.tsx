@@ -15,7 +15,7 @@ export const InterviewHeader: React.FC = () => {
           </p>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto md:mx-0 leading-relaxed font-normal">
-            Trải nghiệm không gian phỏng vấn giả lập 1:1 với AI. Sẵn sàng đối mặt với chuỗi câu hỏi đào sâu chuyên môn, rèn luyện phản xạ thực chiến và nhận báo cáo đánh giá chi tiết ngay sau buổi học.
+            Trải nghiệm không gian phỏng vấn giả lập 1:1 với AI. Sẵn sàng đối mặt với các câu hỏi đào sâu chuyên môn, rèn luyện phản xạ thực chiến và nhận báo cáo đánh giá chi tiết ngay sau buổi phỏng vấn.
           </p>
         </div>
 

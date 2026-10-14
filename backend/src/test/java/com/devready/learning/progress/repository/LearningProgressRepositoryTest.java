@@ -1,6 +1,6 @@
-package com.devready.learning.streak.repository;
+package com.devready.learning.progress.repository;
 
-import com.devready.learning.streak.entity.LearningProgress;
+import com.devready.learning.progress.entity.LearningProgress;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;

@@ -1,18 +1,5 @@
 import React from 'react';
-import {
-  Video,
-  MessageSquare,
-  Clock,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
-  Code2,
-  CheckCircle2,
-  BookOpen,
-  Briefcase,
-  Bug,
-  Compass,
-} from 'lucide-react';
+import { Video, MessageSquare, Terminal } from 'lucide-react';
 
 interface Step3ModeConfigProps {
   interviewType: 'VIDEO_CALL' | 'TEXT_CHAT' | 'TEXT' | '';
@@ -34,15 +21,9 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
     <div className="space-y-8 animate-fadeIn">
       {/* Step Header */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Bước 3: Cấu hình buổi phỏng vấn</span>
-          </h3>
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-            Mô phỏng tuyển dụng thực tế
-          </span>
-        </div>
+        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+          Bước 3: Cấu hình buổi phỏng vấn
+        </h3>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
           Phiên phỏng vấn được thiết kế theo quy chuẩn doanh nghiệp (~30-40 phút), khảo sát toàn diện mọi khía cạnh năng lực của ứng viên.
         </p>
@@ -121,147 +102,73 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
         </div>
       </div>
 
-      {/* ================= 2. TÙY CHỌN LIVE CODING ================= */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <label className="block text-sm font-bold text-slate-900 dark:text-slate-100">
-            2. Tùy chọn bài thi Lập trình thực hành (Live Coding):
-          </label>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {includeCoding ? 'Đã bật thi viết code' : 'Không yêu cầu viết code'}
-          </span>
-        </div>
+      {/* ================= 2. TÙY CHỌN LIVE CODING (TOGGLE) ================= */}
+      <div className="space-y-2">
+        <label className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+          2. Tùy chọn bài thi Lập trình thực hành (Live Coding):
+        </label>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {/* Card A: Không viết code (Mặc định) */}
-          <div
-            onClick={() => onIncludeCodingChange(false)}
-            className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 select-none ${
-              !includeCoding
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-650 opacity-80 hover:opacity-100'
-            }`}
-          >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                !includeCoding
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-
-            <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm text-slate-900 dark:text-white">
-                  Phỏng vấn trao đổi (Không code)
-                </span>
-                {!includeCoding && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">
-                    Khuyên dùng
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Đánh giá qua lý thuyết, tư duy giải quyết vấn đề, đọc hiểu code và xử lý lỗi tình huống. <strong>AI cam kết tuyệt đối không yêu cầu viết code</strong>.
-              </p>
-            </div>
-          </div>
-
-          {/* Card B: Bật viết code (Live Coding) */}
-          <div
-            onClick={() => onIncludeCodingChange(true)}
-            className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 select-none ${
-              includeCoding
-                ? 'bg-purple-50/70 dark:bg-purple-950/40 border-purple-500 ring-2 ring-purple-500/20 shadow-sm'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-650 opacity-80 hover:opacity-100'
-            }`}
-          >
+        <div
+          onClick={() => onIncludeCodingChange(!includeCoding)}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 select-none ${
+            includeCoding
+              ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 shadow-sm'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+          }`}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                 includeCoding
-                  ? 'bg-purple-600 text-white'
+                  ? 'bg-brand-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
               }`}
             >
               <Terminal className="w-5 h-5" />
             </div>
-
-            <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2">
                 <span className="font-bold text-sm text-slate-900 dark:text-white">
                   Bao gồm Live Coding thực hành
                 </span>
-                {includeCoding && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-600 text-white">
-                    Đã kích hoạt
+                {includeCoding ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                    Đã bật
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
+                    Tắt (Không code)
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Buổi phỏng vấn sẽ có thêm câu hỏi viết thuật toán/hàm thực tế, ứng viên thao tác code trực tiếp trên trình soạn thảo tích hợp.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {includeCoding
+                  ? 'Buổi phỏng vấn sẽ có thêm câu hỏi viết code/thuật toán thực tế trên trình soạn thảo tích hợp.'
+                  : 'Chỉ phỏng vấn trao đổi lý thuyết, tư duy xử lý và đọc hiểu mã nguồn (AI không yêu cầu viết code).'}
               </p>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* ================= 3. QUY CHUẨN BUỔI PHỎNG VẤN THỰC TẾ ================= */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-brand-50/40 dark:from-slate-850 dark:to-brand-950/20 border border-slate-200/90 dark:border-slate-700/80 space-y-3.5">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-brand-500" />
-            Quy chuẩn phỏng vấn chuyên nghiệp (Standard Interview)
-          </span>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Ước tính: ~30 - 40 phút (6 - 8 câu hỏi)
-          </span>
-        </div>
-
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          AI Devie sẽ lần lượt khảo sát các năng lực trọng yếu phù hợp với cấp bậc và vị trí ứng tuyển của bạn:
-        </p>
-
-        {/* 7 Core competencies pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <BookOpen className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Lý thuyết nền tảng</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <Code2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Đọc hiểu mã nguồn</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <Bug className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Gỡ lỗi & Tối ưu</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Kiểm thử phần mềm</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <Briefcase className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Kinh nghiệm dự án</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2">
-            <Compass className="w-3.5 h-3.5 text-teal-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">Học hỏi & Trách nhiệm</span>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center gap-2 col-span-2">
-            <Terminal className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-              {includeCoding ? 'Lập trình thực hành (Đang bật)' : 'Lập trình thực hành (Đang tắt)'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700">
-          <Clock className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-          <span>
-            Hệ thống ưu tiên tái sử dụng ngân hàng câu hỏi chuẩn hóa trong cơ sở dữ liệu trước khi yêu cầu AI sinh câu hỏi mới.
-          </span>
+          {/* Toggle Switch Button */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={includeCoding}
+            onClick={(e) => {
+              e.stopPropagation();
+              onIncludeCodingChange(!includeCoding);
+            }}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 ${
+              includeCoding ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-650'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                includeCoding ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
         </div>
       </div>
     </div>

@@ -1016,6 +1016,193 @@ public class InterviewServiceImpl implements InterviewService {
         }).toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public com.devready.interview.dto.response.InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position) {
+        List<InterviewSession> allSessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        String filterPos = (position != null && !position.isBlank() && !"ALL".equalsIgnoreCase(position.trim()))
+                ? position.trim() : null;
+
+        if (allSessions.isEmpty()) {
+            return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+                    .selectedPosition(filterPos != null ? filterPos : "ALL")
+                    .availablePositions(Collections.emptyList())
+                    .totalSessions(0)
+                    .timeline(Collections.emptyList())
+                    .resolvedWeaknesses(Collections.emptyList())
+                    .persistentStrengths(Collections.emptyList())
+                    .build();
+        }
+
+        // 1. Tìm tất cả các vị trí ứng viên đã từng phỏng vấn (distinct)
+        List<String> availablePositions = allSessions.stream()
+                .map(InterviewSession::getPosition)
+                .filter(p -> p != null && !p.isBlank())
+                .distinct()
+                .sorted()
+                .toList();
+
+        // 2. Lấy tất cả báo cáo của candidate
+        List<UUID> sessionIds = allSessions.stream().map(InterviewSession::getId).toList();
+        Map<UUID, InterviewReport> reportMap = Collections.emptyMap();
+        try {
+            reportMap = reportRepository.findBySessionIdIn(sessionIds).stream()
+                    .filter(r -> r.getSession() != null)
+                    .collect(Collectors.toMap(
+                            r -> r.getSession().getId(),
+                            r -> r,
+                            (existing, replacement) -> existing
+                    ));
+        } catch (Exception e) {
+            log.warn(">>> [Interview] Lỗi query report cho progression analytics: {}", e.getMessage());
+        }
+
+        // 3. Sắp xếp theo thứ tự thời gian tăng dần (từ phiên đầu tiên đến phiên mới nhất)
+        Map<UUID, InterviewReport> finalReportMap = reportMap;
+        List<InterviewSession> matchedSessions = allSessions.stream()
+                .filter(s -> s.getStatus() == InterviewStatus.COMPLETED || finalReportMap.containsKey(s.getId()))
+                .filter(s -> filterPos == null || (s.getPosition() != null && s.getPosition().equalsIgnoreCase(filterPos)))
+                .sorted(Comparator.comparing(InterviewSession::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+
+        if (matchedSessions.isEmpty()) {
+            return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+                    .selectedPosition(filterPos != null ? filterPos : "ALL")
+                    .availablePositions(availablePositions)
+                    .totalSessions(0)
+                    .timeline(Collections.emptyList())
+                    .resolvedWeaknesses(Collections.emptyList())
+                    .persistentStrengths(Collections.emptyList())
+                    .build();
+        }
+
+        List<com.devready.interview.dto.response.InterviewProgressionResponse.SessionTimelinePoint> timeline = new ArrayList<>();
+        double totalOverall = 0.0;
+        double highest = 0.0;
+        int hireCount = 0;
+        int validReportCount = 0;
+
+        List<InterviewReport> reportsChronological = new ArrayList<>();
+
+        for (int i = 0; i < matchedSessions.size(); i++) {
+            InterviewSession s = matchedSessions.get(i);
+            InterviewReport r = finalReportMap.get(s.getId());
+
+            Float overall = r != null ? r.getOverallScore() : null;
+            Float tech = r != null ? r.getTechnicalScore() : null;
+            Float problem = r != null ? r.getProblemSolvingScore() : null;
+            Float comm = r != null ? r.getCommunicationScore() : null;
+            Float conf = r != null ? r.getConfidenceScore() : null;
+            String rec = r != null && r.getRecommendation() != null ? r.getRecommendation().name() : "HIRE";
+
+            if (overall != null) {
+                totalOverall += overall;
+                if (overall > highest) highest = overall;
+                validReportCount++;
+                reportsChronological.add(r);
+                if (r.getRecommendation() == HireRecommendation.HIRE || r.getRecommendation() == HireRecommendation.STRONG_HIRE) {
+                    hireCount++;
+                }
+            }
+
+            timeline.add(com.devready.interview.dto.response.InterviewProgressionResponse.SessionTimelinePoint.builder()
+                    .sessionId(s.getId())
+                    .sessionIndex(i + 1)
+                    .position(s.getPosition())
+                    .level(s.getLevel())
+                    .mode(s.getMode() != null ? s.getMode().name() : "VIDEO_CALL")
+                    .date(s.getCreatedAt() != null ? s.getCreatedAt() : Instant.now())
+                    .overallScore(overall)
+                    .technicalScore(tech)
+                    .problemSolvingScore(problem)
+                    .communicationScore(comm)
+                    .confidenceScore(conf)
+                    .recommendation(rec)
+                    .build());
+        }
+
+        Double avgScore = validReportCount > 0 ? Math.round((totalOverall / validReportCount) * 10.0) / 10.0 : 0.0;
+        Double highestScore = Math.round(highest * 10.0) / 10.0;
+
+        Double firstScore = null;
+        Double latestScore = null;
+        Double growthPercentage = 0.0;
+
+        if (!reportsChronological.isEmpty()) {
+            firstScore = (double) Math.round(reportsChronological.get(0).getOverallScore() * 10.0) / 10.0;
+            latestScore = (double) Math.round(reportsChronological.get(reportsChronological.size() - 1).getOverallScore() * 10.0) / 10.0;
+            if (firstScore > 0) {
+                double diff = latestScore - firstScore;
+                growthPercentage = Math.round((diff / firstScore * 100.0) * 10.0) / 10.0;
+            }
+        }
+
+        Double hireRate = validReportCount > 0 ? Math.round(((double) hireCount / validReportCount * 100.0) * 10.0) / 10.0 : 0.0;
+
+        // Radar: Session đầu tiên vs Session gần nhất
+        Map<String, Double> radarFirst = new LinkedHashMap<>();
+        Map<String, Double> radarLatest = new LinkedHashMap<>();
+
+        if (!reportsChronological.isEmpty()) {
+            InterviewReport fRep = reportsChronological.get(0);
+            radarFirst.put("technical", fRep.getTechnicalScore() != null ? (double) fRep.getTechnicalScore() : 6.0);
+            radarFirst.put("problemSolving", fRep.getProblemSolvingScore() != null ? (double) fRep.getProblemSolvingScore() : 6.0);
+            radarFirst.put("communication", fRep.getCommunicationScore() != null ? (double) fRep.getCommunicationScore() : 6.0);
+            radarFirst.put("confidence", fRep.getConfidenceScore() != null ? (double) fRep.getConfidenceScore() : 6.0);
+            radarFirst.put("focus", fRep.getFocusScore() != null ? (double) fRep.getFocusScore() / 10.0 : 8.0);
+
+            InterviewReport lRep = reportsChronological.get(reportsChronological.size() - 1);
+            radarLatest.put("technical", lRep.getTechnicalScore() != null ? (double) lRep.getTechnicalScore() : 7.5);
+            radarLatest.put("problemSolving", lRep.getProblemSolvingScore() != null ? (double) lRep.getProblemSolvingScore() : 7.5);
+            radarLatest.put("communication", lRep.getCommunicationScore() != null ? (double) lRep.getCommunicationScore() : 7.5);
+            radarLatest.put("confidence", lRep.getConfidenceScore() != null ? (double) lRep.getConfidenceScore() : 7.5);
+            radarLatest.put("focus", lRep.getFocusScore() != null ? (double) lRep.getFocusScore() / 10.0 : 9.0);
+        }
+
+        // Lỗ hổng đã khắc phục: xuất hiện ở phiên quá khứ nhưng không còn ở phiên gần nhất
+        List<String> resolvedWeaknesses = new ArrayList<>();
+        List<String> persistentStrengths = new ArrayList<>();
+
+        if (reportsChronological.size() >= 2) {
+            InterviewReport lRep = reportsChronological.get(reportsChronological.size() - 1);
+            List<String> latestWeaknesses = readJsonList(lRep.getWeaknesses());
+            List<String> latestStrengths = readJsonList(lRep.getStrengths());
+
+            for (int i = 0; i < reportsChronological.size() - 1; i++) {
+                List<String> pastWeaknesses = readJsonList(reportsChronological.get(i).getWeaknesses());
+                for (String pw : pastWeaknesses) {
+                    if (pw != null && !pw.isBlank()) {
+                        boolean stillPresent = latestWeaknesses.stream()
+                                .anyMatch(lw -> lw.toLowerCase().contains(pw.toLowerCase()) || pw.toLowerCase().contains(lw.toLowerCase()));
+                        if (!stillPresent && !resolvedWeaknesses.contains(pw)) {
+                            resolvedWeaknesses.add(pw);
+                        }
+                    }
+                }
+            }
+            persistentStrengths.addAll(latestStrengths.stream().limit(5).toList());
+        } else if (!reportsChronological.isEmpty()) {
+            persistentStrengths.addAll(readJsonList(reportsChronological.get(0).getStrengths()).stream().limit(5).toList());
+        }
+
+        return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+                .selectedPosition(filterPos != null ? filterPos : "ALL")
+                .availablePositions(availablePositions)
+                .totalSessions(matchedSessions.size())
+                .averageScore(avgScore)
+                .highestScore(highestScore)
+                .latestScore(latestScore)
+                .firstScore(firstScore)
+                .growthPercentage(growthPercentage)
+                .hireRatePercentage(hireRate)
+                .radarFirstSession(radarFirst)
+                .radarLatestSession(radarLatest)
+                .timeline(timeline)
+                .resolvedWeaknesses(resolvedWeaknesses.stream().limit(4).toList())
+                .persistentStrengths(persistentStrengths)
+                .build();
+    }
+
     private String extractCvSkills(UUID cvId, String position) {
         if (cvId != null) {
             try {

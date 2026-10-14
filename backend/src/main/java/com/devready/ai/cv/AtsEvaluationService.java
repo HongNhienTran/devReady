@@ -92,7 +92,7 @@ public class AtsEvaluationService {
         // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
         CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
 
-        // 6. Kích hoạt AI Gateway (Google Gemini Cloud hoặc Ollama Local) để lập luận ngữ cảnh chuyên sâu
+        // 6. Kích hoạt AI Gateway (Groq Cloud AI hoặc Ollama Local) để lập luận ngữ cảnh chuyên sâu
         if (!aiService.isAvailable()) {
             log.error(">>> [AtsEvaluationService] Dịch vụ AI Gateway hiện không khả dụng.");
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Dịch vụ AI Gateway hiện không khả dụng, vui lòng thử lại sau.");
@@ -103,9 +103,9 @@ public class AtsEvaluationService {
         AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText, hasUserJd, suggestedJob);
         
         if (llmResult == null) {
-            log.error(">>> [AtsEvaluationService] Không nhận được phản hồi suy luận từ AI LLM (Cả Gemini Cloud và Ollama Local đều thất bại).");
+            log.error(">>> [AtsEvaluationService] Không nhận được phản hồi suy luận từ AI LLM (Groq Cloud AI và Ollama Local đều thất bại).");
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, 
-                    "Không thể kết nối hoặc nhận phản hồi suy luận từ dịch vụ AI (Gemini & Ollama Local). Vui lòng kiểm tra Docker Ollama và cấu hình AI Gateway.");
+                    "Không thể kết nối hoặc nhận phản hồi suy luận từ dịch vụ AI (Groq & Ollama). Vui lòng kiểm tra cấu hình GROQ_API_KEY hoặc Ollama.");
         }
 
         // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ

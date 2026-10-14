@@ -11,9 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -21,7 +21,9 @@ import java.time.Instant;
 @Setter
 @Entity
 @Table(name = "quizzes")
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 public class Quiz {
 
     @Id
@@ -43,17 +45,22 @@ public class Quiz {
     private Position targetPosition;
 
     @Column(name = "duration_minutes", nullable = false)
-    private Integer durationMinutes;
+    @Builder.Default
+    private Integer durationMinutes = 15;
 
     @Column(name = "total_questions", nullable = false)
+    @Builder.Default
     private Integer totalQuestions = 0;
 
     @Column(name = "is_active", nullable = false)
+    @Builder.Default
     private Boolean isActive = true;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -67,30 +74,5 @@ public class Quiz {
         this.durationMinutes = durationMinutes != null ? durationMinutes : 15;
         this.totalQuestions = totalQuestions != null ? totalQuestions : 0;
         this.isActive = isActive != null ? isActive : true;
-    }
-
-    @PrePersist
-    void onCreate() {
-        Instant now = Instant.now();
-        if (createdAt == null) {
-            createdAt = now;
-        }
-        if (updatedAt == null) {
-            updatedAt = createdAt;
-        }
-        if (durationMinutes == null || durationMinutes <= 0) {
-            durationMinutes = 15;
-        }
-        if (totalQuestions == null) {
-            totalQuestions = 0;
-        }
-        if (isActive == null) {
-            isActive = true;
-        }
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Instant.now();
     }
 }

@@ -142,3 +142,36 @@ export interface InterviewStreamEvent {
   data: any;
   timestamp: string;
 }
+
+export interface SessionTimelinePoint {
+  sessionId: string;
+  sessionIndex: number;
+  position: string;
+  level: string;
+  mode: string;
+  date: string;
+  overallScore?: number;
+  technicalScore?: number;
+  problemSolvingScore?: number;
+  communicationScore?: number;
+  confidenceScore?: number;
+  recommendation: string;
+}
+
+export interface InterviewProgressionAnalytics {
+  selectedPosition: string;
+  availablePositions: string[];
+  totalSessions: number;
+  averageScore?: number;
+  highestScore?: number;
+  latestScore?: number;
+  firstScore?: number;
+  growthPercentage?: number;
+  hireRatePercentage?: number;
+  radarFirstSession?: Record<string, number>;
+  radarLatestSession?: Record<string, number>;
+  timeline: SessionTimelinePoint[];
+  resolvedWeaknesses: string[];
+  persistentStrengths: string[];
+}
+

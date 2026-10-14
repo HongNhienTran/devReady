@@ -25,9 +25,6 @@ public class InterviewQuestionBank {
     @Column(name = "external_id", length = 255, nullable = false, unique = true)
     private String externalId;
 
-    @Column(name = "question_number")
-    private Integer questionNumber;
-
     @Column(name = "question", columnDefinition = "TEXT", nullable = false)
     private String question;
 

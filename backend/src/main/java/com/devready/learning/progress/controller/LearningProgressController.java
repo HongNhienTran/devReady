@@ -1,9 +1,9 @@
-package com.devready.learning.streak.controller;
+package com.devready.learning.progress.controller;
 
 import com.devready.common.response.ApiResponse;
-import com.devready.learning.streak.dto.request.LearningProgressUpdateRequest;
-import com.devready.learning.streak.dto.response.LearningProgressResponse;
-import com.devready.learning.streak.service.LearningProgressService;
+import com.devready.learning.progress.dto.request.LearningProgressUpdateRequest;
+import com.devready.learning.progress.dto.response.LearningProgressResponse;
+import com.devready.learning.progress.service.LearningProgressService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -22,6 +22,4 @@ public class StudySessionSummaryResponse {
     private int totalStudied;
     private int masteredCount;
     private int difficultCount;
-    private long streakCount;
-    private boolean isStreakUpdated;
 }

@@ -28,7 +28,7 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
       barColor: 'bg-indigo-500',
     },
     {
-      title: 'Lập luận STAR',
+      title: 'Giao tiếp & Lập luận',
       weight: isVideo ? '15%' : '15%',
       score: Math.round(report.communicationScore || 0),
       barColor: 'bg-emerald-500',
@@ -75,8 +75,13 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
                 {pillar.weight}
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white">
-              {pillar.score}%
+            <div className="flex items-baseline gap-1 text-slate-900 dark:text-white">
+              <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold">
+                {pillar.score}
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-slate-400">
+                /100
+              </span>
             </div>
             <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div

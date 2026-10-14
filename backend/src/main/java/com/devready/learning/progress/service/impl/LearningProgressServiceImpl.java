@@ -1,13 +1,13 @@
-package com.devready.learning.streak.service.impl;
+package com.devready.learning.progress.service.impl;
 
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
-import com.devready.learning.streak.dto.request.LearningProgressUpdateRequest;
-import com.devready.learning.streak.dto.response.LearningProgressResponse;
-import com.devready.learning.streak.entity.LearningProgress;
-import com.devready.learning.streak.repository.LearningProgressRepository;
-import com.devready.learning.streak.service.LearningProgressService;
+import com.devready.learning.progress.dto.request.LearningProgressUpdateRequest;
+import com.devready.learning.progress.dto.response.LearningProgressResponse;
+import com.devready.learning.progress.entity.LearningProgress;
+import com.devready.learning.progress.repository.LearningProgressRepository;
+import com.devready.learning.progress.service.LearningProgressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,9 +27,6 @@ public class LearningProgressServiceImpl implements LearningProgressService {
     @Transactional(readOnly = true)
     public LearningProgressResponse getLearningProgress(UUID candidateId) {
         LearningProgress progress = findProgress(candidateId);
-        if (isBeforeYesterday(progress.getUpdatedAt())) {
-            progress.setStreak(0);
-        }
         return toResponse(progress);
     }
 
@@ -43,7 +40,7 @@ public class LearningProgressServiceImpl implements LearningProgressService {
 
         LearningProgress progress = LearningProgress.builder()
                 .candidateId(candidateId)
-            .updatedAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
                 .build();
         return toResponse(learningProgressRepository.save(progress));
     }
@@ -59,7 +56,6 @@ public class LearningProgressServiceImpl implements LearningProgressService {
                 .updatedAt(LocalDateTime.now())
                 .build());
 
-        if (request.getStreak() != null) progress.setStreak(request.getStreak());
         if (request.getTotalFlashcards() != null) progress.setTotalFlashcards(request.getTotalFlashcards());
         if (request.getTotalQuizzes() != null) progress.setTotalQuizzes(request.getTotalQuizzes());
         if (request.getTotalInterviews() != null) progress.setTotalInterviews(request.getTotalInterviews());
@@ -73,40 +69,8 @@ public class LearningProgressServiceImpl implements LearningProgressService {
     public LearningProgressResponse getOrCreateLearningProgress(UUID candidateId) {
         ensureCandidateExists(candidateId);
         return learningProgressRepository.findById(candidateId)
-                .map(progress -> {
-                    if (isBeforeYesterday(progress.getUpdatedAt())) {
-                        progress.setStreak(0);
-                    }
-                    return toResponse(progress);
-                })
+                .map(this::toResponse)
                 .orElseGet(() -> createLearningProgress(candidateId));
-    }
-
-    @Override
-    @Transactional
-    public LearningProgressResponse recordFlashcardStudy(UUID candidateId) {
-        ensureCandidateExists(candidateId);
-        LearningProgress progress = learningProgressRepository.findById(candidateId)
-                .orElseGet(() -> LearningProgress.builder()
-                        .candidateId(candidateId)
-                        .streak(0)
-                        .build());
-
-        LocalDate today = LocalDate.now();
-        LocalDate lastStudyDate = progress.getUpdatedAt() == null
-                ? null
-                : progress.getUpdatedAt().toLocalDate();
-
-        if (lastStudyDate == null || lastStudyDate.isBefore(today.minusDays(1))) {
-            progress.setStreak(1);
-        } else if (lastStudyDate.equals(today.minusDays(1))) {
-            progress.setStreak(progress.getStreak() + 1);
-        }
-
-        if (!today.equals(lastStudyDate)) {
-            progress.setUpdatedAt(LocalDateTime.now());
-        }
-        return toResponse(learningProgressRepository.save(progress));
     }
 
     private LearningProgress findProgress(UUID candidateId) {
@@ -121,8 +85,7 @@ public class LearningProgressServiceImpl implements LearningProgressService {
     }
 
     private void validateNonNegative(LearningProgressUpdateRequest request) {
-        if ((request.getStreak() != null && request.getStreak() < 0)
-                || (request.getTotalFlashcards() != null && request.getTotalFlashcards() < 0)
+        if ((request.getTotalFlashcards() != null && request.getTotalFlashcards() < 0)
                 || (request.getTotalQuizzes() != null && request.getTotalQuizzes() < 0)
                 || (request.getTotalInterviews() != null && request.getTotalInterviews() < 0)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Các chỉ số tiến độ không được âm");
@@ -131,9 +94,5 @@ public class LearningProgressServiceImpl implements LearningProgressService {
 
     private LearningProgressResponse toResponse(LearningProgress progress) {
         return LearningProgressResponse.fromEntity(progress);
-    }
-
-    private boolean isBeforeYesterday(LocalDateTime updatedAt) {
-        return updatedAt != null && updatedAt.toLocalDate().isBefore(LocalDate.now().minusDays(1));
     }
 }

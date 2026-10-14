@@ -47,17 +47,17 @@ app:
   frontend:
     url: ${FRONTEND_URL:http://localhost:3000}
 
-# AI Gateway Configuration ('gemini' hoặc 'ollama')
+# AI Gateway Configuration ('groq', 'gemini' hoặc 'ollama')
 ai:
-  provider: ${AI_PROVIDER:gemini}
-
-# Google Gemini Cloud AI Configuration
-gemini:
-  api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-flash-latest}
+  provider: ${AI_PROVIDER:groq}
 
 # Groq Cloud AI Configuration
 groq:
   api-key: ${GROQ_API_KEY:}
   model: ${GROQ_MODEL:openai/gpt-oss-120b}
+
+# Google Gemini Cloud AI Configuration
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-flash-latest}
 

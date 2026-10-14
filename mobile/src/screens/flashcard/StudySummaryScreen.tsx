@@ -44,18 +44,6 @@ export const StudySummaryScreen: React.FC = () => {
             <Text style={[styles.statLabel, { color: COLORS.dangerDark }]}>Cần ôn lại</Text>
           </View>
         </View>
-
-        {summary?.isStreakUpdated && (
-          <View style={styles.streakAlert}>
-            <Ionicons name="flame" size={24} color="#D97706" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.streakTitle}>Chuỗi ngày học tăng lên! 🎉</Text>
-              <Text style={styles.streakDesc}>
-                Bạn hiện đang giữ chuỗi {summary?.streakCount || 1} ngày học liên tiếp.
-              </Text>
-            </View>
-          </View>
-        )}
       </Card>
 
       <View style={styles.actionsContainer}>

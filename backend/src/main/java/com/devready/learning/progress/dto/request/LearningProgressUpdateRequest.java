@@ -1,4 +1,4 @@
-package com.devready.learning.streak.dto.request;
+package com.devready.learning.progress.dto.request;
 
 import jakarta.validation.constraints.Min;
 import lombok.Getter;
@@ -9,9 +9,6 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class LearningProgressUpdateRequest {
-
-    @Min(0)
-    private Integer streak;
 
     @Min(0)
     private Integer totalFlashcards;

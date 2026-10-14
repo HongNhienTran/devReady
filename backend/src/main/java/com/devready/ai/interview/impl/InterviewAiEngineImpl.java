@@ -45,7 +45,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     private String callLlmContent(String systemPrompt, String userPrompt) {
-        // 1. Ưu tiên AiService (gọi Gemini Cloud API nếu có GEMINI_API_KEY)
+        // 1. Ưu tiên AiService (gọi Groq Cloud API nếu có GROQ_API_KEY)
         if (aiService != null && aiService.isAvailable()) {
             try {
                 String result = aiService.generateContent(systemPrompt, userPrompt);
@@ -53,7 +53,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     return result;
                 }
             } catch (Exception e) {
-                log.warn(">>> [InterviewAiEngine] AiService (Gemini) gặp lỗi: {}. Thử ChatModel...", e.getMessage());
+                log.warn(">>> [InterviewAiEngine] AiService (Groq) gặp lỗi: {}. Thử ChatModel...", e.getMessage());
             }
         }
 

@@ -30,9 +30,6 @@ public class FlashcardAttempt {
     @Column(name = "flashcard_set_id")
     private Long flashcardSetId;
 
-    @Column(name = "challenge_id")
-    private Long challengeId;
-
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
 

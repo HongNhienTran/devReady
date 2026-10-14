@@ -194,7 +194,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             InterviewQuestionBank bankEntity = questionBankRepository.findByExternalId(finalExtId)
                     .orElseGet(() -> InterviewQuestionBank.builder().externalId(finalExtId).build());
 
-            bankEntity.setQuestionNumber(qNum);
             bankEntity.setQuestion(questionText);
             bankEntity.setAnswerDetail(answerDetail);
             bankEntity.setCodeExamples(codeExamples);

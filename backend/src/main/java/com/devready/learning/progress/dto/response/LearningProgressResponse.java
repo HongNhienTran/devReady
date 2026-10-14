@@ -1,6 +1,6 @@
-package com.devready.learning.streak.dto.response;
+package com.devready.learning.progress.dto.response;
 
-import com.devready.learning.streak.entity.LearningProgress;
+import com.devready.learning.progress.entity.LearningProgress;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,7 +12,6 @@ import java.util.UUID;
 public class LearningProgressResponse {
 
     private UUID candidateId;
-    private Integer streak;
     private Integer totalFlashcards;
     private Integer totalQuizzes;
     private Integer totalInterviews;
@@ -21,7 +20,6 @@ public class LearningProgressResponse {
     public static LearningProgressResponse fromEntity(LearningProgress progress) {
         return LearningProgressResponse.builder()
                 .candidateId(progress.getCandidateId())
-                .streak(progress.getStreak())
                 .totalFlashcards(progress.getTotalFlashcards())
                 .totalQuizzes(progress.getTotalQuizzes())
                 .totalInterviews(progress.getTotalInterviews())

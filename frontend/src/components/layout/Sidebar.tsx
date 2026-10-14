@@ -6,7 +6,6 @@ import {
   FileText, 
   Layers, 
   HelpCircle, 
-  Flame, 
   Settings, 
   ShieldCheck
 } from 'lucide-react';
@@ -22,7 +21,6 @@ export const Sidebar: React.FC = () => {
     { name: 'Quản Lý & Phân Tích CV', path: '/resume', icon: FileText },
     { name: 'Bộ Thẻ Flashcard', path: '/flashcards', icon: Layers },
     { name: 'Thi Trắc Nghiệm (Quiz)', path: '/quizzes', icon: HelpCircle },
-    { name: 'Thử Thách Hàng Ngày', path: '/challenges', icon: Flame, badge: 'Streak' },
   ];
 
   const adminItems = [
@@ -56,11 +54,6 @@ export const Sidebar: React.FC = () => {
                   <Icon className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                   <span>{item.name}</span>
                 </div>
-                {item.badge && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    {item.badge}
-                  </span>
-                )}
               </NavLink>
             );
           })}
@@ -93,19 +86,6 @@ export const Sidebar: React.FC = () => {
             })}
           </div>
         )}
-      </div>
-
-      {/* Footer / Quick Streak Box */}
-      <div className="p-4 border-t border-slate-200 dark:border-slate-800/80">
-        <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-blue-500/10 border border-amber-500/20">
-          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold text-xs mb-1">
-            <Flame className="w-4 h-4 animate-bounce" />
-            <span>Chuỗi rèn luyện</span>
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Hãy hoàn thành 1 bài Quiz hoặc Flashcard hôm nay để duy trì Streak!
-          </p>
-        </div>
       </div>
     </aside>
   );

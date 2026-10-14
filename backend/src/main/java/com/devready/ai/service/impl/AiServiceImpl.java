@@ -19,9 +19,9 @@ import java.util.Map;
 
 /**
  * AI Service implementation:
- * - Ưu tiên 1: Google Gemini Cloud API (theo model cấu hình).
- * - Fallback 2: Groq Cloud API (Llama 3.3 70B, siêu tốc độ).
- * - Fallback 3: Ollama Local (theo model cấu hình, 100% offline).
+ * - Ưu tiên 1: Groq Cloud API (openai/gpt-oss-120b, Llama 3.3 70B, siêu tốc độ).
+ * - Dự phòng 2: Google Gemini Cloud API (nếu được cấu hình).
+ * - Dự phòng 3: Ollama Local (100% offline).
  */
 @Slf4j
 @Service
@@ -56,10 +56,10 @@ public class AiServiceImpl implements AiService {
 
     @Override
     public boolean isAvailable() {
-        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
             return true;
         }
-        if (groqApiKey != null && !groqApiKey.isBlank()) {
+        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
             return true;
         }
         return isOllamaReachable();
@@ -82,19 +82,7 @@ public class AiServiceImpl implements AiService {
 
     @Override
     public String generateContent(String systemPrompt, String userPrompt) {
-        // 1. Ưu tiên Google Gemini Cloud API
-        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
-            try {
-                String geminiResult = callGeminiApi(systemPrompt, userPrompt, false);
-                if (geminiResult != null && !geminiResult.isBlank()) {
-                    return geminiResult;
-                }
-            } catch (Exception e) {
-                log.warn(">>> [AiService] Gemini gặp lỗi: {}. Fallback sang Groq Cloud...", e.getMessage());
-            }
-        }
-
-        // 2. Fallback sang Groq Cloud API
+        // 1. Ưu tiên Groq Cloud API (Siêu tốc độ, độ ổn định cao)
         if (groqApiKey != null && !groqApiKey.isBlank()) {
             try {
                 String groqResult = callGroqApi(systemPrompt, userPrompt, false);
@@ -102,11 +90,23 @@ public class AiServiceImpl implements AiService {
                     return groqResult;
                 }
             } catch (Exception e) {
-                log.warn(">>> [AiService] Groq Cloud gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+                log.warn(">>> [AiService] Groq Cloud gặp lỗi: {}. Fallback sang Gemini / Ollama...", e.getMessage());
             }
         }
 
-        // 3. Fallback sang Ollama Local
+        // 2. Dự phòng Google Gemini Cloud API (nếu có API key)
+        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            try {
+                String geminiResult = callGeminiApi(systemPrompt, userPrompt, false);
+                if (geminiResult != null && !geminiResult.isBlank()) {
+                    return geminiResult;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService] Gemini gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+            }
+        }
+
+        // 3. Fallback sang Ollama Local (Offline)
         try {
             log.info(">>> [AiService Fallback] Gửi yêu cầu tới Ollama Local (Model: {})", ollamaModel);
             String ollamaResult = callOllamaApi(systemPrompt, userPrompt, false);
@@ -117,13 +117,26 @@ public class AiServiceImpl implements AiService {
             log.error(">>> [AiService Fallback Error] Ollama Local thất bại: {}", e.getMessage());
         }
 
-        log.error(">>> [AiService] Cả Gemini, Groq và Ollama đều không thể phản hồi.");
+        log.error(">>> [AiService] Cả Groq, Gemini và Ollama đều không thể phản hồi.");
         return "";
     }
 
     @Override
     public <T> T generateStructured(String systemPrompt, String userPrompt, Class<T> targetClass) {
-        // 1. Ưu tiên Google Gemini Cloud API
+        // 1. Ưu tiên Groq Cloud API (Structured Output)
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            try {
+                log.info(">>> [AiService] Gửi yêu cầu Structured Output tới Groq Cloud cho: {}", targetClass.getSimpleName());
+                String raw = callGroqApi(systemPrompt, userPrompt, true);
+                if (raw != null && !raw.isBlank()) {
+                    return objectMapper.readValue(cleanJsonString(raw), targetClass);
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService] Groq Cloud Structured Output gặp lỗi: {}. Fallback sang Gemini / Ollama...", e.getMessage());
+            }
+        }
+
+        // 2. Dự phòng Google Gemini Cloud API
         if (geminiApiKey != null && !geminiApiKey.isBlank()) {
             try {
                 String raw = callGeminiApi(systemPrompt, userPrompt, true);
@@ -131,20 +144,7 @@ public class AiServiceImpl implements AiService {
                     return objectMapper.readValue(cleanJsonString(raw), targetClass);
                 }
             } catch (Exception e) {
-                log.warn(">>> [AiService] Gemini Structured Output gặp lỗi: {}. Fallback sang Groq Cloud...", e.getMessage());
-            }
-        }
-
-        // 2. Fallback sang Groq Cloud API
-        if (groqApiKey != null && !groqApiKey.isBlank()) {
-            try {
-                log.info(">>> [AiService Fallback] Gửi yêu cầu Structured Output tới Groq Cloud cho: {}", targetClass.getSimpleName());
-                String raw = callGroqApi(systemPrompt, userPrompt, true);
-                if (raw != null && !raw.isBlank()) {
-                    return objectMapper.readValue(cleanJsonString(raw), targetClass);
-                }
-            } catch (Exception e) {
-                log.warn(">>> [AiService] Groq Cloud Structured Output gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
+                log.warn(">>> [AiService] Gemini Structured Output gặp lỗi: {}. Fallback sang Ollama Local...", e.getMessage());
             }
         }
 
@@ -159,7 +159,7 @@ public class AiServiceImpl implements AiService {
             log.error(">>> [AiService Fallback Error] Ollama Structured Output thất bại: {}", e.getMessage());
         }
 
-        log.error(">>> [AiService] Không thể sinh Structured Output cho lớp {} từ Gemini, Groq lẫn Ollama.", targetClass.getSimpleName());
+        log.error(">>> [AiService] Không thể sinh Structured Output cho lớp {} từ Groq, Gemini lẫn Ollama.", targetClass.getSimpleName());
         return null;
     }
 

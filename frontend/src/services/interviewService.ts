@@ -4,6 +4,7 @@ import {
   InterviewReport,
   InterviewSession,
   InterviewStreamEvent,
+  InterviewProgressionAnalytics,
   StartInterviewRequest,
   SubmitAnswerRequest,
   FinishInterviewRequest,
@@ -123,5 +124,14 @@ export const interviewService = {
     return () => {
       eventSource.close();
     };
+  },
+
+  /**
+   * Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí
+   */
+  getProgressionAnalytics: async (position?: string): Promise<InterviewProgressionAnalytics> => {
+    const params = position && position !== 'ALL' ? { position } : {};
+    const res: any = await apiClient.get('/interviews/analytics/progression', { params });
+    return res?.data ?? res;
   },
 };

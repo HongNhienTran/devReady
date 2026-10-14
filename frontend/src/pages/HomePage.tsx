@@ -56,7 +56,7 @@ export const HomePage: React.FC = () => {
     {
       image: '/icons/feature_roadmap_eval.png',
       title: 'Lộ Trình Cá Nhân Hóa & Đánh Giá',
-      description: 'Đánh giá chi tiết điểm kiến thức, phong thái giao tiếp, chuỗi ngày học tập (Streak) và gợi ý câu trả lời mẫu tối ưu từ các chuyên gia tuyển dụng.',
+      description: 'Đánh giá chi tiết điểm kiến thức, phong thái giao tiếp và gợi ý câu trả lời mẫu tối ưu từ các chuyên gia tuyển dụng.',
     },
   ];
 
@@ -73,14 +73,9 @@ export const HomePage: React.FC = () => {
       */}
       {isAuthenticated ? (
         <>
-          {/* 1. Hero Target Goal Banner */}
+          {/* 1. Hero Banner */}
           <section className="max-w-6xl mx-auto px-4">
-            <TargetGoalBanner
-              positionGoal={profile?.positionGoal}
-              matchScore={profile?.matchScore}
-              matchScoreBreakdown={profile?.matchScoreBreakdown}
-              onGoalChange={() => navigate('/onboarding', { state: { from: '/' } })}
-            />
+            <TargetGoalBanner onGoalChange={() => navigate('/interview')} />
           </section>
 
           {/* 2. Candidate Overview Section (Thống kê hoạt động, Streak, Phỏng vấn gần đây, Thử thách) */}

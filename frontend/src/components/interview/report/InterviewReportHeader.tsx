@@ -92,7 +92,7 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
                 Báo Cáo Tổng Kết Năng Lực Phỏng Vấn
               </h1>
               <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 mt-1.5">
-                Đánh giá theo cấu trúc chuẩn STAR (Situation - Task - Action - Result)
+                Đánh giá năng lực toàn diện và mức độ sẵn sàng ứng tuyển theo tiêu chuẩn doanh nghiệp
               </p>
             </div>
 

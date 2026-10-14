@@ -7,8 +7,6 @@ import { InterviewReportHeader } from '@/components/interview/report/InterviewRe
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
 import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
-import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
-import { InterviewActionPlan } from '@/components/interview/report/InterviewActionPlan';
 import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
@@ -127,16 +125,14 @@ export const InterviewReportPage: React.FC = () => {
         weaknesses={report.weaknesses}
       />
 
-      {/* 5. STAR Framework Analysis */}
-      <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
+      {/* 5. Kế Hoạch Cải Thiện: Gợi Ý Ôn Luyện (Flashcard & Quiz) */}
+      <InterviewRecommendedResources
+        resources={report.recommendedResources}
+        session={session}
+        weaknesses={report.weaknesses}
+      />
 
-      {/* 6. Action Plan */}
-      <InterviewActionPlan actionPlan={report.actionPlan} />
-
-      {/* 7. AI Recommended Learning Resources (Quizzes & Flashcards) */}
-      <InterviewRecommendedResources resources={report.recommendedResources} />
-
-      {/* 8. Question-by-Question Transcript */}
+      {/* 6. Question-by-Question Transcript */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

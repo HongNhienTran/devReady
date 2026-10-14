@@ -1,7 +1,7 @@
-package com.devready.learning.streak.controller;
+package com.devready.learning.progress.controller;
 
-import com.devready.learning.streak.dto.response.LearningProgressResponse;
-import com.devready.learning.streak.service.LearningProgressService;
+import com.devready.learning.progress.dto.response.LearningProgressResponse;
+import com.devready.learning.progress.service.LearningProgressService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -64,7 +64,7 @@ class LearningProgressControllerTest {
     void updateLearningProgress_shouldReturnOk() throws Exception {
         UUID candidateId = UUID.randomUUID();
         when(learningProgressService.updateLearningProgress(any(), any())).thenReturn(response(candidateId));
-        String request = "{\"streak\":3,\"totalFlashcards\":10,\"totalQuizzes\":2,\"totalInterviews\":1}";
+        String request = "{\"totalFlashcards\":10,\"totalQuizzes\":2,\"totalInterviews\":1}";
 
         mockMvc.perform(put("/learning/progress/{candidateId}", candidateId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -75,7 +75,7 @@ class LearningProgressControllerTest {
     @Test
     void updateLearningProgress_shouldRejectNegativeValue() throws Exception {
         UUID candidateId = UUID.randomUUID();
-        String request = objectMapper.writeValueAsString(java.util.Map.of("streak", -1));
+        String request = objectMapper.writeValueAsString(java.util.Map.of("totalFlashcards", -1));
 
         mockMvc.perform(put("/learning/progress/{candidateId}", candidateId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,7 +86,6 @@ class LearningProgressControllerTest {
     private LearningProgressResponse response(UUID candidateId) {
         return LearningProgressResponse.builder()
                 .candidateId(candidateId)
-                .streak(0)
                 .totalFlashcards(0)
                 .totalQuizzes(0)
                 .totalInterviews(0)

@@ -394,4 +394,75 @@ class InterviewServiceTest {
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
     }
+
+    @Test
+    @DisplayName("Progression Analytics: Should calculate growth rate and timeline filtered by position")
+    void testProgressionAnalytics_ShouldCalculateGrowthAndFilterByPosition() {
+        UUID s1Id = UUID.randomUUID();
+        UUID s2Id = UUID.randomUUID();
+
+        InterviewSession s1 = InterviewSession.builder()
+                .id(s1Id)
+                .candidateId(candidateId)
+                .position("Backend Developer")
+                .level("Intern")
+                .status(InterviewStatus.COMPLETED)
+                .createdAt(Instant.now().minusSeconds(86400))
+                .build();
+
+        InterviewSession s2 = InterviewSession.builder()
+                .id(s2Id)
+                .candidateId(candidateId)
+                .position("Backend Developer")
+                .level("Fresher")
+                .status(InterviewStatus.COMPLETED)
+                .createdAt(Instant.now())
+                .build();
+
+        InterviewReport r1 = InterviewReport.builder()
+                .id(UUID.randomUUID())
+                .session(s1)
+                .overallScore(6.0f)
+                .technicalScore(5.5f)
+                .problemSolvingScore(6.0f)
+                .communicationScore(6.5f)
+                .confidenceScore(6.0f)
+                .recommendation(HireRecommendation.TRAIN_MORE)
+                .strengths("[\"Nắm vững OOP\", \"Giao tiếp tự tin\"]")
+                .weaknesses("[\"Thiếu kiến thức Database Indexing\", \"Chưa biết Docker\"]")
+                .build();
+
+        InterviewReport r2 = InterviewReport.builder()
+                .id(UUID.randomUUID())
+                .session(s2)
+                .overallScore(8.5f)
+                .technicalScore(8.5f)
+                .problemSolvingScore(8.0f)
+                .communicationScore(9.0f)
+                .confidenceScore(8.5f)
+                .recommendation(HireRecommendation.STRONG_HIRE)
+                .strengths("[\"Nắm vững OOP\", \"Tối ưu MySQL Indexing xuất sắc\", \"Xử lý concurrency tốt\"]")
+                .weaknesses("[\"Cần tìm hiểu thêm về Kafka\"]")
+                .build();
+
+        when(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).thenReturn(List.of(s2, s1));
+        when(reportRepository.findBySessionIdIn(any())).thenReturn(List.of(r1, r2));
+
+        var result = interviewService.getProgressionAnalytics(candidateId, "Backend Developer");
+
+        assertNotNull(result);
+        assertEquals("Backend Developer", result.getSelectedPosition());
+        assertEquals(2, result.getTotalSessions());
+        assertEquals(6.0, result.getFirstScore());
+        assertEquals(8.5, result.getLatestScore());
+        assertEquals(8.5, result.getHighestScore());
+        assertEquals(7.3, result.getAverageScore());
+        assertTrue(result.getGrowthPercentage() > 40.0); // (8.5 - 6.0)/6.0 = 41.7%
+        assertEquals(50.0, result.getHireRatePercentage()); // 1 TRAIN_MORE + 1 STRONG_HIRE -> 50%
+        assertEquals(2, result.getTimeline().size());
+        assertEquals(s1Id, result.getTimeline().get(0).getSessionId()); // Sắp xếp từ cũ đến mới
+        assertEquals(s2Id, result.getTimeline().get(1).getSessionId());
+        // Kiểm tra resolvedWeaknesses: "Database Indexing" đã được giải quyết
+        assertTrue(result.getResolvedWeaknesses().stream().anyMatch(w -> w.contains("Database Indexing")));
+    }
 }

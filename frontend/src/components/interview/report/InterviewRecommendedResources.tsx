@@ -1,46 +1,83 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, ArrowRight, Layers, HelpCircle, CheckCircle } from 'lucide-react';
-import { RecommendedResource } from '@/types';
+import { RecommendedResource, InterviewSession } from '@/types';
 
 interface InterviewRecommendedResourcesProps {
   resources?: RecommendedResource[];
+  session?: InterviewSession | null;
+  weaknesses?: string[];
 }
 
 export const InterviewRecommendedResources: React.FC<InterviewRecommendedResourcesProps> = ({
   resources = [],
+  session,
 }) => {
-  if (!resources || resources.length === 0) return null;
+  const displayTargetName = session?.position || 'Chuyên môn phỏng vấn';
+  const filterQuery = session?.position || session?.topic || (resources[0]?.topic) || '';
+
+  // Giới hạn hiển thị tối đa 3 mục đề xuất tinh gọn ("hiện vài cái thôi")
+  let displayList: RecommendedResource[] = resources.slice(0, 3);
+
+  // Fallback thông minh nếu AI chưa sinh ra danh sách tài nguyên
+  if (displayList.length === 0) {
+    displayList = [
+      {
+        resourceType: 'FLASHCARD',
+        title: `Bộ thẻ Flashcard: Thuật ngữ & Kiến thức cốt lõi (${displayTargetName})`,
+        topic: displayTargetName,
+        targetUrl: `/flashcards?search=${encodeURIComponent(filterQuery)}`,
+        matchedWeakness: 'Ghi nhớ nhanh các nguyên lý nền tảng và khái niệm chuyên môn.',
+      },
+      {
+        resourceType: 'QUIZ',
+        title: `Bài kiểm tra Trắc nghiệm: Đánh giá & Củng cố (${displayTargetName})`,
+        topic: displayTargetName,
+        targetUrl: `/quizzes?search=${encodeURIComponent(filterQuery)}`,
+        matchedWeakness: 'Luyện tập trả lời trắc nghiệm phản xạ và xử lý câu hỏi tình huống.',
+      },
+    ];
+  }
 
   return (
     <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-1">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1">
             <Sparkles className="w-4 h-4" />
-            <span>Đề Xuất Cá Nhân Hóa Từ AI</span>
+            <span>Kế Hoạch Cải Thiện Kỹ Năng</span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-            Tài Liệu Ôn Luyện Bổ Trợ Trọng Tâm
+            Gợi Ý Ôn Luyện Trọng Tâm (Flashcards & Quizzes)
           </h2>
-          <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 mt-1">
-            Các bộ Flashcard và bài Quiz được AI tự động phân tích và gắn kết theo điểm số & lỗ hổng kiến thức của bạn
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
+            Các bộ thẻ Flashcard và bài Quiz được AI đề xuất tương ứng với lỗ hổng kiến thức sau buổi phỏng vấn
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Các mũi tên chỉ qua trang Flashcard / Quiz với bộ lọc tương ứng */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
-            to="/learning"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline"
+            to={`/flashcards?search=${encodeURIComponent(filterQuery)}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition"
           >
-            <span>Xem tất cả khóa học</span>
+            <span>Tất cả Flashcard ({displayTargetName})</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            to={`/quizzes?search=${encodeURIComponent(filterQuery)}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 transition"
+          >
+            <span>Tất cả bài Quiz ({displayTargetName})</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {resources.map((res, idx) => {
+      {/* Grid danh sách 2-3 đề xuất trọng tâm */}
+      <div className={`grid grid-cols-1 ${displayList.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-5`}>
+        {displayList.map((res, idx) => {
           const isQuiz = res.resourceType === 'QUIZ';
           const targetUrl = res.targetUrl.startsWith('/learning')
             ? res.targetUrl.replace('/learning', '')
@@ -64,9 +101,9 @@ export const InterviewRecommendedResources: React.FC<InterviewRecommendedResourc
                     <span>{isQuiz ? 'Bài Test Trắc Nghiệm' : 'Bộ Thẻ Flashcard'}</span>
                   </span>
 
-                  {res.topic && (
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate max-w-[120px]">
-                      {res.topic}
+                  {(res.topic || displayTargetName) && (
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                      {res.topic || displayTargetName}
                     </span>
                   )}
                 </div>
