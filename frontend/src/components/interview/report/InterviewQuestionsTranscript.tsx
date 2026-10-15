@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Lightbulb, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  BookOpen,
+  Lightbulb,
+  AlertCircle,
+  CheckCircle2,
+  Sparkles,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { InterviewQuestion } from '@/types';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
 
@@ -10,14 +20,29 @@ interface InterviewQuestionsTranscriptProps {
 export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscriptProps> = ({
   questions = [],
 }) => {
+  // Mặc định ẩn toàn bộ phần chi tiết để tránh làm trang báo cáo quá dài
+  const [isSectionOpen, setIsSectionOpen] = useState<boolean>(false);
+
   const [expandedId, setExpandedId] = useState<string | null>(
     questions && questions.length > 0 ? questions[0].id : null
   );
 
   if (!questions || questions.length === 0) return null;
 
+  const answeredCount = questions.filter(
+    (q) => Boolean(q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined))
+  ).length;
+
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const expandAll = () => {
+    setExpandedId('ALL');
+  };
+
+  const collapseAll = () => {
+    setExpandedId(null);
   };
 
   const getScoreBadgeClass = (score: number) => {
@@ -32,19 +57,79 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
 
   return (
     <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div>
-        <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-          <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-          Chi Tiết Từng Câu Hỏi & Nhận Xét
-        </h2>
-        <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 mt-1">
-          Xem lại câu trả lời thực tế của bạn kèm phân tích chuyên môn và đáp án mẫu tối ưu để ôn luyện
-        </p>
+      {/* Header section with toggle button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              Chi Tiết Từng Câu Hỏi & Nhận Xét
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+              {questions.length} câu hỏi
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              {answeredCount}/{questions.length} đã trả lời
+            </span>
+          </div>
+          <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 mt-1">
+            Xem lại câu trả lời thực tế của bạn kèm phân tích chuyên môn, bài làm mẫu và gợi ý cải thiện
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsSectionOpen((prev) => !prev)}
+          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer shrink-0 ${
+            isSectionOpen
+              ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
+          }`}
+        >
+          {isSectionOpen ? (
+            <>
+              <EyeOff className="w-4 h-4" />
+              <span>Thu gọn danh sách</span>
+              <ChevronUp className="w-4 h-4" />
+            </>
+          ) : (
+            <>
+              <Eye className="w-4 h-4" />
+              <span>Xem chi tiết ({questions.length} câu)</span>
+              <ChevronDown className="w-4 h-4" />
+            </>
+          )}
+        </button>
       </div>
 
-      <div className="space-y-3.5">
-        {questions.map((q) => {
-          const isExpanded = expandedId === q.id;
+      {/* Collapsible Questions List */}
+      {isSectionOpen && (
+        <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800 animate-fadeIn">
+          {/* Controls: Mở rộng tất cả / Thu gọn tất cả */}
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
+            <span>Hiển thị toàn bộ câu hỏi và nhận xét từ AI</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={expandAll}
+                className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition cursor-pointer"
+              >
+                Mở rộng tất cả
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={collapseAll}
+                className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition cursor-pointer"
+              >
+                Thu gọn tất cả
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3.5">
+            {questions.map((q) => {
+              const isExpanded = expandedId === 'ALL' || expandedId === q.id;
           const hasAnswer = Boolean(
             q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
           );
@@ -266,6 +351,20 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
           );
         })}
       </div>
+
+      {/* Bottom collapse button */}
+      <div className="flex justify-center pt-2">
+        <button
+          type="button"
+          onClick={() => setIsSectionOpen(false)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer"
+        >
+          <ChevronUp className="w-4 h-4" />
+          <span>Thu gọn phần chi tiết câu hỏi</span>
+        </button>
+      </div>
     </div>
-  );
+  )}
+</div>
+);
 };

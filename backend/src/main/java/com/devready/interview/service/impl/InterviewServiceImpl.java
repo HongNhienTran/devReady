@@ -877,7 +877,8 @@ public class InterviewServiceImpl implements InterviewService {
                         && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên."))
                 .count();
 
-        // Tính điểm tổng thể có trọng số tích hợp đầy đủ các trụ cột năng lực
+        // Tính điểm tổng thể có trọng số tích hợp đầy đủ các trụ cột năng lực trong buổi phỏng vấn (100% năng lực phỏng vấn)
+        // Lưu ý: CV được sử dụng làm bối cảnh tham chiếu / sinh câu hỏi cá nhân hóa, không cộng gộp làm sai lệch điểm thể hiện trực tiếp.
         float finalOverallScore;
         if (actualAnsweredCount == 0) {
             finalOverallScore = 0.0f;
@@ -885,14 +886,12 @@ public class InterviewServiceImpl implements InterviewService {
             probScore = 0.0f;
             commScore = 0.0f;
         } else if (isTextChat) {
-            // Chế độ Chat: Không có camera -> Chuyên môn (45%), Giải quyết vấn đề (25%), Lập luận STAR (15%), CV (15%)
-            float cvComponent = cvScore != null ? cvScore : techScore;
-            finalOverallScore = techScore * 0.45f + probScore * 0.25f + commScore * 0.15f + cvComponent * 0.15f;
+            // Chế độ Chat: Chuyên môn (50%), Giải quyết vấn đề (30%), Giao tiếp & Lập luận STAR (20%)
+            finalOverallScore = techScore * 0.50f + probScore * 0.30f + commScore * 0.20f;
             finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         } else {
-            // Chế độ Video: Chuyên môn (40%), Giải quyết vấn đề (20%), Lập luận STAR (15%), CV (10%), Focus (7.5%), Attire (7.5%)
-            float cvComponent = cvScore != null ? cvScore : techScore;
-            finalOverallScore = techScore * 0.40f + probScore * 0.20f + commScore * 0.15f + cvComponent * 0.10f + (focusScore * 0.075f) + (attireScore * 0.075f);
+            // Chế độ Video: Chuyên môn (45%), Giải quyết vấn đề (25%), Giao tiếp & Lập luận STAR (15%), Focus (7.5%), Attire (7.5%)
+            finalOverallScore = techScore * 0.45f + probScore * 0.25f + commScore * 0.15f + (focusScore * 0.075f) + (attireScore * 0.075f);
             finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
         }
 

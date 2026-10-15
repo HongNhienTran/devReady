@@ -44,15 +44,12 @@ export const InterviewRecommendedResources: React.FC<InterviewRecommendedResourc
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1">
-            <Sparkles className="w-4 h-4" />
-            <span>Kế Hoạch Cải Thiện Kỹ Năng</span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-            Gợi Ý Ôn Luyện Trọng Tâm (Flashcards & Quizzes)
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+            <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <span>Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes)</span>
           </h2>
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
-            Các bộ thẻ Flashcard và bài Quiz được AI đề xuất tương ứng với lỗ hổng kiến thức sau buổi phỏng vấn
+            Gợi ý các bộ thẻ Flashcard và bài Quiz để ôn luyện kỹ năng, giúp củng cố và gia tăng điểm số phần Kiến thức chuyên môn.
           </p>
         </div>
 

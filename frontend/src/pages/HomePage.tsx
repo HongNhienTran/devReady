@@ -74,12 +74,12 @@ export const HomePage: React.FC = () => {
       {isAuthenticated ? (
         <>
           {/* 1. Hero Banner */}
-          <section className="max-w-6xl mx-auto px-4">
+          <section className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-2 sm:px-4">
             <TargetGoalBanner onGoalChange={() => navigate('/interview')} />
           </section>
 
           {/* 2. Candidate Overview Section (Thống kê hoạt động, Streak, Phỏng vấn gần đây, Thử thách) */}
-          <section className="max-w-6xl mx-auto px-4">
+          <section className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-2 sm:px-4">
             <CandidateOverviewSection profile={profile} />
           </section>
         </>

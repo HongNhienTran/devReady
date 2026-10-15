@@ -278,7 +278,7 @@ class InterviewServiceTest {
         InterviewReportResponse response = interviewService.finishInterview(candidateId, sessionId, request);
 
         assertNotNull(response);
-        assertEquals(89.2f, response.getOverallScore());
+        assertEquals(89.0f, response.getOverallScore());
         assertEquals(HireRecommendation.STRONG_HIRE, response.getRecommendation());
         assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
         verify(streamingService, times(1)).completeStream(sessionId);

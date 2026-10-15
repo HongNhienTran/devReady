@@ -28,7 +28,7 @@ export const MainLayout: React.FC = () => {
       <Navbar />
 
       {/* Main Body (Full Width Container) */}
-      <main className="flex-1 w-full max-w-7xl mx-auto sm:p-2 lg:p-1">
+      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <Outlet />
       </main>
 

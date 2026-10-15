@@ -5,7 +5,9 @@ import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
+import { InterviewProgressionTracking } from '@/components/interview/report/InterviewProgressionTracking';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
+import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
 import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
 import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
@@ -113,26 +115,34 @@ export const InterviewReportPage: React.FC = () => {
       {/* 1. Header & Hero Scorecard Banner */}
       <InterviewReportHeader report={report} session={session} />
 
-      {/* 2. Pillars Breakdown */}
+      {/* 2. Pillars Breakdown (100% Trọng số phỏng vấn & Tham chiếu CV) */}
       <InterviewPillarsBreakdown report={report} session={session} />
 
-      {/* 3. Overall General Assessment */}
+      {/* 3. Theo Dõi Tiến Bộ & Lịch Sử Luyện Tập (Progression Analytics) */}
+      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
+
+      {/* 4. Overall General Assessment */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 4. Strengths & Weaknesses */}
+      {/* 5. Đánh Giá Cấu Trúc Trả Lời STAR (Nếu có dữ liệu phân tích từ AI) */}
+      {report.starBreakdown && report.starBreakdown.length > 0 && (
+        <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
+      )}
+
+      {/* 6. Điểm Mạnh Nổi Bật & Điểm Cần Hoàn Thiện */}
       <InterviewStrengthsWeaknesses
         strengths={report.strengths}
         weaknesses={report.weaknesses}
       />
 
-      {/* 5. Kế Hoạch Cải Thiện: Gợi Ý Ôn Luyện (Flashcard & Quiz) */}
+      {/* 7. Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes) */}
       <InterviewRecommendedResources
         resources={report.recommendedResources}
         session={session}
         weaknesses={report.weaknesses}
       />
 
-      {/* 6. Question-by-Question Transcript */}
+      {/* 8. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

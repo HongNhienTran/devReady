@@ -18,7 +18,7 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="space-y-12 pb-16 max-w-6xl mx-auto px-4">
+    <div className="space-y-12 pb-16 w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-2 sm:px-4">
       {/* 1. Hero Banner: Giới thiệu & Luyện tập phỏng vấn */}
       <TargetGoalBanner />
 
