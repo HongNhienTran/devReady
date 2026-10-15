@@ -110,7 +110,7 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
                 to={`/resume/report/${report.cvAnalysisId}`}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
-                <span>Xem chi tiết ATS</span>
+                <span>Xem chi tiết</span>
               </Link>
             )}
             <Link

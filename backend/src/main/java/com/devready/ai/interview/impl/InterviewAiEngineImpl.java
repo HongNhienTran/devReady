@@ -222,10 +222,23 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     answeredCount++;
                 }
                 String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
-                if (type.contains("SITUATIONAL")) {
+                String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+
+                boolean isProb = type.contains("SITUATIONAL")
+                        || mod.contains("PROBLEM_SOLVING")
+                        || mod.contains("DEBUGGING");
+
+                boolean isComm = type.contains("BEHAVIORAL")
+                        || type.contains("WARM_UP")
+                        || type.contains("GREETING")
+                        || type.contains("WRAP_UP")
+                        || mod.contains("LEARNING_OWNERSHIP")
+                        || mod.contains("PROJECT_EXPERIENCE");
+
+                if (isProb) {
                     probSum += s;
                     probCount++;
-                } else if (type.contains("BEHAVIORAL")) {
+                } else if (isComm) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -263,8 +276,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
         // Điểm thực tế chuẩn xác được tính toán toán học từ logs
         float realTech = techCount > 0 ? Math.round((techSum / techCount) * 10.0f) / 10.0f : 0.0f;
-        float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : 0.0f;
-        float realComm = commCount > 0 ? Math.round((commSum / commCount) * 10.0f) / 10.0f : 0.0f;
+        float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : (techCount > 0 ? realTech : 0.0f);
+        float realComm = commCount > 0 ? Math.round((commSum / commCount) * 10.0f) / 10.0f : (techCount > 0 ? realTech : 0.0f);
 
         try {
             String logsJson = objectMapper.writeValueAsString(logs);
@@ -281,7 +294,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 // Tính toán trung bình có trọng số cụ thể và minh bạch cho overallScore
                 float weightedOverall;
                 if (focusScore > 0.0f || attireScore > 0.0f) {
-                    weightedOverall = tech * 0.40f + prob * 0.25f + comm * 0.20f + ((focusScore + attireScore) / 2.0f) * 0.15f;
+                    weightedOverall = tech * 0.45f + prob * 0.25f + comm * 0.15f + focusScore * 0.075f + attireScore * 0.075f;
                 } else {
                     weightedOverall = tech * 0.50f + prob * 0.30f + comm * 0.20f;
                 }
@@ -1058,11 +1071,23 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 float s = l.getScore() != null ? l.getScore() : 0.0f;
                 totalScore += s;
                 String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+                String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
 
-                if (type.contains("SITUATIONAL")) {
+                boolean isProb = type.contains("SITUATIONAL")
+                        || mod.contains("PROBLEM_SOLVING")
+                        || mod.contains("DEBUGGING");
+
+                boolean isComm = type.contains("BEHAVIORAL")
+                        || type.contains("WARM_UP")
+                        || type.contains("GREETING")
+                        || type.contains("WRAP_UP")
+                        || mod.contains("LEARNING_OWNERSHIP")
+                        || mod.contains("PROJECT_EXPERIENCE");
+
+                if (isProb) {
                     probSum += s;
                     probCount++;
-                } else if (type.contains("BEHAVIORAL")) {
+                } else if (isComm) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -1075,13 +1100,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         float generalAvg = (logs != null && !logs.isEmpty()) ? (totalScore / logs.size()) : 0.0f;
 
         float technicalScore = techCount > 0 ? (techSum / techCount) : generalAvg;
-        float problemSolvingScore = probCount > 0 ? (probSum / probCount) : Math.max(0.0f, technicalScore - 5.0f);
-        float communicationScore;
-        if (commCount > 0) {
-            communicationScore = (commSum / commCount);
-        } else {
-            communicationScore = technicalScore >= 50.0f ? Math.min(100.0f, technicalScore + 3.0f) : technicalScore;
-        }
+        float problemSolvingScore = probCount > 0 ? (probSum / probCount) : (techCount > 0 ? technicalScore : generalAvg);
+        float communicationScore = commCount > 0 ? (commSum / commCount) : (techCount > 0 ? technicalScore : generalAvg);
 
         technicalScore = Math.round(technicalScore * 10.0f) / 10.0f;
         problemSolvingScore = Math.round(problemSolvingScore * 10.0f) / 10.0f;
@@ -1090,7 +1110,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         // Tính điểm tổng thể có trọng số cụ thể và minh bạch
         float weightedOverall;
         if (focusScore > 0.0f || attireScore > 0.0f) {
-            weightedOverall = technicalScore * 0.40f + problemSolvingScore * 0.25f + communicationScore * 0.20f + ((focusScore + attireScore) / 2.0f) * 0.15f;
+            weightedOverall = technicalScore * 0.45f + problemSolvingScore * 0.25f + communicationScore * 0.15f + focusScore * 0.075f + attireScore * 0.075f;
         } else {
             weightedOverall = technicalScore * 0.50f + problemSolvingScore * 0.30f + communicationScore * 0.20f;
         }

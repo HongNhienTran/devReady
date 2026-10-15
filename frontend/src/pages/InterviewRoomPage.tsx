@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { InterviewQuestion, InterviewSession, InterviewStreamEvent } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -31,9 +31,19 @@ export const InterviewRoomPage: React.FC = () => {
   const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
   const [isTerminatedSession, setIsTerminatedSession] = useState<boolean>(false);
 
+  const visionFocusScoreRef = useRef<number | null>(null);
+  const visionAttireScoreRef = useRef<number | null>(null);
+  const kioskFocusScoreRef = useRef<number>(100);
+
   const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
+    visionFocusScoreRef.current = fScore;
+    visionAttireScoreRef.current = aScore;
     setVisionFocusScore(fScore);
     setVisionAttireScore(aScore);
+    if (id) {
+      sessionStorage.setItem(`devready_focus_${id}`, String(fScore));
+      sessionStorage.setItem(`devready_attire_${id}`, String(aScore));
+    }
   };
 
   // Đình chỉ ngay lập tức khi phát hiện gian lận quá số lần quy định
@@ -70,6 +80,13 @@ export const InterviewRoomPage: React.FC = () => {
     maxViolations: 3,
     onMaxViolationsReached: handleMaxViolationsReached,
   });
+
+  useEffect(() => {
+    kioskFocusScoreRef.current = focusScore;
+    if (id && focusScore !== undefined) {
+      sessionStorage.setItem(`devready_kiosk_focus_${id}`, String(focusScore));
+    }
+  }, [id, focusScore]);
 
   // Helper kiểm tra câu hỏi đã được ứng viên trả lời thực sự
   const isQuestionAnswered = (q: InterviewQuestion) => {
@@ -224,7 +241,34 @@ export const InterviewRoomPage: React.FC = () => {
 
       // Chỉ điều hướng sang trang báo cáo khi backend xác nhận phiên đã hoàn tất
       if (updated.status === 'COMPLETED') {
-        await exitFullscreen();
+        await exitFullscreen().catch(() => {});
+
+        const isText = updated.mode === 'TEXT_CHAT';
+        const liveVisionFocus = visionFocusScoreRef.current !== null ? visionFocusScoreRef.current : visionFocusScore;
+        const liveVisionAttire = visionAttireScoreRef.current !== null ? visionAttireScoreRef.current : visionAttireScore;
+        const liveKioskFocus = kioskFocusScoreRef.current;
+
+        const calculatedFocusScore = isText
+          ? 0
+          : liveVisionFocus !== null
+            ? Math.min(Math.round(liveKioskFocus), Math.round(liveVisionFocus))
+            : Math.round(liveKioskFocus);
+
+        const calculatedAttireScore = isText
+          ? 0
+          : liveVisionAttire !== null
+            ? Math.round(liveVisionAttire)
+            : 96.0;
+
+        try {
+          await interviewService.finishInterview(id, {
+            focusScore: calculatedFocusScore,
+            attireScore: calculatedAttireScore,
+          });
+        } catch (finishErr) {
+          console.warn('>>> finishInterview upon completing last question error:', finishErr);
+        }
+
         navigate(`/interview/report/${id}`, { replace: true });
         return;
       }
@@ -259,20 +303,23 @@ export const InterviewRoomPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       // Thoát fullscreen an toàn trước khi chuyển trang báo cáo
-      await exitFullscreen();
+      await exitFullscreen().catch(() => {});
 
       const isText = session?.mode === 'TEXT_CHAT';
-      // Kết hợp điểm Focus từ MediaPipe FaceMesh và F11 Kiosk Proctoring
+      const liveVisionFocus = visionFocusScoreRef.current !== null ? visionFocusScoreRef.current : visionFocusScore;
+      const liveVisionAttire = visionAttireScoreRef.current !== null ? visionAttireScoreRef.current : visionAttireScore;
+      const liveKioskFocus = kioskFocusScoreRef.current;
+
       const calculatedFocusScore = isText
         ? 0
-        : visionFocusScore !== null
-          ? Math.min(Math.round(focusScore), Math.round(visionFocusScore))
-          : Math.round(focusScore);
+        : liveVisionFocus !== null
+          ? Math.min(Math.round(liveKioskFocus), Math.round(liveVisionFocus))
+          : Math.round(liveKioskFocus);
 
       const calculatedAttireScore = isText
         ? 0
-        : visionAttireScore !== null
-          ? Math.round(visionAttireScore)
+        : liveVisionAttire !== null
+          ? Math.round(liveVisionAttire)
           : 96.0;
 
       await interviewService.finishInterview(id, {

@@ -45,9 +45,23 @@ export const InterviewReportPage: React.FC = () => {
           // Chỉ tự động hoàn tất nếu phiên phỏng vấn đã được đánh dấu COMPLETED nhưng chưa tổng hợp báo cáo
           if (sessionData && sessionData.status === 'COMPLETED') {
             const isText = sessionData.mode === 'TEXT_CHAT';
+            let savedFocus = 95;
+            let savedAttire = 96;
+            try {
+              const f = sessionStorage.getItem(`devready_focus_${id}`);
+              const kf = sessionStorage.getItem(`devready_kiosk_focus_${id}`);
+              const a = sessionStorage.getItem(`devready_attire_${id}`);
+              const numF = f ? parseFloat(f) : 100;
+              const numKf = kf ? parseFloat(kf) : 100;
+              savedFocus = Math.min(numF, numKf);
+              if (a) savedAttire = parseFloat(a);
+            } catch (e) {}
+
             reportData = await interviewService.finishInterview(
               id,
-              isText ? { focusScore: 0, attireScore: 0 } : undefined
+              isText
+                ? { focusScore: 0, attireScore: 0 }
+                : { focusScore: Math.round(savedFocus), attireScore: Math.round(savedAttire) }
             );
           } else if (sessionData && sessionData.status !== 'COMPLETED') {
             // Nếu phiên vẫn đang trong quá trình thực hiện, chuyển về phòng phỏng vấn
