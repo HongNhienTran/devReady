@@ -7,7 +7,6 @@ import {
   Sparkles,
   ChevronRight,
   Clock,
-  HelpCircle,
   BrainCircuit,
   Flame,
   Maximize,
@@ -758,19 +757,6 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               </div>
             </div>
 
-            {/* STAR Response Tips */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-1.5 text-xs">
-              <div className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-brand-500" />
-                <span>Gợi ý trả lời chuẩn STAR:</span>
-              </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-500 dark:text-slate-400 text-[11px]">
-                <li><strong>S (Situation):</strong> Nêu bối cảnh & bài toán kỹ thuật.</li>
-                <li><strong>T (Task):</strong> Mục tiêu & trách nhiệm của bạn.</li>
-                <li><strong>A (Action):</strong> Giải pháp kỹ thuật & cách xử lý.</li>
-                <li><strong>R (Result):</strong> Kết quả đo lường (hiệu năng, metric).</li>
-              </ul>
-            </div>
           </div>
         </div>
 

@@ -1,13 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   TrendingUp,
   TrendingDown,
   CheckCircle2,
-  ArrowRight,
-  Sparkles,
   BarChart3,
-  History,
 } from 'lucide-react';
 import { InterviewSession, InterviewProgressionAnalytics } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -53,7 +49,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
 
   if (isLoading) {
     return (
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs animate-pulse">
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 p-6 sm:p-8 animate-pulse">
         <div className="h-6 w-48 bg-slate-200 dark:bg-slate-800 rounded-lg mb-4" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -74,39 +70,18 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
   const resolvedList = analytics?.resolvedWeaknesses || [];
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 p-6 sm:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-            <TrendingUp className="w-4 h-4" />
-            <span>Theo Dõi Tiến Bộ & Lịch Sử Luyện Tập</span>
-          </div>
-          <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <span>Tiến Trình Phát Triển: {session?.position || 'Ứng viên'}</span>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {totalSessions} phiên phỏng vấn
-            </span>
-          </h3>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            Hệ thống tự động lưu trữ và phân tích sự tiến bộ của bạn qua từng buổi để xác định năng lực cải thiện
-          </p>
-        </div>
-
-        <Link
-          to="/interview"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition shrink-0 cursor-pointer"
-        >
-          <History className="w-4 h-4" />
-          <span>Toàn bộ lịch sử</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+      <div className="border-b border-slate-200 dark:border-slate-700 pb-5">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          Tiến Trình Phát Triển: {session?.position || 'Ứng viên'}
+        </h2>
       </div>
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Metric 1: Total Sessions */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 space-y-1">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
             Số buổi đã luyện tập
           </span>
@@ -122,7 +97,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
         </div>
 
         {/* Metric 2: Growth Rate */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 space-y-1">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
             Mức độ tăng trưởng
           </span>
@@ -154,7 +129,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
         </div>
 
         {/* Metric 3: Highest Score */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 space-y-1">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
             Điểm cao nhất đạt được
           </span>
@@ -170,7 +145,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
         </div>
 
         {/* Metric 4: Average Score */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 space-y-1">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
             Điểm trung bình các buổi
           </span>
@@ -188,7 +163,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
 
       {/* Resolved Weaknesses Section (Điểm yếu đã khắc phục) */}
       {resolvedList.length > 0 && (
-        <div className="p-5 sm:p-6 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 space-y-3">
+        <div className="p-5 sm:p-6 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800/50 space-y-3">
           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <h4 className="text-sm sm:text-base font-bold">
@@ -199,16 +174,13 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
             {resolvedList.map((weakness, wIdx) => (
               <span
                 key={wIdx}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800"
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                 <span>{weakness}</span>
               </span>
             ))}
           </div>
-          <p className="text-xs text-emerald-700 dark:text-emerald-300">
-            Hệ thống ghi nhận bạn đã trả lời tốt hơn đáng kể ở các chủ đề này so với các phiên phỏng vấn trước đó.
-          </p>
         </div>
       )}
 
@@ -231,8 +203,8 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
                   key={tIdx}
                   className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition ${
                     isCurrent
-                      ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 font-bold'
-                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60'
+                      ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-400 dark:border-blue-600 font-bold'
+                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-300 dark:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">

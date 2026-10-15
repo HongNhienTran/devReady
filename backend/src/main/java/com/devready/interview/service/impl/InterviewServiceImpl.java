@@ -36,6 +36,9 @@ import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.entity.CvData;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvDataRepository;
+import com.devready.resume.service.ResumeService;
+import com.devready.resume.dto.response.CvAnalysisResponse;
+import com.devready.resume.dto.request.EvaluateCvRequest;
 import com.devready.interview.dto.response.RecommendedResourceDto;
 import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.repository.QuizRepository;
@@ -73,6 +76,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewQuestionBankService questionBankService;
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
+    private final ResumeService resumeService;
     private final QuizRepository quizRepository;
     private final FlashcardSetRepository flashcardSetRepository;
 
@@ -835,18 +839,43 @@ public class InterviewServiceImpl implements InterviewService {
                     .build());
         }
 
-        // Tích hợp điểm chấm CV ATS vào phiên phỏng vấn
+        // Tích hợp điểm chấm CV ATS vào phiên phỏng vấn (gửi trực tiếp sang module CV để chấm)
         Float cvScore = null;
         String cvMatchDetails = null;
         if (session.getCvId() != null) {
             Optional<CvAnalysis> cvAnalysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(session.getCvId());
+
+            // Nếu CV chưa từng được chấm qua module CV hoặc chưa có kết quả phân tích theo JD
+            if (cvAnalysisOpt.isEmpty() || (cvAnalysisOpt.get().getJobDescription() == null && session.getTopic() != null)) {
+                try {
+                    log.info(">>> [Interview] Gửi CV ID {} sang module CV để chấm điểm ATS...", session.getCvId());
+                    CvAnalysisResponse cvResponse = resumeService.evaluateResume(
+                            candidateId,
+                            session.getCvId(),
+                            EvaluateCvRequest.builder()
+                                    .targetPosition(session.getPosition() != null ? session.getPosition() : "Software Engineer")
+                                    .targetLevel(session.getLevel() != null ? session.getLevel() : "FRESHER")
+                                    .jobDescriptionText(session.getTopic())
+                                    .build()
+                    );
+                    if (cvResponse != null && cvResponse.getId() != null) {
+                        cvAnalysisOpt = cvAnalysisRepository.findById(cvResponse.getId());
+                    }
+                } catch (Exception ex) {
+                    log.warn(">>> [Interview] Tự động chấm điểm CV qua module CV gặp lỗi: {}", ex.getMessage());
+                }
+            }
+
             if (cvAnalysisOpt.isPresent()) {
                 CvAnalysis cvAnalysis = cvAnalysisOpt.get();
                 cvScore = cvAnalysis.getScore();
-                cvMatchDetails = String.format("Điểm ATS: %.0f | Format: %.0f | Kỹ năng: %.0f | Kinh nghiệm: %.0f",
+                String skillsStr = cvAnalysis.getSkillsScore() != null 
+                        ? String.format("%.0f", cvAnalysis.getSkillsScore()) 
+                        : "N/A";
+                cvMatchDetails = String.format("Điểm ATS: %.0f | Format: %.0f | Kỹ năng: %s | Kinh nghiệm: %.0f",
                         cvAnalysis.getScore() != null ? cvAnalysis.getScore() : 0.0f,
                         cvAnalysis.getFormatScore() != null ? cvAnalysis.getFormatScore() : 0.0f,
-                        cvAnalysis.getSkillsScore() != null ? cvAnalysis.getSkillsScore() : 0.0f,
+                        skillsStr,
                         cvAnalysis.getExperienceScore() != null ? cvAnalysis.getExperienceScore() : 0.0f);
             } else {
                 cvScore = 80.0f; // Mặc định điểm CV hợp lệ khi nộp
@@ -935,13 +964,60 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public InterviewReportResponse getInterviewReport(UUID candidateId, UUID sessionId) {
         sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
 
         InterviewReport report = reportRepository.findBySessionId(sessionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Chưa có báo cáo đánh giá cho phiên phỏng vấn ID: " + sessionId));
+
+        // Tự động kiểm tra và đồng bộ kết quả chấm từ module CV nếu phiên có đính kèm CV
+        if (report.getSession() != null && report.getSession().getCvId() != null) {
+            UUID cvId = report.getSession().getCvId();
+            Optional<CvAnalysis> analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
+            if (analysisOpt.isEmpty()) {
+                try {
+                    log.info(">>> [Interview] Bổ sung chấm điểm CV ID {} qua module CV...", cvId);
+                    CvAnalysisResponse cvRes = resumeService.evaluateResume(
+                            candidateId,
+                            cvId,
+                            EvaluateCvRequest.builder()
+                                    .targetPosition(report.getSession().getPosition() != null ? report.getSession().getPosition() : "Software Engineer")
+                                    .targetLevel(report.getSession().getLevel() != null ? report.getSession().getLevel() : "FRESHER")
+                                    .jobDescriptionText(report.getSession().getTopic())
+                                    .build()
+                    );
+                    if (cvRes != null) {
+                        analysisOpt = cvAnalysisRepository.findById(cvRes.getId());
+                    }
+                } catch (Exception e) {
+                    log.warn(">>> [Interview] Lỗi tự động đánh giá CV trong getInterviewReport: {}", e.getMessage());
+                }
+            }
+
+            if (analysisOpt.isPresent()) {
+                CvAnalysis a = analysisOpt.get();
+                boolean needUpdate = false;
+                if (report.getCvScore() == null || report.getCvScore() == 80.0f) {
+                    report.setCvScore(a.getScore());
+                    needUpdate = true;
+                }
+                String skillsStr = a.getSkillsScore() != null ? String.format("%.0f", a.getSkillsScore()) : "N/A";
+                String matchDetails = String.format("Điểm ATS: %.0f | Format: %.0f | Kỹ năng: %s | Kinh nghiệm: %.0f",
+                        a.getScore() != null ? a.getScore() : 0.0f,
+                        a.getFormatScore() != null ? a.getFormatScore() : 0.0f,
+                        skillsStr,
+                        a.getExperienceScore() != null ? a.getExperienceScore() : 0.0f);
+                if (report.getCvMatchDetails() == null || report.getCvMatchDetails().contains("Kỹ năng: 0")) {
+                    report.setCvMatchDetails(matchDetails);
+                    needUpdate = true;
+                }
+                if (needUpdate) {
+                    report = reportRepository.save(report);
+                }
+            }
+        }
 
         return mapToReportResponse(report);
     }
@@ -1470,9 +1546,20 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        UUID cvId = (r.getSession() != null) ? r.getSession().getCvId() : null;
+        UUID cvAnalysisId = null;
+        if (cvId != null) {
+            Optional<CvAnalysis> cvAnalysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
+            if (cvAnalysisOpt.isPresent()) {
+                cvAnalysisId = cvAnalysisOpt.get().getId();
+            }
+        }
+
         return InterviewReportResponse.builder()
                 .id(r.getId())
                 .sessionId(r.getSession().getId())
+                .cvId(cvId)
+                .cvAnalysisId(cvAnalysisId)
                 .overallScore(r.getOverallScore())
                 .technicalScore(r.getTechnicalScore())
                 .problemSolvingScore(r.getProblemSolvingScore())

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
-import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
 import { RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -217,50 +216,58 @@ export const FlashcardsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
       {/* 1. Top Carousel Banner */}
       <FlashcardHeader />
 
-      {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Hãy chọn bộ flashcard phù hợp với chuyên môn của bạn để bắt đầu học ngay nhé!" />
-
-      {/* 3. Filter Bar */}
-      <FlashcardFilterBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Tìm kiếm bộ flashcard theo tên hoặc từ khóa..."
-        selectedTechs={selectedTechs}
-        onTechsChange={setSelectedTechs}
-        selectedCareers={selectedCareers}
-        onCareersChange={setSelectedCareers}
-        level={level}
-        onLevelChange={setLevel}
-        levelLabel="Mức độ thẻ"
-        levelOptions={FLASHCARD_LEVEL_OPTIONS}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        sortOptions={FLASHCARD_SORT_OPTIONS}
-        techOptions={filterTechOptions}
-        careerOptions={filterCareerOptions}
-        onReset={() => {
-          setSearchQuery('');
-          setSelectedTechs([]);
-          setSelectedCareers([]);
-          setLevel('');
-          setSortBy('DEFAULT');
-        }}
-      />
-
-      {/* 4. Main 2-Column Grid */}
+      {/* 2. Main 2-Column Grid: Left Sidebar (Filters + History) & Right Content (Cards) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* Left Column: 9 Flashcard Sets Grid (70%) */}
-        <div className="lg:col-span-8 space-y-6">
+        {/* Left Column: Bộ lọc tìm kiếm & Lịch sử học (Sidebar) */}
+        <div className="lg:col-span-4 xl:col-span-3 space-y-6 sticky top-20">
+          {/* Bộ lọc tìm kiếm */}
+          <FlashcardFilterBar
+            layout="vertical"
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Tìm kiếm bộ flashcard..."
+            selectedTechs={selectedTechs}
+            onTechsChange={setSelectedTechs}
+            selectedCareers={selectedCareers}
+            onCareersChange={setSelectedCareers}
+            level={level}
+            onLevelChange={setLevel}
+            levelLabel="Mức độ thẻ"
+            levelOptions={FLASHCARD_LEVEL_OPTIONS}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            sortOptions={FLASHCARD_SORT_OPTIONS}
+            techOptions={filterTechOptions}
+            careerOptions={filterCareerOptions}
+            onReset={() => {
+              setSearchQuery('');
+              setSelectedTechs([]);
+              setSelectedCareers([]);
+              setLevel('');
+              setSortBy('DEFAULT');
+            }}
+          />
+
+          {/* Lịch sử đang học & hoàn thành */}
+          <FlashcardSidebar
+            inProgressSets={sidebarFlashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
+            completedSets={sidebarFlashcardSets.filter((set) => set.status === 'COMPLETED')}
+            onStartStudy={(setId) => handleStudy(setId)}
+          />
+        </div>
+
+        {/* Right Column: Danh sách Flashcard Sets Grid */}
+        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Danh sách Flashcard phù hợp
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
               {loading ? 'Đang tải...' : `Hiển thị ${filteredFlashcards.length} bộ thẻ`}
             </span>
           </div>
@@ -414,15 +421,6 @@ export const FlashcardsPage: React.FC = () => {
             </button>
             </div>
           )}
-        </div>
-
-        {/* Right Column: Sidebar (30%) */}
-        <div className="lg:col-span-4 space-y-6 sticky top-24">
-          <FlashcardSidebar
-            inProgressSets={sidebarFlashcardSets.filter((set) => set.status === 'IN_PROGRESS')}
-            completedSets={sidebarFlashcardSets.filter((set) => set.status === 'COMPLETED')}
-            onStartStudy={(setId) => handleStudy(setId)}
-          />
         </div>
 
       </div>

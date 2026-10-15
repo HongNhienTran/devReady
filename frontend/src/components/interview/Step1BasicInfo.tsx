@@ -78,8 +78,8 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
                 <label
                   key={opt.value}
                   className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition border ${isSelected
-                      ? 'bg-brand-50/80 dark:bg-brand-950/60 border-brand-500 text-brand-700 dark:text-brand-300'
-                      : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                    ? 'bg-brand-50/80 dark:bg-brand-950/60 border-brand-500 text-brand-700 dark:text-brand-300'
+                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                   <input
@@ -92,8 +92,8 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
                   />
                   <span
                     className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition ${isSelected
-                        ? 'border-brand-600 bg-brand-600'
-                        : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800'
+                      ? 'border-brand-600 bg-brand-600'
+                      : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800'
                       }`}
                   >
                     {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -118,9 +118,6 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
           placeholder="Dán nội dung Job Description (JD), yêu cầu công việc hoặc tiêu chí tuyển dụng cụ thể tại đây..."
           className="w-full p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 text-slate-900 dark:text-white text-sm font-medium placeholder-slate-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-brand-500/15 focus:border-brand-500 outline-none transition resize-y leading-relaxed"
         />
-        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-          💡 <span className="text-brand-600 dark:text-brand-400 font-semibold">Cơ chế tự động:</span> Hệ thống AI Devie sẽ tự động trích xuất các kỹ năng công nghệ và yêu cầu chuyên môn trực tiếp từ bản JD và đối soát với CV của bạn để mô phỏng bộ câu hỏi phỏng vấn sát thực tế nhất.
-        </p>
       </div>
     </div>
   );

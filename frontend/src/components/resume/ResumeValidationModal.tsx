@@ -31,7 +31,7 @@ export const ResumeValidationModal: React.FC<ResumeValidationModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-7 space-y-5 animate-scaleUp relative"
+        className="w-full max-w-lg sm:max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-5 animate-scaleUp relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng */}

@@ -180,7 +180,7 @@ export const InterviewPage: React.FC = () => {
         id: 'position',
         step: 1,
         title: 'Vị trí ứng tuyển mục tiêu',
-        hint: 'Vui lòng chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước 1',
+        hint: 'Vui lòng chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước\u00A01',
       });
     }
     if (!level) {
@@ -188,7 +188,7 @@ export const InterviewPage: React.FC = () => {
         id: 'level',
         step: 1,
         title: 'Cấp bậc mong muốn',
-        hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước 1',
+        hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước\u00A01',
       });
     }
     if (!jobDescription || !jobDescription.trim()) {
@@ -196,7 +196,7 @@ export const InterviewPage: React.FC = () => {
         id: 'jobDescription',
         step: 1,
         title: 'Bản mô tả công việc (JD)',
-        hint: 'Vui lòng dán nội dung bản mô tả công việc (JD) mục tiêu tại Bước 1',
+        hint: 'Vui lòng dán nội dung bản mô tả công việc (JD) mục tiêu tại Bước\u00A01',
       });
     }
     if (!interviewType) {
@@ -204,7 +204,7 @@ export const InterviewPage: React.FC = () => {
         id: 'interviewType',
         step: 3,
         title: 'Hình thức phỏng vấn',
-        hint: 'Vui lòng chọn hình thức phỏng vấn (Phỏng vấn Video hoặc Trò chuyện Văn bản) tại Bước 3',
+        hint: 'Vui lòng chọn hình thức phỏng vấn (Phỏng vấn Video hoặc Trò chuyện Văn bản) tại Bước\u00A03',
       });
     }
 

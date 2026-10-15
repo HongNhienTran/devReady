@@ -49,6 +49,12 @@ public class InterviewReportResponse {
     @Schema(description = "Chi tiết mức độ khớp CV")
     private String cvMatchDetails;
 
+    @Schema(description = "ID tệp CV được đính kèm vào phiên phỏng vấn")
+    private UUID cvId;
+
+    @Schema(description = "ID bản ghi phân tích CV ATS tương ứng trong module CV")
+    private UUID cvAnalysisId;
+
     @Schema(description = "Mức khuyến nghị tuyển dụng (STRONG_HIRE, HIRE, TRAIN_MORE, NO_HIRE)")
     private HireRecommendation recommendation;
 

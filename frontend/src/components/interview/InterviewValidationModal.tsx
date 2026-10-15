@@ -31,7 +31,7 @@ export const InterviewValidationModal: React.FC<InterviewValidationModalProps> =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-7 space-y-5 animate-scaleUp relative"
+        className="w-full max-w-lg sm:max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-5 animate-scaleUp relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng */}
@@ -63,18 +63,18 @@ export const InterviewValidationModal: React.FC<InterviewValidationModalProps> =
                 onGoToStep(field.step);
                 onClose();
               }}
-              className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 hover:border-blue-400 dark:hover:border-blue-500 transition cursor-pointer"
+              className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 hover:border-blue-400 dark:hover:border-blue-500 transition cursor-pointer"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
                   {field.title}
                 </span>
-                <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 shrink-0">
-                  Bước {field.step}
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60 whitespace-nowrap shrink-0">
+                  Bước&nbsp;{field.step}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                {field.hint}
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                {field.hint.replace(/Bước\s+(\d+)/g, 'Bước\u00A0$1')}
               </p>
             </div>
           ))}

@@ -126,6 +126,8 @@ export interface InterviewReport {
   attireScore: number;
   cvScore?: number;
   cvMatchDetails?: string;
+  cvId?: string;
+  cvAnalysisId?: string;
   recommendation: HireRecommendation;
   strengths: string[];
   weaknesses: string[];

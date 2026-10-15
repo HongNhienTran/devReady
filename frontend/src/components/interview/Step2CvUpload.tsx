@@ -233,26 +233,13 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
                       </div>
 
                       {/* Bottom Badges */}
-                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {cv.isDefault && (
-                            <span className="px-2 py-0.5 rounded bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 text-[10px] font-bold">
-                              CV Mặc Định
-                            </span>
-                          )}
-                          {cv.latestScore !== undefined && cv.latestScore !== null && (
-                            <span className="px-2 py-0.5 rounded bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300/80 dark:border-emerald-800 text-[10px] font-bold">
-                              Điểm: {Math.round(cv.latestScore)}/100
-                            </span>
-                          )}
-                        </div>
-                        {isSelected && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-700 dark:text-brand-300 bg-brand-100/80 dark:bg-brand-950/60 border border-brand-300 dark:border-brand-700 px-2 py-0.5 rounded">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Đang chọn
+                      {cv.isDefault && (
+                        <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
+                          <span className="px-2 py-0.5 rounded bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 text-[10px] font-bold">
+                            CV Mặc Định
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

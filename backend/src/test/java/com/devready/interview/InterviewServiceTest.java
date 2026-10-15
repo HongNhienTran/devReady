@@ -78,6 +78,8 @@ class InterviewServiceTest {
     private CvAnalysisRepository cvAnalysisRepository;
     @Mock
     private CvDataRepository cvDataRepository;
+    @Mock
+    private com.devready.resume.service.ResumeService resumeService;
 
     @Mock
     private InterviewAiEngine aiEngine;

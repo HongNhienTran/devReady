@@ -1,6 +1,6 @@
 import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, RotateCcw, Briefcase, Award, Printer } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Briefcase, Award } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 
 interface InterviewReportHeaderProps {
@@ -50,8 +50,8 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb & Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Top Breadcrumb */}
+      <div>
         <button
           type="button"
           onClick={() => navigate('/interview')}
@@ -60,28 +60,10 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại danh mục phỏng vấn</span>
         </button>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer shadow-2xs"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>In / Lưu Báo Cáo</span>
-          </button>
-          <Link
-            to="/interview"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-2xs transition cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Luyện Tập Lại</span>
-          </Link>
-        </div>
       </div>
 
       {/* Main Scorecard Banner (Clean SaaS layout) */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 p-6 sm:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           
           {/* Left Column: Information & Summary (8 cols) */}
@@ -99,34 +81,26 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Báo Cáo Tổng Kết Năng Lực Phỏng Vấn
               </h1>
-              <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 mt-1.5">
-                Đánh giá năng lực toàn diện và mức độ sẵn sàng ứng tuyển theo tiêu chuẩn doanh nghiệp
-              </p>
             </div>
-
-            <p className="text-sm sm:text-base font-medium text-slate-700 dark:text-slate-200 leading-relaxed max-w-2xl">
-              {report.overallSummary ||
-                `Ứng viên đã hoàn thành buổi phỏng vấn đánh giá năng lực cho vị trí ${session?.position || 'Developer'} (${session?.level || 'Junior'}).`}
-            </p>
 
             {/* Target Meta Chips */}
             <div className="pt-1 flex flex-wrap gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
                 <Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span>Vị trí: <strong className="font-bold text-slate-900 dark:text-white">{session?.position || 'Chung'}</strong></span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
                 <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>Cấp bậc: <strong className="font-bold text-slate-900 dark:text-white">{session?.level || 'Fresher'}</strong></span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
                 <span>Hình thức: <strong className="font-bold text-slate-900 dark:text-white">{session?.mode === 'VIDEO_CALL' ? 'Phỏng vấn Video' : 'Phỏng vấn Văn bản'}</strong></span>
               </span>
             </div>
           </div>
 
           {/* Right Column: Overall Score Box (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 text-center space-y-2">
+          <div className="lg:col-span-4 flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 text-center space-y-2">
             <span className="text-xs sm:text-sm uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
               Điểm Tổng Thể
             </span>

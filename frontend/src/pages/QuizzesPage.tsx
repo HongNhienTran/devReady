@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { QuizHeader } from '@/components/quiz/QuizHeader';
-import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { QuizSidebar } from '@/components/quiz/QuizSidebar';
 import { quizService, QuizItem } from '@/services/quizService';
@@ -158,45 +157,57 @@ export const QuizzesPage: React.FC = () => {
   }, [quizzes, searchQuery, selectedTechs, selectedCareers, level, sortBy]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
       {/* 1. Header Banner */}
       <QuizHeader />
 
-      {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar
-        message="Chọn 'Chế độ thi' để làm bài tính giờ và nộp toàn bộ đề, hoặc 'Từng câu' để luyện tập và xem ngay giải thích chi tiết!"
-      />
+      {/* 2. Main 2-Column Grid: Left Sidebar (Filters + History) & Right Content (Quiz Cards) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* Left Column: Bộ lọc tìm kiếm & Lịch sử thi (Sidebar) */}
+        <div className="lg:col-span-4 xl:col-span-3 space-y-6 sticky top-20">
+          {/* Bộ lọc tìm kiếm */}
+          <FlashcardFilterBar
+            layout="vertical"
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Tìm kiếm bài trắc nghiệm..."
+            selectedTechs={selectedTechs}
+            onTechsChange={setSelectedTechs}
+            selectedCareers={selectedCareers}
+            onCareersChange={setSelectedCareers}
+            level={level}
+            onLevelChange={setLevel}
+            levelLabel="Mức độ câu hỏi"
+            levelOptions={QUIZ_LEVEL_OPTIONS}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            techOptions={filterTechOptions}
+            careerOptions={filterCareerOptions}
+            sortOptions={QUIZ_SORT_OPTIONS}
+            onReset={() => {
+              setSearchQuery('');
+              setSelectedTechs([]);
+              setSelectedCareers([]);
+              setLevel('');
+              setSortBy('NEWEST');
+            }}
+          />
 
-      {/* 3. Filter Bar */}
-      <FlashcardFilterBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedTechs={selectedTechs}
-        onTechsChange={setSelectedTechs}
-        selectedCareers={selectedCareers}
-        onCareersChange={setSelectedCareers}
-        level={level}
-        onLevelChange={setLevel}
-        levelLabel="Mức độ câu hỏi"
-        levelOptions={QUIZ_LEVEL_OPTIONS}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        techOptions={filterTechOptions}
-        careerOptions={filterCareerOptions}
-        sortOptions={QUIZ_SORT_OPTIONS}
-        onReset={() => {
-          setSearchQuery('');
-          setSelectedTechs([]);
-          setSelectedCareers([]);
-          setLevel('');
-          setSortBy('NEWEST');
-        }}
-      />
+          {/* Lịch sử làm bài thi gần đây */}
+          <QuizSidebar />
+        </div>
 
-      {/* 4. Main Content: Grid + Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Column: Quiz Cards (3 Cols) */}
-        <div className="lg:col-span-3 space-y-6">
+        {/* Right Column: Quiz Cards Grid */}
+        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Danh sách bài trắc nghiệm
+            </h3>
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+              {isLoading ? 'Đang tải...' : `Hiển thị ${filteredQuizzes.length} đề thi`}
+            </span>
+          </div>
           {isLoading ? (
             <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
               <RefreshCw className="w-8 h-8 text-brand-600 animate-spin mx-auto mb-3" />
@@ -338,11 +349,6 @@ export const QuizzesPage: React.FC = () => {
               </button>
             </div>
           )}
-        </div>
-
-        {/* Right Column: Sidebar */}
-        <div className="lg:col-span-1">
-          <QuizSidebar />
         </div>
       </div>
     </div>

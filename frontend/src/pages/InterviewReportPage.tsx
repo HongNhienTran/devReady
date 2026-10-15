@@ -7,7 +7,6 @@ import { InterviewReportHeader } from '@/components/interview/report/InterviewRe
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
 import { InterviewProgressionTracking } from '@/components/interview/report/InterviewProgressionTracking';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
-import { InterviewStarAnalysis } from '@/components/interview/report/InterviewStarAnalysis';
 import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
 import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
@@ -48,7 +47,7 @@ export const InterviewReportPage: React.FC = () => {
             const isText = sessionData.mode === 'TEXT_CHAT';
             reportData = await interviewService.finishInterview(
               id,
-              isText ? { focusScore: 0, attireScore: 0 } : { focusScore: 94.0, attireScore: 96.0 }
+              isText ? { focusScore: 0, attireScore: 0 } : undefined
             );
           } else if (sessionData && sessionData.status !== 'COMPLETED') {
             // Nếu phiên vẫn đang trong quá trình thực hiện, chuyển về phòng phỏng vấn
@@ -88,7 +87,7 @@ export const InterviewReportPage: React.FC = () => {
 
   if (error || !report) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 animate-scaleUp">
+      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 text-center space-y-4 animate-scaleUp">
         <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 mx-auto flex items-center justify-center">
           <AlertCircle className="w-6 h-6" />
         </div>
@@ -124,25 +123,16 @@ export const InterviewReportPage: React.FC = () => {
       {/* 4. Overall General Assessment */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 5. Đánh Giá Cấu Trúc Trả Lời STAR (Nếu có dữ liệu phân tích từ AI) */}
-      {report.starBreakdown && report.starBreakdown.length > 0 && (
-        <InterviewStarAnalysis starBreakdown={report.starBreakdown} />
-      )}
-
-      {/* 6. Điểm Mạnh Nổi Bật & Điểm Cần Hoàn Thiện */}
+      {/* 5. Điểm Mạnh Nổi Bật & Điểm Cần Hoàn Thiện */}
       <InterviewStrengthsWeaknesses
         strengths={report.strengths}
         weaknesses={report.weaknesses}
       />
 
-      {/* 7. Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes) */}
-      <InterviewRecommendedResources
-        resources={report.recommendedResources}
-        session={session}
-        weaknesses={report.weaknesses}
-      />
+      {/* 6. Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes) */}
+      <InterviewRecommendedResources session={session} />
 
-      {/* 8. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
+      {/* 7. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );
