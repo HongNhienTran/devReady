@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
@@ -70,6 +71,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const speakCooldownTimerRef = useRef<any>(null);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const lastSpokenQuestionIdRef = useRef<string | null>(null);
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioBlobUrlRef = useRef<string | null>(null);
+  const audioBlobCacheRef = useRef<Map<string, Blob>>(new Map());
   const [isMicOn, setIsMicOn] = useState<boolean>(true);
   const [micVolume, setMicVolume] = useState<number>(0);
   const [transcriptText, setTranscriptText] = useState<string>('');
@@ -344,26 +348,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     return voices.find((v) => v.lang.toLowerCase().startsWith('en')) || voices[0] || null;
   };
 
-  // 4. AI TTS Pronounce Question - Đọc trực tiếp câu hỏi nguyên bản, không dùng phiên âm
-  const speakQuestion = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    if (speakCooldownTimerRef.current) {
-      clearTimeout(speakCooldownTimerRef.current);
+  // Fallback sang Web Speech API của trình duyệt khi Edge-TTS không khả dụng
+  const fallbackToBrowserSpeech = (text: string, onFinish: () => void) => {
+    if (!('speechSynthesis' in window)) {
+      onFinish();
+      return;
     }
     window.speechSynthesis.cancel();
-
-    // Khóa mic ngay lập tức trước khi loa phát âm thanh
-    isAiSpeakingRef.current = true;
-    setIsAiSpeaking(true);
-
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      setIsRecognizing(false);
-    }
-
-    // Đọc trực tiếp văn bản câu hỏi gốc
     const utterance = new SpeechSynthesisUtterance(text);
     const selectedVoice = pickOptimalVoice(text);
 
@@ -374,8 +365,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       utterance.lang = 'vi-VN';
     }
 
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
+    utterance.rate = 0.95;
+    utterance.pitch = 1.02;
 
     utterance.onstart = () => {
       isAiSpeakingRef.current = true;
@@ -387,6 +378,45 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         setIsRecognizing(false);
       }
     };
+
+    utterance.onend = onFinish;
+    utterance.onerror = onFinish;
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // 4. AI TTS Pronounce Question - Ưu tiên Edge-TTS Neural chất lượng cao, tự động giải phóng RAM
+  const speakQuestion = async (text: string) => {
+    if (speakCooldownTimerRef.current) {
+      clearTimeout(speakCooldownTimerRef.current);
+    }
+
+    // Dừng âm thanh đang phát trước đó nếu có
+    if (currentAudioRef.current) {
+      try {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.currentTime = 0;
+      } catch {}
+      currentAudioRef.current = null;
+    }
+    if (audioBlobUrlRef.current) {
+      URL.revokeObjectURL(audioBlobUrlRef.current);
+      audioBlobUrlRef.current = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Khóa mic ngay lập tức trước khi loa phát âm thanh
+    isAiSpeakingRef.current = true;
+    setIsAiSpeaking(true);
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {}
+      setIsRecognizing(false);
+    }
 
     const handleSpeechFinish = () => {
       setIsAiSpeaking(false);
@@ -406,16 +436,60 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       }, 450);
     };
 
-    utterance.onend = handleSpeechFinish;
-    utterance.onerror = handleSpeechFinish;
+    // Bước 1: Ưu tiên gọi Edge-TTS Neural từ Backend (Kiểm tra Client Cache / Redis trước để phát tức thì ~0ms)
+    try {
+      let audioBlob = audioBlobCacheRef.current.get(text);
+      if (!audioBlob) {
+        audioBlob = await interviewService.getTtsAudioStream(text);
+        if (audioBlob && audioBlob.size > 500) {
+          audioBlobCacheRef.current.set(text, audioBlob);
+        }
+      }
 
-    window.speechSynthesis.speak(utterance);
+      if (audioBlob && audioBlob.size > 500) {
+        const audioUrl = URL.createObjectURL(audioBlob);
+        audioBlobUrlRef.current = audioUrl;
+        const audio = new Audio(audioUrl);
+        currentAudioRef.current = audio;
+
+        audio.onended = () => {
+          handleSpeechFinish();
+          if (audioBlobUrlRef.current) {
+            URL.revokeObjectURL(audioBlobUrlRef.current);
+            audioBlobUrlRef.current = null;
+          }
+        };
+
+        audio.onerror = () => {
+          console.warn('>>> Lỗi khi phát luồng Edge-TTS, chuyển sang Web Speech API');
+          fallbackToBrowserSpeech(text, handleSpeechFinish);
+        };
+
+        await audio.play();
+        return;
+      }
+    } catch (err) {
+      console.warn('>>> Edge-TTS stream không phản hồi, fallback về Web Speech API:', err);
+    }
+
+    // Bước 2: Fallback sang Web Speech API nếu backend chưa sẵn sàng
+    fallbackToBrowserSpeech(text, handleSpeechFinish);
   };
 
   useEffect(() => {
     return () => {
       if (speakCooldownTimerRef.current) {
         clearTimeout(speakCooldownTimerRef.current);
+      }
+      if (currentAudioRef.current) {
+        try {
+          currentAudioRef.current.pause();
+        } catch {}
+        currentAudioRef.current = null;
+      }
+      if (audioBlobUrlRef.current) {
+        URL.revokeObjectURL(audioBlobUrlRef.current);
+        audioBlobUrlRef.current = null;
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -432,6 +506,40 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       }
     }
   }, [currentQuestion?.id, currentQuestion?.content, isStreaming]);
+
+  // Pre-fetch sớm ngay khi session.questions vừa được load (câu 1 và câu 2 sẵn sàng ngay lập tức 0ms)
+  useEffect(() => {
+    if (!session?.questions || session.questions.length === 0) return;
+    session.questions.slice(0, 2).forEach((q) => {
+      if (q?.content && !audioBlobCacheRef.current.has(q.content)) {
+        interviewService.getTtsAudioStream(q.content)
+          .then((blob) => {
+            if (blob && blob.size > 500) {
+              audioBlobCacheRef.current.set(q.content, blob);
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  }, [session?.id]);
+
+  // Pre-fetch trước câu hỏi tiếp theo vào Client Cache & Redis để khi chuyển câu sẽ phát tức thì (0ms)
+  useEffect(() => {
+    if (!session?.questions || session.questions.length === 0 || !currentQuestion?.id) return;
+    const currentIdx = session.questions.findIndex((q) => q.id === currentQuestion.id);
+    if (currentIdx >= 0 && currentIdx + 1 < session.questions.length) {
+      const nextQ = session.questions[currentIdx + 1];
+      if (nextQ?.content && !audioBlobCacheRef.current.has(nextQ.content)) {
+        interviewService.getTtsAudioStream(nextQ.content)
+          .then((blob) => {
+            if (blob && blob.size > 500) {
+              audioBlobCacheRef.current.set(nextQ.content, blob);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }, [currentQuestion?.id, session?.questions]);
 
   const toggleMic = () => {
     if (isMicOn) {

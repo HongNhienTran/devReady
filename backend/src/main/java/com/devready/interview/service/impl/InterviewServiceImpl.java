@@ -58,8 +58,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.devready.interview.service.TextToSpeechService;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -86,6 +88,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final ObjectMapper objectMapper;
     private final InterviewQuestionPlanner questionPlanner;
     private final QuestionDeduplicator questionDeduplicator;
+    private final TextToSpeechService textToSpeechService;
 
     @Override
     @Transactional
@@ -465,6 +468,23 @@ public class InterviewServiceImpl implements InterviewService {
             } catch (Exception sseEx) {
                 log.warn(">>> [Interview] Gửi sự kiện SSE QUESTION_READY ban đầu không thành công: {}", sseEx.getMessage());
             }
+        }
+
+        // === PRE-WARM TTS REDIS: Nạp sẵn giọng đọc vào Redis cho các câu hỏi của phiên phỏng vấn ===
+        if (textToSpeechService != null && !questions.isEmpty()) {
+            List<String> questionContents = questions.stream()
+                    .map(InterviewQuestion::getContent)
+                    .filter(c -> c != null && !c.isBlank())
+                    .toList();
+            CompletableFuture.runAsync(() -> {
+                for (String qText : questionContents) {
+                    try {
+                        textToSpeechService.synthesizeSpeech(qText, null, null, null);
+                    } catch (Exception ex) {
+                        log.debug(">>> [TTS Pre-warm] Error caching question: {}", ex.getMessage());
+                    }
+                }
+            });
         }
 
         return mapToSessionResponse(session);
