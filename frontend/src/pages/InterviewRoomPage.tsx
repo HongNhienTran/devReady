@@ -65,7 +65,9 @@ export const InterviewRoomPage: React.FC = () => {
     }
   };
 
-  // Fullscreen Anti-Cheat / Proctoring Hook
+  const isFinishing = isFinishConfirmOpen || isSubmitting;
+
+  // Fullscreen Anti-Cheat / Proctoring Hook (Tự động tắt khi hoàn thành sớm hoặc đang chấm điểm)
   const {
     isFullscreen,
     isLocked,
@@ -75,8 +77,9 @@ export const InterviewRoomPage: React.FC = () => {
     isTerminated: proctoringTerminated,
     exitFullscreen,
     resumeInterview,
+    allowExit,
   } = useFullscreenProctoring({
-    enabled: !isLoading && !error && session !== null && session.status !== 'COMPLETED',
+    enabled: !isLoading && !error && session !== null && session.status !== 'COMPLETED' && !isFinishing,
     maxViolations: 3,
     onMaxViolationsReached: handleMaxViolationsReached,
   });
@@ -293,6 +296,7 @@ export const InterviewRoomPage: React.FC = () => {
 
   // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
   const handleFinishInterview = async () => {
+    allowExit();
     setIsFinishConfirmOpen(true);
   };
 
@@ -300,9 +304,10 @@ export const InterviewRoomPage: React.FC = () => {
   const handleConfirmFinish = async () => {
     if (!id) return;
 
+    allowExit();
     setIsSubmitting(true);
     try {
-      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo
+      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo (được phép, không cảnh báo F11)
       await exitFullscreen().catch(() => {});
 
       const isText = session?.mode === 'TEXT_CHAT';
@@ -378,16 +383,16 @@ export const InterviewRoomPage: React.FC = () => {
 
   return (
     <>
-      {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận */}
+      {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận (Không kích hoạt khi đang hoàn thành sớm hoặc đang chấm điểm) */}
       <FullscreenLockOverlay
-        isLocked={isLocked || isTerminated}
+        isLocked={(isLocked || isTerminated) && !isFinishing}
         violationCount={violationCount}
         maxViolations={3}
         lastViolationReason={lastViolationReason}
         focusScore={isTerminated ? 0 : focusScore}
         onResume={resumeInterview}
-        isInitialPrompt={!isFullscreen && violationCount === 0}
-        isTerminated={isTerminated}
+        isInitialPrompt={!isFullscreen && violationCount === 0 && !isFinishing}
+        isTerminated={isTerminated && !isFinishing}
         onViewReport={() => {
           exitFullscreen().catch(() => {});
           navigate(`/interview/report/${id}`, { replace: true });

@@ -9,6 +9,7 @@ export interface FullscreenProctoringState {
   isTerminated: boolean;
   enterFullscreen: () => Promise<void>;
   exitFullscreen: () => Promise<void>;
+  allowExit: () => void;
   resumeInterview: () => Promise<void>;
 }
 
@@ -77,6 +78,7 @@ export const useFullscreenProctoring = (
   const exitFullscreen = useCallback(async () => {
     try {
       isIntentionallyExiting.current = true;
+      setIsLocked(false);
       if (document.fullscreenElement) {
         if (document.exitFullscreen) {
           await document.exitFullscreen();
@@ -92,6 +94,20 @@ export const useFullscreenProctoring = (
       console.warn('>>> Không thể thoát Fullscreen:', err);
     }
   }, []);
+
+  // Cho phép thoát toàn màn hình an toàn (khi hoàn thành sớm hoặc đang chấm điểm)
+  const allowExit = useCallback(() => {
+    isIntentionallyExiting.current = true;
+    setIsLocked(false);
+  }, []);
+
+  // Tự động giải phóng khóa màn hình và cho phép thoát khi enabled = false
+  useEffect(() => {
+    if (!enabled) {
+      isIntentionallyExiting.current = true;
+      setIsLocked(false);
+    }
+  }, [enabled]);
 
   // Record a violation & update score
   const recordViolation = useCallback(
@@ -135,6 +151,7 @@ export const useFullscreenProctoring = (
       console.warn('>>> Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá số lần cho phép.');
       return;
     }
+    isIntentionallyExiting.current = false;
     await enterFullscreen();
     setIsLocked(false);
   }, [enterFullscreen, violationCount, maxViolations]);
@@ -148,15 +165,22 @@ export const useFullscreenProctoring = (
       setIsFullscreen(active);
 
       if (!active) {
+        // Nếu không enabled hoặc đang chủ động thoát (hoàn thành sớm / đang chấm điểm)
+        if (!enabled || isIntentionallyExiting.current) {
+          setIsLocked(false);
+          return;
+        }
+
         // Người dùng đã nhấn ESC hoặc F11 để thoát ra ngoài
-        if (!isIntentionallyExiting.current && hasInitialized.current) {
+        if (hasInitialized.current) {
           recordViolation('Thoát khỏi chế độ toàn màn hình (F11 / Esc)');
-        } else if (!hasInitialized.current) {
+        } else {
           // Lần đầu vào trang chưa ở fullscreen
           setIsLocked(true);
         }
       } else {
         hasInitialized.current = true;
+        isIntentionallyExiting.current = false;
         if (!isTerminatedRef.current) {
           setIsLocked(false);
         }
@@ -171,6 +195,7 @@ export const useFullscreenProctoring = (
       setIsFullscreen(true);
       setIsLocked(false);
       hasInitialized.current = true;
+      isIntentionallyExiting.current = false;
     } else {
       setIsFullscreen(false);
       setIsLocked(true);
@@ -264,6 +289,7 @@ export const useFullscreenProctoring = (
     isTerminated,
     enterFullscreen,
     exitFullscreen,
+    allowExit,
     resumeInterview,
   };
 };

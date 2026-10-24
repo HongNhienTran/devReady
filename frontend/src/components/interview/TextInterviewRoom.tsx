@@ -244,18 +244,20 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          {/* F11 Anti-Cheat Indicator */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <Maximize className={`w-3.5 h-3.5 ${isFullscreen ? 'text-brand-500' : 'text-rose-500 animate-pulse'}`} />
-            <span>{isFullscreen ? 'F11 Toàn màn hình' : 'Mất F11'}</span>
-            <span className="text-[10px] text-slate-400">({Math.round(focusScore)}%)</span>
-            {violationCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3 text-rose-500" />
-                Vi phạm: {violationCount}/3
-              </span>
-            )}
-          </div>
+          {/* F11 Anti-Cheat Indicator - Ẩn khi đang hoàn thành/chấm điểm */}
+          {!isSubmitting && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <Maximize className={`w-3.5 h-3.5 ${isFullscreen ? 'text-brand-500' : 'text-rose-500 animate-pulse'}`} />
+              <span>{isFullscreen ? 'F11 Toàn màn hình' : 'Mất F11'}</span>
+              <span className="text-[10px] text-slate-400">({Math.round(focusScore)}%)</span>
+              {violationCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3 text-rose-500" />
+                  Vi phạm: {violationCount}/3
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Clock className="w-4 h-4 text-brand-500" />

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Mic, Volume2, Sun, CheckCircle2, AlertTriangle, Play, X, RefreshCw, Maximize, ShieldCheck } from 'lucide-react';
+import { Camera, Mic, Volume2, Sun, CheckCircle2, AlertTriangle, Play, X, RefreshCw } from 'lucide-react';
 
 interface PreFlightModalProps {
   isOpen: boolean;
@@ -16,7 +16,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
   onConfirm,
   isLoading = false,
   mode = 'VIDEO_CALL',
-  includeCoding = false,
+  includeCoding: _includeCoding = false,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -158,9 +158,6 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                 Kiểm Tra Thiết Bị & Phòng Phỏng Vấn
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Đảm bảo Camera, Micro và Ánh sáng sẵn sàng trước khi gặp AI Devie
-              </p>
             </div>
           </div>
           <button
@@ -270,59 +267,24 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
                   </div>
                 </div>
 
-                {/* 4. Fullscreen Kiosk Anti-Cheat Sensor */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <Maximize className="w-4 h-4 text-brand-500" />
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Toàn màn hình (F11)</span>
-                  </div>
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Chống gian lận
-                  </span>
                 </div>
-              </div>
             </div>
           )}
 
           {/* Text Chat Pre-flight mode notice */}
           {mode === 'TEXT_CHAT' && (
             <div className="p-5 rounded-2xl bg-brand-50/50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800/50 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Volume2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Chế độ Chat Text cùng AI Devie
-                  </h3>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Toàn màn hình (F11)
-                </span>
+              <div className="flex items-center gap-3">
+                <Volume2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Chế độ Chat Text cùng AI Devie
+                </h3>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Bạn đã lựa chọn phỏng vấn qua hình thức nhắn tin tương tác trực tiếp. Để đảm bảo tính trung thực, hệ thống sẽ tự động bật chế độ toàn màn hình và giám sát việc chuyển tab trong suốt buổi phỏng vấn.
               </p>
             </div>
           )}
-
-          {/* Configuration Summary Box */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs flex-wrap gap-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-slate-700 dark:text-slate-300">Quy chuẩn phiên:</span>
-              <span className="px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                Tiêu chuẩn ~30 - 40 phút
-              </span>
-              <span className={`px-2.5 py-0.5 rounded-md font-semibold border ${
-                includeCoding
-                  ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                  : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-              }`}>
-                {includeCoding ? 'Live Coding: Có viết code' : 'Live Coding: Không viết code'}
-              </span>
-            </div>
-            <span className="font-bold text-slate-500 dark:text-slate-400">
-              {mode === 'VIDEO_CALL' ? 'Video Call' : 'Text Chat'}
-            </span>
-          </div>
         </div>
 
         {/* Modal Footer */}
