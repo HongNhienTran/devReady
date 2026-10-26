@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, Video, MessageSquare, Award, Play, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
+import { History, Award, Play, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
 import { InterviewSessionItem } from '@/types';
 
 interface InterviewHistorySidebarProps {
@@ -54,14 +54,12 @@ export const InterviewHistorySidebar: React.FC<InterviewHistorySidebarProps> = (
             >
               {/* Top Row: Icon + Title & Status */}
               <div className="flex items-start gap-3">
-                <div
-                  className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center ${
-                    isVideo
-                      ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30'
-                      : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
-                  }`}
-                >
-                  {isVideo ? <Video className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+                <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-xs group-hover:scale-105 transition-transform duration-200">
+                  <img
+                    src={isVideo ? '/icons/interview/icon_video_call.png' : '/icons/interview/icon_text_chat.png'}
+                    alt={isVideo ? 'Video Call AI' : 'Nhắn tin Text'}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
 
                 <div className="flex-1 min-w-0">

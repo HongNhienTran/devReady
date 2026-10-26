@@ -5,9 +5,10 @@ import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
+import { InterviewVideoProctoringAssessment } from '@/components/interview/report/InterviewVideoProctoringAssessment';
 import { InterviewProgressionTracking } from '@/components/interview/report/InterviewProgressionTracking';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
-import { InterviewStrengthsWeaknesses } from '@/components/interview/report/InterviewStrengthsWeaknesses';
+import { InterviewCvReferenceCard } from '@/components/interview/report/InterviewCvReferenceCard';
 import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
@@ -101,7 +102,7 @@ export const InterviewReportPage: React.FC = () => {
 
   if (error || !report) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 text-center space-y-4 animate-scaleUp">
+      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 animate-scaleUp">
         <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 mx-auto flex items-center justify-center">
           <AlertCircle className="w-6 h-6" />
         </div>
@@ -123,25 +124,30 @@ export const InterviewReportPage: React.FC = () => {
     );
   }
 
+  const isVideo =
+    session?.mode === 'VIDEO_CALL' ||
+    Boolean(report && report.focusScore && report.focusScore > 0) ||
+    Boolean(report && report.attireScore && report.attireScore > 0);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fadeIn">
       {/* 1. Header & Hero Scorecard Banner */}
       <InterviewReportHeader report={report} session={session} />
 
-      {/* 2. Pillars Breakdown (100% Trọng số phỏng vấn & Tham chiếu CV) */}
-      <InterviewPillarsBreakdown report={report} session={session} />
-
-      {/* 3. Theo Dõi Tiến Bộ & Lịch Sử Luyện Tập (Progression Analytics) */}
-      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
-
-      {/* 4. Overall General Assessment */}
+      {/* 2. NHẬN XÉT CHUNG (Bao gồm Nhận xét, Khuyến nghị & Bảng Điểm mạnh / Điểm yếu) */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 5. Điểm Mạnh Nổi Bật & Điểm Cần Hoàn Thiện */}
-      <InterviewStrengthsWeaknesses
-        strengths={report.strengths}
-        weaknesses={report.weaknesses}
-      />
+      {/* 3. Tiến Trình Phát Triển & Lịch Sử Luyện Tập (Progression Analytics - Đặt ngay dưới điểm mạnh yếu) */}
+      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
+
+      {/* 4. Hồ Sơ CV (Đặt ngay sau tiến trình phát triển) */}
+      <InterviewCvReferenceCard report={report} session={session} />
+
+      {/* 5. CÁC NỘI DUNG NHẬN XÉT TƯƠNG ỨNG THEO ĐIỂM (Gắn liền với điểm tương ứng) */}
+      <InterviewPillarsBreakdown report={report} session={session} />
+      {isVideo && (
+        <InterviewVideoProctoringAssessment report={report} session={session} />
+      )}
 
       {/* 6. Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes) */}
       <InterviewRecommendedResources session={session} />

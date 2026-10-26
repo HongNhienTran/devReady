@@ -51,19 +51,19 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   };
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 p-6 sm:p-8 space-y-6">
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
       {/* Header section with toggle button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-700 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Chi Tiết Từng Câu Hỏi & Nhận Xét
             </h2>
-            <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
               {answeredCount}/{questions.length} đã trả lời
             </span>
           </div>
-          <p className="text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-sm sm:text-[15px] font-semibold text-slate-700 dark:text-slate-300">
             Xem lại câu trả lời thực tế của bạn kèm phân tích chuyên môn, bài làm mẫu và gợi ý cải thiện
           </p>
         </div>
@@ -71,9 +71,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
         <button
           type="button"
           onClick={() => setIsSectionOpen((prev) => !prev)}
-          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 shadow-xs ${
             isSectionOpen
-              ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
+              ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600'
               : 'bg-blue-600 hover:bg-blue-700 text-white'
           }`}
         >
@@ -97,7 +97,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
       {isSectionOpen && (
         <div className="space-y-4 pt-1 animate-fadeIn">
           {/* Controls: Mở rộng tất cả / Thu gọn tất cả */}
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 pb-1">
             <span>Hiển thị câu hỏi và nhận xét đánh giá chi tiết</span>
             <div className="flex items-center gap-2">
               <button

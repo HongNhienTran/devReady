@@ -1,5 +1,3 @@
-import React from 'react';
-import { Video, MessageSquare, Terminal } from 'lucide-react';
 
 interface Step3ModeConfigProps {
   interviewType: 'VIDEO_CALL' | 'TEXT_CHAT' | 'TEXT' | '';
@@ -37,18 +35,17 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
           <button
             type="button"
             onClick={() => onInterviewTypeChange('TEXT_CHAT')}
-            className={`p-4 rounded-2xl text-left border transition-all duration-200 flex items-start gap-3.5 cursor-pointer ${isChat
+            className={`p-4 rounded-2xl text-left border transition-all duration-200 flex items-start gap-3.5 cursor-pointer group ${isChat
               ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 text-slate-900 dark:text-white ring-2 ring-brand-500/20 shadow-sm'
               : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
               }`}
           >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isChat
-                ? 'bg-brand-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
-            >
-              <MessageSquare className="w-5 h-5" />
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-xs group-hover:scale-105 transition-transform duration-200">
+              <img
+                src="/icons/interview/icon_text_chat.png"
+                alt="Văn bản (Chat tương tác)"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -67,18 +64,17 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
           <button
             type="button"
             onClick={() => onInterviewTypeChange('VIDEO_CALL')}
-            className={`p-4 rounded-2xl text-left border transition-all duration-200 flex items-start gap-3.5 cursor-pointer ${isVideo
+            className={`p-4 rounded-2xl text-left border transition-all duration-200 flex items-start gap-3.5 cursor-pointer group ${isVideo
               ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 text-slate-900 dark:text-white ring-2 ring-brand-500/20 shadow-sm'
               : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
               }`}
           >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isVideo
-                ? 'bg-brand-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
-            >
-              <Video className="w-5 h-5" />
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-xs group-hover:scale-105 transition-transform duration-200">
+              <img
+                src="/icons/interview/icon_video_call.png"
+                alt="Video Call (Mô phỏng 1:1)"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -103,19 +99,18 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
 
         <div
           onClick={() => onIncludeCodingChange(!includeCoding)}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 select-none ${includeCoding
+          className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 select-none group ${includeCoding
             ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 shadow-sm'
             : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${includeCoding
-                ? 'bg-brand-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
-            >
-              <Terminal className="w-5 h-5" />
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-xs group-hover:scale-105 transition-transform duration-200">
+              <img
+                src="/icons/interview/icon_live_coding.png"
+                alt="Live Coding thực hành"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-2">

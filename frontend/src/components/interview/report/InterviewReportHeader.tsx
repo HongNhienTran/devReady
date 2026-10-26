@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Award } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 
 interface InterviewReportHeaderProps {
@@ -14,109 +14,148 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  const getRecommendationBadge = (rec: string) => {
+  const getRecommendationColors = (rec: string) => {
     switch (rec) {
       case 'STRONG_HIRE':
         return {
-          label: 'Tuyển Dụng Xuất Sắc (Strong Hire)',
-          className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+          strokeColor: 'text-emerald-500',
+          barColor: 'bg-emerald-500',
         };
       case 'HIRE':
         return {
-          label: 'Đạt Yêu Cầu Tuyển Dụng (Hire)',
-          className: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+          strokeColor: 'text-blue-500',
+          barColor: 'bg-blue-500',
         };
       case 'TRAIN_MORE':
         return {
-          label: 'Cần Đào Tạo Thêm (Train More)',
-          className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+          strokeColor: 'text-amber-500',
+          barColor: 'bg-amber-500',
         };
       default:
         return {
-          label: 'Chưa Đạt Yêu Cầu (No Hire)',
-          className: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+          strokeColor: 'text-rose-500',
+          barColor: 'bg-rose-500',
         };
     }
   };
 
-  const badgeInfo = getRecommendationBadge(report.recommendation);
-  const formattedDate = report.evaluatedAt
-    ? new Date(report.evaluatedAt).toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      })
-    : 'Gần đây';
+  const colors = getRecommendationColors(report.recommendation);
+  const overallScore = Math.round(report.overallScore || 0);
+
+  // SVG Ring calculation (radius 22, circumference ~138.2)
+  const radius = 22;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (Math.min(100, Math.max(0, overallScore)) / 100) * circumference;
+
+  const isVideo = session?.mode === 'VIDEO_CALL';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Breadcrumb */}
       <div>
         <button
           type="button"
           onClick={() => navigate('/interview')}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại danh mục phỏng vấn</span>
         </button>
       </div>
 
-      {/* Main Scorecard Banner (Clean SaaS layout) */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-black dark:border-slate-600 p-6 sm:p-8">
+      {/* Main Scorecard Banner (Clean modern layout) */}
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          
-          {/* Left Column: Information & Summary (8 cols) */}
-          <div className="lg:col-span-8 space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border ${badgeInfo.className}`}>
-                {badgeInfo.label}
-              </span>
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                Ngày đánh giá: <strong className="text-slate-700 dark:text-slate-200">{formattedDate}</strong>
-              </span>
-            </div>
-
+          {/* Left Column: Information & Summary (7 cols) */}
+          <div className="lg:col-span-7 space-y-3.5">
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-black tracking-tight text-slate-900 dark:text-white">
                 Báo Cáo Tổng Kết Năng Lực Phỏng Vấn
               </h1>
             </div>
 
             {/* Target Meta Chips */}
-            <div className="pt-1 flex flex-wrap gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
-                <Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span>Vị trí: <strong className="font-bold text-slate-900 dark:text-white">{session?.position || 'Chung'}</strong></span>
+            <div className="pt-1 flex flex-wrap gap-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/80 border border-slate-300/80 dark:border-slate-700">
+                <span>{' '}
+                  <strong className="font-extrabold text-slate-900 dark:text-white">
+                    {session?.position || 'Chung'}
+                  </strong>
+                </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
-                <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Cấp bậc: <strong className="font-bold text-slate-900 dark:text-white">{session?.level || 'Fresher'}</strong></span>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/80 border border-slate-300/80 dark:border-slate-700">
+                <span>{' '}
+                  <strong className="font-extrabold text-slate-900 dark:text-white">
+                    {session?.level || 'Fresher'}
+                  </strong>
+                </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700">
-                <span>Hình thức: <strong className="font-bold text-slate-900 dark:text-white">{session?.mode === 'VIDEO_CALL' ? 'Phỏng vấn Video' : 'Phỏng vấn Văn bản'}</strong></span>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/80 border border-slate-300/80 dark:border-slate-700">
+                <span>{' '}
+                  <strong className="font-extrabold text-slate-900 dark:text-white">
+                    {isVideo ? 'Phỏng vấn Video Call' : 'Phỏng vấn Văn bản'}
+                  </strong>
+                </span>
               </span>
             </div>
           </div>
 
-          {/* Right Column: Overall Score Box (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 text-center space-y-2">
-            <span className="text-xs sm:text-sm uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
-              Điểm Tổng Thể
-            </span>
-            <div className="flex items-baseline justify-center gap-1">
-              <span className="text-5xl sm:text-6xl lg:text-7xl font-black text-blue-600 dark:text-blue-400 tracking-tight">
-                {Math.round(report.overallScore)}
-              </span>
-              <span className="text-xl sm:text-2xl font-bold text-slate-400">/ 100</span>
-            </div>
-            <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 pt-1">
-              Thang điểm 100 tổng hợp theo năng lực
-            </p>
-          </div>
+          {/* Right Column: Overall Score Box (5 cols) */}
+          <div className="lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/80 shadow-sm space-y-3.5">
+            <div className="flex items-center gap-4">
+              {/* Circular Gauge Ring */}
+              <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                <svg className="w-14 h-14 -rotate-90" viewBox="0 0 54 54">
+                  <circle
+                    cx="27"
+                    cy="27"
+                    r={radius}
+                    stroke="currentColor"
+                    strokeWidth="5"
+                    className="text-slate-100 dark:text-slate-700"
+                    fill="transparent"
+                  />
+                  <circle
+                    cx="27"
+                    cy="27"
+                    r={radius}
+                    stroke="currentColor"
+                    strokeWidth="5"
+                    className={`${colors.strokeColor} transition-all duration-700 ease-out`}
+                    fill="transparent"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={strokeDashoffset}
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
 
+              {/* Score label & value */}
+              <div className="flex-1 min-w-0 space-y-0.5">
+                <div className="text-xs font-black tracking-wider uppercase text-slate-700 dark:text-slate-300">
+                  Điểm Tổng Thể
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                    {overallScore}
+                  </span>
+                  <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">/100</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Horizontal progress bar */}
+            <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div
+                className={`h-full ${colors.barColor} rounded-full transition-all duration-700`}
+                style={{ width: `${Math.min(100, Math.max(0, overallScore))}%` }}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+

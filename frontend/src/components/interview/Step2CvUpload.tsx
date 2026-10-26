@@ -3,9 +3,9 @@ import {
   UploadCloud,
   FileText,
   CheckCircle2,
-  FolderGit2,
   Calendar,
   HardDrive,
+  FolderGit2,
   X
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
@@ -152,7 +152,11 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
-          <FolderGit2 className="w-4 h-4" />
+          <img
+            src="/icons/interview/icon_cv_document.png"
+            alt="Kho CV"
+            className="w-5 h-5 object-contain"
+          />
           <span>Kho CV Của Bạn ({resumes?.length || 0})</span>
         </button>
 
@@ -189,14 +193,13 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
                       }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isSelected
-                              ? 'bg-brand-600 text-white'
-                              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                          <FileText className="w-4 h-4" />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-2xs">
+                          <img
+                            src="/icons/interview/icon_cv_document.png"
+                            alt="CV"
+                            className="w-full h-full object-contain"
+                          />
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>

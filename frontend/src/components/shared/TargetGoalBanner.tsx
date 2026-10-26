@@ -38,12 +38,12 @@ export const TargetGoalBanner: React.FC<TargetGoalBannerProps> = ({
         {/* Cột trái (6 / 12): Text & Nút hành động */}
         <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
           {/* Main Title */}
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.35] sm:leading-[1.38] lg:leading-[1.4]">
             {displayTitle}
           </h2>
 
           {/* Description */}
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed sm:leading-[1.8] font-normal max-w-xl mx-auto lg:mx-0">
             {displayDesc}
           </p>
 

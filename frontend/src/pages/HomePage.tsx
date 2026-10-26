@@ -111,7 +111,7 @@ export const HomePage: React.FC = () => {
                 </button>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0">
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed sm:leading-[1.8] font-normal max-w-xl mx-auto lg:mx-0">
                 Từ tối ưu CV đạt chuẩn ATS, luyện phỏng vấn giả lập giọng nói thời gian thực, đến củng cố kiến thức chuyên sâu với lộ trình may đo riêng cho bạn.
               </p>
 

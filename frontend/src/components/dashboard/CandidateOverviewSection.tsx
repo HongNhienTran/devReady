@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Video,
   ChevronRight,
   TrendingUp,
   TrendingDown,
@@ -281,26 +280,12 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6 animate-fadeIn">
-      {/* 1. Header: Greeting & Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>👋</span>
-            <span>Xin chào, {candidateName}!</span>
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/interview')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-500/20 active:scale-95 transition cursor-pointer"
-          >
-            <Video className="w-4 h-4" />
-            <span>Vào phòng phỏng vấn</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+      {/* 1. Header: Greeting */}
+      <div>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <span>👋</span>
+          <span>Xin chào, {candidateName}!</span>
+        </h2>
       </div>
 
       {/* 2. Top 4 Stat Metric Cards (Thiết kế chuẩn xác theo giao diện mẫu, nổi khối rõ nét) */}
