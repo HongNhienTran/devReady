@@ -5,15 +5,18 @@ import com.devready.common.security.SecurityUtils;
 import com.devready.interview.dto.request.FinishInterviewRequest;
 import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
+import com.devready.interview.dto.request.TtsRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStreamingService;
+import com.devready.interview.service.TextToSpeechService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,6 +34,37 @@ public class InterviewController {
 
     private final InterviewService interviewService;
     private final InterviewStreamingService streamingService;
+    private final TextToSpeechService textToSpeechService;
+
+    @PostMapping(value = "/tts", produces = "audio/mpeg")
+    @Operation(summary = "Tổng hợp giọng đọc AI chất lượng cao (Microsoft Neural), stream trực tiếp qua RAM không lưu đĩa")
+    public ResponseEntity<byte[]> streamTextToSpeech(@Valid @RequestBody TtsRequest request) {
+        byte[] audioData = textToSpeechService.synthesizeSpeech(
+                request.getText(),
+                request.getVoice(),
+                request.getRate(),
+                request.getPitch()
+        );
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, "audio/mpeg")
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                .body(audioData);
+    }
+
+    @GetMapping(value = "/tts", produces = "audio/mpeg")
+    @Operation(summary = "Tổng hợp giọng đọc AI qua GET query parameter cho thẻ audio HTML5")
+    public ResponseEntity<byte[]> streamTextToSpeechGet(
+            @RequestParam("text") String text,
+            @RequestParam(value = "voice", required = false) String voice,
+            @RequestParam(value = "rate", required = false) String rate,
+            @RequestParam(value = "pitch", required = false) String pitch
+    ) {
+        byte[] audioData = textToSpeechService.synthesizeSpeech(text, voice, rate, pitch);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, "audio/mpeg")
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                .body(audioData);
+    }
 
     @PostMapping("/start")
     @PreAuthorize("isAuthenticated()")

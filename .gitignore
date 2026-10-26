@@ -85,4 +85,9 @@ mobile/yarn-debug.log*
 mobile/yarn-error.log*
 mobile/pnpm-debug.log*
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
 /.agents/

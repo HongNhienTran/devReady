@@ -134,4 +134,16 @@ export const interviewService = {
     const res: any = await apiClient.get('/interviews/analytics/progression', { params });
     return res?.data ?? res;
   },
+
+  /**
+   * Gọi API tổng hợp giọng đọc AI chất lượng cao (Microsoft Neural Edge-TTS), stream trực tiếp dạng audio/mpeg qua RAM
+   */
+  getTtsAudioStream: async (text: string, voice?: string, rate?: string, pitch?: string): Promise<Blob> => {
+    const res = await apiClient.post(
+      '/interviews/tts',
+      { text, voice, rate, pitch },
+      { responseType: 'blob', timeout: 30000 }
+    );
+    return res as unknown as Blob;
+  },
 };
