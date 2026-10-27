@@ -81,6 +81,36 @@ public class InterviewReport {
     @Column(name = "unassessed_competencies", columnDefinition = "TEXT")
     private String unassessedCompetencies;
 
+    @Column(name = "technical_details", columnDefinition = "TEXT")
+    private String technicalDetails;
+
+    @Column(name = "technical_tip", columnDefinition = "TEXT")
+    private String technicalTip;
+
+    @Column(name = "problem_solving_details", columnDefinition = "TEXT")
+    private String problemSolvingDetails;
+
+    @Column(name = "problem_solving_tip", columnDefinition = "TEXT")
+    private String problemSolvingTip;
+
+    @Column(name = "communication_details", columnDefinition = "TEXT")
+    private String communicationDetails;
+
+    @Column(name = "communication_tip", columnDefinition = "TEXT")
+    private String communicationTip;
+
+    @Column(name = "focus_details", columnDefinition = "TEXT")
+    private String focusDetails;
+
+    @Column(name = "focus_tip", columnDefinition = "TEXT")
+    private String focusTip;
+
+    @Column(name = "attire_details", columnDefinition = "TEXT")
+    private String attireDetails;
+
+    @Column(name = "attire_tip", columnDefinition = "TEXT")
+    private String attireTip;
+
     @CreationTimestamp
     @Column(name = "evaluated_at", nullable = false, updatable = false)
     private Instant evaluatedAt;

@@ -260,6 +260,25 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     .overallSummary("Ứng viên chưa hoàn thành các câu hỏi trong phiên phỏng vấn. Bạn cần luyện tập và trả lời đầy đủ các câu hỏi để hệ thống đánh giá năng lực chính xác.")
                     .strengths(List.of("Đã chủ động tham gia phòng phỏng vấn"))
                     .weaknesses(List.of("Chưa trả lời các câu hỏi kỹ thuật và tình huống", "Bỏ qua các câu hỏi phỏng vấn"))
+                    .technicalDetails(List.of(
+                            "Chưa ghi nhận câu trả lời cho các câu hỏi kỹ thuật chuyên môn.",
+                            "Cần hoàn thành câu hỏi để hệ thống đánh giá kiến thức nền tảng."
+                    ))
+                    .technicalTip("Hãy ôn tập kiến thức cốt lõi và tham gia trả lời đầy đủ từng câu hỏi.")
+                    .problemSolvingDetails(List.of(
+                            "Chưa giải quyết các bài toán tình huống thực tế.",
+                            "Chưa ghi nhận phương pháp bóc tách vấn đề kỹ thuật."
+                    ))
+                    .problemSolvingTip("Luyện tập phương pháp STAR và cách xử lý sự cố thực tế.")
+                    .communicationDetails(List.of(
+                            "Chưa có tương tác hoặc câu trả lời nào với người phỏng vấn.",
+                            "Cần rèn luyện phản xạ và giao tiếp tự tin."
+                    ))
+                    .communicationTip("Tự tin trình bày quan điểm và trả lời trực tiếp vào trọng tâm.")
+                    .focusDetails(focusScore > 0 ? List.of("Chưa duy trì đủ thời lượng phỏng vấn.", "Cần tập trung trong suốt quá trình.") : Collections.emptyList())
+                    .focusTip(focusScore > 0 ? "Đặt webcam ngang tầm mắt và giữ ánh nhìn ổn định." : null)
+                    .attireDetails(attireScore > 0 ? List.of("Tác phong ban đầu được ghi nhận.", "Cần chuẩn bị không gian phỏng vấn nghiêm túc.") : Collections.emptyList())
+                    .attireTip(attireScore > 0 ? "Chuẩn bị trang phục lịch sự và góc máy đủ sáng." : null)
                     .starBreakdown(List.of(
                             "Situation: Đã tạo phiên phỏng vấn cho vị trí " + pos + " (" + lvl + ").",
                             "Task: Cần giải quyết các bài toán phỏng vấn chuyên môn và tình huống.",
@@ -313,8 +332,89 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
                 String summary = root.path("overallSummary").asText("Ứng viên thể hiện thái độ tích cực, có tiềm năng phát triển tốt.");
 
-                List<String> strengths = extractStringList(root.get("strengths"));
-                List<String> weaknesses = extractStringList(root.get("weaknesses"));
+                List<String> rawStrengths = extractStringList(root.get("strengths"));
+                List<String> strengths = rawStrengths.stream().limit(2).toList();
+                if (strengths.isEmpty()) {
+                    strengths = List.of("Nắm bắt nhanh yêu cầu phỏng vấn", "Giao tiếp rõ ràng, thái độ cầu tiến");
+                }
+
+                List<String> rawWeaknesses = extractStringList(root.get("weaknesses"));
+                List<String> weaknesses = rawWeaknesses.stream().limit(2).toList();
+                if (weaknesses.isEmpty()) {
+                    weaknesses = List.of("Cần đào sâu hơn về tối ưu hiệu năng", "Nâng cao tốc độ giải quyết bài toán");
+                }
+
+                List<String> technicalDetails = extractStringList(root.get("technicalDetails")).stream().limit(2).toList();
+                String technicalTip = root.path("technicalTip").asText(null);
+                if (technicalDetails.isEmpty()) {
+                    technicalDetails = tech >= 75
+                            ? List.of("Nắm chắc các khái niệm nền tảng và best practices.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                            : (tech >= 50
+                            ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                            : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+                }
+                if (technicalTip == null || technicalTip.isBlank()) {
+                    technicalTip = tech >= 70
+                            ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng."
+                            : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+                }
+
+                List<String> problemSolvingDetails = extractStringList(root.get("problemSolvingDetails")).stream().limit(2).toList();
+                String problemSolvingTip = root.path("problemSolvingTip").asText(null);
+                if (problemSolvingDetails.isEmpty()) {
+                    problemSolvingDetails = prob >= 75
+                            ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                            : (prob >= 50
+                            ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                            : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+                }
+                if (problemSolvingTip == null || problemSolvingTip.isBlank()) {
+                    problemSolvingTip = prob >= 70
+                            ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao."
+                            : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+                }
+
+                List<String> communicationDetails = extractStringList(root.get("communicationDetails")).stream().limit(2).toList();
+                String communicationTip = root.path("communicationTip").asText(null);
+                if (communicationDetails.isEmpty()) {
+                    communicationDetails = comm >= 75
+                            ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                            : (comm >= 50
+                            ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                            : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+                }
+                if (communicationTip == null || communicationTip.isBlank()) {
+                    communicationTip = comm >= 70
+                            ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực."
+                            : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+                }
+
+                List<String> focusDetails = extractStringList(root.get("focusDetails")).stream().limit(2).toList();
+                String focusTip = root.path("focusTip").asText(null);
+                if (focusDetails.isEmpty() && focusScore > 0.0f) {
+                    focusDetails = focusScore >= 75
+                            ? List.of("Duy trì giao tiếp bằng mắt trực diện với camera tự nhiên, ổn định.", "Ít đảo mắt hoặc phân tâm bởi các yếu tố bên ngoài.")
+                            : List.of("Thỉnh thoảng nhìn lệch khỏi camera hoặc nhìn xuống trong lúc trả lời.", "Độ tập trung có xu hướng giảm nhẹ về cuối câu hỏi dài.");
+                }
+                if ((focusTip == null || focusTip.isBlank()) && focusScore > 0.0f) {
+                    focusTip = focusScore >= 75
+                            ? "Tiếp tục duy trì cự ly ngồi và góc nhìn màn hình chuẩn mực như hiện tại."
+                            : "Đặt camera ngang tầm mắt và dán điểm đánh dấu nhỏ cạnh webcam để dễ định hình ánh nhìn.";
+                }
+
+                List<String> attireDetails = extractStringList(root.get("attireDetails")).stream().limit(2).toList();
+                String attireTip = root.path("attireTip").asText(null);
+                if (attireDetails.isEmpty() && attireScore > 0.0f) {
+                    attireDetails = attireScore >= 75
+                            ? List.of("Trang phục lịch sự, chỉnh chu phù hợp với môi trường công nghệ.", "Tư thế ngồi thẳng thắn, góc máy quay ngang tầm mắt, đủ sáng.")
+                            : List.of("Trang phục ở mức chấp nhận được, có thể nâng cấp thêm tính chuyên nghiệp.", "Ánh sáng phòng hơi tối khiến khung hình chưa thật sự rõ nét.");
+                }
+                if ((attireTip == null || attireTip.isBlank()) && attireScore > 0.0f) {
+                    attireTip = attireScore >= 75
+                            ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng."
+                            : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
+                }
+
                 List<String> starBreakdown = extractStringList(root.get("starBreakdown"));
                 List<String> actionPlan = extractStringList(root.get("actionPlan"));
 
@@ -325,9 +425,19 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                         .communicationScore(comm)
                         .confidenceScore(conf)
                         .recommendation(rec)
-                        .strengths(strengths.isEmpty() ? List.of("Nắm bắt nhanh yêu cầu phỏng vấn", "Giao tiếp rõ ràng") : strengths)
-                        .weaknesses(weaknesses.isEmpty() ? List.of("Cần đào sâu hơn về tối ưu hiệu năng", "Nâng cao tốc độ giải quyết bài toán") : weaknesses)
+                        .strengths(strengths)
+                        .weaknesses(weaknesses)
                         .overallSummary(summary)
+                        .technicalDetails(technicalDetails)
+                        .technicalTip(technicalTip)
+                        .problemSolvingDetails(problemSolvingDetails)
+                        .problemSolvingTip(problemSolvingTip)
+                        .communicationDetails(communicationDetails)
+                        .communicationTip(communicationTip)
+                        .focusDetails(focusDetails)
+                        .focusTip(focusTip)
+                        .attireDetails(attireDetails)
+                        .attireTip(attireTip)
                         .starBreakdown(starBreakdown)
                         .actionPlan(actionPlan)
                         .build();
@@ -1121,6 +1231,58 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 ? String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level)
                 : String.format("Ứng viên còn thiếu sót nhiều kiến thức nền tảng quan trọng cho vị trí %s (%s). Cần dành thời gian ôn tập và bổ sung kiến thức kỹ thuật.", position, level);
 
+        List<String> techDetails = technicalScore >= 75
+                ? List.of("Nắm chắc các khái niệm nền tảng và best practices chuyên môn.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                : (technicalScore >= 50
+                ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+
+        String techTip = technicalScore >= 70
+                ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng."
+                : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+
+        List<String> probDetails = problemSolvingScore >= 75
+                ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                : (problemSolvingScore >= 50
+                ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+
+        String probTip = problemSolvingScore >= 70
+                ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao."
+                : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+
+        List<String> commDetails = communicationScore >= 75
+                ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                : (communicationScore >= 50
+                ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+
+        String commTip = communicationScore >= 70
+                ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực."
+                : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+
+        List<String> focDetails = Collections.emptyList();
+        String focTip = null;
+        if (focusScore > 0.0f) {
+            focDetails = focusScore >= 75
+                    ? List.of("Duy trì giao tiếp bằng mắt trực diện với camera tự nhiên, ổn định.", "Ít đảo mắt hoặc phân tâm bởi các yếu tố bên ngoài.")
+                    : List.of("Thỉnh thoảng nhìn lệch khỏi camera hoặc nhìn xuống trong lúc trả lời.", "Độ tập trung có xu hướng giảm nhẹ về cuối câu hỏi dài.");
+            focTip = focusScore >= 75
+                    ? "Tiếp tục duy trì cự ly ngồi và góc nhìn màn hình chuẩn mực như hiện tại."
+                    : "Đặt camera ngang tầm mắt và dán điểm đánh dấu nhỏ cạnh webcam để dễ định hình ánh nhìn.";
+        }
+
+        List<String> attDetails = Collections.emptyList();
+        String attTip = null;
+        if (attireScore > 0.0f) {
+            attDetails = attireScore >= 75
+                    ? List.of("Trang phục lịch sự, chỉnh chu phù hợp với môi trường công nghệ.", "Tư thế ngồi thẳng thắn, góc máy quay ngang tầm mắt, đủ sáng.")
+                    : List.of("Trang phục ở mức chấp nhận được, có thể nâng cấp thêm tính chuyên nghiệp.", "Ánh sáng phòng hơi tối khiến khung hình chưa thật sự rõ nét.");
+            attTip = attireScore >= 75
+                    ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng."
+                    : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
+        }
+
         return InterviewReportResult.builder()
                 .overallScore(overallScore)
                 .technicalScore(technicalScore)
@@ -1131,6 +1293,16 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 .overallSummary(summary)
                 .strengths(overallScore >= 60.0f ? List.of("Nắm được một số khái niệm cơ bản", "Giao tiếp rõ ràng") : List.of("Thái độ cầu tiến, trung thực"))
                 .weaknesses(overallScore < 60.0f ? List.of("Thiếu hụt kiến thức kỹ thuật trọng tâm", "Chưa trả lời được các câu hỏi chuyên môn") : List.of("Cần đào sâu hơn các trường hợp nâng cao"))
+                .technicalDetails(techDetails)
+                .technicalTip(techTip)
+                .problemSolvingDetails(probDetails)
+                .problemSolvingTip(probTip)
+                .communicationDetails(commDetails)
+                .communicationTip(commTip)
+                .focusDetails(focDetails)
+                .focusTip(focTip)
+                .attireDetails(attDetails)
+                .attireTip(attTip)
                 .starBreakdown(List.of(
                         "Situation: Đã ghi nhận các câu hỏi phỏng vấn theo lộ trình.",
                         "Task: Bài toán kỹ thuật thực tế cho cấp độ " + level + ".",

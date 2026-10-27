@@ -50,8 +50,8 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
       ? report.overallSummary
       : `Ứng viên có hồ sơ phù hợp với vị trí ${session?.position || 'Kỹ sư phần mềm'} (${session?.level || 'Junior'}) nhưng kiến thức nền tảng và kỹ năng giải quyết vấn đề còn hạn chế. Cần thêm thời gian đào tạo và thực hành để đáp ứng yêu cầu công việc.`;
 
-  const strengths = report.strengths || [];
-  const weaknesses = report.weaknesses || [];
+  const strengths = (report.strengths || []).slice(0, 2);
+  const weaknesses = (report.weaknesses || []).slice(0, 2);
   const maxRows = Math.max(strengths.length, weaknesses.length);
 
   return (

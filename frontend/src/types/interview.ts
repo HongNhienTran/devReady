@@ -136,6 +136,16 @@ export interface InterviewReport {
   actionPlan: string[];
   unassessedCompetencies?: string;
   recommendedResources?: RecommendedResource[];
+  technicalDetails?: string[];
+  technicalTip?: string;
+  problemSolvingDetails?: string[];
+  problemSolvingTip?: string;
+  communicationDetails?: string[];
+  communicationTip?: string;
+  focusDetails?: string[];
+  focusTip?: string;
+  attireDetails?: string[];
+  attireTip?: string;
   evaluatedAt: string;
 }
 

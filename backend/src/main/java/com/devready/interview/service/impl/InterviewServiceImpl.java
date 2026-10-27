@@ -971,6 +971,16 @@ public class InterviewServiceImpl implements InterviewService {
         report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));
         report.setStarBreakdown(writeJsonString(reportResult.getStarBreakdown()));
         report.setActionPlan(writeJsonString(reportResult.getActionPlan()));
+        report.setTechnicalDetails(writeJsonString(reportResult.getTechnicalDetails()));
+        report.setTechnicalTip(reportResult.getTechnicalTip());
+        report.setProblemSolvingDetails(writeJsonString(reportResult.getProblemSolvingDetails()));
+        report.setProblemSolvingTip(reportResult.getProblemSolvingTip());
+        report.setCommunicationDetails(writeJsonString(reportResult.getCommunicationDetails()));
+        report.setCommunicationTip(reportResult.getCommunicationTip());
+        report.setFocusDetails(writeJsonString(reportResult.getFocusDetails()));
+        report.setFocusTip(reportResult.getFocusTip());
+        report.setAttireDetails(writeJsonString(reportResult.getAttireDetails()));
+        report.setAttireTip(reportResult.getAttireTip());
 
         List<RecommendedResourceDto> recommendedResources = buildRecommendedResources(session, reportResult.getWeaknesses());
         report.setRecommendedResources(writeJsonString(recommendedResources));
@@ -1576,6 +1586,62 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        List<String> techDetails = readJsonList(r.getTechnicalDetails());
+        String techTip = r.getTechnicalTip();
+        if (techDetails.isEmpty() && r.getTechnicalScore() != null) {
+            float s = r.getTechnicalScore();
+            techDetails = s >= 75
+                    ? List.of("Nắm chắc các khái niệm nền tảng và best practices chuyên môn.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                    : (s >= 50
+                    ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                    : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+            techTip = s >= 70 ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng." : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+        }
+
+        List<String> probDetails = readJsonList(r.getProblemSolvingDetails());
+        String probTip = r.getProblemSolvingTip();
+        if (probDetails.isEmpty() && r.getProblemSolvingScore() != null) {
+            float s = r.getProblemSolvingScore();
+            probDetails = s >= 75
+                    ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                    : (s >= 50
+                    ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                    : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+            probTip = s >= 70 ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao." : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+        }
+
+        List<String> commDetails = readJsonList(r.getCommunicationDetails());
+        String commTip = r.getCommunicationTip();
+        if (commDetails.isEmpty() && r.getCommunicationScore() != null) {
+            float s = r.getCommunicationScore();
+            commDetails = s >= 75
+                    ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                    : (s >= 50
+                    ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                    : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+            commTip = s >= 70 ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực." : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+        }
+
+        List<String> focDetails = readJsonList(r.getFocusDetails());
+        String focTip = r.getFocusTip();
+        if (focDetails.isEmpty() && r.getFocusScore() != null && r.getFocusScore() > 0.0f) {
+            float s = r.getFocusScore();
+            focDetails = s >= 75
+                    ? List.of("Duy trì giao tiếp bằng mắt trực diện với camera tự nhiên, ổn định.", "Ít đảo mắt hoặc phân tâm bởi các yếu tố bên ngoài.")
+                    : List.of("Thỉnh thoảng nhìn lệch khỏi camera hoặc nhìn xuống trong lúc trả lời.", "Độ tập trung có xu hướng giảm nhẹ về cuối câu hỏi dài.");
+            focTip = s >= 75 ? "Tiếp tục duy trì cự ly ngồi và góc nhìn màn hình chuẩn mực như hiện tại." : "Đặt camera ngang tầm mắt và dán điểm đánh dấu nhỏ cạnh webcam để dễ định hình ánh nhìn.";
+        }
+
+        List<String> attDetails = readJsonList(r.getAttireDetails());
+        String attTip = r.getAttireTip();
+        if (attDetails.isEmpty() && r.getAttireScore() != null && r.getAttireScore() > 0.0f) {
+            float s = r.getAttireScore();
+            attDetails = s >= 75
+                    ? List.of("Trang phục lịch sự, chỉnh chu phù hợp với môi trường công nghệ.", "Tư thế ngồi thẳng thắn, góc máy quay ngang tầm mắt, đủ sáng.")
+                    : List.of("Trang phục ở mức chấp nhận được, có thể nâng cấp thêm tính chuyên nghiệp.", "Ánh sáng phòng hơi tối khiến khung hình chưa thật sự rõ nét.");
+            attTip = s >= 75 ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng." : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
+        }
+
         return InterviewReportResponse.builder()
                 .id(r.getId())
                 .sessionId(r.getSession().getId())
@@ -1598,6 +1664,16 @@ public class InterviewServiceImpl implements InterviewService {
                 .actionPlan(readJsonList(r.getActionPlan()))
                 .recommendedResources(recommendedResourcesList)
                 .unassessedCompetencies(readJsonList(r.getUnassessedCompetencies()))
+                .technicalDetails(techDetails)
+                .technicalTip(techTip)
+                .problemSolvingDetails(probDetails)
+                .problemSolvingTip(probTip)
+                .communicationDetails(commDetails)
+                .communicationTip(commTip)
+                .focusDetails(focDetails)
+                .focusTip(focTip)
+                .attireDetails(attDetails)
+                .attireTip(attTip)
                 .evaluatedAt(r.getEvaluatedAt())
                 .build();
     }

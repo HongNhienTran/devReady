@@ -2,9 +2,6 @@ import React, { useRef, useState, useEffect } from 'react';
 import {
   UploadCloud,
   FileText,
-  CheckCircle2,
-  Calendar,
-  HardDrive,
   FolderGit2,
   X
 } from 'lucide-react';
@@ -56,20 +53,6 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
     if (bytes < k) return `${bytes} B`;
     if (bytes < k * k) return `${(bytes / k).toFixed(1)} KB`;
     return `${(bytes / (k * k)).toFixed(1)} MB`;
-  };
-
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return 'Mới tải lên';
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -149,8 +132,8 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
           type="button"
           onClick={() => setActiveTab('EXISTING')}
           className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'EXISTING'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
           <FileText className="w-4 h-4" />
@@ -161,8 +144,8 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
           type="button"
           onClick={() => setActiveTab('UPLOAD_NEW')}
           className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'UPLOAD_NEW'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
           <UploadCloud className="w-4 h-4" />
@@ -185,8 +168,8 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
                       onFileSelect(null);
                     }}
                     className={`relative p-3.5 sm:p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${isSelected
-                        ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-500'
-                        : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                      ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-500'
+                      : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -196,38 +179,9 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
                             {cv.fileName}
                           </h4>
-                          <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                            <span className="flex items-center gap-1">
-                              <HardDrive className="w-3 h-3" />
-                              {formatFileSize(cv.fileSize)}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {formatDate(cv.uploadedAt)}
-                            </span>
-                          </div>
                         </div>
                       </div>
-
-                      {/* Selection Radio / Check icon */}
-                      <div
-                        className={`w-4 h-4 rounded-full flex items-center justify-center border transition shrink-0 mt-0.5 ${isSelected
-                            ? 'bg-brand-600 border-brand-600 text-white'
-                            : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-700'
-                          }`}
-                      >
-                        {isSelected && <CheckCircle2 className="w-3 h-3" />}
-                      </div>
                     </div>
-
-                    {/* Bottom Badges */}
-                    {cv.isDefault && (
-                      <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
-                        <span className="px-2 py-0.5 rounded bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 text-[10px] font-bold">
-                          CV Mặc Định
-                        </span>
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -289,8 +243,8 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               className={`p-8 rounded-2xl border-2 border-dashed text-center space-y-3 cursor-pointer transition-all duration-200 ${isDragOver
-                  ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
-                  : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
+                : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                 }`}
             >
               <div className="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto shadow-xs">
