@@ -1,31 +1,7 @@
-import React, { useEffect, useRef, useMemo } from 'react';
-import { MoveUp, MoveDown, Trash2, Plus } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Plus } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
-
-// Component phụ giúp Textarea tự động giãn chiều cao
-interface AutoResizeTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  value: string;
-}
-
-const AutoResizeTextarea: React.FC<AutoResizeTextareaProps> = ({ value, className, ...props }) => {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [value]);
-
-  return (
-    <textarea
-      ref={textareaRef}
-      value={value}
-      className={`${className} resize-none overflow-hidden`}
-      {...props}
-    />
-  );
-};
+import { FlashcardRichCardItem } from './FlashcardRichCardItem';
 
 interface FlashcardSetEditorTabProps {
   title: string;
@@ -155,113 +131,56 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
           <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
             Danh sách thẻ Flashcard
           </span>
-          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
-            {cards.length} thẻ
-          </span>
         </div>
         <div className="text-[11px]">
           {cards.length < 5 ? (
             <span className="font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1">
-              ⚠️ Yêu cầu tối thiểu 5 thẻ (còn thiếu {5 - cards.length} thẻ)
-            </span>
-          ) : completedCardCount < cards.length ? (
-            <span className="font-bold text-blue-800 bg-blue-50 border border-blue-300 rounded-lg px-2.5 py-1">
-              Đã hoàn thành {completedCardCount}/{cards.length} thẻ
+              Yêu cầu tối thiểu 5 thẻ (còn thiếu {5 - cards.length} thẻ)
             </span>
           ) : (
-            <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-lg px-2.5 py-1">
-              ✓ Hoàn thành {cards.length} thẻ
+            <span
+              className={`font-bold border rounded-lg px-2.5 py-1 ${completedCardCount < cards.length
+                ? "text-blue-800 bg-blue-50 border-blue-300"
+                : "text-emerald-800 bg-emerald-50 border-emerald-300"
+                }`}
+            >
+              Thẻ hợp lệ {completedCardCount}/{cards.length} thẻ
             </span>
           )}
         </div>
       </div>
 
       {/* 3. DANH SÁCH CÁC THẺ FLASHCARD */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         {cards.map((card, idx) => (
-          <div
+          <FlashcardRichCardItem
             key={idx}
-            className="rounded-xl border border-slate-300 bg-white p-3.5 shadow-xs hover:border-blue-500 transition"
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded bg-blue-500 text-[11px] font-bold text-white font-mono shadow-2xs">
-                  #{idx + 1}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onMoveUp(idx)}
-                  disabled={idx === 0}
-                  title="Di chuyển lên"
-                  className="rounded p-1 text-slate-600 hover:text-blue-700 hover:bg-blue-50 disabled:opacity-20 cursor-pointer"
-                >
-                  <MoveUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onMoveDown(idx)}
-                  disabled={idx === cards.length - 1}
-                  title="Di chuyển xuống"
-                  className="rounded p-1 text-slate-600 hover:text-blue-700 hover:bg-blue-50 disabled:opacity-20 cursor-pointer"
-                >
-                  <MoveDown className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteCard(idx)}
-                  title="Xóa thẻ"
-                  className="rounded p-1 text-rose-500 hover:bg-rose-50 transition cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 md:flex-row">
-              {/* Front: Term */}
-              <div className="md:w-5/12">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Thuật ngữ / Câu hỏi
-                </label>
-                <AutoResizeTextarea
-                  rows={2}
-                  value={card.term}
-                  onChange={(e) => onUpdateCard(idx, 'term', e.target.value)}
-                  placeholder="Nhập thuật ngữ hoặc câu hỏi..."
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none transition"
-                />
-              </div>
-
-              {/* Back: Definition */}
-              <div className="flex-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Định nghĩa / Giải thích
-                </label>
-                <AutoResizeTextarea
-                  rows={2}
-                  value={card.definition}
-                  onChange={(e) => onUpdateCard(idx, 'definition', e.target.value)}
-                  placeholder="Nhập định nghĩa hoặc giải thích chi tiết..."
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none transition"
-                />
-              </div>
-            </div>
-          </div>
+            index={idx}
+            totalCards={cards.length}
+            card={card}
+            onUpdateCard={onUpdateCard}
+            onMoveUp={onMoveUp}
+            onMoveDown={onMoveDown}
+            onDeleteCard={onDeleteCard}
+          />
         ))}
       </div>
 
-      {/* Nút thêm thẻ mới */}
-      <button
-        type="button"
-        onClick={onAddBlankCard}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:bg-blue-50/40 py-3.5 text-xs font-bold text-slate-800 hover:border-blue-500 hover:text-blue-600 transition cursor-pointer mb-6"
-      >
-        <Plus className="h-4 w-4 text-blue-600" />
-        <span>Thêm thẻ mới (#{cards.length + 1})</span>
-      </button>
+      {/* Thanh chân trang: Ghi chú định dạng & Nút thêm thẻ mới theo thiết kế */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-8">
+        <p className="text-xs text-slate-500">
+          Định dạng văn bản và chèn code trực tiếp vào nội dung thẻ
+        </p>
+
+        <button
+          type="button"
+          onClick={onAddBlankCard}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 px-4 py-2 text-xs font-bold text-blue-600 shadow-2xs transition cursor-pointer"
+        >
+          <Plus className="h-4 w-4 stroke-[2.5]" />
+          <span>Thêm thẻ mới</span>
+        </button>
+      </div>
     </div>
   );
 };
