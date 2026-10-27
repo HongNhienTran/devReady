@@ -66,7 +66,11 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả chủ đề</option>
-          {topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
+          {topics.map((topic) => (
+            <option key={topic} value={topic}>
+              {topic === 'OTHER' ? 'Khác' : topic}
+            </option>
+          ))}
         </select>
 
         <select

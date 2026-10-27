@@ -58,6 +58,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
     'DevOps & Docker',
     'Database & SQL',
     'System Design',
+    'OTHER',
   ]);
   const [positionOptions, setPositionOptions] = useState<string[]>([
     'BACKEND_DEVELOPER',
@@ -82,10 +83,14 @@ export const FlashcardSetDetailPage: React.FC = () => {
       try {
         const response = await adminLearningService.getFlashcardFilterOptions();
         if (response.data?.technologies && response.data.technologies.length > 0) {
-          setTopicOptions(response.data.technologies);
+          const techs = [...response.data.technologies];
+          if (!techs.includes('OTHER')) techs.push('OTHER');
+          setTopicOptions(techs);
         }
         if (response.data?.positions && response.data.positions.length > 0) {
-          setPositionOptions(response.data.positions);
+          const positions = [...response.data.positions];
+          if (!positions.includes('OTHER')) positions.push('OTHER');
+          setPositionOptions(positions);
         }
       } catch (error) {
         console.error('Failed to load flashcard filter options:', error);
@@ -364,7 +369,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-4rem)] -m-4 sm:-m-5 lg:-m-6 overflow-hidden bg-slate-50/50">
+    <div className="relative flex h-screen -m-4 sm:-m-5 lg:-m-6 overflow-hidden bg-slate-50/50">
       {/* Sidebar: Set Switcher */}
       <FlashcardSetDetailSidebar
         isOpen={isSidebarOpen}

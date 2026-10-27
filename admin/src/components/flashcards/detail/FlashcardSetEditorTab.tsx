@@ -84,6 +84,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
   // Ensure current topic and position exist in options list
   const displayTopics = useMemo(() => {
     const list = [...topicOptions];
+    if (!list.includes('OTHER')) list.push('OTHER');
     if (topic && !list.includes(topic)) list.unshift(topic);
     return list;
   }, [topicOptions, topic]);
@@ -129,7 +130,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
             >
               {displayTopics.map((opt) => (
                 <option key={opt} value={opt}>
-                  {opt}
+                  {opt === 'OTHER' ? 'Khác' : opt}
                 </option>
               ))}
             </select>

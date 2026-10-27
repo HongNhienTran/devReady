@@ -1,8 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import {
   PanelLeftOpen,
   ChevronRight,
-  ChevronDown,
   Library,
   Save,
   Upload,
@@ -16,9 +15,9 @@ interface FlashcardSetDetailHeaderProps {
   title: string;
   topic: string;
   cardCount: number;
-  allSets: FlashcardSetItem[];
-  currentSetId: string | undefined;
-  onSelectSet: (id: string) => void;
+  allSets?: FlashcardSetItem[];
+  currentSetId?: string | undefined;
+  onSelectSet?: (id: string) => void;
   onOpenImport: () => void;
   onOpenPicker: () => void;
   onAddCard?: () => void;
@@ -34,35 +33,15 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
   title,
   topic,
   cardCount,
-  allSets,
-  currentSetId,
-  onSelectSet,
   onOpenImport,
   onOpenPicker,
   onSave,
   isSaving,
   isCreatingNewSet = false,
 }) => {
-  const [isSwitcherDropdownOpen, setIsSwitcherDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Lắng nghe sự kiện click ra ngoài để đóng dropdown
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsSwitcherDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
   return (
     <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-      {/* Left: Sidebar Toggle, Breadcrumb & Quick Switcher */}
+      {/* Left: Sidebar Toggle & Breadcrumb */}
       <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={onOpenSidebar}
@@ -87,51 +66,10 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
           </button>
           <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
 
-          {/* Quick Switcher Dropdown hoặc Title */}
-          <div className="relative" ref={dropdownRef}>
-            {isCreatingNewSet ? (
-              <h3 className="text-sm font-bold text-slate-800">
-                {title.trim() ? title : 'Tạo bộ Flashcard mới'}
-              </h3>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsSwitcherDropdownOpen(!isSwitcherDropdownOpen)}
-                className="flex items-center gap-1 text-sm font-semibold text-slate-700 hover:text-blue-600 transition cursor-pointer"
-                title="Bấm để đổi nhanh bộ thẻ khác"
-              >
-                <span>{title || 'Chưa đặt tên'}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-              </button>
-            )}
-
-            {isSwitcherDropdownOpen && !isCreatingNewSet && (
-              <div className="absolute left-0 top-full mt-1 w-64 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl z-30">
-                <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Chuyển sang bộ khác:
-                </p>
-                {allSets.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => {
-                      setIsSwitcherDropdownOpen(false);
-                      onSelectSet(s.id);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-left transition cursor-pointer ${
-                      s.id === currentSetId
-                        ? 'bg-blue-50 font-bold text-blue-700'
-                        : 'hover:bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <span className="truncate pr-2">{s.title}</span>
-                    <span className="text-[10px] text-slate-400 shrink-0">
-                      {s.total || s.cardsCount || 0} thẻ
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Title */}
+          <h3 className="text-sm font-bold text-slate-800">
+            {title.trim() ? title : (isCreatingNewSet ? 'Tạo bộ Flashcard mới' : 'Chưa đặt tên')}
+          </h3>
 
           {/* Status Tags */}
           <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 border border-blue-100">
