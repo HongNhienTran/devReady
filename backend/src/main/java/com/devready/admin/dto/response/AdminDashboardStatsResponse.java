@@ -16,15 +16,93 @@ import java.util.Map;
 @AllArgsConstructor
 public class AdminDashboardStatsResponse {
 
+    // 1. Overview KPIs
     private long totalUsers;
     private long totalCandidates;
     private long activeCandidatesToday;
     private long totalInterviews;
     private long completedInterviews;
+    private long inProgressInterviews;
+    private long cancelledInterviews;
+    private double interviewCompletionRate;
     private long totalCvEvaluations;
+    private long totalUploadedCvs;
     private double averageScore;
-    private Map<String, Long> roleDistribution;
+    private long totalAssessedSessions;
+
+    // 2. Learning Resource Totals
+    private long totalQuizQuestions;
+    private long totalFlashcardSets;
+    private long totalFlashcards;
+
+    // 3. Position Distribution (by interview sessions)
+    private List<PositionDistributionItem> positionDistribution;
+    private Map<String, Long> roleDistribution; // Backwards compatibility
+
+    // 4. Score Distribution (Mutually exclusive tiers)
+    private List<ScoreTierItem> scoreDistribution;
+
+    // 5. 5 Core Competencies (Pillar averages)
+    private List<CompetencyScoreItem> competencyScores;
+    private String lowestCompetencyName;
+    private double lowestCompetencyScore;
+
+    // 6. Activity Trends (Real time series)
+    private List<TrendDataPoint> trend7d;
+    private List<TrendDataPoint> trend30d;
+    private List<TrendDataPoint> trend90d;
+
+    // 7. Recent Activities
     private List<RecentActivityItem> recentActivities;
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PositionDistributionItem {
+        private String position;
+        private long count;
+        private double percentage;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ScoreTierItem {
+        private String tierKey;
+        private String label;
+        private String range;
+        private long count;
+        private double percentage;
+        private String color;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CompetencyScoreItem {
+        private String key;
+        private String name;
+        private double score;
+        private long assessedCount;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TrendDataPoint {
+        private String label;
+        private String date;
+        private long interviews;
+        private long cvs;
+    }
 
     @Getter
     @Setter

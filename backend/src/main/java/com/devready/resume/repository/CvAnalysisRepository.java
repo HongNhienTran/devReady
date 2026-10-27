@@ -24,4 +24,11 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID>, J
     long countByCvCandidateId(UUID candidateId);
 
     List<CvAnalysis> findTop5ByOrderByAnalyzedAtDesc();
+
+    @Query(value = "SELECT CAST(analyzed_at AS date) as dt, COUNT(*) as cnt " +
+            "FROM cv_analyses " +
+            "WHERE analyzed_at >= :startDate " +
+            "GROUP BY CAST(analyzed_at AS date) " +
+            "ORDER BY dt", nativeQuery = true)
+    List<Object[]> countCvAnalysesDailySince(@Param("startDate") java.time.Instant startDate);
 }

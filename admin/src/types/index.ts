@@ -255,15 +255,60 @@ export interface QuizQuestionItem {
   createdAt?: string;
 }
 
+export interface PositionDistributionItem {
+  position: string;
+  count: number;
+  percentage: number;
+}
+
+export interface ScoreTierItem {
+  tierKey: string;
+  label: string;
+  range: string;
+  count: number;
+  percentage: number;
+  color: string;
+}
+
+export interface CompetencyScoreItem {
+  key: string;
+  name: string;
+  score: number;
+  assessedCount: number;
+}
+
+export interface TrendDataPoint {
+  label: string;
+  date: string;
+  interviews: number;
+  cvs: number;
+}
+
 export interface DashboardStats {
   totalUsers: number;
   totalCandidates: number;
   activeCandidatesToday: number;
   totalInterviews: number;
   completedInterviews: number;
+  inProgressInterviews: number;
+  cancelledInterviews: number;
+  interviewCompletionRate: number;
   totalCvEvaluations: number;
+  totalUploadedCvs: number;
   averageScore: number;
-  roleDistribution: Record<string, number>;
+  totalAssessedSessions: number;
+  totalQuizQuestions?: number;
+  totalFlashcardSets?: number;
+  totalFlashcards?: number;
+  positionDistribution?: PositionDistributionItem[];
+  roleDistribution?: Record<string, number>;
+  scoreDistribution?: ScoreTierItem[];
+  competencyScores?: CompetencyScoreItem[];
+  lowestCompetencyName?: string | null;
+  lowestCompetencyScore?: number;
+  trend7d?: TrendDataPoint[];
+  trend30d?: TrendDataPoint[];
+  trend90d?: TrendDataPoint[];
   recentActivities: {
     id: string;
     type: 'INTERVIEW' | 'CV_EVALUATION' | 'USER_REGISTRATION';

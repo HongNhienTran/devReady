@@ -114,6 +114,19 @@ public class QuizServiceImpl implements QuizService {
         return quizRepository.findDistinctTopics();
     }
 
+    @Override
+    @Transactional
+    public void deleteQuiz(Long quizId) {
+        Quiz quiz = findQuiz(quizId);
+        List<QuizQuestion> questions = questionRepository.findByQuizIdOrderByOrderIndexAsc(quizId);
+        if (!questions.isEmpty()) {
+            List<Long> questionIds = questions.stream().map(QuizQuestion::getId).toList();
+            optionRepository.deleteAll(optionRepository.findByQuestionIdInOrderByOrderIndexAsc(questionIds));
+            questionRepository.deleteAll(questions);
+        }
+        quizRepository.delete(quiz);
+    }
+
     public Quiz findQuiz(Long quizId) {
         return quizRepository.findById(quizId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_NOT_FOUND,
