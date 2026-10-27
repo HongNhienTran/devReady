@@ -49,13 +49,13 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm">Văn bản (Chat tương tác)</span>
+                <span className="font-bold text-sm">Chat tương tác</span>
                 {isChat && (
                   <span className="w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400" />
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Tương tác gõ phím trực tiếp với Devie. Thích hợp rèn luyện phản xạ logic, phân tích mã nguồn và giải thích thuật ngữ.
+                Tương tác gõ phím chat cùng Devie
               </p>
             </div>
           </button>
@@ -78,13 +78,13 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm">Video Call (Mô phỏng 1:1)</span>
+                <span className="font-bold text-sm">Video Call</span>
                 {isVideo && (
                   <span className="w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400" />
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Tương tác thoại giọng nói STT/TTS cùng AI Avatar & giám sát tác phong (Webcam + Microphone).
+                Tương tác thoại giọng nói cùng AI Avatar
               </p>
             </div>
           </button>

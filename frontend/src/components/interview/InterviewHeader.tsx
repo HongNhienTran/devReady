@@ -7,15 +7,11 @@ export const InterviewHeader: React.FC = () => {
         {/* Left Text Content */}
         <div className="md:col-span-7 space-y-4 text-center md:text-left">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Chế độ phỏng vấn
+            Luyện tập phỏng vấn
           </h1>
 
           <p className="text-base sm:text-lg font-semibold text-brand-600">
             Chinh phục phòng phỏng vấn thực tế cùng Devie
-          </p>
-
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto md:mx-0 leading-relaxed font-normal">
-            Trải nghiệm không gian phỏng vấn giả lập 1:1 với AI. Sẵn sàng đối mặt với các câu hỏi đào sâu chuyên môn, rèn luyện phản xạ thực chiến và nhận báo cáo đánh giá chi tiết ngay sau buổi phỏng vấn.
           </p>
         </div>
 

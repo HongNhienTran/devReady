@@ -10,6 +10,7 @@ import {
   Plus
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
+import { CvDocTypeIcon } from '@/components/shared/CvDocTypeIcon';
 
 interface ResumeStep2UploadProps {
   selectedFile: File | null;
@@ -153,11 +154,7 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
-          <img
-            src="/icons/interview/icon_cv_document.png"
-            alt="Kho CV"
-            className="w-5 h-5 object-contain"
-          />
+          <FileText className="w-4 h-4" />
           <span>Kho CV Của Bạn ({resumes?.length || 0})</span>
         </button>
 
@@ -195,13 +192,7 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-2xs">
-                          <img
-                            src="/icons/interview/icon_cv_document.png"
-                            alt="CV"
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
+                        <CvDocTypeIcon fileName={cv.fileName} />
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
                             {cv.fileName}
@@ -271,9 +262,7 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
             /* Selected New File Card Preview */
             <div className="p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-300 dark:border-brand-800 flex items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <FileText className="w-6 h-6" />
-                </div>
+                <CvDocTypeIcon fileName={selectedFile.name} size="md" />
                 <div className="min-w-0">
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     {selectedFile.name}

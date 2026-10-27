@@ -7,6 +7,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
+import { CvDocTypeIcon } from '@/components/shared/CvDocTypeIcon';
 
 interface ProfileCvTabProps {
   savedCvs: CvItem[];
@@ -120,9 +121,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200">
-                    <FileText className="w-5 h-5" />
-                  </div>
+                  <CvDocTypeIcon fileName={cv.fileName} />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-sm font-bold text-slate-900">

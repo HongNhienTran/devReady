@@ -77,138 +77,106 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
   const focusInfo = getFocusDetails(focusScore);
   const attireInfo = getAttireDetails(attireScore);
 
+  const videoPillars = [
+    {
+      title: 'Độ tập trung',
+      weight: 'Trọng số 7.5%',
+      score: focusScore,
+      imageSrc: '/icons/interview/pillar_focus.png',
+      info: focusInfo,
+    },
+    {
+      title: 'Tác phong phỏng vấn',
+      weight: 'Trọng số 7.5%',
+      score: attireScore,
+      imageSrc: '/icons/interview/pillar_manner.png',
+      info: attireInfo,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-              Đánh Giá Tác Phong & Độ Tập Trung
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
-              Video Proctoring
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Phân tích hành vi thời gian thực qua thị giác máy tính trong suốt buổi phỏng vấn video
-          </p>
-        </div>
-      </div>
+    <div className="space-y-5">
+
 
       {/* 2 Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Card 1: Độ tập trung */}
-        <div className="p-6 rounded-3xl bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/90 dark:border-slate-700/80 space-y-5 flex flex-col justify-between">
-          <div className="space-y-4 flex flex-col items-center text-center">
-            {/* Icon */}
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-xs border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 p-0.5 flex items-center justify-center">
-              <img
-                src="/icons/interview/pillar_focus.png"
-                alt="Độ tập trung"
-                className="w-full h-full object-contain rounded-xl"
-              />
-            </div>
-
-            {/* Title & Weight */}
-            <div className="space-y-1 w-full">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                Độ tập trung
-              </h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        {videoPillars.map((pillar, idx) => {
+          return (
+            <div
+              key={idx}
+              className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-[0_2px_8px_rgba(23,36,58,0.04)] dark:shadow-none flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+            >
               <div>
-                <span className="inline-block text-xs font-bold px-3 py-0.5 rounded-full border bg-cyan-50 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-300 border-cyan-100/80 dark:border-cyan-900/40">
-                  Trọng số 7.5%
-                </span>
+                {/* Header: Icon + Title + Weight */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center">
+                      <img
+                        src={pillar.imageSrc}
+                        alt={pillar.title}
+                        className="w-full h-full object-contain drop-shadow-xs"
+                      />
+                    </div>
+                    <h3 className="text-base sm:text-[17px] font-semibold text-[#17243A] dark:text-white leading-tight">
+                      {pillar.title}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Score & Progress Bar */}
+                <div className="mt-4 mb-5 space-y-2">
+                  <div className="flex items-baseline gap-1 text-[#17243A] dark:text-white">
+                    <span className="text-4xl font-bold tracking-tight">
+                      {pillar.score}
+                    </span>
+                    <span className="text-base font-normal text-[#64748B] dark:text-slate-400">
+                      /100
+                    </span>
+                  </div>
+
+                  {/* Minimalist Progress Bar */}
+                  <div className="w-full h-2 bg-[#E8EDF4] dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#2864E8] rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, pillar.score))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* NHẬN ĐỊNH Section */}
+                <div className="space-y-3">
+                  <div className="text-xs font-bold tracking-wider text-[#64748B] dark:text-slate-400 uppercase">
+                    NHẬN ĐỊNH
+                  </div>
+                  <ul className="space-y-3.5">
+                    {pillar.info.details.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 mt-2 shrink-0" />
+                        <span className="text-sm leading-relaxed text-[#334155] dark:text-slate-300">
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* KẾ HOẠCH CẢI THIỆN Section */}
+              <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/50 border border-[#E2E8F0]/70 dark:border-slate-800 space-y-1.5">
+                  <div className="text-xs font-bold tracking-wider text-[#64748B] dark:text-slate-400 uppercase">
+                    KẾ HOẠCH CẢI THIỆN
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 font-normal">
+                    {pillar.info.tip}
+                  </p>
+                </div>
               </div>
             </div>
-
-            {/* Score */}
-            <div className="w-full pt-1 flex items-baseline justify-center gap-1 text-slate-900 dark:text-white">
-              <span className="text-4xl font-black tracking-tight">{focusScore}</span>
-              <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">/100</span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full h-2.5 bg-slate-200/80 dark:bg-slate-700 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-cyan-500 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, focusScore))}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Detailed Observations List */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 font-semibold">
-            <div className="font-bold text-slate-900 dark:text-white">
-              <span>Phân tích ánh mắt & độ tập trung:</span>
-            </div>
-            <ul className="space-y-1.5 pl-4 list-disc marker:text-cyan-500">
-              {focusInfo.details.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-cyan-700 dark:text-cyan-300">
-              <span className="font-bold mr-1">Gợi ý:</span>
-              <span className="italic">{focusInfo.tip}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Tác phong phỏng vấn */}
-        <div className="p-6 rounded-3xl bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/90 dark:border-slate-700/80 space-y-5 flex flex-col justify-between">
-          <div className="space-y-4 flex flex-col items-center text-center">
-            {/* Icon */}
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-xs border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 p-0.5 flex items-center justify-center">
-              <img
-                src="/icons/interview/pillar_manner.png"
-                alt="Tác phong phỏng vấn"
-                className="w-full h-full object-contain rounded-xl"
-              />
-            </div>
-
-            {/* Title & Weight */}
-            <div className="space-y-1 w-full">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                Tác phong phỏng vấn
-              </h3>
-              <div>
-                <span className="inline-block text-xs font-bold px-3 py-0.5 rounded-full border bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200/80 dark:border-amber-900/40">
-                  Trọng số 7.5%
-                </span>
-              </div>
-            </div>
-
-            {/* Score */}
-            <div className="w-full pt-1 flex items-baseline justify-center gap-1 text-slate-900 dark:text-white">
-              <span className="text-4xl font-black tracking-tight">{attireScore}</span>
-              <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">/100</span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full h-2.5 bg-slate-200/80 dark:bg-slate-700 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-amber-500 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, attireScore))}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Detailed Observations List */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 font-semibold">
-            <div className="font-bold text-slate-900 dark:text-white">
-              <span>Phân tích tác phong & trang phục:</span>
-            </div>
-            <ul className="space-y-1.5 pl-4 list-disc marker:text-amber-500">
-              {attireInfo.details.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-amber-700 dark:text-amber-300">
-              <span className="font-bold mr-1">Gợi ý:</span>
-              <span className="italic">{attireInfo.tip}</span>
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </div>
   );

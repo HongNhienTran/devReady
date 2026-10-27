@@ -4,7 +4,6 @@ import { resumeService, CvAnalysisResult } from '@/services/resumeService';
 import { ResumeReportHeader } from '@/components/resume/report/ResumeReportHeader';
 import { ResumeScoreOverview } from '@/components/resume/report/ResumeScoreOverview';
 import { ResumeSkillsComparison } from '@/components/resume/report/ResumeSkillsComparison';
-import { ResumeActionPlan } from '@/components/resume/report/ResumeActionPlan';
 import { ResumeGeneralAssessment } from '@/components/resume/report/ResumeGeneralAssessment';
 import { ResumeSuggestedQuestions } from '@/components/resume/report/ResumeSuggestedQuestions';
 import { ArrowLeft } from 'lucide-react';
@@ -175,12 +174,7 @@ export const ResumeReportPage: React.FC = () => {
         )}
 
 
-        {/* 6. Google XYZ Rewrites: Tối ưu mô tả dự án / kinh nghiệm */}
-        <ResumeActionPlan
-          bulletPointRewrites={safeReport.bulletPointRewrites}
-        />
-
-        {/* 7. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
+        {/* 5. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
         <ResumeSuggestedQuestions
           questions={safeReport.suggestedQuestions}
           report={safeReport}

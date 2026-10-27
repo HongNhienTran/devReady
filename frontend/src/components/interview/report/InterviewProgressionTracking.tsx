@@ -73,15 +73,9 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Tiến Trình Phát Triển: {session?.position || 'Ứng viên'}
+            Phân tích tiến bộ qua các buổi phỏng vấn: {session?.position || 'Ứng viên'}
           </h2>
         </div>
-
-        {isMultiSession && (
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-100/80 dark:border-blue-900/40">
-            {totalSessions} buổi luyện tập
-          </span>
-        )}
       </div>
 
       {/* Metrics Grid (Thiết kế đơn giản, gọn gàng) */}
@@ -97,9 +91,6 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
             </span>
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">buổi</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            {session?.position || 'Vị trí hiện tại'}
-          </p>
         </div>
 
         {/* Metric 2: Growth Rate */}
@@ -109,13 +100,12 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
           </span>
           <div className="flex items-baseline gap-1.5 pt-0.5">
             <span
-              className={`text-xl sm:text-2xl font-black ${
-                isMultiSession
-                  ? isPositiveGrowth
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
-                  : 'text-blue-600 dark:text-blue-400'
-              }`}
+              className={`text-xl sm:text-2xl font-black ${isMultiSession
+                ? isPositiveGrowth
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400'
+                : 'text-blue-600 dark:text-blue-400'
+                }`}
             >
               {isMultiSession ? `${isPositiveGrowth ? '+' : ''}${growth}%` : 'Mới'}
             </span>
@@ -144,9 +134,6 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
             </span>
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/100</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            Kỷ lục cá nhân
-          </p>
         </div>
 
         {/* Metric 4: Average Score */}

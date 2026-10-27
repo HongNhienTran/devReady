@@ -9,7 +9,6 @@ import { InterviewVideoProctoringAssessment } from '@/components/interview/repor
 import { InterviewProgressionTracking } from '@/components/interview/report/InterviewProgressionTracking';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
 import { InterviewCvReferenceCard } from '@/components/interview/report/InterviewCvReferenceCard';
-import { InterviewRecommendedResources } from '@/components/interview/report/InterviewRecommendedResources';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
 export const InterviewReportPage: React.FC = () => {
@@ -149,10 +148,7 @@ export const InterviewReportPage: React.FC = () => {
         <InterviewVideoProctoringAssessment report={report} session={session} />
       )}
 
-      {/* 6. Gợi Ý Ôn Luyện Kiến Thức Chuyên Môn (Flashcards & Quizzes) */}
-      <InterviewRecommendedResources session={session} />
-
-      {/* 7. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
+      {/* 6. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 
 interface InterviewPillarsBreakdownProps {
@@ -113,124 +115,144 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
   const probInfo = getProblemSolvingDetails(probScore);
   const commInfo = getCommunicationDetails(commScore);
 
+  const filterQuery = session?.position || session?.topic || '';
+  const displayTargetName = session?.position ? ` (${session.position})` : '';
+  const flashcardUrl = `/flashcards?search=${encodeURIComponent(filterQuery)}`;
+  const quizUrl = `/quizzes?search=${encodeURIComponent(filterQuery)}`;
+
   const pillars = [
     {
       title: 'Kiến thức chuyên môn',
       weight: isVideo ? 'Trọng số 45%' : 'Trọng số 50%',
       score: techScore,
       imageSrc: '/icons/interview/pillar_technical.png',
-      pillBg: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300 border-blue-100/80 dark:border-blue-900/40',
-      barColor: 'bg-blue-600',
-      analysisTitle: 'Phân tích chuyên môn & kiến thức:',
       info: techInfo,
-      markerColor: 'marker:text-blue-500',
-      tipColor: 'text-blue-700 dark:text-blue-300',
+      ctaLinks: [
+        {
+          url: flashcardUrl,
+          text: `Bộ thẻ Flashcard theo vị trí${displayTargetName}`,
+        },
+        {
+          url: quizUrl,
+          text: `Bộ Quiz ôn luyện theo vị trí${displayTargetName}`,
+        },
+      ],
     },
     {
       title: 'Giải quyết vấn đề',
       weight: isVideo ? 'Trọng số 25%' : 'Trọng số 30%',
       score: probScore,
       imageSrc: '/icons/interview/pillar_problem_solving.png',
-      pillBg: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300 border-cyan-100/80 dark:border-cyan-900/40',
-      barColor: 'bg-cyan-600',
-      analysisTitle: 'Phân tích tư duy & giải quyết vấn đề:',
       info: probInfo,
-      markerColor: 'marker:text-cyan-500',
-      tipColor: 'text-cyan-700 dark:text-cyan-300',
     },
     {
       title: 'Giao tiếp & Lập luận',
       weight: isVideo ? 'Trọng số 15%' : 'Trọng số 20%',
       score: commScore,
       imageSrc: '/icons/interview/pillar_communication.png',
-      pillBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-100/80 dark:border-emerald-900/40',
-      barColor: 'bg-emerald-500',
-      analysisTitle: 'Phân tích diễn đạt & lập luận:',
       info: commInfo,
-      markerColor: 'marker:text-emerald-500',
-      tipColor: 'text-emerald-700 dark:text-emerald-300',
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+          <h2 className="text-lg sm:text-xl font-bold text-[#17243A] dark:text-white">
             Đánh Giá Chi Tiết Theo Từng Tiêu Chí
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Phân tích 3 trụ cột năng lực cốt lõi kèm theo nhận xét chi tiết và định hướng phát triển
-          </p>
         </div>
       </div>
 
       {/* 3 Pillars Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
         {pillars.map((pillar, idx) => {
           return (
             <div
               key={idx}
-              className="p-6 rounded-3xl bg-slate-50/50 dark:bg-slate-800/40 border border-slate-200/90 dark:border-slate-700/80 space-y-5 flex flex-col justify-between hover:shadow-md transition-shadow duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-[0_2px_8px_rgba(23,36,58,0.04)] dark:shadow-none flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
             >
-              {/* Top Score Box */}
-              <div className="space-y-4 flex flex-col items-center text-center">
-                {/* Clean 2D Icon */}
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-xs border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 p-0.5 flex items-center justify-center">
-                  <img
-                    src={pillar.imageSrc}
-                    alt={pillar.title}
-                    className="w-full h-full object-contain rounded-xl"
-                  />
-                </div>
-
-                {/* Title & Weight */}
-                <div className="space-y-1 w-full">
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    {pillar.title}
-                  </h3>
-                  <div>
-                    <span
-                      className={`inline-block text-xs font-bold px-3 py-0.5 rounded-full border ${pillar.pillBg}`}
-                    >
-                      {pillar.weight}
-                    </span>
+              <div>
+                {/* Header: Icon + Title + Weight */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center">
+                      <img
+                        src={pillar.imageSrc}
+                        alt={pillar.title}
+                        className="w-full h-full object-contain drop-shadow-xs"
+                      />
+                    </div>
+                    <h3 className="text-base sm:text-[17px] font-semibold text-[#17243A] dark:text-white leading-tight">
+                      {pillar.title}
+                    </h3>
                   </div>
                 </div>
 
-                {/* Score */}
-                <div className="w-full pt-1 flex items-baseline justify-center gap-1 text-slate-900 dark:text-white">
-                  <span className="text-4xl font-black tracking-tight">
-                    {pillar.score}
-                  </span>
-                  <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">
-                    /100
-                  </span>
+                {/* Score & Progress Bar */}
+                <div className="mt-4 mb-5 space-y-2">
+                  <div className="flex items-baseline gap-1 text-[#17243A] dark:text-white">
+                    <span className="text-4xl font-bold tracking-tight">
+                      {pillar.score}
+                    </span>
+                    <span className="text-base font-normal text-[#64748B] dark:text-slate-400">
+                      /100
+                    </span>
+                  </div>
+
+                  {/* Minimalist Progress Bar */}
+                  <div className="w-full h-2 bg-[#E8EDF4] dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#2864E8] rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, pillar.score))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-2.5 bg-slate-200/80 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${pillar.barColor} rounded-full transition-all duration-500`}
-                    style={{ width: `${Math.min(100, Math.max(0, pillar.score))}%` }}
-                  />
+                {/* NHẬN ĐỊNH Section */}
+                <div className="space-y-3">
+                  <div className="text-xs font-bold tracking-wider text-[#64748B] dark:text-slate-400 uppercase">
+                    NHẬN ĐỊNH
+                  </div>
+                  <ul className="space-y-3.5">
+                    {pillar.info.details.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 mt-2 shrink-0" />
+                        <span className="text-sm leading-relaxed text-[#334155] dark:text-slate-300">
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
 
-              {/* Attached Detailed Analysis & Recommendations */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 font-semibold">
-                <div className="font-bold text-slate-900 dark:text-white">
-                  <span>{pillar.analysisTitle}</span>
-                </div>
-                <ul className={`space-y-1.5 pl-4 list-disc ${pillar.markerColor}`}>
-                  {pillar.info.details.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-                <div className={`pt-2 border-t border-slate-100 dark:border-slate-800 ${pillar.tipColor}`}>
-                  <span className="font-bold mr-1">Gợi ý:</span>
-                  <span className="italic">{pillar.info.tip}</span>
+              {/* KẾ HOẠCH CẢI THIỆN Section */}
+              <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/50 border border-[#E2E8F0]/70 dark:border-slate-800 space-y-2">
+                  <div className="text-xs font-bold tracking-wider text-[#64748B] dark:text-slate-400 uppercase">
+                    KẾ HOẠCH CẢI THIỆN
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 font-normal">
+                    {pillar.info.tip}
+                  </p>
+                  {pillar.ctaLinks && pillar.ctaLinks.length > 0 && (
+                    <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 space-y-1">
+                      {pillar.ctaLinks.map((cta, cIdx) => (
+                        <Link
+                          key={cIdx}
+                          to={cta.url}
+                          className="flex items-center justify-between text-xs font-semibold text-[#2864E8] hover:text-[#1d4ed8] dark:hover:text-blue-400 group py-1 px-1.5 -mx-1.5 rounded-md hover:bg-blue-50/60 dark:hover:bg-blue-950/30 transition"
+                        >
+                          <span className="truncate">{cta.text}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-1 transition-transform ml-1 text-[#2864E8] dark:text-blue-400" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
