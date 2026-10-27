@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Layers, Library, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adminLearningService } from '@/services/adminLearningService';
-import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
+import { FlashcardSetItem, FlashcardItem } from '@/types';
 import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
 import { FlashcardTopTabs } from '@/components/flashcards/FlashcardTopTabs';
 import {
@@ -16,8 +16,6 @@ import {
   CardSortOption,
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
-import { FlashcardCreateSetModal } from '@/components/flashcards/FlashcardCreateSetModal';
-import { FlashcardQuickCreateModal } from '@/components/flashcards/detail/FlashcardQuickCreateModal';
 import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
 import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
 
@@ -44,22 +42,6 @@ export const FlashcardsManagePage: React.FC = () => {
   const [pageSize] = useState(6);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
-
-  // Create Set Modal State
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
-  const [setTitle, setSetTitle] = useState('');
-  const [setTopic, setSetTopic] = useState('Java');
-  const [setTargetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
-  const [cardsInNewSet, setCardsInNewSet] = useState<FlashcardCardItem[]>([
-    { term: '', definition: '', sortOrder: 1 },
-    { term: '', definition: '', sortOrder: 2 },
-    { term: '', definition: '', sortOrder: 3 },
-    { term: '', definition: '', sortOrder: 4 },
-    { term: '', definition: '', sortOrder: 5 },
-  ]);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmittingSet, setIsSubmittingSet] = useState(false);
 
   // Delete Set Confirmation
   const [deletingSet, setDeletingSet] = useState<FlashcardSetItem | null>(null);
@@ -232,78 +214,8 @@ export const FlashcardsManagePage: React.FC = () => {
   }, [allCards, cardSearchQuery, cardSelectedPosition, cardSortBy]);
 
   // Handlers
-  const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
-    navigate('/flashcards/sets/new', {
-      state: {
-        title: payload.title.trim(),
-        topic: payload.topic,
-        targetPosition: payload.targetPosition,
-      },
-    });
-  };
-
-  const handleOpenQuickCreateModal = () => {
-    setIsQuickCreateModalOpen(true);
-  };
-
-  const handleOpenCreateSetModal = () => {
-    setSetTitle('');
-    setSetTopic('Java');
-    setSetTargetPosition('BACKEND_DEVELOPER');
-    setCardsInNewSet([
-      { term: '', definition: '', sortOrder: 1 },
-      { term: '', definition: '', sortOrder: 2 },
-      { term: '', definition: '', sortOrder: 3 },
-      { term: '', definition: '', sortOrder: 4 },
-      { term: '', definition: '', sortOrder: 5 },
-    ]);
-    setFormError(null);
-    setIsCreateModalOpen(true);
-  };
-
-  const handleCreateSetSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!setTitle.trim()) {
-      setFormError('Vui lòng nhập tiêu đề bộ thẻ.');
-      return;
-    }
-    if (cardsInNewSet.length < 5) {
-      setFormError('Một bộ thẻ yêu cầu tối thiểu 5 thẻ flashcard.');
-      return;
-    }
-    const hasEmpty = cardsInNewSet.some((c) => !c.term.trim() || !c.definition.trim());
-    if (hasEmpty) {
-      setFormError('Vui lòng điền đầy đủ thuật ngữ và định nghĩa cho tất cả các thẻ.');
-      return;
-    }
-
-    setIsSubmittingSet(true);
-    setFormError(null);
-    try {
-      const res = await adminLearningService.createFlashcardSet({
-        title: setTitle.trim(),
-        topic: setTopic,
-        targetPosition: setTargetPosition,
-        cards: cardsInNewSet.map((c, i) => ({
-          term: c.term.trim(),
-          definition: c.definition.trim(),
-          sortOrder: i + 1,
-        })),
-      });
-
-      if (res.data?.id) {
-        setIsCreateModalOpen(false);
-        navigate(`/flashcards/sets/${res.data.id}`);
-      } else {
-        setIsCreateModalOpen(false);
-        loadFlashcardSets();
-      }
-    } catch (err: any) {
-      console.error('Failed to create set:', err);
-      setFormError(err.message || 'Tạo bộ thẻ thất bại. Vui lòng thử lại.');
-    } finally {
-      setIsSubmittingSet(false);
-    }
+  const handleNavigateToCreateSet = () => {
+    navigate('/flashcards/sets/new');
   };
 
   const handleConfirmDeleteSet = async () => {
@@ -377,7 +289,7 @@ export const FlashcardsManagePage: React.FC = () => {
         totalSets={totalElements}
         totalCards={cardsTotalElements}
         onOpenImportModal={() => setIsImportModalOpen(true)}
-        onOpenCreateSetModal={handleOpenQuickCreateModal}
+        onOpenCreateSetModal={handleNavigateToCreateSet}
       />
 
       {/* ========================================== */}
@@ -424,7 +336,7 @@ export const FlashcardsManagePage: React.FC = () => {
               </p>
               <Button
                 variant="primary"
-                onClick={handleOpenCreateSetModal}
+                onClick={handleNavigateToCreateSet}
                 className="mt-4 text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Tạo bộ thẻ mới ngay </span>
@@ -581,29 +493,6 @@ export const FlashcardsManagePage: React.FC = () => {
       </div>
 
       {/* MODALS */}
-      <FlashcardQuickCreateModal
-        isOpen={isQuickCreateModalOpen}
-        onClose={() => setIsQuickCreateModalOpen(false)}
-        onCreate={handleQuickCreateSet}
-      />
-
-      <FlashcardCreateSetModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={handleCreateSetSubmit}
-        title={setTitle}
-        onTitleChange={setSetTitle}
-        topic={setTopic}
-        onTopicChange={setSetTopic}
-        targetPosition={setTargetPosition}
-        onTargetPositionChange={setSetTargetPosition}
-        cards={cardsInNewSet}
-        onCardsChange={setCardsInNewSet}
-        onOpenImport={() => setIsImportModalOpen(true)}
-        formError={formError}
-        isSubmitting={isSubmittingSet}
-      />
-
       <FlashcardSingleCardModal
         isOpen={isSingleCardModalOpen}
         onClose={() => setIsSingleCardModalOpen(false)}
