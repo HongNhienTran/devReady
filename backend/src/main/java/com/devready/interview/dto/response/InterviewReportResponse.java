@@ -81,4 +81,34 @@ public class InterviewReportResponse {
 
     @Schema(description = "Danh sách năng lực chưa được đánh giá trong buổi phỏng vấn (NOT_ASSESSED)")
     private List<String> unassessedCompetencies;
+
+    @Schema(description = "Nhận định chi tiết chuyên môn (tối đa 2 gạch đầu dòng)")
+    private List<String> technicalDetails;
+
+    @Schema(description = "Gợi ý cải thiện chuyên môn (1 câu ngắn gọn)")
+    private String technicalTip;
+
+    @Schema(description = "Nhận định chi tiết giải quyết vấn đề (tối đa 2 gạch đầu dòng)")
+    private List<String> problemSolvingDetails;
+
+    @Schema(description = "Gợi ý cải thiện giải quyết vấn đề (1 câu ngắn gọn)")
+    private String problemSolvingTip;
+
+    @Schema(description = "Nhận định chi tiết kỹ năng giao tiếp (tối đa 2 gạch đầu dòng)")
+    private List<String> communicationDetails;
+
+    @Schema(description = "Gợi ý cải thiện giao tiếp (1 câu ngắn gọn)")
+    private String communicationTip;
+
+    @Schema(description = "Nhận định chi tiết độ tập trung (tối đa 2 gạch đầu dòng)")
+    private List<String> focusDetails;
+
+    @Schema(description = "Gợi ý cải thiện độ tập trung (1 câu ngắn gọn)")
+    private String focusTip;
+
+    @Schema(description = "Nhận định chi tiết tác phong (tối đa 2 gạch đầu dòng)")
+    private List<String> attireDetails;
+
+    @Schema(description = "Gợi ý cải thiện tác phong (1 câu ngắn gọn)")
+    private String attireTip;
 }

@@ -3,6 +3,7 @@ import {
   TrendingUp,
   TrendingDown,
   CheckCircle2,
+  ChevronDown,
 } from 'lucide-react';
 import { InterviewSession, InterviewProgressionAnalytics } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -18,6 +19,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
 }) => {
   const [analytics, setAnalytics] = useState<InterviewProgressionAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -48,13 +50,9 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 animate-pulse shadow-sm">
-        <div className="h-5 w-44 bg-slate-200 dark:bg-slate-800 rounded-lg mb-3" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
-          ))}
-        </div>
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 animate-pulse shadow-sm flex items-center justify-between">
+        <div className="h-5 w-64 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+        <div className="h-5 w-5 bg-slate-200 dark:bg-slate-800 rounded-full" />
       </div>
     );
   }
@@ -68,108 +66,120 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
   const resolvedList = analytics?.resolvedWeaknesses || [];
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Phân tích tiến bộ qua các buổi phỏng vấn: {session?.position || 'Ứng viên'}
-          </h2>
-        </div>
-      </div>
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden transition-all">
+      {/* Clickable Header with Chevron only */}
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between gap-3 p-5 sm:p-6 text-left cursor-pointer hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
+      >
+        <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+          Phân tích tiến bộ qua các buổi phỏng vấn: {session?.position || 'Ứng viên'}
+        </h2>
+        <ChevronDown
+          className={`w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
 
-      {/* Metrics Grid (Thiết kế đơn giản, gọn gàng) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {/* Metric 1: Total Sessions */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-            Số buổi đã luyện tập
-          </span>
-          <div className="flex items-baseline gap-1.5 pt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {totalSessions}
-            </span>
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">buổi</span>
-          </div>
-        </div>
-
-        {/* Metric 2: Growth Rate */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-            Mức độ tăng trưởng
-          </span>
-          <div className="flex items-baseline gap-1.5 pt-0.5">
-            <span
-              className={`text-xl sm:text-2xl font-black ${isMultiSession
-                ? isPositiveGrowth
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400'
-                : 'text-blue-600 dark:text-blue-400'
-                }`}
-            >
-              {isMultiSession ? `${isPositiveGrowth ? '+' : ''}${growth}%` : 'Mới'}
-            </span>
-            {isMultiSession &&
-              (isPositiveGrowth ? (
-                <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              ) : (
-                <TrendingDown className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              ))}
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            {isMultiSession
-              ? `So với buổi đầu (${analytics?.firstScore ?? 0}đ)`
-              : 'Phiên phỏng vấn đầu tiên'}
-          </p>
-        </div>
-
-        {/* Metric 3: Highest Score */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-            Điểm cao nhất
-          </span>
-          <div className="flex items-baseline gap-1 pt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400">
-              {highestScore}
-            </span>
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/100</span>
-          </div>
-        </div>
-
-        {/* Metric 4: Average Score */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-            Điểm trung bình
-          </span>
-          <div className="flex items-baseline gap-1 pt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {avgScore}
-            </span>
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/100</span>
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            Tỉ lệ đỗ: {analytics?.hireRatePercentage != null ? `${Math.round(analytics.hireRatePercentage)}%` : '--'}
-          </p>
-        </div>
-      </div>
-
-      {/* Resolved Weaknesses Section (Đã thu nhỏ lại, hiển thị tinh gọn) */}
-      {resolvedList.length > 0 && (
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Kỹ năng bạn đã khắc phục qua các buổi:</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {resolvedList.map((weakness, wIdx) => (
-              <span
-                key={wIdx}
-                className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60"
-              >
-                <span>{weakness}</span>
+      {/* Collapsible Content */}
+      {isOpen && (
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-0 border-t border-slate-100 dark:border-slate-800 space-y-4 animate-fadeIn">
+          {/* Metrics Grid (Thiết kế đơn giản, gọn gàng) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4">
+            {/* Metric 1: Total Sessions */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                Số buổi đã luyện tập
               </span>
-            ))}
+              <div className="flex items-baseline gap-1.5 pt-0.5">
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                  {totalSessions}
+                </span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">buổi</span>
+              </div>
+            </div>
+
+            {/* Metric 2: Growth Rate */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                Mức độ tăng trưởng
+              </span>
+              <div className="flex items-baseline gap-1.5 pt-0.5">
+                <span
+                  className={`text-xl sm:text-2xl font-black ${isMultiSession
+                    ? isPositiveGrowth
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                    : 'text-blue-600 dark:text-blue-400'
+                    }`}
+                >
+                  {isMultiSession ? `${isPositiveGrowth ? '+' : ''}${growth}%` : 'Mới'}
+                </span>
+                {isMultiSession &&
+                  (isPositiveGrowth ? (
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <TrendingDown className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  ))}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {isMultiSession
+                  ? `So với buổi đầu (${analytics?.firstScore ?? 0}đ)`
+                  : 'Phiên phỏng vấn đầu tiên'}
+              </p>
+            </div>
+
+            {/* Metric 3: Highest Score */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                Điểm cao nhất
+              </span>
+              <div className="flex items-baseline gap-1 pt-0.5">
+                <span className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400">
+                  {highestScore}
+                </span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/100</span>
+              </div>
+            </div>
+
+            {/* Metric 4: Average Score */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-0.5">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                Điểm trung bình
+              </span>
+              <div className="flex items-baseline gap-1 pt-0.5">
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                  {avgScore}
+                </span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/100</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                Tỉ lệ đỗ: {analytics?.hireRatePercentage != null ? `${Math.round(analytics.hireRatePercentage)}%` : '--'}
+              </p>
+            </div>
           </div>
+
+          {/* Resolved Weaknesses Section (Đã thu nhỏ lại, hiển thị tinh gọn) */}
+          {resolvedList.length > 0 && (
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Kỹ năng bạn đã khắc phục qua các buổi:</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {resolvedList.map((weakness, wIdx) => (
+                  <span
+                    key={wIdx}
+                    className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60"
+                  >
+                    <span>{weakness}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

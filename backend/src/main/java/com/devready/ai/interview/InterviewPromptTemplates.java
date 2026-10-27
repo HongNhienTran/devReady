@@ -199,7 +199,9 @@ public final class InterviewPromptTemplates {
             5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
                - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
                - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
-            6. LƯU Ý ĐẶC BIỆT VỀ COMPETENCIES CHƯA ĐÁNH GIÁ (NOT_ASSESSED): Những năng lực hoặc module không xuất hiện trong buổi phỏng vấn KHÔNG ĐƯỢC tính thành điểm 0 mà phải bỏ qua khi tính trung bình.
+            6. LƯU Ý ĐẶC BIỆT VỀ ĐỘ DÀI VĂN BẢN (BẮT BUỘC):
+               - TẤT CẢ CÁC MỤC NHẬN ĐỊNH VÀ ĐIỂM MẠNH / ĐIỂM YẾU CHỈ ĐƯỢC PHÉP CÓ TỐI ĐA 2 ĐẦU DÒNG (bullets), NGẮN GỌN, SÚC TÍCH, ĐI THẲNG VÀO NĂNG LỰC THỰC TẾ TRONG BUỔI PHỎNG VẤN, KHÔNG VIẾT LAN MAN DÀI DÒNG.
+               - Mỗi gợi ý cải thiện (Tip) chỉ đúng 1 câu ngắn gọn, mang tính hành động cao.
 
             Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
             {
@@ -210,14 +212,39 @@ public final class InterviewPromptTemplates {
               "confidenceScore": 0.0,
               "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
               "strengths": [
-                "Điểm mạnh thứ nhất...",
+                "Điểm mạnh thứ nhất (dựa trên câu trả lời thực tế)...",
                 "Điểm mạnh thứ hai..."
               ],
               "weaknesses": [
                 "Lỗ hổng kiến thức hoặc điểm cần cải thiện thứ nhất...",
                 "Điểm cần cải thiện thứ hai..."
               ],
-              "overallSummary": "Đoạn văn nhận xét tổng quát chuyên nghiệp về năng lực và thái độ của ứng viên.",
+              "overallSummary": "Đoạn văn ngắn gọn (2-3 câu) nhận xét tổng quát chuyên nghiệp của CTO về năng lực của ứng viên.",
+              "technicalDetails": [
+                "Nhận định cụ thể thứ nhất về kiến thức kỹ thuật qua câu trả lời...",
+                "Nhận định cụ thể thứ hai về điểm kỹ thuật nổi bật hoặc thiếu sót..."
+              ],
+              "technicalTip": "1 câu ngắn gọn gợi ý cách nâng cao năng lực chuyên môn.",
+              "problemSolvingDetails": [
+                "Nhận định cụ thể thứ nhất về cách ứng viên tiếp cận và bóc tách vấn đề...",
+                "Nhận định cụ thể thứ hai về tư duy logic/giải pháp..."
+              ],
+              "problemSolvingTip": "1 câu ngắn gọn gợi ý cải thiện tư duy giải quyết vấn đề.",
+              "communicationDetails": [
+                "Nhận định cụ thể thứ nhất về sự mạch lạc và cấu trúc trả lời...",
+                "Nhận định cụ thể thứ hai về phong thái giao tiếp, lập luận..."
+              ],
+              "communicationTip": "1 câu ngắn gọn gợi ý tối ưu kỹ năng giao tiếp và lập luận.",
+              "focusDetails": [
+                "Nhận định thứ nhất về độ tập trung ánh mắt webcam...",
+                "Nhận định thứ hai về tương tác mắt..."
+              ],
+              "focusTip": "1 câu ngắn gọn gợi ý duy trì sự tập trung trước webcam.",
+              "attireDetails": [
+                "Nhận định thứ nhất về trang phục và tác phong phỏng vấn...",
+                "Nhận định thứ hai về góc máy, ánh sáng và bối cảnh..."
+              ],
+              "attireTip": "1 câu ngắn gọn gợi ý hoàn thiện tác phong phỏng vấn.",
               "starBreakdown": [
                 "Situation: Phân tích bối cảnh...",
                 "Task: Phân tích cách ứng viên xác định bài toán...",

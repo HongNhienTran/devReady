@@ -32,14 +32,6 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
-  const expandAll = () => {
-    setExpandedId('ALL');
-  };
-
-  const collapseAll = () => {
-    setExpandedId(null);
-  };
-
   const getScoreBadgeClass = (score: number) => {
     if (score >= 80) {
       return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
@@ -63,19 +55,15 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               {answeredCount}/{questions.length} đã trả lời
             </span>
           </div>
-          <p className="text-sm sm:text-[15px] font-semibold text-slate-700 dark:text-slate-300">
-            Xem lại câu trả lời thực tế của bạn kèm phân tích chuyên môn, bài làm mẫu và gợi ý cải thiện
-          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setIsSectionOpen((prev) => !prev)}
-          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 shadow-xs ${
-            isSectionOpen
-              ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600'
-              : 'bg-blue-600 hover:bg-blue-700 text-white'
-          }`}
+          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 shadow-xs ${isSectionOpen
+            ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600'
+            : 'bg-blue-600 hover:bg-blue-700 text-white'
+            }`}
         >
           {isSectionOpen ? (
             <>
@@ -96,31 +84,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
       {/* Collapsible Questions List */}
       {isSectionOpen && (
         <div className="space-y-4 pt-1 animate-fadeIn">
-          {/* Controls: Mở rộng tất cả / Thu gọn tất cả */}
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 pb-1">
-            <span>Hiển thị câu hỏi và nhận xét đánh giá chi tiết</span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={expandAll}
-                className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition cursor-pointer"
-              >
-                Mở rộng tất cả
-              </button>
-              <span>•</span>
-              <button
-                type="button"
-                onClick={collapseAll}
-                className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition cursor-pointer"
-              >
-                Thu gọn tất cả
-              </button>
-            </div>
-          </div>
-
           <div className="space-y-4">
             {questions.map((q) => {
-              const isExpanded = expandedId === 'ALL' || expandedId === q.id;
+              const isExpanded = expandedId === q.id;
               const hasAnswer = Boolean(
                 q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
               );
@@ -133,11 +99,10 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               return (
                 <div
                   key={q.id}
-                  className={`rounded-2xl border transition overflow-hidden ${
-                    isExpanded
-                      ? 'bg-slate-50/60 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700'
-                      : 'bg-white dark:bg-slate-800/40 border-slate-300 dark:border-slate-700'
-                  }`}
+                  className={`rounded-2xl border transition overflow-hidden ${isExpanded
+                    ? 'bg-slate-50/60 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700'
+                    : 'bg-white dark:bg-slate-800/40 border-slate-300 dark:border-slate-700'
+                    }`}
                 >
                   {/* Accordion Header */}
                   <button
@@ -164,11 +129,6 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           {q.isFollowUp && (
                             <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               Câu hỏi đào sâu
-                            </span>
-                          )}
-                          {!hasAnswer && (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                              Có câu trả lời mẫu
                             </span>
                           )}
                         </div>

@@ -50,9 +50,6 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm">Chat tương tác</span>
-                {isChat && (
-                  <span className="w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400" />
-                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Tương tác gõ phím chat cùng Devie
@@ -79,9 +76,6 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
             <div className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm">Video Call</span>
-                {isVideo && (
-                  <span className="w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400" />
-                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Tương tác thoại giọng nói cùng AI Avatar
@@ -117,15 +111,6 @@ export const Step3ModeConfig: React.FC<Step3ModeConfigProps> = ({
                 <span className="font-bold text-sm text-slate-900 dark:text-white">
                   Bao gồm Live Coding thực hành
                 </span>
-                {includeCoding ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                    Đã bật
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
-                    Tắt (Không code)
-                  </span>
-                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {includeCoding
