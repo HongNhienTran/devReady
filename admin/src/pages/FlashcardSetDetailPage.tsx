@@ -473,9 +473,6 @@ export const FlashcardSetDetailPage: React.FC = () => {
               onDeleteCard={handleDeleteCard}
               onMoveUp={handleMoveUp}
               onMoveDown={handleMoveDown}
-              onSave={handleSave}
-              isSaving={isSaving}
-              isCreatingNewSet={isCreatingNewSet}
             />
           ) : (
             <FlashcardSetPreviewTab cards={cards} topic={topic} />

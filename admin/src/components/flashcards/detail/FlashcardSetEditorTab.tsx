@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { MoveUp, MoveDown, Trash2, Plus, Save, Sparkles } from 'lucide-react';
+import { MoveUp, MoveDown, Trash2, Plus } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
 
 // Component phụ giúp Textarea tự động giãn chiều cao
@@ -42,9 +42,6 @@ interface FlashcardSetEditorTabProps {
   onMoveDown: (index: number) => void;
   onDeleteCard: (index: number) => void;
   onAddBlankCard: () => void;
-  onSave: () => void;
-  isSaving: boolean;
-  isCreatingNewSet: boolean;
 }
 
 const formatPositionLabel = (pos: string) => {
@@ -77,9 +74,6 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
   onMoveDown,
   onDeleteCard,
   onAddBlankCard,
-  onSave,
-  isSaving,
-  isCreatingNewSet,
 }) => {
   // Ensure current topic and position exist in options list
   const displayTopics = useMemo(() => {
@@ -263,31 +257,11 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
       <button
         type="button"
         onClick={onAddBlankCard}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:bg-blue-50/40 py-3.5 text-xs font-bold text-slate-800 hover:border-blue-500 hover:text-blue-600 transition cursor-pointer"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:bg-blue-50/40 py-3.5 text-xs font-bold text-slate-800 hover:border-blue-500 hover:text-blue-600 transition cursor-pointer mb-6"
       >
         <Plus className="h-4 w-4 text-blue-600" />
         <span>Thêm thẻ mới (#{cards.length + 1})</span>
       </button>
-
-      {/* Thanh hành động lưu ở cuối trang */}
-      <div className="flex items-center justify-between pt-3 pb-6 border-t border-slate-300">
-        <span className="text-xs font-semibold text-slate-700">
-          Tổng cộng: <strong>{cards.length} thẻ</strong> (tối thiểu 5 thẻ)
-        </span>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={isSaving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-xs whitespace-nowrap transition disabled:opacity-50 cursor-pointer"
-        >
-          {isSaving ? (
-            <Sparkles className="h-4 w-4 animate-spin shrink-0" />
-          ) : (
-            <Save className="h-4 w-4 shrink-0" />
-          )}
-          <span>{isSaving ? 'Đang lưu...' : isCreatingNewSet ? 'Tạo bộ thẻ' : 'Lưu thay đổi'}</span>
-        </button>
-      </div>
     </div>
   );
 };
