@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Pencil, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
-import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
+import { FlashcardSetCardsImportModal } from '@/components/flashcards/detail/FlashcardSetCardsImportModal';
 import { FlashcardSetDetailSidebar } from '@/components/flashcards/detail/FlashcardSetDetailSidebar';
 import { FlashcardSetDetailHeader } from '@/components/flashcards/detail/FlashcardSetDetailHeader';
 import { FlashcardSetEditorTab } from '@/components/flashcards/detail/FlashcardSetEditorTab';
@@ -222,13 +222,16 @@ export const FlashcardSetDetailPage: React.FC = () => {
     setCards(next);
   };
 
-  const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
-    const result = await adminLearningService.importFlashcards(file);
-    const dupNotice = summary?.removedDuplicatesCount
-      ? `\nĐã tự động loại bỏ: ${summary.removedDuplicatesCount} dòng trùng lặp.`
-      : '';
-    alert(`Import thành công!\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}${dupNotice}`);
-    await Promise.all([loadAllSets(), loadSetDetail()]);
+  const handleAddCardsFromImport = (importedCards: { term: string; definition: string }[]) => {
+    const newCards: FlashcardCardItem[] = importedCards.map((c, idx) => ({
+      term: c.term.trim(),
+      definition: c.definition.trim(),
+      sortOrder: cards.length + idx + 1,
+    }));
+    setCards((prev) => [...prev, ...newCards]);
+    alert(
+      `Đã thêm thành công ${newCards.length} thẻ vào bộ hiện tại. Hãy kiểm tra và nhấn "Lưu thay đổi" (hoặc "Tạo bộ thẻ") để lưu trữ.`
+    );
   };
 
   // ==========================================
@@ -481,11 +484,11 @@ export const FlashcardSetDetailPage: React.FC = () => {
       </main>
 
       {/* Modals */}
-      <FlashcardImportModal
+      <FlashcardSetCardsImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onImport={handleImportCards}
-        targetSetName={title}
+        targetSetName={isCreatingNewSet ? (title.trim() || 'Bộ thẻ mới') : savedTitle}
+        onAddCards={handleAddCardsFromImport}
       />
 
       <FlashcardPoolPickerModal
