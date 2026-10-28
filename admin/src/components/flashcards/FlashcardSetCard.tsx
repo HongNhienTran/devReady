@@ -1,6 +1,7 @@
 import React from 'react';
 import { Layers, CheckCircle2, AlertTriangle, Users, Trash2, MoreHorizontal } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 interface FlashcardSetCardProps {
   set: FlashcardSetItem;
@@ -67,27 +68,16 @@ const PALETTES: Palette[] = [
   },
 ];
 
-const getCardPalette = (position?: string, topic?: string, id?: string): Palette => {
+const getCardPalette = (position?: string, topic?: string): Palette => {
   const pos = (position || '').toUpperCase();
   const top = (topic || '').toUpperCase();
 
   if (pos.includes('DEVOPS')) return PALETTES[4]; // Teal
   if (pos.includes('FULLSTACK')) return PALETTES[5]; // Pink
-  if (pos.includes('FRONTEND')) {
-    if (top.includes('SCRIPT') || top.includes('JS') || top.includes('REACT')) return PALETTES[1]; // Purple
-    return PALETTES[0]; // Sky Blue
-  }
-  if (pos.includes('BACKEND')) {
-    if (top.includes('DATA') || top.includes('SQL')) return PALETTES[2]; // Warm Amber
-    return PALETTES[3]; // Mint Green
-  }
+  if (pos.includes('FRONTEND')) return PALETTES[3]; // Sky Blue
+  if (pos.includes('BACKEND')) return PALETTES[2]; // Mint Green
   if (pos.includes('MOBILE')) return PALETTES[1]; // Purple
-
-  // Fallback hash
-  const hash = Math.abs(
-    (String(id || '') + pos + top).split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
-  );
-  return PALETTES[hash % PALETTES.length];
+  return PALETTES[0];
 };
 
 export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
@@ -98,7 +88,7 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
   const totalCards = set.total || set.cardsCount || set.cards?.length || set.flashcards?.length || 0;
   const attemptCount = set.attemptCount ?? 0;
   const canDelete = attemptCount === 0;
-  const palette = getCardPalette(set.targetPosition, set.topic, set.id);
+  const palette = getCardPalette(set.targetPosition, set.topic);
 
   return (
     <div
@@ -109,11 +99,11 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
         {/* Top Row: Tags & Action */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Target Position Pill */}
+            {/* Target Position Pill (Tiếng Việt) */}
             <span
               className={`rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${palette.posBg} ${palette.posText}`}
             >
-              {set.targetPosition || 'FRONTEND_DEVELOPER'}
+              {formatPositionToVietnamese(set.targetPosition)}
             </span>
 
             {/* Topic Pill */}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { FLASHCARD_POSITION_OPTIONS } from '@/utils/flashcardPositionUtils';
 
 interface FlashcardSetSettingsTabProps {
   title: string;
@@ -93,12 +94,11 @@ export const FlashcardSetSettingsTab: React.FC<FlashcardSetSettingsTabProps> = (
               ].includes(targetPosition) && (
                 <option value={targetPosition}>{targetPosition}</option>
               )}
-              <option value="BACKEND_DEVELOPER">Backend Developer</option>
-              <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
-              <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
-              <option value="DEVOPS_ENGINEER">DevOps Engineer</option>
-              <option value="MOBILE_DEVELOPER">Mobile Developer</option>
-              <option value="OTHER">Vị trí khác</option>
+              {FLASHCARD_POSITION_OPTIONS.filter((o) => o.value !== 'ALL').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>

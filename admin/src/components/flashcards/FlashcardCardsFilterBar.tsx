@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, RefreshCw, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 export type CardSortOption = 'NEWEST' | 'OLDEST' | 'TERM_AZ' | 'TERM_ZA';
 
@@ -64,7 +65,11 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả vị trí</option>
-          {positions.map((position) => <option key={position} value={position}>{position}</option>)}
+          {positions.map((position) => (
+            <option key={position} value={position}>
+              {formatPositionToVietnamese(position)}
+            </option>
+          ))}
         </select>
 
         <select
