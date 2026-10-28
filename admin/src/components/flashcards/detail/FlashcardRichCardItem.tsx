@@ -381,7 +381,7 @@ export const FlashcardRichCardItem: React.FC<FlashcardRichCardItemProps> = ({
   onDeleteCard,
 }) => {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 transition">
+    <div className="rounded-2xl border-2 border-slate-200 bg-blue-50 p-5 shadow-xs hover:border-slate-300 transition">
       {/* 1. Header của thẻ: Số thứ tự và nút điều khiển */}
       <div className="flex items-center justify-between mb-3.5">
         <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export const FlashcardRichCardItem: React.FC<FlashcardRichCardItemProps> = ({
       </div>
 
       {/* 2. Hai cột: Thuật ngữ (Trái) & Định nghĩa (Phải) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch ">
         <FlashcardRichFieldEditor
           label="Thuật ngữ / Câu hỏi"
           value={card.term}

@@ -8,6 +8,7 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+  className?: string;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -16,6 +17,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   maxWidth = 'lg',
+  className,
 }) => {
   useEffect(() => {
     if (isOpen) {
@@ -51,11 +53,12 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         className={clsx(
           'relative w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-2xl z-10 animate-fadeIn',
-          maxWidths[maxWidth]
+          maxWidths[maxWidth],
+          className
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-5">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-5 shrink-0">
           {title ? (
             <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               {title}

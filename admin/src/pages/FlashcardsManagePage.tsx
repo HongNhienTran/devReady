@@ -17,7 +17,10 @@ import {
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
 import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
-import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
+import {
+  FlashcardFeedbackModal,
+  FlashcardFeedbackType,
+} from '@/components/flashcards/FlashcardFeedbackModal';
 
 export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
@@ -43,8 +46,19 @@ export const FlashcardsManagePage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
 
-  // Delete Set Confirmation
-  const [deletingSet, setDeletingSet] = useState<FlashcardSetItem | null>(null);
+  // 1 Modal duy nhất dùng chung cho mọi xác nhận xóa, cảnh báo & thông báo
+  const [feedbackModal, setFeedbackModal] = useState<{
+    type?: FlashcardFeedbackType;
+    title: string;
+    message: string | React.ReactNode;
+    confirmText?: string;
+    confirmVariant?: 'primary' | 'danger' | 'secondary';
+    cancelText?: string;
+    cancelVariant?: 'secondary' | 'outline' | 'danger' | 'ghost';
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    isLoading?: boolean;
+  } | null>(null);
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -218,21 +232,43 @@ export const FlashcardsManagePage: React.FC = () => {
     navigate('/flashcards/sets/new');
   };
 
-  const handleConfirmDeleteSet = async () => {
-    if (!deletingSet) return;
-    if ((deletingSet.attemptCount ?? 0) > 0) {
-      setDeletingSet(null);
-      alert('Không thể xóa bộ flashcard đã có lượt tham gia.');
+  const handleRequestDeleteSet = (set: FlashcardSetItem) => {
+    if ((set.attemptCount ?? 0) > 0) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Không thể xóa bộ flashcard',
+        message: `Bộ flashcard "${set.title}" đã có lượt tham gia học tập của ứng viên nên không thể xóa để bảo toàn dữ liệu lịch sử.`,
+        confirmText: 'Đã hiểu',
+      });
       return;
     }
-    try {
-      await adminLearningService.deleteFlashcardSet(deletingSet.id);
-      setDeletingSet(null);
-      loadFlashcardSets();
-    } catch (err) {
-      console.error('Failed to delete set:', err);
-      alert('Không thể xóa bộ flashcard. Vui lòng thử lại.');
-    }
+
+    setFeedbackModal({
+      type: 'danger',
+      title: 'Xác nhận xóa bộ flashcard',
+      message: `Bạn có chắc chắn muốn xóa bộ thẻ "${set.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`,
+      cancelText: 'Hủy bỏ',
+      cancelVariant: 'secondary',
+      confirmText: 'Xác nhận xóa bộ thẻ',
+      confirmVariant: 'danger',
+      onCancel: () => setFeedbackModal(null),
+      onConfirm: async () => {
+        setFeedbackModal((prev) => (prev ? { ...prev, isLoading: true } : null));
+        try {
+          await adminLearningService.deleteFlashcardSet(set.id);
+          setFeedbackModal(null);
+          loadFlashcardSets();
+        } catch (err) {
+          console.error('Failed to delete set:', err);
+          setFeedbackModal({
+            type: 'danger',
+            title: 'Xóa bộ flashcard thất bại',
+            message: 'Đã xảy ra lỗi khi xóa bộ flashcard này. Vui lòng kiểm tra lại kết nối hoặc thử lại sau.',
+            confirmText: 'Đóng',
+          });
+        }
+      },
+    });
   };
 
   const handleSaveSingleCard = async (e: React.FormEvent) => {
@@ -242,7 +278,12 @@ export const FlashcardsManagePage: React.FC = () => {
     const techVal = editingSingleCard?.tech || editingSingleCard?.technology || 'Java';
 
     if (!termVal.trim() || !defVal.trim()) {
-      alert('Vui lòng nhập đầy đủ thuật ngữ và định nghĩa');
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Thông tin thẻ chưa đầy đủ',
+        message: 'Vui lòng nhập đầy đủ thuật ngữ (mặt trước) và giải thích (mặt sau) trước khi lưu thẻ flashcard.',
+        confirmText: 'Tiếp tục nhập',
+      });
       return;
     }
 
@@ -267,17 +308,60 @@ export const FlashcardsManagePage: React.FC = () => {
       loadIndividualCards();
     } catch (err) {
       console.error('Failed to save flashcard:', err);
-      alert('Không thể lưu thẻ flashcard. Vui lòng thử lại.');
+      setFeedbackModal({
+        type: 'danger',
+        title: 'Lưu thẻ flashcard thất bại',
+        message: 'Không thể lưu thẻ flashcard vào hệ thống. Vui lòng kiểm tra lại kết nối hoặc thử lại sau.',
+        confirmText: 'Đóng',
+      });
     }
   };
 
   const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
-    const result = await adminLearningService.importFlashcards(file);
-    const dupNotice = summary?.removedDuplicatesCount
-      ? `\nĐã tự động loại bỏ: ${summary.removedDuplicatesCount} dòng trùng lặp.`
-      : '';
-    alert(`Import thành công!\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}${dupNotice}`);
-    await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
+    try {
+      const result = await adminLearningService.importFlashcards(file);
+      setFeedbackModal({
+        type: 'success',
+        title: 'Nhập dữ liệu thành công',
+        message: (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Dữ liệu flashcard từ file đã được nhập vào hệ thống thành công:
+            </p>
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2 border border-slate-200 dark:border-slate-700 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Số bộ thẻ đã tạo:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {result.data?.setsCreated || 0} bộ
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Số flashcard đã tạo:</span>
+                <span className="font-bold text-emerald-600">
+                  {result.data?.flashcardsCreated || 0} thẻ
+                </span>
+              </div>
+              {summary?.removedDuplicatesCount ? (
+                <div className="flex items-center justify-between text-amber-600">
+                  <span>Dòng trùng lặp đã loại bỏ:</span>
+                  <span className="font-bold">{summary.removedDuplicatesCount} dòng</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ),
+        confirmText: 'Hoàn tất và xem danh sách',
+      });
+      await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
+    } catch (err: any) {
+      console.error('Failed to import cards:', err);
+      setFeedbackModal({
+        type: 'danger',
+        title: 'Import thẻ flashcard thất bại',
+        message: err.message || 'Không thể import file. Vui lòng kiểm tra lại định dạng file mẫu.',
+        confirmText: 'Đóng',
+      });
+    }
   };
 
   return (
@@ -349,7 +433,7 @@ export const FlashcardsManagePage: React.FC = () => {
                   key={set.id}
                   set={set}
                   onNavigateDetail={(id) => navigate(`/flashcards/sets/${id}`)}
-                  onDelete={setDeletingSet}
+                  onDelete={handleRequestDeleteSet}
                 />
               ))}
             </div>
@@ -501,18 +585,26 @@ export const FlashcardsManagePage: React.FC = () => {
         onCardChange={setEditingSingleCard}
       />
 
-      <FlashcardDeleteModal
-        isOpen={!!deletingSet}
-        title="Xác nhận xóa bộ flashcard"
-        message={`Bạn có chắc chắn muốn xóa bộ thẻ "${deletingSet?.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`}
-        onClose={() => setDeletingSet(null)}
-        onConfirm={handleConfirmDeleteSet}
-      />
-
       <FlashcardImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         onImport={handleImportCards}
+      />
+
+      {/* 1 Modal duy nhất tái sử dụng cho toàn bộ thông báo, cảnh báo, xác nhận & xóa */}
+      <FlashcardFeedbackModal
+        isOpen={Boolean(feedbackModal)}
+        onClose={() => setFeedbackModal(null)}
+        type={feedbackModal?.type || 'info'}
+        title={feedbackModal?.title || ''}
+        message={feedbackModal?.message}
+        confirmText={feedbackModal?.confirmText || 'Đã hiểu'}
+        confirmVariant={feedbackModal?.confirmVariant || 'primary'}
+        onConfirm={feedbackModal?.onConfirm || (() => setFeedbackModal(null))}
+        cancelText={feedbackModal?.cancelText}
+        cancelVariant={feedbackModal?.cancelVariant}
+        onCancel={feedbackModal?.onCancel || (() => setFeedbackModal(null))}
+        isLoading={feedbackModal?.isLoading}
       />
     </div>
   );

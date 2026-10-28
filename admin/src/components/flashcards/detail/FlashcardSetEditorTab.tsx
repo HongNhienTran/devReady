@@ -167,10 +167,8 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
       </div>
 
       {/* Thanh chân trang: Ghi chú định dạng & Nút thêm thẻ mới theo thiết kế */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-8">
-        <p className="text-xs text-slate-500">
-          Định dạng văn bản và chèn code trực tiếp vào nội dung thẻ
-        </p>
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3 pb-8">
+
 
         <button
           type="button"
