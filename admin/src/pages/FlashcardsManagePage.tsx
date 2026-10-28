@@ -353,12 +353,7 @@ export const FlashcardsManagePage: React.FC = () => {
       await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
     } catch (err: any) {
       console.error('Failed to import cards:', err);
-      setFeedbackModal({
-        type: 'danger',
-        title: 'Import thẻ flashcard thất bại',
-        message: err.message || 'Không thể import file. Vui lòng kiểm tra lại định dạng file mẫu.',
-        confirmText: 'Đóng',
-      });
+      throw err;
     }
   };
 
