@@ -14,27 +14,27 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
 }) => {
   const statCards = [
     {
-      title: 'Tổng số Ứng viên',
+      title: 'Ứng viên Đăng ký (Unique Candidates)',
       value: stats?.totalCandidates ?? 0,
-      subValue: `Trên tổng số ${stats?.totalUsers ?? 0} tài khoản`,
+      subValue: `${stats?.totalCandidates ?? 0} ứng viên / ${stats?.totalUsers ?? 0} tài khoản`,
       icon: Users,
     },
     {
-      title: 'Phiên Phỏng vấn',
+      title: 'Tổng Phiên Phỏng vấn',
       value: stats?.totalInterviews ?? 0,
-      subValue: `${stats?.completedInterviews ?? 0} phiên hoàn thành đánh giá`,
+      subValue: `Hoàn tất: ${stats?.interviewCompletionRate?.toFixed(1) ?? '0.0'}% (${stats?.completedInterviews ?? 0}/${stats?.totalInterviews ?? 0} phiên)`,
       icon: Video,
     },
     {
-      title: 'Lượt Phân tích CV',
+      title: 'Lượt Phân tích CV (ATS)',
       value: stats?.totalCvEvaluations ?? 0,
-      subValue: 'Hồ sơ đã quét qua hệ thống',
+      subValue: `${stats?.totalCvEvaluations ?? 0} lượt phân tích trên ${stats?.totalUploadedCvs ?? 0} hồ sơ CV`,
       icon: FileText,
     },
     {
-      title: 'Điểm Phỏng vấn Trung bình',
-      value: stats ? `${stats.averageScore.toFixed(1)} / 100` : '0.0 / 100',
-      subValue: 'Thang điểm đánh giá chuẩn',
+      title: 'Điểm Đánh giá Trung bình',
+      value: stats && stats.totalAssessedSessions > 0 ? `${stats.averageScore.toFixed(1)} / 100` : '0.0 / 100',
+      subValue: `Tổng hợp từ ${stats?.totalAssessedSessions ?? 0} phiên có điểm`,
       icon: Award,
     },
   ];

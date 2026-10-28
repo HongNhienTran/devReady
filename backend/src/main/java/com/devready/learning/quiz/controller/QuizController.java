@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -86,5 +87,13 @@ public class QuizController {
             @Valid @RequestBody UpdateQuizRequest request) {
         QuizResponse response = quizService.updateQuiz(quizId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật bài trắc nghiệm thành công"));
+    }
+
+    @DeleteMapping("/{quizId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Xóa bài trắc nghiệm (Admin)")
+    public ResponseEntity<ApiResponse<Void>> deleteQuiz(@PathVariable Long quizId) {
+        quizService.deleteQuiz(quizId);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa bài trắc nghiệm thành công"));
     }
 }

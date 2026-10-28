@@ -15,7 +15,9 @@ export const DashboardRecentActivitySection: React.FC<DashboardRecentActivitySec
       <div className="lg:col-span-5 space-y-3">
         <Card className="p-4 bg-white border-slate-200/90 shadow-2xs">
           <p className="text-xs font-semibold text-slate-500">Ngân hàng câu hỏi Quiz</p>
-          <h4 className="text-lg font-bold text-slate-900 mt-0.5">149 câu hỏi chuẩn hóa</h4>
+          <h4 className="text-lg font-bold text-slate-900 mt-0.5">
+            {stats?.totalQuizQuestions ?? 0} câu hỏi chuẩn hóa
+          </h4>
           <p className="text-xs text-slate-500 mt-1">
             Bao gồm các bộ đề Java, Python, React, TypeScript, SQL...
           </p>
@@ -23,7 +25,9 @@ export const DashboardRecentActivitySection: React.FC<DashboardRecentActivitySec
 
         <Card className="p-4 bg-white border-slate-200/90 shadow-2xs">
           <p className="text-xs font-semibold text-slate-500">Kho thẻ Flashcards</p>
-          <h4 className="text-lg font-bold text-slate-900 mt-0.5">8 bộ thẻ • 70 thẻ học tập</h4>
+          <h4 className="text-lg font-bold text-slate-900 mt-0.5">
+            {stats?.totalFlashcardSets ?? 0} bộ thẻ • {stats?.totalFlashcards ?? 0} thẻ học tập
+          </h4>
           <p className="text-xs text-slate-500 mt-1">
             Luyện tập và ghi nhớ theo phương pháp Spaced Repetition
           </p>

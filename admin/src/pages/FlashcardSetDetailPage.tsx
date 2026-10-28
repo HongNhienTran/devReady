@@ -1,16 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Pencil, Eye, Info, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Pencil, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
-import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
+import { FlashcardSetCardsImportModal } from '@/components/flashcards/detail/FlashcardSetCardsImportModal';
 import { FlashcardSetDetailSidebar } from '@/components/flashcards/detail/FlashcardSetDetailSidebar';
 import { FlashcardSetDetailHeader } from '@/components/flashcards/detail/FlashcardSetDetailHeader';
 import { FlashcardSetEditorTab } from '@/components/flashcards/detail/FlashcardSetEditorTab';
 import { FlashcardSetPreviewTab } from '@/components/flashcards/detail/FlashcardSetPreviewTab';
-import { FlashcardSetSettingsTab } from '@/components/flashcards/detail/FlashcardSetSettingsTab';
 import { FlashcardPoolPickerModal } from '@/components/flashcards/detail/FlashcardPoolPickerModal';
-import { FlashcardQuickCreateModal } from '@/components/flashcards/detail/FlashcardQuickCreateModal';
 
 export const FlashcardSetDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -25,7 +23,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
   } | null;
 
   // Sidebar Sets Navigation
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [allSets, setAllSets] = useState<FlashcardSetItem[]>([]);
   const [isLoadingAllSets, setIsLoadingAllSets] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState('');
@@ -47,24 +45,64 @@ export const FlashcardSetDetailPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('Java');
   const [savedTitle, setSavedTitle] = useState('');
-  const [savedTopic, setSavedTopic] = useState('Java');
   const [targetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
   const [cards, setCards] = useState<FlashcardCardItem[]>([]);
 
-  // Active View Tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS'
-  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>('EDITOR');
+  // Filter options for Topic & Position
+  const [topicOptions, setTopicOptions] = useState<string[]>([
+    'Java',
+    'Spring Boot',
+    'React',
+    'TypeScript',
+    'Node.js',
+    'DevOps & Docker',
+    'Database & SQL',
+    'System Design',
+    'OTHER',
+  ]);
+  const [positionOptions, setPositionOptions] = useState<string[]>([
+    'BACKEND_DEVELOPER',
+    'FRONTEND_DEVELOPER',
+    'FULLSTACK_DEVELOPER',
+    'DEVOPS_ENGINEER',
+    'MOBILE_DEVELOPER',
+  ]);
+
+  // Active View Tab: 'EDITOR' | 'PREVIEW'
+  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW'>('EDITOR');
 
   // Modals
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [poolCards, setPoolCards] = useState<FlashcardItem[]>([]);
   const [isLoadingPool, setIsLoadingPool] = useState(false);
-  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
+
+  // Load filter options (topics & positions)
+  useEffect(() => {
+    const loadFilterOptions = async () => {
+      try {
+        const response = await adminLearningService.getFlashcardFilterOptions();
+        if (response.data?.technologies && response.data.technologies.length > 0) {
+          const techs = [...response.data.technologies];
+          if (!techs.includes('OTHER')) techs.push('OTHER');
+          setTopicOptions(techs);
+        }
+        if (response.data?.positions && response.data.positions.length > 0) {
+          const positions = [...response.data.positions];
+          if (!positions.includes('OTHER')) positions.push('OTHER');
+          setPositionOptions(positions);
+        }
+      } catch (error) {
+        console.error('Failed to load flashcard filter options:', error);
+      }
+    };
+    loadFilterOptions();
+  }, []);
 
   // ==========================================
   // LOAD ALL SETS (FOR SIDEBAR / SWITCHER)
   // ==========================================
-  const loadAllSets = async () => {
+  const loadAllSets = useCallback(async () => {
     setIsLoadingAllSets(true);
     try {
       const res = await adminLearningService.getFlashcardSets({
@@ -79,23 +117,22 @@ export const FlashcardSetDetailPage: React.FC = () => {
     } finally {
       setIsLoadingAllSets(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadAllSets();
-  }, [id]);
+  }, [loadAllSets, id]);
 
   // ==========================================
   // LOAD CURRENT SET DETAIL
   // ==========================================
-  const loadSetDetail = async () => {
+  const loadSetDetail = useCallback(async () => {
     if (isCreatingNewSet) {
       const initialTitle = draftState?.title || '';
       const initialTopic = draftState?.topic || 'Java';
       setTitle(initialTitle);
       setTopic(initialTopic);
       setSavedTitle(initialTitle);
-      setSavedTopic(initialTopic);
       setSetTargetPosition(draftState?.targetPosition || 'BACKEND_DEVELOPER');
       setCards([
         { term: '', definition: '', sortOrder: 1 },
@@ -124,7 +161,6 @@ export const FlashcardSetDetailPage: React.FC = () => {
         setTitle(loadedTitle);
         setTopic(loadedTopic);
         setSavedTitle(loadedTitle);
-        setSavedTopic(loadedTopic);
         setSetTargetPosition(res.data.targetPosition || 'BACKEND_DEVELOPER');
         const list = res.data.cards || res.data.flashcards || [];
         setCards(list);
@@ -135,11 +171,11 @@ export const FlashcardSetDetailPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [id, isCreatingNewSet, draftState?.title, draftState?.topic, draftState?.targetPosition]);
 
   useEffect(() => {
     loadSetDetail();
-  }, [id, isCreatingNewSet, draftState?.title, draftState?.topic, draftState?.targetPosition]);
+  }, [loadSetDetail]);
 
   // ==========================================
   // CARD EDITING ACTIONS
@@ -186,13 +222,16 @@ export const FlashcardSetDetailPage: React.FC = () => {
     setCards(next);
   };
 
-  const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
-    const result = await adminLearningService.importFlashcards(file);
-    const dupNotice = summary?.removedDuplicatesCount
-      ? `\nĐã tự động loại bỏ: ${summary.removedDuplicatesCount} dòng trùng lặp.`
-      : '';
-    alert(`Import thành công!\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}${dupNotice}`);
-    await Promise.all([loadAllSets(), loadSetDetail()]);
+  const handleAddCardsFromImport = (importedCards: { term: string; definition: string }[]) => {
+    const newCards: FlashcardCardItem[] = importedCards.map((c, idx) => ({
+      term: c.term.trim(),
+      definition: c.definition.trim(),
+      sortOrder: cards.length + idx + 1,
+    }));
+    setCards((prev) => [...prev, ...newCards]);
+    alert(
+      `Đã thêm thành công ${newCards.length} thẻ vào bộ hiện tại. Hãy kiểm tra và nhấn "Lưu thay đổi" (hoặc "Tạo bộ thẻ") để lưu trữ.`
+    );
   };
 
   // ==========================================
@@ -260,6 +299,13 @@ export const FlashcardSetDetailPage: React.FC = () => {
     );
   };
 
+  const handleNavigateToCreateNew = () => {
+    confirmLeaveNewSet(
+      () => undefined,
+      () => navigate('/flashcards/sets/new')
+    );
+  };
+
   // ==========================================
   // SAVE CHANGES
   // ==========================================
@@ -268,7 +314,6 @@ export const FlashcardSetDetailPage: React.FC = () => {
     const existingSetId = id as string;
     if (!title.trim()) {
       alert('Vui lòng nhập tiêu đề cho bộ flashcard.');
-      setActiveTab('SETTINGS');
       return;
     }
 
@@ -277,14 +322,12 @@ export const FlashcardSetDetailPage: React.FC = () => {
     ).length;
     if (completedCardCount < 5) {
       alert(`Bạn cần nhập đủ tối thiểu 5 thẻ flashcard. Hiện tại mới có ${completedCardCount} thẻ hoàn chỉnh.`);
-      setActiveTab('EDITOR');
       return;
     }
 
     const hasEmpty = cards.some((c) => !c.term.trim() || !c.definition.trim());
     if (hasEmpty) {
       alert('Có thẻ bị bỏ trống thuật ngữ hoặc định nghĩa. Vui lòng kiểm tra lại trước khi lưu.');
-      setActiveTab('EDITOR');
       return;
     }
 
@@ -310,11 +353,13 @@ export const FlashcardSetDetailPage: React.FC = () => {
         : await adminLearningService.updateFlashcardSet(existingSetId, payload);
 
       setSavedTitle(payload.title);
-      setSavedTopic(payload.topic);
       setSaveSuccess(true);
 
       if (isCreatingNewSet && response.data?.id) {
-        navigate('/flashcards', { replace: true });
+        navigate(`/flashcards/sets/${response.data.id}`, {
+          replace: true,
+          state: { showSaveSuccess: true },
+        });
       } else {
         await loadAllSets();
       }
@@ -326,26 +371,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
     }
   };
 
-  // Quick Create New Set
-  const handleQuickCreateSet = async (
-    payload?: { title?: string; topic?: string; targetPosition?: string }
-  ) => {
-    const defaultTitle = payload?.title?.trim() || `Bộ thẻ mới ${new Date().toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })}`;
-    navigate('/flashcards/sets/new', {
-      state: {
-        title: defaultTitle,
-        topic: payload?.topic || 'Java',
-        targetPosition: payload?.targetPosition || 'BACKEND_DEVELOPER',
-      },
-    });
-  };
-
   return (
-    <div className="flex h-[calc(100vh-4rem)] -m-4 sm:-m-5 lg:-m-6 overflow-hidden bg-slate-50/50">
+    <div className="relative flex h-screen -m-4 sm:-m-5 lg:-m-6 overflow-hidden bg-slate-50/50">
       {/* Sidebar: Set Switcher */}
       <FlashcardSetDetailSidebar
         isOpen={isSidebarOpen}
@@ -356,7 +383,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
         onSearchChange={setSidebarSearch}
         currentSetId={id}
         onSelectSet={handleSelectSet}
-        onOpenQuickCreate={() => setIsQuickCreateModalOpen(true)}
+        onOpenQuickCreate={handleNavigateToCreateNew}
       />
 
       {/* Main Content Area */}
@@ -366,8 +393,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
           isSidebarOpen={isSidebarOpen}
           onOpenSidebar={() => setIsSidebarOpen(true)}
           onNavigateBack={handleNavigateBack}
-          title={savedTitle}
-          topic={savedTopic}
+          title={isCreatingNewSet ? (title.trim() || 'Tạo bộ Flashcard mới') : savedTitle}
+          topic={topic}
           cardCount={cards.length}
           allSets={allSets}
           currentSetId={id}
@@ -377,13 +404,14 @@ export const FlashcardSetDetailPage: React.FC = () => {
           onAddCard={handleAddBlankCard}
           onSave={handleSave}
           isSaving={isSaving}
+          isCreatingNewSet={isCreatingNewSet}
         />
 
         {/* Notifications */}
         {saveSuccess && (
           <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Đã lưu thành công các thay đổi cho bộ thẻ flashcard!</span>
+            <span>Đã lưu thành công!</span>
           </div>
         )}
 
@@ -395,59 +423,38 @@ export const FlashcardSetDetailPage: React.FC = () => {
         )}
 
         {/* Tab Navigation */}
-        <div className=" bg-white px-4 flex items-center justify-between">
-          <div className="inline-flex  bg-white">
-            {/* Tab Chỉnh sửa thẻ */}
+        <div className="bg-white px-4 flex items-center justify-between border-b border-slate-200">
+          <div className="inline-flex bg-white">
+            {/* Tab Soạn thảo */}
             <button
               onClick={() => setActiveTab('EDITOR')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all  ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'EDITOR'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
                   : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
               <Pencil className="h-4 w-4" />
-              <span>Chỉnh sửa thẻ</span>
+              <span>Soạn thảo</span>
             </button>
 
             {/* Tab Xem trước */}
             <button
               onClick={() => setActiveTab('PREVIEW')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'PREVIEW'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
                   : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
               <Eye className="h-4 w-4" />
-              <span >Xem trước</span>
+              <span>Xem trước</span>
             </button>
-
-            {/* Tab Thông tin thẻ */}
-            <button
-              onClick={() => setActiveTab('SETTINGS')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all  ${
-                activeTab === 'SETTINGS'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
-                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              <Info className="h-4 w-4" />
-              <span>Thông tin thẻ</span>
-            </button>
-          </div>
-
-          <div className="text-[11px] text-slate-400">
-            {cards.length < 5 && (
-              <span className="text-amber-600 font-semibold">
-                ⚠️ Bắt buộc tối thiểu 5 thẻ
-              </span>
-            )}
           </div>
         </div>
 
         {/* Main Tab Content */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {isLoading ? (
             <div className="flex h-50 flex-col items-center justify-center gap-2">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -455,6 +462,14 @@ export const FlashcardSetDetailPage: React.FC = () => {
             </div>
           ) : activeTab === 'EDITOR' ? (
             <FlashcardSetEditorTab
+              title={title}
+              onTitleChange={setTitle}
+              topic={topic}
+              onTopicChange={setTopic}
+              targetPosition={targetPosition}
+              onTargetPositionChange={setSetTargetPosition}
+              topicOptions={topicOptions}
+              positionOptions={positionOptions}
               cards={cards}
               onAddBlankCard={handleAddBlankCard}
               onUpdateCard={handleUpdateCard}
@@ -462,29 +477,18 @@ export const FlashcardSetDetailPage: React.FC = () => {
               onMoveUp={handleMoveUp}
               onMoveDown={handleMoveDown}
             />
-          ) : activeTab === 'PREVIEW' ? (
-            <FlashcardSetPreviewTab cards={cards} topic={topic} />
           ) : (
-            <FlashcardSetSettingsTab
-              title={title}
-              setTitle={setTitle}
-              topic={topic}
-              setTopic={setTopic}
-              targetPosition={targetPosition}
-              setTargetPosition={setSetTargetPosition}
-              onSave={handleSave}
-              isSaving={isSaving}
-            />
+            <FlashcardSetPreviewTab cards={cards} topic={topic} />
           )}
         </div>
       </main>
 
       {/* Modals */}
-      <FlashcardImportModal
+      <FlashcardSetCardsImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onImport={handleImportCards}
-        targetSetName={title}
+        targetSetName={isCreatingNewSet ? (title.trim() || 'Bộ thẻ mới') : savedTitle}
+        onAddCards={handleAddCardsFromImport}
       />
 
       <FlashcardPoolPickerModal
@@ -494,12 +498,6 @@ export const FlashcardSetDetailPage: React.FC = () => {
         poolCards={poolCards}
         isLoadingPool={isLoadingPool}
         onConfirm={handleConfirmAddFromPool}
-      />
-
-      <FlashcardQuickCreateModal
-        isOpen={isQuickCreateModalOpen}
-        onClose={() => setIsQuickCreateModalOpen(false)}
-        onCreate={handleQuickCreateSet}
       />
     </div>
   );

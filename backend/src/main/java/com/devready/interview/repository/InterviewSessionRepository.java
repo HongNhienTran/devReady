@@ -28,4 +28,20 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     long countByCandidateId(UUID candidateId);
 
     List<InterviewSession> findTop5ByOrderByCreatedAtDesc();
+
+    @Query(value = "SELECT status, COUNT(*) FROM interview_sessions GROUP BY status", nativeQuery = true)
+    List<Object[]> countSessionsByStatus();
+
+    @Query(value = "SELECT COALESCE(NULLIF(TRIM(position), ''), 'Chưa xác định') as pos, COUNT(*) as cnt " +
+            "FROM interview_sessions " +
+            "GROUP BY COALESCE(NULLIF(TRIM(position), ''), 'Chưa xác định') " +
+            "ORDER BY cnt DESC", nativeQuery = true)
+    List<Object[]> countSessionsByPosition();
+
+    @Query(value = "SELECT CAST(created_at AS date) as dt, COUNT(*) as cnt " +
+            "FROM interview_sessions " +
+            "WHERE status = 'COMPLETED' AND created_at >= :startDate " +
+            "GROUP BY CAST(created_at AS date) " +
+            "ORDER BY dt", nativeQuery = true)
+    List<Object[]> countCompletedSessionsDailySince(@Param("startDate") java.time.Instant startDate);
 }

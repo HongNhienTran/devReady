@@ -19,4 +19,6 @@ public interface QuizService {
     QuizResponse updateQuiz(Long quizId, UpdateQuizRequest request);
 
     List<String> getDistinctTopics();
+
+    void deleteQuiz(Long quizId);
 }

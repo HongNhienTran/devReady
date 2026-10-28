@@ -11,6 +11,11 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 }) => {
   const location = useLocation();
 
+  // Ẩn Topbar trên trang chi tiết / tạo mới Flashcard vì trang này đã có header và breadcrumb riêng
+  if (location.pathname.startsWith('/flashcards/sets/')) {
+    return null;
+  }
+
   // Dynamic Route Breadcrumb based on current path
   const breadcrumbData = useMemo(() => {
     const pathname = location.pathname;

@@ -295,8 +295,8 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
               <Upload className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Import Flashcard từ Excel</h2>
-              <p className="text-xs text-slate-500">Tạo một hoặc nhiều bộ flashcard từ file .xlsx hoặc .xls</p>
+              <h2 className="text-lg font-bold text-slate-900">Tạo bộ Flashcard mới từ Excel</h2>
+              <p className="text-xs text-slate-500">Tạo một hoặc nhiều bộ flashcard mới vào kho dữ liệu từ file .xlsx hoặc .xls</p>
             </div>
           </div>
           <button
@@ -317,9 +317,9 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
             <div className="flex items-center gap-2.5">
               <Info className="h-5 w-5 shrink-0 text-indigo-600" />
               <div className="text-xs text-slate-700">
-                <span className="font-semibold text-slate-900">Dùng đúng file mẫu</span>
+                <span className="font-semibold text-slate-900">Dùng file mẫu tạo bộ thẻ mới</span>
                 <p className="mt-0.5 text-slate-500">
-                  Gồm các cột: Tên bộ flashcard, Chủ đề, Vị trí mục tiêu, Thuật ngữ, Định nghĩa.
+                  Gồm 5 cột: Tên bộ flashcard, Chủ đề, Vị trí mục tiêu, Thuật ngữ, Định nghĩa.
                 </p>
               </div>
             </div>
@@ -577,7 +577,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
             className="flex items-center gap-2 cursor-pointer"
           >
             <span className="flex flex-row items-center gap-1.5">
-              {isSubmitting ? 'Đang import...' : `Xác nhận import (${rows.length} thẻ)`}
+              {isSubmitting ? 'Đang tạo bộ thẻ...' : `Xác nhận tạo bộ thẻ (${rows.length} thẻ)`}
               <ArrowRight className="h-4 w-4" />
             </span>
           </Button>
