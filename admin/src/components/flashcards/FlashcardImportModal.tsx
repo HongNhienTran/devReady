@@ -215,10 +215,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
       // A. Kiểm tra bộ flashcard đã tồn tại trong database hệ thống chưa
       if (existingSetsList && existingSetsList.length > 0) {
         const isSetAlreadyExists = existingSetsList.some(
-          (s) =>
-            s.title === sample.title.toLowerCase() &&
-            s.topic === sample.topic.toLowerCase() &&
-            s.targetPosition === sample.targetPosition.toLowerCase()
+          (s) => s.title === sample.title.toLowerCase()
         );
         if (isSetAlreadyExists) {
           foundExistingSetKeys.add(setKey);
@@ -285,7 +282,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
               validationErrors.push({
                 row: item.rowNumber,
                 column: HEADERS[3],
-                message: `Thuật ngữ bị trùng với ${otherRows} trong cùng một bộ flashcard`,
+                message: `Thuật ngữ bị trùng với ${otherRows} trong cùng một bộ flashcard của file`,
               });
             });
           }
@@ -751,7 +748,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
-                      Dữ liệu hợp lệ ({rows.length})
+                      Xem trước
                     </button>
                     {autoDeduplicate && duplicates.length > 0 && (
                       <button

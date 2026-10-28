@@ -102,8 +102,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                     errors.add(error(row.row, "Thuật ngữ", "Thuật ngữ bị trùng trong cùng một bộ flashcard"));
                 }
             }
-            if (flashcardSetRepository.existsByTitleIgnoreCaseAndTopicIgnoreCaseAndTargetPositionIgnoreCase(
-                    entry.getKey().title, entry.getKey().topic, entry.getKey().position)) {
+            if (flashcardSetRepository.existsByTitleIgnoreCase(entry.getKey().title)) {
                 errors.add(error(entry.getValue().get(0).row, "Tên bộ flashcard", "Bộ flashcard đã tồn tại trong hệ thống"));
             }
         }
@@ -216,6 +215,10 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                     (request.getCards() == null ? 0 : request.getCards().size()) + " thẻ)");
         }
 
+        if (flashcardSetRepository.existsByTitleIgnoreCase(request.getTitle().trim())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
+        }
+
         FlashcardSet set = FlashcardSet.builder()
                 .title(request.getTitle().trim())
                 .topic(request.getTopic().trim())
@@ -251,6 +254,10 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         if (request.getCards() == null || request.getCards().size() < 5) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Mỗi bộ flashcard phải có tối thiểu 5 thẻ (hiện có: " +
                     (request.getCards() == null ? 0 : request.getCards().size()) + " thẻ)");
+        }
+
+        if (flashcardSetRepository.existsByTitleIgnoreCaseAndIdNot(request.getTitle().trim(), id)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
         }
 
         set.setTitle(request.getTitle().trim());

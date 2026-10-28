@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Pencil, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
@@ -125,7 +125,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
     try {
       const res = await adminLearningService.getFlashcardSets({
         page: 0,
-        size: 100,
+        size: 500,
       });
       if (res.data) {
         setAllSets(res.data.content || res.data.items || []);
@@ -332,6 +332,42 @@ export const FlashcardSetDetailPage: React.FC = () => {
     confirmLeaveNewSet(() => navigate('/flashcards/sets/new'));
   };
 
+  // Kiểm tra trùng lặp tên bộ thẻ với hệ thống
+  const titleError = useMemo(() => {
+    const cleanTitle = title.trim().toLowerCase();
+    if (!cleanTitle) return null;
+
+    const duplicateSet = allSets.find((s) => {
+      if (id && String(s.id) === String(id)) return false;
+      return s.title?.trim().toLowerCase() === cleanTitle;
+    });
+
+    if (duplicateSet) {
+      return `Tên bộ thẻ đã tồn tại trong hệ thống. Vui lòng đặt tên khác.`;
+    }
+    return null;
+  }, [title, allSets, id]);
+
+  // Kiểm tra trùng lặp thuật ngữ giữa các thẻ trong bộ
+  const duplicateCardIndices = useMemo(() => {
+    const termMap = new Map<string, number[]>();
+    cards.forEach((card, idx) => {
+      const cleanTerm = card.term.trim().toLowerCase();
+      if (!cleanTerm) return;
+      const list = termMap.get(cleanTerm) || [];
+      list.push(idx);
+      termMap.set(cleanTerm, list);
+    });
+
+    const duplicates = new Set<number>();
+    termMap.forEach((indices) => {
+      if (indices.length > 1) {
+        indices.forEach((idx) => duplicates.add(idx));
+      }
+    });
+    return duplicates;
+  }, [cards]);
+
   // ==========================================
   // SAVE CHANGES
   // ==========================================
@@ -344,6 +380,16 @@ export const FlashcardSetDetailPage: React.FC = () => {
         title: 'Thiếu tiêu đề bộ thẻ',
         message: 'Vui lòng nhập tiêu đề cho bộ flashcard trước khi lưu.',
         confirmText: 'Tiếp tục chỉnh sửa',
+      });
+      return;
+    }
+
+    if (titleError) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Tên bộ thẻ đã tồn tại',
+        message: `Tên bộ thẻ "${title.trim()}" đã tồn tại trong hệ thống với cùng chủ đề "${topic}" và vị trí "${targetPosition}". Vui lòng đổi tên khác để tránh trùng lặp.`,
+        confirmText: 'Đổi tên bộ thẻ',
       });
       return;
     }
@@ -368,6 +414,17 @@ export const FlashcardSetDetailPage: React.FC = () => {
         title: 'Thông tin thẻ chưa đầy đủ',
         message:
           'Có thẻ đang bị bỏ trống thuật ngữ hoặc định nghĩa. Vui lòng kiểm tra lại trước khi lưu.',
+        confirmText: 'Kiểm tra lại',
+      });
+      return;
+    }
+
+    if (duplicateCardIndices.size > 0) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Trùng lặp thuật ngữ thẻ',
+        message:
+          'Trong bộ flashcard có các thẻ đang bị trùng lặp thuật ngữ với nhau. Mỗi thẻ phải có một thuật ngữ riêng biệt, vui lòng kiểm tra lại.',
         confirmText: 'Kiểm tra lại',
       });
       return;
@@ -470,11 +527,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Soạn thảo */}
             <button
               onClick={() => setActiveTab('EDITOR')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'EDITOR'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
-                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${activeTab === 'EDITOR'
+                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
+                }`}
             >
               <Pencil className="h-4 w-4" />
               <span>Soạn thảo</span>
@@ -483,11 +539,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Xem trước */}
             <button
               onClick={() => setActiveTab('PREVIEW')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'PREVIEW'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
-                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${activeTab === 'PREVIEW'
+                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
+                }`}
             >
               <Eye className="h-4 w-4" />
               <span>Xem trước</span>
@@ -506,6 +561,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
             <FlashcardSetEditorTab
               title={title}
               onTitleChange={setTitle}
+              titleError={titleError}
               topic={topic}
               onTopicChange={setTopic}
               targetPosition={targetPosition}
@@ -513,6 +569,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
               topicOptions={topicOptions}
               positionOptions={positionOptions}
               cards={cards}
+              duplicateCardIndices={duplicateCardIndices}
               onAddBlankCard={handleAddBlankCard}
               onUpdateCard={handleUpdateCard}
               onDeleteCard={handleDeleteCard}

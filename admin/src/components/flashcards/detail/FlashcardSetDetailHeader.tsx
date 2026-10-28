@@ -31,8 +31,8 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
   onOpenSidebar,
   onNavigateBack,
   title,
-  topic,
-  cardCount,
+  topic: _topic,
+  cardCount: _cardCount,
   onOpenImport,
   onOpenPicker,
   onSave,
@@ -45,11 +45,10 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
       <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={onOpenSidebar}
-          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border transition shadow-2xs cursor-pointer ${
-            isSidebarOpen
-              ? 'border-blue-500 bg-blue-50 text-blue-700 font-bold'
-              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600'
-          }`}
+          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border transition shadow-2xs cursor-pointer ${isSidebarOpen
+            ? 'border-blue-500 bg-blue-50 text-blue-700 font-bold'
+            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600'
+            }`}
           title={isSidebarOpen ? 'Đang mở danh sách kho bộ thẻ' : 'Mở danh sách kho bộ thẻ'}
         >
           <PanelLeftOpen className="h-4 w-4 text-blue-600 shrink-0" />
@@ -71,20 +70,7 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
             {title.trim() ? title : (isCreatingNewSet ? 'Tạo bộ Flashcard mới' : 'Chưa đặt tên')}
           </h3>
 
-          {/* Status Tags */}
-          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 border border-blue-100">
-            {topic}
-          </span>
 
-          <span
-            className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-              cardCount >= 5
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border border-amber-200'
-            }`}
-          >
-            {cardCount >= 5 ? `${cardCount} thẻ` : `Thiếu ${5 - cardCount} thẻ`}
-          </span>
         </div>
       </div>
 

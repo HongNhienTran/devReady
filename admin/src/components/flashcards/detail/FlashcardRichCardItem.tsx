@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
+  AlertCircle,
   MoveUp,
   MoveDown,
   Trash2,
@@ -365,6 +366,7 @@ interface FlashcardRichCardItemProps {
   index: number;
   totalCards: number;
   card: FlashcardCardItem;
+  isDuplicate?: boolean;
   onUpdateCard: (index: number, field: 'term' | 'definition', value: string) => void;
   onMoveUp: (index: number) => void;
   onMoveDown: (index: number) => void;
@@ -375,19 +377,36 @@ export const FlashcardRichCardItem: React.FC<FlashcardRichCardItemProps> = ({
   index,
   totalCards,
   card,
+  isDuplicate = false,
   onUpdateCard,
   onMoveUp,
   onMoveDown,
   onDeleteCard,
 }) => {
   return (
-    <div className="rounded-2xl border-2 border-slate-200 bg-blue-50 p-5 shadow-xs hover:border-slate-300 transition">
+    <div
+      className={`rounded-2xl border-2 p-5 shadow-xs transition ${
+        isDuplicate
+          ? 'border-rose-300 bg-rose-50/40 ring-1 ring-rose-200'
+          : 'border-slate-200 bg-blue-50 hover:border-slate-300'
+      }`}
+    >
       {/* 1. Header của thẻ: Số thứ tự và nút điều khiển */}
       <div className="flex items-center justify-between mb-3.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 min-w-6 items-center justify-center rounded-lg bg-blue-600 px-2 text-xs font-bold text-white shadow-2xs font-mono">
+          <span
+            className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-2 text-xs font-bold text-white shadow-2xs font-mono ${
+              isDuplicate ? 'bg-rose-600' : 'bg-blue-600'
+            }`}
+          >
             #{index + 1}
           </span>
+          {isDuplicate && (
+            <span className="flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 border border-rose-200">
+              <AlertCircle className="h-3 w-3 text-rose-600 shrink-0" />
+              Trùng thuật ngữ
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1">

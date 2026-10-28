@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
 import { FlashcardRichCardItem } from './FlashcardRichCardItem';
 
 interface FlashcardSetEditorTabProps {
   title: string;
   onTitleChange: (val: string) => void;
+  titleError?: string | null;
   topic: string;
   onTopicChange: (val: string) => void;
   targetPosition: string;
@@ -13,6 +14,7 @@ interface FlashcardSetEditorTabProps {
   topicOptions: string[];
   positionOptions: string[];
   cards: FlashcardCardItem[];
+  duplicateCardIndices?: Set<number>;
   onUpdateCard: (index: number, field: 'term' | 'definition', value: string) => void;
   onMoveUp: (index: number) => void;
   onMoveDown: (index: number) => void;
@@ -38,6 +40,7 @@ const formatPositionLabel = (pos: string) => {
 export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
   title,
   onTitleChange,
+  titleError,
   topic,
   onTopicChange,
   targetPosition,
@@ -45,6 +48,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
   topicOptions,
   positionOptions,
   cards,
+  duplicateCardIndices,
   onUpdateCard,
   onMoveUp,
   onMoveDown,
@@ -76,15 +80,25 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
         {/* Tiêu đề bộ thẻ */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
-            Tiêu đề bộ thẻ <span className="text-rose-500">*</span>
+            Tên bộ thẻ <span className="text-rose-500">*</span>
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="VD: Spring Boot & Microservices Interview Questions"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 transition"
+            className={`w-full rounded-xl border px-3.5 py-2 text-sm font-bold placeholder:text-slate-400 focus:outline-none transition ${
+              titleError
+                ? 'border-rose-400 bg-rose-50/40 text-rose-950 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
+                : 'border-slate-300 bg-white text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600'
+            }`}
           />
+          {titleError && (
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-rose-600">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{titleError}</span>
+            </div>
+          )}
         </div>
 
         {/* Chủ đề & Vị trí */}
@@ -158,6 +172,7 @@ export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
             index={idx}
             totalCards={cards.length}
             card={card}
+            isDuplicate={duplicateCardIndices?.has(idx)}
             onUpdateCard={onUpdateCard}
             onMoveUp={onMoveUp}
             onMoveDown={onMoveDown}
