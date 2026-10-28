@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, CheckCircle2, AlertTriangle, Users, Trash2, MoreHorizontal } from 'lucide-react';
+import { Layers, Users, Trash2 } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
 import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
@@ -68,15 +68,15 @@ const PALETTES: Palette[] = [
   },
 ];
 
-const getCardPalette = (position?: string, topic?: string): Palette => {
+const getCardPalette = (position?: string, _topic?: string): Palette => {
   const pos = (position || '').toUpperCase();
-  const top = (topic || '').toUpperCase();
 
   if (pos.includes('DEVOPS')) return PALETTES[4]; // Teal
   if (pos.includes('FULLSTACK')) return PALETTES[5]; // Pink
   if (pos.includes('FRONTEND')) return PALETTES[3]; // Sky Blue
   if (pos.includes('BACKEND')) return PALETTES[2]; // Mint Green
   if (pos.includes('MOBILE')) return PALETTES[1]; // Purple
+
   return PALETTES[0];
 };
 
@@ -111,8 +111,6 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
               {set.topic || 'General'}
             </span>
           </div>
-
-
         </div>
 
         {/* Set Title */}
@@ -123,15 +121,13 @@ export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
           {set.title}
         </h3>
 
-        {/* Badges: Card Count & Requirement */}
+        {/* Badges: Card Count */}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Card Count Pill */}
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs">
             <Layers className={`h-4 w-4 ${palette.iconColor}`} />
             {totalCards} thẻ
           </span>
-
-
         </div>
       </div>
 

@@ -232,6 +232,18 @@ export const FlashcardsManagePage: React.FC = () => {
     navigate('/flashcards/sets/new');
   };
 
+  const handleOpenAddNewCard = () => {
+    setEditingSingleCard({
+      term: '',
+      frontQuestion: '',
+      definition: '',
+      backAnswer: '',
+      tech: 'Java',
+      technology: 'Java',
+    });
+    setIsSingleCardModalOpen(true);
+  };
+
   const handleRequestDeleteSet = (set: FlashcardSetItem) => {
     if ((set.attemptCount ?? 0) > 0) {
       setFeedbackModal({
@@ -367,6 +379,7 @@ export const FlashcardsManagePage: React.FC = () => {
         totalCards={cardsTotalElements}
         onOpenImportModal={() => setIsImportModalOpen(true)}
         onOpenCreateSetModal={handleNavigateToCreateSet}
+        onAddNewCard={handleOpenAddNewCard}
       />
 
       {/* ========================================== */}
@@ -500,17 +513,6 @@ export const FlashcardsManagePage: React.FC = () => {
             sortBy={cardSortBy}
             onSortChange={setCardSortBy}
             onRefresh={handleRefreshCards}
-            onAddNewCard={() => {
-              setEditingSingleCard({
-                term: '',
-                frontQuestion: '',
-                definition: '',
-                backAnswer: '',
-                tech: 'Java',
-                technology: 'Java',
-              });
-              setIsSingleCardModalOpen(true);
-            }}
           />
 
           {/* Cards Grid */}

@@ -1,6 +1,5 @@
 import React from 'react';
-import { Search, RefreshCw, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Search, RefreshCw } from 'lucide-react';
 import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 export type CardSortOption = 'NEWEST' | 'OLDEST' | 'TERM_AZ' | 'TERM_ZA';
@@ -17,7 +16,6 @@ interface FlashcardCardsFilterBarProps {
   sortBy: CardSortOption;
   onSortChange: (val: CardSortOption) => void;
   onRefresh: () => void;
-  onAddNewCard: () => void;
 }
 
 export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = ({
@@ -32,7 +30,6 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
   sortBy,
   onSortChange,
   onRefresh,
-  onAddNewCard,
 }) => {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -88,16 +85,6 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
         >
           <RefreshCw className="h-4 w-4" />
         </button>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onAddNewCard}
-          className="flex items-center gap-1.5 text-xs h-9 cursor-pointer"
-        >
-          
-          <span className="flex flex-row gap-2"><Plus className="h-3.5 w-3.5" /> Thêm thẻ mới</span>
-        </Button>
       </div>
     </div>
   );
