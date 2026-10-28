@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   CopyX,
   Download,
-  Info,
   Upload,
   X,
 } from 'lucide-react';
@@ -74,11 +74,22 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
   const [errors, setErrors] = useState<ImportError[]>([]);
   const [autoDeduplicate, setAutoDeduplicate] = useState(true);
   const [activePreviewTab, setActivePreviewTab] = useState<'VALID' | 'DUPLICATES'>('VALID');
+  const [expandedGroupKeys, setExpandedGroupKeys] = useState<Set<string>>(new Set());
   const [isProcessing, setIsProcessing] = useState(false);// Đang đọc/phân tích Excel.
   const [isSubmitting, setIsSubmitting] = useState(false);// Đang gửi dữ liệu import.
   const inputRef = useRef<HTMLInputElement>(null); // Tham chiếu tới <input type="file">
 
-  if (!isOpen) return null;
+  const toggleGroup = (key: string) => {
+    setExpandedGroupKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
 
   const reset = () => {
     setFile(null);// Xóa file đang chọn.
@@ -87,6 +98,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
     setDuplicates([]); // Xóa các dòng trùng.
     setErrors([]); // Xóa lỗi.
     setActivePreviewTab('VALID'); // Chuyển về tab hợp lệ.
+    setExpandedGroupKeys(new Set());
     setIsSubmitting(false);// Không còn trạng thái đang submit.
   };
 
@@ -179,6 +191,20 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
     setRows(parsed);
     setDuplicates(dupList);
     setErrors(validationErrors);
+
+    // Tự động mở các bộ có dòng lỗi để người dùng nhìn thấy ngay
+    const errorRowSet = new Set(validationErrors.filter((e) => e.row >= 2).map((e) => e.row));
+    if (errorRowSet.size > 0) {
+      const keysWithErrors = new Set<string>();
+      parsed.forEach((row) => {
+        if (errorRowSet.has(row.row)) {
+          keysWithErrors.add(`${row.title}\u0000${row.targetPosition}\u0000${row.topic}`);
+        }
+      });
+      if (keysWithErrors.size > 0) {
+        setExpandedGroupKeys(keysWithErrors);
+      }
+    }
   };
 
   // đọc Excel
@@ -245,6 +271,82 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
     XLSX.writeFile(workbook, cleanFileName);
   };
 
+  const groupedSets = useMemo(() => {
+    const groups: {
+      key: string;
+      title: string;
+      targetPosition: string;
+      topic: string;
+      items: ImportedRow[];
+    }[] = [];
+    const map = new Map<string, (typeof groups)[0]>();
+
+    rows.forEach((row) => {
+      const key = `${row.title}\u0000${row.targetPosition}\u0000${row.topic}`;
+      let group = map.get(key);
+      if (!group) {
+        group = {
+          key,
+          title: row.title || 'Chưa đặt tên bộ',
+          targetPosition: row.targetPosition || 'ALL',
+          topic: row.topic || 'Chung',
+          items: [],
+        };
+        map.set(key, group);
+        groups.push(group);
+      }
+      group.items.push(row);
+    });
+
+    return groups;
+  }, [rows]);
+
+  const groupedDuplicates = useMemo(() => {
+    const groups: {
+      key: string;
+      title: string;
+      targetPosition: string;
+      topic: string;
+      items: DuplicateRow[];
+    }[] = [];
+    const map = new Map<string, (typeof groups)[0]>();
+
+    duplicates.forEach((dup) => {
+      const key = `${dup.title}\u0000${dup.targetPosition}\u0000${dup.topic}`;
+      let group = map.get(key);
+      if (!group) {
+        group = {
+          key,
+          title: dup.title || 'Chưa đặt tên bộ',
+          targetPosition: dup.targetPosition || 'ALL',
+          topic: dup.topic || 'Chung',
+          items: [],
+        };
+        map.set(key, group);
+        groups.push(group);
+      }
+      group.items.push(dup);
+    });
+
+    return groups;
+  }, [duplicates]);
+
+  const errorMap = useMemo(() => {
+    const map = new Map<number, ImportError[]>();
+    errors.forEach((err) => {
+      if (err.row >= 2) {
+        const list = map.get(err.row) || [];
+        list.push(err);
+        map.set(err.row, list);
+      }
+    });
+    return map;
+  }, [errors]);
+
+  const fileLevelErrors = useMemo(() => {
+    return errors.filter((e) => e.row === 0 || e.row === 1 || e.column === 'File');
+  }, [errors]);
+
   const groupedCount = new Set(rows.map((row) => `${row.title}\u0000${row.topic}\u0000${row.targetPosition}`)).size;
   const canSubmit = Boolean(file && rows.length > 0 && errors.length === 0);
 
@@ -285,6 +387,8 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
     }
   };
 
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
       <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
@@ -294,10 +398,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <Upload className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Tạo bộ Flashcard mới từ Excel</h2>
-              <p className="text-xs text-slate-500">Tạo một hoặc nhiều bộ flashcard mới vào kho dữ liệu từ file .xlsx hoặc .xls</p>
-            </div>
+            <h2 className="text-lg font-bold text-slate-900">Tạo bộ Flashcard mới từ Excel</h2>
           </div>
           <button
             onClick={() => {
@@ -311,29 +412,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          {/* Sample template notice */}
-          <div className="flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <Info className="h-5 w-5 shrink-0 text-indigo-600" />
-              <div className="text-xs text-slate-700">
-                <span className="font-semibold text-slate-900">Dùng file mẫu tạo bộ thẻ mới</span>
-                <p className="mt-0.5 text-slate-500">
-                  Gồm 5 cột: Tên bộ flashcard, Chủ đề, Vị trí mục tiêu, Thuật ngữ, Định nghĩa.
-                </p>
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              onClick={() => downloadFlashcardsXlsx()}
-              className="flex items-center gap-2 px-4 cursor-pointer"
-            >
-              <span className="flex flex-row gap-2 items-center">
-                Mẫu <Download className="h-4 w-4 shrink-0" />
-              </span>
-            </Button>
-          </div>
+        <div className="flex-1 space-y-2 overflow-y-auto p-2">
 
           {!file ? (
             <div
@@ -376,14 +455,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
                       <span>{groupedCount} bộ</span>
                       <span>•</span>
                       <span>{rows.length} flashcard hợp lệ</span>
-                      {duplicates.length > 0 && autoDeduplicate && (
-                        <>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 text-[11px]">
-                            <CopyX className="h-3 w-3" /> Đã loại bỏ {duplicates.length} trùng
-                          </span>
-                        </>
-                      )}
+
                     </div>
                   </div>
                 </div>
@@ -411,39 +483,27 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
                         Khuyên dùng
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
-                      Tự động giữ lại dòng đầu tiên và bỏ qua các thuật ngữ trùng trong cùng bộ thẻ để import diễn ra suôn sẻ.
-                    </p>
                   </div>
                 </label>
 
                 {autoDeduplicate && duplicates.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={downloadCleanedXlsx}
-                    className="flex items-center gap-1.5 text-xs bg-white shrink-0 cursor-pointer border-slate-200 hover:bg-slate-100"
-                    title="Tải file Excel đã lọc trùng"
-                  >
-                    <Download className="h-3.5 w-3.5 text-slate-600" />
-                    <span>Tải file đã lọc ({rows.length} thẻ)</span>
-                  </Button>
+                  <div className='flex flex-row items-center justify-center gap-2'>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={downloadCleanedXlsx}
+                      className="flex items-center gap-1.5 text-xs bg-white shrink-0 cursor-pointer border-slate-200 hover:bg-slate-100"
+                      title="Tải file Excel đã lọc trùng"
+                    >
+                      <Download className="h-3.5 w-3.5 text-slate-600" />
+                    </Button>
+                    <span className='text-xs text-slate-500'>Tải file đã lọc</span>
+                  </div>
+
                 )}
               </div>
 
-              {/* Notice when duplicates removed */}
-              {autoDeduplicate && duplicates.length > 0 && (
-                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900">
-                  <div className="flex items-center gap-2">
-                    <Info className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>
-                      Đã tự động loại bỏ <strong>{duplicates.length} dòng trùng lặp</strong> (giữ bản ghi đầu tiên).
-                      Sẵn sàng import <strong>{rows.length} flashcard hợp lệ</strong>.
-                    </span>
-                  </div>
-                </div>
-              )}
 
               {/* Table Preview Tabs */}
               <div className="space-y-2">
@@ -473,84 +533,217 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
                       </button>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400">
-                    {activePreviewTab === 'VALID'
-                      ? `Hiển thị ${rows.length} thẻ sẽ được tạo`
-                      : `Hiển thị ${duplicates.length} dòng bị bỏ qua`}
-                  </span>
+
                 </div>
 
-                {/* Table Data */}
-                <div className="max-h-[280px] overflow-auto rounded-xl border border-slate-200">
+                {/* Table Data: Mỗi bộ là một bảng riêng có thể sổ xuống */}
+                <div className="max-h-[350px] overflow-y-auto space-y-3 pr-1">
                   {activePreviewTab === 'VALID' ? (
-                    <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-slate-100 font-semibold text-slate-700">
-                        <tr>
-                          <th className="px-3 py-2 w-16">Dòng</th>
-                          <th className="px-3 py-2">Bộ flashcard</th>
-                          <th className="px-3 py-2">Thuật ngữ</th>
-                          <th className="px-3 py-2">Định nghĩa</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {rows.map((row) => (
-                          <tr key={row.row} className="hover:bg-slate-50/50">
-                            <td className="px-3 py-2 text-slate-400 font-mono text-[11px]">{row.row}</td>
-                            <td className="px-3 py-2 font-semibold text-slate-900">{row.title}</td>
-                            <td className="px-3 py-2 font-medium text-indigo-700">{row.term}</td>
-                            <td className="max-w-md truncate px-3 py-2 text-slate-600" title={row.definition}>
-                              {row.definition}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-amber-50 font-semibold text-amber-900 border-b border-amber-100">
-                        <tr>
-                          <th className="px-3 py-2 w-16">Dòng gốc</th>
-                          <th className="px-3 py-2">Bộ flashcard</th>
-                          <th className="px-3 py-2">Thuật ngữ trùng</th>
-                          <th className="px-3 py-2">Trạng thái</th>
-                          <th className="px-3 py-2">Định nghĩa</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
-                        {duplicates.map((dup, index) => (
-                          <tr key={`${dup.row}-${index}`} className="hover:bg-amber-50/30">
-                            <td className="px-3 py-2 text-slate-400 font-mono text-[11px]">{dup.row}</td>
-                            <td className="px-3 py-2 text-slate-800">{dup.title}</td>
-                            <td className="px-3 py-2 font-semibold text-amber-800">{dup.term}</td>
-                            <td className="px-3 py-2">
-                              <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                                Trùng dòng #{dup.duplicateOfRow}
+                    groupedSets.map((group) => {
+                      const isExpanded = expandedGroupKeys.has(group.key);
+                      const groupErrors = group.items.flatMap((r) => errorMap.get(r.row) || []);
+                      const hasGroupError = groupErrors.length > 0;
+
+                      return (
+                        <div
+                          key={group.key}
+                          className={`rounded-2xl border overflow-hidden bg-white shadow-2xs transition-all ${hasGroupError ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'
+                            }`}
+                        >
+                          {/* Header dạng nút bấm sổ xuống: Icon chevron, Tên, Badge số thẻ, Target Position, Topic */}
+                          <div
+                            onClick={() => toggleGroup(group.key)}
+                            className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs cursor-pointer select-none transition-colors ${hasGroupError
+                                ? 'bg-rose-50/90 hover:bg-rose-100/90 border-b border-rose-200'
+                                : 'bg-slate-50/80 hover:bg-slate-100/80'
+                              }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <ChevronDown
+                                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${hasGroupError ? 'text-rose-600' : 'text-slate-600'
+                                  } ${isExpanded ? 'rotate-0' : '-rotate-90'}`}
+                              />
+                              <span
+                                className={`font-bold text-sm truncate ${hasGroupError ? 'text-rose-950 font-extrabold' : 'text-slate-900'
+                                  }`}
+                                title={group.title}
+                              >
+                                {group.title}
                               </span>
-                            </td>
-                            <td className="max-w-md truncate px-3 py-2 text-slate-500" title={dup.definition}>
-                              {dup.definition}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+
+                              {hasGroupError ? (
+                                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700 shrink-0 border border-rose-200 flex items-center gap-1">
+                                  <AlertCircle className="h-3 w-3 text-rose-600 shrink-0" />
+                                  Trùng {groupErrors.length} dòng
+                                </span>
+                              ) : null}
+
+                              <span className="rounded-md bg-blue-100/80 px-2 py-0.5 text-xs font-semibold text-blue-700 shrink-0">
+                                {group.items.length} thẻ
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200/60">
+                                {group.targetPosition}
+                              </span>
+                              <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/60">
+                                {group.topic}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Bảng của bộ này khi được sổ xuống */}
+                          {isExpanded && (
+                            <div className={`border-t ${hasGroupError ? 'border-rose-200' : 'border-slate-200'}`}>
+                              <table className="w-full text-left text-xs">
+                                <thead className={`font-semibold border-b ${hasGroupError
+                                    ? 'bg-rose-50/70 text-rose-900 border-rose-200'
+                                    : 'bg-slate-50/90 text-slate-700 border-slate-200'
+                                  }`}>
+                                  <tr>
+                                    <th className="px-4 py-2.5 w-14 text-center">STT</th>
+                                    <th className="px-4 py-2.5 w-1/3">Thuật ngữ</th>
+                                    <th className="px-4 py-2.5">Định nghĩa</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {group.items.map((row, itemIdx) => {
+                                    const rowErrors = errorMap.get(row.row) || [];
+                                    const isRowError = rowErrors.length > 0;
+                                    return (
+                                      <tr
+                                        key={`${row.row}-${itemIdx}`}
+                                        className={`transition-colors ${isRowError
+                                            ? 'bg-rose-50/90 hover:bg-rose-100/90 border-l-4 border-l-rose-500'
+                                            : 'hover:bg-slate-50/60'
+                                          }`}
+                                      >
+                                        <td
+                                          className={`px-4 py-2.5 font-mono text-[11px] text-center ${isRowError ? 'text-rose-700 font-bold' : 'text-slate-400'
+                                            }`}
+                                        >
+                                          {itemIdx + 1}
+                                        </td>
+                                        <td className="px-4 py-2.5">
+                                          <div className={`font-bold ${isRowError ? 'text-rose-700 font-extrabold' : 'text-slate-900'}`}>
+                                            {row.term}
+                                          </div>
+                                          {isRowError && (
+                                            <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
+                                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                              <span>{rowErrors.map((e) => e.message).join(' • ')}</span>
+                                            </div>
+                                          )}
+                                        </td>
+                                        <td
+                                          className={`px-4 py-2.5 leading-relaxed ${isRowError ? 'text-rose-800' : 'text-slate-600'
+                                            }`}
+                                          title={row.definition}
+                                        >
+                                          {row.definition}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    groupedDuplicates.map((group) => {
+                      const isExpanded = expandedGroupKeys.has(group.key);
+                      return (
+                        <div
+                          key={group.key}
+                          className="rounded-2xl border border-amber-200 overflow-hidden bg-white shadow-2xs transition-all"
+                        >
+                          {/* Header dạng nút bấm sổ xuống cho dòng trùng */}
+                          <div
+                            onClick={() => toggleGroup(group.key)}
+                            className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/70 hover:bg-amber-100/60 px-4 py-3 text-xs cursor-pointer select-none transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <ChevronDown
+                                className={`h-4 w-4 text-amber-700 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-0' : '-rotate-90'
+                                  }`}
+                              />
+                              <span className="font-bold text-slate-900 text-sm truncate" title={group.title}>
+                                {group.title}
+                              </span>
+                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 shrink-0">
+                                {group.items.length} dòng trùng
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
+                                {group.targetPosition}
+                              </span>
+                              <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                                {group.topic}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Bảng dòng trùng khi sổ xuống */}
+                          {isExpanded && (
+                            <div className="border-t border-amber-200">
+                              <table className="w-full text-left text-xs">
+                                <thead className="bg-amber-50 font-semibold text-amber-900 border-b border-amber-100">
+                                  <tr>
+                                    <th className="px-4 py-2.5 w-14 text-center">STT</th>
+                                    <th className="px-4 py-2.5 w-1/3">Thuật ngữ trùng</th>
+                                    <th className="px-4 py-2.5 w-36">Trạng thái</th>
+                                    <th className="px-4 py-2.5">Định nghĩa</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 bg-white">
+                                  {group.items.map((dup, itemIdx) => (
+                                    <tr key={`${dup.row}-${itemIdx}`} className="hover:bg-amber-50/30">
+                                      <td className="px-4 py-2.5 text-slate-400 font-mono text-[11px] text-center">
+                                        {itemIdx + 1}
+                                      </td>
+                                      <td className="px-4 py-2.5 font-bold text-amber-900">
+                                        {dup.term}
+                                      </td>
+                                      <td className="px-4 py-2.5">
+                                        <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 whitespace-nowrap">
+                                          Trùng dòng #{dup.duplicateOfRow}
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-2.5 text-slate-500 leading-relaxed" title={dup.definition}>
+                                        {dup.definition}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Validation Errors */}
-          {errors.length > 0 && (
+          {/* Validation Errors: chỉ hiển thị lỗi file/header nếu có, lỗi từng dòng đã được bôi đỏ trực tiếp ở bảng */}
+          {fileLevelErrors.length > 0 && (
             <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-              <div className="flex items-center gap-2 font-bold">
-                <AlertCircle className="h-4 w-4 text-rose-600" />
-                File có {errors.length} lỗi, không thể xác nhận import
+              <div className="flex items-center gap-2 font-bold text-rose-700">
+                <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                Lỗi đọc file:
               </div>
-              <div className="max-h-32 overflow-y-auto space-y-1">
-                {errors.map((error, index) => (
+              <div className="space-y-1">
+                {fileLevelErrors.map((error, index) => (
                   <div key={`${error.row}-${error.column}-${index}`}>
-                    Dòng {error.row || '-'} | {error.column}: {error.message}
+                    {error.message}
                   </div>
                 ))}
               </div>
@@ -560,21 +753,24 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
 
         {/* Footer */}
         <div className="flex items-center justify-between rounded-b-2xl border-t border-slate-200 bg-slate-50/50 px-6 py-4">
-          <Button
-            variant="outline"
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-            className="cursor-pointer"
-          >
-            Hủy
-          </Button>
+          <div className="flex flex-col gap-2 p-2 sm:flex-row sm:items-center sm:justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => downloadFlashcardsXlsx()}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" />
+            </Button>
+            <span className="font-medium text-slate-600 text-sm">
+              Tải file mẫu để tạo bộ mới
+            </span>
+          </div>
           <Button
             variant="primary"
             onClick={() => void confirmImport()}
             disabled={!canSubmit || isSubmitting}
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex items-center gap-2 cursor-pointer text-sm"
           >
             <span className="flex flex-row items-center gap-1.5">
               {isSubmitting ? 'Đang tạo bộ thẻ...' : `Xác nhận tạo bộ thẻ (${rows.length} thẻ)`}

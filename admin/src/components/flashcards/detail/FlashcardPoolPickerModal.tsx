@@ -165,7 +165,7 @@ export const FlashcardPoolPickerModal: React.FC<FlashcardPoolPickerModalProps> =
                 </p>
               </div>
             ) : (
-              selectedCards.map((c, idx) => {
+              selectedCards.map((c) => {
                 const displayTerm = c.term || c.frontQuestion || '';
                 const displayDef = c.definition || c.backAnswer || '';
                 return (

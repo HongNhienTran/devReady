@@ -247,7 +247,7 @@ export const FlashcardsManagePage: React.FC = () => {
       type: 'danger',
       title: 'Xác nhận xóa bộ flashcard',
       message: `Bạn có chắc chắn muốn xóa bộ thẻ "${set.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`,
-      cancelText: 'Hủy bỏ',
+
       cancelVariant: 'secondary',
       confirmText: 'Xác nhận xóa bộ thẻ',
       confirmVariant: 'danger',
@@ -320,14 +320,12 @@ export const FlashcardsManagePage: React.FC = () => {
   const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
     try {
       const result = await adminLearningService.importFlashcards(file);
+
       setFeedbackModal({
         type: 'success',
         title: 'Nhập dữ liệu thành công',
         message: (
-          <div className="space-y-3">
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Dữ liệu flashcard từ file đã được nhập vào hệ thống thành công:
-            </p>
+          <div className="space-y-3 text-sm">
             <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2 border border-slate-200 dark:border-slate-700 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Số bộ thẻ đã tạo:</span>
@@ -336,7 +334,7 @@ export const FlashcardsManagePage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Số flashcard đã tạo:</span>
+                <span className="text-emerald-500">Số flashcard đã tạo:</span>
                 <span className="font-bold text-emerald-600">
                   {result.data?.flashcardsCreated || 0} thẻ
                 </span>
@@ -350,7 +348,7 @@ export const FlashcardsManagePage: React.FC = () => {
             </div>
           </div>
         ),
-        confirmText: 'Hoàn tất và xem danh sách',
+        confirmText: 'Hoàn tất',
       });
       await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
     } catch (err: any) {
@@ -386,6 +384,11 @@ export const FlashcardsManagePage: React.FC = () => {
             onSearchChange={setSearchQuery}
             onSearch={() => {
               setSubmittedSearchQuery(searchQuery.trim());
+              setCurrentPage(0);
+            }}
+            onClear={() => {
+              setSearchQuery('');
+              setSubmittedSearchQuery('');
               setCurrentPage(0);
             }}
             topics={topicOptions}

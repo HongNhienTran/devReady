@@ -10,17 +10,17 @@ export interface FlashcardFeedbackModalProps {
   type?: FlashcardFeedbackType;
   title: string;
   message?: string | React.ReactNode;
-  
+
   // Nút hành động chính (Primary Action)
   confirmText?: string;
   onConfirm?: () => void;
   confirmVariant?: 'primary' | 'danger' | 'secondary';
-  
+
   // Nút hành động phụ / Hủy (Secondary Action)
   cancelText?: string;
   onCancel?: () => void;
   cancelVariant?: 'secondary' | 'outline' | 'danger' | 'ghost';
-  
+
   isLoading?: boolean;
 }
 
@@ -97,7 +97,13 @@ export const FlashcardFeedbackModal: React.FC<FlashcardFeedbackModalProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 animate-scaleUp">
         {/* Header với Icon & nút đóng */}
         <div className="flex items-start justify-between">
-          {renderIcon()}
+          <div className='flex flex-row items-center gap-2'>
+            {renderIcon()}
+            <h3 className="text-base font-black text-slate-900 dark:text-white">
+              {title}
+            </h3>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -110,9 +116,7 @@ export const FlashcardFeedbackModal: React.FC<FlashcardFeedbackModalProps> = ({
 
         {/* Nội dung thông báo */}
         <div className="space-y-2">
-          <h3 className="text-base font-black text-slate-900 dark:text-white">
-            {title}
-          </h3>
+
           {typeof message === 'string' ? (
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {message}
