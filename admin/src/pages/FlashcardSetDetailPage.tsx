@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Pencil, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
@@ -9,6 +9,10 @@ import { FlashcardSetDetailHeader } from '@/components/flashcards/detail/Flashca
 import { FlashcardSetEditorTab } from '@/components/flashcards/detail/FlashcardSetEditorTab';
 import { FlashcardSetPreviewTab } from '@/components/flashcards/detail/FlashcardSetPreviewTab';
 import { FlashcardPoolPickerModal } from '@/components/flashcards/detail/FlashcardPoolPickerModal';
+import {
+  FlashcardFeedbackModal,
+  FlashcardFeedbackType,
+} from '@/components/flashcards/FlashcardFeedbackModal';
 
 export const FlashcardSetDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +37,20 @@ export const FlashcardSetDetailPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(Boolean(draftState?.showSaveSuccess));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // 1 Modal duy nhất dùng chung cho mọi xác nhận & thông báo giữa màn hình
+  const [feedbackModal, setFeedbackModal] = useState<{
+    type?: FlashcardFeedbackType;
+    title: string;
+    message: string | React.ReactNode;
+    confirmText?: string;
+    confirmVariant?: 'primary' | 'danger' | 'secondary';
+    cancelText?: string;
+    cancelVariant?: 'secondary' | 'outline' | 'danger' | 'ghost';
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    isLoading?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!saveSuccess) return;
@@ -107,7 +125,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
     try {
       const res = await adminLearningService.getFlashcardSets({
         page: 0,
-        size: 100,
+        size: 500,
       });
       if (res.data) {
         setAllSets(res.data.content || res.data.items || []);
@@ -197,7 +215,13 @@ export const FlashcardSetDetailPage: React.FC = () => {
 
   const handleDeleteCard = (index: number) => {
     if (cards.length <= 5) {
-      alert('Một bộ flashcard bắt buộc phải có tối thiểu 5 thẻ. Bạn không thể xóa thêm thẻ.');
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Không thể xóa thẻ',
+        message:
+          'Một bộ flashcard bắt buộc phải có tối thiểu 5 thẻ để đảm bảo chất lượng học tập. Bạn không thể xóa thêm thẻ.',
+        confirmText: 'Đã hiểu',
+      });
       return;
     }
     const next = cards.filter((_, i) => i !== index);
@@ -229,9 +253,12 @@ export const FlashcardSetDetailPage: React.FC = () => {
       sortOrder: cards.length + idx + 1,
     }));
     setCards((prev) => [...prev, ...newCards]);
-    alert(
-      `Đã thêm thành công ${newCards.length} thẻ vào bộ hiện tại. Hãy kiểm tra và nhấn "Lưu thay đổi" (hoặc "Tạo bộ thẻ") để lưu trữ.`
-    );
+    setFeedbackModal({
+      type: 'success',
+      title: 'Đã thêm thẻ từ file',
+      message: `Đã thêm thành công ${newCards.length} thẻ vào bộ hiện tại. Hãy kiểm tra lại danh sách và nhấn "Lưu thay đổi" (hoặc "Tạo bộ thẻ") để lưu trữ vào hệ thống.`,
+      confirmText: 'Kiểm tra thẻ đã thêm',
+    });
   };
 
   // ==========================================
@@ -271,40 +298,75 @@ export const FlashcardSetDetailPage: React.FC = () => {
     cards.some((card) => card.term.trim() || card.definition.trim())
   );
 
-  const confirmLeaveNewSet = (continueEditing: () => void, leave: () => void) => {
+  const confirmLeaveNewSet = (leave: () => void) => {
     if (!hasNewSetInput) {
       leave();
       return;
     }
-
-    const shouldContinue = window.confirm('Bạn có muốn tiếp tục tạo bộ flashcard không?');
-    if (shouldContinue) {
-      continueEditing();
-    } else {
-      leave();
-    }
+    setFeedbackModal({
+      type: 'confirm',
+      title: 'Bạn có muốn tiếp tục tạo bộ flashcard không?',
+      message:
+        'Nội dung bộ thẻ flashcard mới của bạn chưa được lưu vào hệ thống. Nếu rời đi bây giờ, các thẻ vừa soạn thảo sẽ bị hủy bỏ.',
+      confirmText: 'Tiếp tục tạo bộ thẻ',
+      confirmVariant: 'primary',
+      onConfirm: () => setFeedbackModal(null),
+      cancelText: 'Rời đi (không lưu)',
+      cancelVariant: 'outline',
+      onCancel: () => {
+        setFeedbackModal(null);
+        leave();
+      },
+    });
   };
 
   const handleSelectSet = (setId: string) => {
-    confirmLeaveNewSet(
-      () => undefined,
-      () => navigate(`/flashcards/sets/${setId}`)
-    );
+    confirmLeaveNewSet(() => navigate(`/flashcards/sets/${setId}`));
   };
 
   const handleNavigateBack = () => {
-    confirmLeaveNewSet(
-      () => undefined,
-      () => navigate('/flashcards')
-    );
+    confirmLeaveNewSet(() => navigate('/flashcards'));
   };
 
   const handleNavigateToCreateNew = () => {
-    confirmLeaveNewSet(
-      () => undefined,
-      () => navigate('/flashcards/sets/new')
-    );
+    confirmLeaveNewSet(() => navigate('/flashcards/sets/new'));
   };
+
+  // Kiểm tra trùng lặp tên bộ thẻ với hệ thống
+  const titleError = useMemo(() => {
+    const cleanTitle = title.trim().toLowerCase();
+    if (!cleanTitle) return null;
+
+    const duplicateSet = allSets.find((s) => {
+      if (id && String(s.id) === String(id)) return false;
+      return s.title?.trim().toLowerCase() === cleanTitle;
+    });
+
+    if (duplicateSet) {
+      return `Tên bộ thẻ đã tồn tại trong hệ thống. Vui lòng đặt tên khác.`;
+    }
+    return null;
+  }, [title, allSets, id]);
+
+  // Kiểm tra trùng lặp thuật ngữ giữa các thẻ trong bộ
+  const duplicateCardIndices = useMemo(() => {
+    const termMap = new Map<string, number[]>();
+    cards.forEach((card, idx) => {
+      const cleanTerm = card.term.trim().toLowerCase();
+      if (!cleanTerm) return;
+      const list = termMap.get(cleanTerm) || [];
+      list.push(idx);
+      termMap.set(cleanTerm, list);
+    });
+
+    const duplicates = new Set<number>();
+    termMap.forEach((indices) => {
+      if (indices.length > 1) {
+        indices.forEach((idx) => duplicates.add(idx));
+      }
+    });
+    return duplicates;
+  }, [cards]);
 
   // ==========================================
   // SAVE CHANGES
@@ -313,7 +375,22 @@ export const FlashcardSetDetailPage: React.FC = () => {
     if (!id && !isCreatingNewSet) return;
     const existingSetId = id as string;
     if (!title.trim()) {
-      alert('Vui lòng nhập tiêu đề cho bộ flashcard.');
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Thiếu tiêu đề bộ thẻ',
+        message: 'Vui lòng nhập tiêu đề cho bộ flashcard trước khi lưu.',
+        confirmText: 'Tiếp tục chỉnh sửa',
+      });
+      return;
+    }
+
+    if (titleError) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Tên bộ thẻ đã tồn tại',
+        message: `Tên bộ thẻ "${title.trim()}" đã tồn tại trong hệ thống với cùng chủ đề "${topic}" và vị trí "${targetPosition}". Vui lòng đổi tên khác để tránh trùng lặp.`,
+        confirmText: 'Đổi tên bộ thẻ',
+      });
       return;
     }
 
@@ -321,13 +398,35 @@ export const FlashcardSetDetailPage: React.FC = () => {
       (card) => card.term.trim() && card.definition.trim()
     ).length;
     if (completedCardCount < 5) {
-      alert(`Bạn cần nhập đủ tối thiểu 5 thẻ flashcard. Hiện tại mới có ${completedCardCount} thẻ hoàn chỉnh.`);
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Chưa đủ số lượng thẻ tối thiểu',
+        message: `Bạn cần nhập đủ tối thiểu 5 thẻ flashcard hoàn chỉnh (có cả thuật ngữ và giải thích). Hiện tại mới có ${completedCardCount} thẻ hoàn chỉnh.`,
+        confirmText: 'Bổ sung thêm thẻ',
+      });
       return;
     }
 
     const hasEmpty = cards.some((c) => !c.term.trim() || !c.definition.trim());
     if (hasEmpty) {
-      alert('Có thẻ bị bỏ trống thuật ngữ hoặc định nghĩa. Vui lòng kiểm tra lại trước khi lưu.');
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Thông tin thẻ chưa đầy đủ',
+        message:
+          'Có thẻ đang bị bỏ trống thuật ngữ hoặc định nghĩa. Vui lòng kiểm tra lại trước khi lưu.',
+        confirmText: 'Kiểm tra lại',
+      });
+      return;
+    }
+
+    if (duplicateCardIndices.size > 0) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Trùng lặp thuật ngữ thẻ',
+        message:
+          'Trong bộ flashcard có các thẻ đang bị trùng lặp thuật ngữ với nhau. Mỗi thẻ phải có một thuật ngữ riêng biệt, vui lòng kiểm tra lại.',
+        confirmText: 'Kiểm tra lại',
+      });
       return;
     }
 
@@ -428,11 +527,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Soạn thảo */}
             <button
               onClick={() => setActiveTab('EDITOR')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'EDITOR'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
-                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${activeTab === 'EDITOR'
+                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
+                }`}
             >
               <Pencil className="h-4 w-4" />
               <span>Soạn thảo</span>
@@ -441,11 +539,10 @@ export const FlashcardSetDetailPage: React.FC = () => {
             {/* Tab Xem trước */}
             <button
               onClick={() => setActiveTab('PREVIEW')}
-              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'PREVIEW'
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
-                  : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-6 py-2.5 text-xs font-medium transition-all cursor-pointer ${activeTab === 'PREVIEW'
+                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50'
+                }`}
             >
               <Eye className="h-4 w-4" />
               <span>Xem trước</span>
@@ -464,6 +561,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
             <FlashcardSetEditorTab
               title={title}
               onTitleChange={setTitle}
+              titleError={titleError}
               topic={topic}
               onTopicChange={setTopic}
               targetPosition={targetPosition}
@@ -471,6 +569,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
               topicOptions={topicOptions}
               positionOptions={positionOptions}
               cards={cards}
+              duplicateCardIndices={duplicateCardIndices}
               onAddBlankCard={handleAddBlankCard}
               onUpdateCard={handleUpdateCard}
               onDeleteCard={handleDeleteCard}
@@ -498,6 +597,22 @@ export const FlashcardSetDetailPage: React.FC = () => {
         poolCards={poolCards}
         isLoadingPool={isLoadingPool}
         onConfirm={handleConfirmAddFromPool}
+      />
+
+      {/* 1 Modal duy nhất tái sử dụng cho toàn bộ thông báo, cảnh báo & xác nhận */}
+      <FlashcardFeedbackModal
+        isOpen={Boolean(feedbackModal)}
+        onClose={() => setFeedbackModal(null)}
+        type={feedbackModal?.type || 'info'}
+        title={feedbackModal?.title || ''}
+        message={feedbackModal?.message}
+        confirmText={feedbackModal?.confirmText || 'Đã hiểu'}
+        confirmVariant={feedbackModal?.confirmVariant || 'primary'}
+        onConfirm={feedbackModal?.onConfirm || (() => setFeedbackModal(null))}
+        cancelText={feedbackModal?.cancelText}
+        cancelVariant={feedbackModal?.cancelVariant}
+        onCancel={feedbackModal?.onCancel || (() => setFeedbackModal(null))}
+        isLoading={feedbackModal?.isLoading}
       />
     </div>
   );

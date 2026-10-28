@@ -42,7 +42,6 @@ class AdminLearningServiceImplTest {
 
     @Test
     void importsMultipleSetsAndGeneratesOrderFromExcel() throws Exception {
-        when(flashcardSetRepository.existsByTitleIgnoreCaseAndTopicIgnoreCaseAndTargetPositionIgnoreCase(any(), any(), any())).thenReturn(false);
         when(flashcardSetRepository.save(any(FlashcardSet.class))).thenAnswer(invocation -> {
             FlashcardSet set = invocation.getArgument(0);
             set.setId((long) (set.getTitle().equals("Java Core") ? 1 : 2));
