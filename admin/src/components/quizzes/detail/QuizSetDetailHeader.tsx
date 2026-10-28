@@ -1,203 +1,166 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
-  Save,
-  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  ListOrdered,
   Clock,
   Award,
-  HelpCircle,
+  Pencil,
   Eye,
-  Edit3,
   Settings,
-  Library,
-  Upload,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 
 interface QuizSetDetailHeaderProps {
+  onOpenSidebar: () => void;
+  onNavigateBack: () => void;
   title: string;
-  topic: string;
-  level?: string;
-  targetPosition?: string;
-  durationMinutes: number;
-  passingScore?: number;
+  topic?: string;
   totalQuestions: number;
+  durationMinutes: number;
+  passingScore: number;
   activeTab: 'EDITOR' | 'PREVIEW' | 'SETTINGS';
   onTabChange: (tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS') => void;
-  onSave: () => void;
-  isSaving: boolean;
-  saveSuccess: boolean;
-  onAddNewQuestion: () => void;
-  onOpenPoolPicker: () => void;
-  onOpenImport: () => void;
 }
 
 export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
+  onOpenSidebar,
+  onNavigateBack,
   title,
-  topic,
-  level,
-  targetPosition,
-  durationMinutes,
-  passingScore = 70,
+  topic = 'TypeScript',
   totalQuestions,
+  durationMinutes,
+  passingScore,
   activeTab,
   onTabChange,
-  onSave,
-  isSaving,
-  saveSuccess,
-  onAddNewQuestion,
-  onOpenPoolPicker,
-  onOpenImport,
 }) => {
-  const navigate = useNavigate();
-
   return (
-    <div className="bg-white border-b border-slate-200 p-5 space-y-4">
-      {/* Top Row: Back button, Title & Save button */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <div className="space-y-4">
+      {/* 1. Top Navigation Bar: Button Kho de + Single Breadcrumb */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenSidebar}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+        >
+          <ChevronLeft className="h-4 w-4 text-slate-500 shrink-0" />
+          <span>Kho đề</span>
+        </button>
+
+        <div className="flex items-center gap-2 text-xs">
           <button
             type="button"
-            onClick={() => navigate('/quizzes')}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border border-slate-200"
-            title="Quay lại danh sách đề thi"
+            onClick={onNavigateBack}
+            className="font-medium text-slate-500 hover:text-blue-600 transition cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5" />
+            Ngân hàng đề Quiz
           </button>
-
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-md text-xs font-black bg-blue-50 text-blue-700 border border-blue-200/60">
-                {topic}
-              </span>
-              {level && (
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  {level}
-                </span>
-              )}
-              {targetPosition && (
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
-                  {targetPosition.replace(/_/g, ' ')}
-                </span>
-              )}
-            </div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-              {title || 'Chi Tiết Bộ Đề Thi Trắc Nghiệm'}
-            </h1>
-          </div>
-        </div>
-
-        {/* Right Actions */}
-        <div className="flex flex-wrap items-center gap-2 self-end lg:self-auto">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onAddNewQuestion}
-            className="h-9 text-xs font-bold border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700"
-          >
-            + Thêm Câu Hỏi
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onOpenPoolPicker}
-            leftIcon={<Library className="w-3.5 h-3.5 text-blue-600" />}
-            className="h-9 text-xs font-bold border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-          >
-            Chọn từ Kho
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onOpenImport}
-            leftIcon={<Upload className="w-3.5 h-3.5" />}
-            className="h-9 text-xs font-semibold border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-          >
-            Nhập File
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onSave}
-            disabled={isSaving}
-            leftIcon={
-              saveSuccess ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )
-            }
-            className={`h-9 text-xs font-bold transition-all shadow-md ${
-              saveSuccess
-                ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
-                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
-            }`}
-          >
-            {isSaving ? 'Đang lưu...' : saveSuccess ? 'Đã Lưu Thành Công!' : 'Lưu Thay Đổi'}
-          </Button>
+          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+          <span className="font-bold text-slate-900 line-clamp-1">
+            {title.trim() ? title : 'Trắc nghiệm TypeScript – Nâng cao'}
+          </span>
         </div>
       </div>
 
-      {/* Meta Specs & Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onTabChange('EDITOR')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'EDITOR'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Soạn Câu Hỏi ({totalQuestions})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('PREVIEW')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'PREVIEW'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Xem Trước Bài Thi</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('SETTINGS')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'SETTINGS'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Cài Đặt Đề Thi</span>
-          </button>
+      {/* 2. Hero Set Overview Card */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        {/* Left: Icon, Title, Subtitle, Topic badge */}
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+            <BookOpen className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
+              {title.trim() ? title : 'Trắc nghiệm TypeScript – Nâng cao'}
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Quản lý nội dung và cấu hình bộ đề trắc nghiệm
+            </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100">
+                {topic}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Quick Specs */}
-        <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
-          <span className="flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-blue-600" /> {totalQuestions} câu hỏi
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-blue-600" /> {durationMinutes} phút
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-emerald-600" /> Chuẩn đạt {passingScore}%
-          </span>
+        {/* Right: 3 Metric Stat Boxes */}
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* Box 1: Câu hỏi */}
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3 px-4 min-w-[110px] sm:min-w-[125px] shadow-2xs">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
+              <ListOrdered className="w-3.5 h-3.5 text-blue-600" />
+              <span>Câu hỏi</span>
+            </div>
+            <div className="text-xl font-bold text-slate-900">
+              {totalQuestions}
+            </div>
+          </div>
+
+          {/* Box 2: Thời lượng */}
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3 px-4 min-w-[110px] sm:min-w-[125px] shadow-2xs">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-blue-600 mb-1">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Thời lượng</span>
+            </div>
+            <div className="text-xl font-bold text-slate-900">
+              {durationMinutes} phút
+            </div>
+          </div>
+
+          {/* Box 3: Chuẩn đạt */}
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3 px-4 min-w-[110px] sm:min-w-[125px] shadow-2xs">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 mb-1">
+              <Award className="w-3.5 h-3.5" />
+              <span>Chuẩn đạt</span>
+            </div>
+            <div className="text-xl font-bold text-slate-900">
+              {passingScore}%
+            </div>
+          </div>
         </div>
+      </div>
+
+      {/* 3. Horizontal Tab Navigation Bar */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white px-2 sm:px-4 flex items-center shadow-2xs overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => onTabChange('EDITOR')}
+          className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'EDITOR'
+              ? 'text-blue-600 border-blue-600 font-bold'
+              : 'text-slate-500 border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          <span>Soạn câu hỏi ({totalQuestions})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onTabChange('PREVIEW')}
+          className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'PREVIEW'
+              ? 'text-blue-600 border-blue-600 font-bold'
+              : 'text-slate-500 border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>Xem trước</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onTabChange('SETTINGS')}
+          className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'SETTINGS'
+              ? 'text-blue-600 border-blue-600 font-bold'
+              : 'text-slate-500 border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Settings className="w-3.5 h-3.5" />
+          <span>Cài đặt đề thi</span>
+        </button>
       </div>
     </div>
   );
