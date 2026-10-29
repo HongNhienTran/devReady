@@ -77,11 +77,19 @@ export const HomeScreen: React.FC = () => {
     loadData();
   };
 
-  const completedToday = (progress?.todayStudiedCards || 0) >= (progress?.dailyGoalCards || 20);
+
 
   return (
     <ScreenContainer
       scrollable
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[COLORS.primary]}
+          tintColor={COLORS.primary}
+        />
+      }
       contentContainerStyle={{ paddingBottom: SPACING.xxl }}
     >
       {/* 1. Candidate Header Greeting */}
@@ -91,57 +99,35 @@ export const HomeScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* 2. Daily Goal & Streak Progress Card */}
-      <Card elevated style={styles.progressCard}>
-        <View style={styles.progressHeader}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="trophy" size={18} color={COLORS.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.progressTitle}>Mục tiêu hôm nay</Text>
-            <Text style={styles.progressSubtitle}>
-              Đã học {progress?.todayStudiedCards || 0} / {progress?.dailyGoalCards || 20} thẻ
-            </Text>
-          </View>
-          <Badge
-            label={completedToday ? 'Đạt mục tiêu' : 'Đang học'}
-            variant={completedToday ? 'emerald' : 'blue'}
-          />
-        </View>
-
-        {/* Progress Bar */}
-        <View style={styles.progressBarTrack}>
-          <View
-            style={[
-              styles.progressBarFill,
-              {
-                width: `${Math.min(
-                  100,
-                  (((progress?.todayStudiedCards || 0) / (progress?.dailyGoalCards || 20)) * 100) || 0
-                )}%`,
-              },
-            ]}
-          />
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{progress?.totalCardsStudied || 0}</Text>
-            <Text style={styles.statLabel}>Tổng thẻ đã học</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: '#D97706' }]}>{progress?.todayStudiedCards || 0}</Text>
-            <Text style={styles.statLabel}>Đã học hôm nay</Text>
-          </View>
-          <View style={styles.statDivider} />
+      {/* 2. Thống kê hoạt động học tập (Chỉ tính số Flashcard và Quiz đã luyện tập) */}
+      <Card elevated style={styles.learningCard}>
+        <View style={styles.learningGrid}>
           <TouchableOpacity
-            style={styles.statItem}
+            style={styles.learningCol}
+            activeOpacity={0.7}
+            onPress={() => (navigation as any).navigate('FlashcardsTab')}
+          >
+            <View style={[styles.learningIconBox, { backgroundColor: '#EFF6FF' }]}>
+              <Ionicons name="albums" size={20} color={COLORS.primary} />
+            </View>
+            <Text style={styles.learningNumber}>{progress?.totalCardsStudied || 0}</Text>
+            <Text style={styles.learningLabel}>Flashcard đã luyện tập</Text>
+          </TouchableOpacity>
+
+          <View style={styles.learningDivider} />
+
+          <TouchableOpacity
+            style={styles.learningCol}
             activeOpacity={0.7}
             onPress={() => (navigation as any).navigate('QuizzesTab')}
           >
-            <Text style={styles.statValue}>{progress?.totalQuizzesTaken || 0}</Text>
-            <Text style={styles.statLabel}>Bài test</Text>
+            <View style={[styles.learningIconBox, { backgroundColor: '#F0FDF4' }]}>
+              <Ionicons name="help-circle" size={20} color="#16A34A" />
+            </View>
+            <Text style={[styles.learningNumber, { color: '#16A34A' }]}>
+              {progress?.totalQuizzesTaken || 0}
+            </Text>
+            <Text style={styles.learningLabel}>Quiz đã luyện tập</Text>
           </TouchableOpacity>
         </View>
       </Card>
@@ -249,72 +235,49 @@ const styles = StyleSheet.create({
     color: '#B45309',
     fontWeight: '600',
   },
-  progressCard: {
+  learningCard: {
     marginBottom: SPACING.lg,
-    padding: SPACING.lg,
+    paddingVertical: SPACING.md + 2,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  progressHeader: {
+  learningGrid: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
+    justifyContent: 'space-around',
   },
-  iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.full,
-    backgroundColor: '#EFF6FF',
+  learningCol: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: SPACING.xs,
+  },
+  learningIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 8,
   },
-  progressTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
+  learningNumber: {
+    fontSize: 22,
+    fontWeight: '800',
     color: COLORS.text,
+    marginBottom: 4,
   },
-  progressSubtitle: {
+  learningLabel: {
     fontSize: FONT_SIZES.xs,
+    fontWeight: '600',
     color: COLORS.textSecondary,
-    marginTop: 1,
+    textAlign: 'center',
   },
-  progressBarTrack: {
-    height: 8,
-    backgroundColor: '#E2E8F0',
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-    marginBottom: SPACING.md,
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.full,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-  },
-  statItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statDivider: {
+  learningDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: COLORS.border,
-  },
-  statValue: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  statLabel: {
-    fontSize: FONT_SIZES.xs - 1,
-    color: COLORS.textSecondary,
-    marginTop: 2,
+    height: 48,
+    backgroundColor: '#E2E8F0',
   },
   sectionHeader: {
     flexDirection: 'row',
