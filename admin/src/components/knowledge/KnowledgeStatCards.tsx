@@ -1,11 +1,11 @@
 import React from 'react';
-import { Briefcase, FileCheck, Award, Database, RefreshCw } from 'lucide-react';
+import { Briefcase, MessageSquare, Award, Database, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
 interface KnowledgeStatCardsProps {
   jdCount: number;
   activeJdCount?: number;
-  cvCount: number;
+  questionCount: number;
   rubricCount: number;
   lastSynced?: string;
   onRefresh?: () => void;
@@ -15,7 +15,7 @@ interface KnowledgeStatCardsProps {
 export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
   jdCount,
   activeJdCount,
-  cvCount,
+  questionCount,
   rubricCount,
   lastSynced = 'Vừa xong',
   onRefresh,
@@ -45,22 +45,23 @@ export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
         </div>
       </Card>
 
-      {/* 2. Sample CVs Card */}
+      {/* 2. Interview Question Bank Card */}
       <Card className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-emerald-200 transition">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Hồ Sơ Mẫu Benchmark
+            Ngân Hàng Câu Hỏi
           </span>
           <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <FileCheck className="w-4 h-4" />
+            <MessageSquare className="w-4 h-4" />
           </div>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-black text-slate-900">{cvCount}</span>
-          <span className="text-xs font-medium text-slate-400">hồ sơ tham chiếu</span>
+          <span className="text-2xl font-black text-slate-900">{questionCount}</span>
+          <span className="text-xs font-medium text-slate-400">câu hỏi chuẩn hóa</span>
         </div>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
-          <span>Chuẩn hóa định dạng ATS 90+</span>
+        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          Sẵn sàng phục vụ AI phỏng vấn
         </div>
       </Card>
 
@@ -103,17 +104,15 @@ export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              title="Làm mới dữ liệu từ DB"
-              aria-label="Làm mới dữ liệu từ DB"
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-blue-600 transition cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+              title="Đồng bộ lại"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
             </button>
           )}
         </div>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Sẵn sàng phục vụ ứng viên
+        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-teal-700 font-medium">
+          <span>Tích hợp RAG Knowledge Hub</span>
         </div>
       </Card>
     </div>

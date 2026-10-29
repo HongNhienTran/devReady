@@ -90,6 +90,35 @@ export interface AdminSampleJdRequest {
   isActive: boolean;
 }
 
+export interface AdminQuestionBankItem {
+  id: string;
+  externalId: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminQuestionBankRequest {
+  externalId?: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
+}
+
 export interface AdminInterviewSession {
   id: string;
   candidateId: string;

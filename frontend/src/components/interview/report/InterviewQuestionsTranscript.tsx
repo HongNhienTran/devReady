@@ -135,7 +135,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                               : 'text-slate-800 dark:text-slate-100'
                           }`}
                         >
-                          {q.content}
+                          {q.content.replace(/```[a-zA-Z0-9#+_-]*[\s\S]*?```/g, ' [Đoạn mã code] ').replace(/\s+/g, ' ').trim()}
                         </p>
                       </div>
                     </div>
@@ -173,9 +173,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                             Nội dung câu hỏi
                           </span>
                         </div>
-                        <p className="text-slate-900 dark:text-slate-100 font-bold text-sm sm:text-base leading-relaxed">
-                          {q.content}
-                        </p>
+                        <div className="text-slate-900 dark:text-slate-100 font-bold text-sm sm:text-base leading-relaxed">
+                          <FormattedInterviewContent content={q.content} />
+                        </div>
                         {q.rubric1To5 && (
                           <div className="mt-2 p-3 rounded-lg bg-white/85 dark:bg-slate-900/70 border border-blue-100 dark:border-blue-900/50 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                             <strong className="text-blue-800 dark:text-blue-300">

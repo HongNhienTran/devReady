@@ -16,6 +16,7 @@ import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
+import { FormattedInterviewContent } from './FormattedInterviewContent';
 
 interface VideoInterviewRoomProps {
   session: InterviewSession;
@@ -835,8 +836,16 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               {/* Question Content with Typewriter support */}
               <div key={currentQuestion?.id || 'question-box'} className="space-y-3 animate-fadeIn">
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
-                  {streamingText || currentQuestion?.content || 'Đang chờ Devie đặt câu hỏi...'}
-                  {isStreaming && <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />}
+                  {isStreaming ? (
+                    <>
+                      <span>{streamingText}</span>
+                      <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
+                    </>
+                  ) : currentQuestion?.content ? (
+                    <FormattedInterviewContent content={currentQuestion.content} />
+                  ) : (
+                    'Đang chờ Devie đặt câu hỏi...'
+                  )}
                 </div>
 
                 {/* Expected keywords hints */}

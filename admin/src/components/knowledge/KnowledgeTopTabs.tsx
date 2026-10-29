@@ -1,13 +1,13 @@
 import React from 'react';
-import { Briefcase, FileText, Award } from 'lucide-react';
+import { Briefcase, MessageSquare, Award } from 'lucide-react';
 
-export type KnowledgeTabType = 'JDS' | 'CVS' | 'RUBRICS';
+export type KnowledgeTabType = 'JDS' | 'QUESTIONS' | 'RUBRICS';
 
 interface KnowledgeTopTabsProps {
   activeTab: KnowledgeTabType;
   onTabChange: (tab: KnowledgeTabType) => void;
   jdCount: number;
-  cvCount: number;
+  questionCount: number;
   rubricCount: number;
 }
 
@@ -15,7 +15,7 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
   activeTab,
   onTabChange,
   jdCount,
-  cvCount,
+  questionCount,
   rubricCount,
 }) => {
   const tabs = [
@@ -26,10 +26,10 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
       count: jdCount,
     },
     {
-      id: 'CVS' as KnowledgeTabType,
-      label: 'Hồ Sơ Mẫu Benchmark',
-      icon: FileText,
-      count: cvCount,
+      id: 'QUESTIONS' as KnowledgeTabType,
+      label: 'Ngân Hàng Câu Hỏi Phỏng Vấn',
+      icon: MessageSquare,
+      count: questionCount,
     },
     {
       id: 'RUBRICS' as KnowledgeTabType,
@@ -60,13 +60,13 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
                 className={`rounded-full px-2 py-0.5 text-xs font-bold transition ${
                   isActive
                     ? 'bg-blue-100 text-blue-700'
-                    : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
                 }`}
               >
                 {tab.count}
               </span>
               {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
               )}
             </button>
           );

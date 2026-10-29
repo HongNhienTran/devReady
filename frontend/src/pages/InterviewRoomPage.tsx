@@ -20,6 +20,7 @@ export const InterviewRoomPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
+  const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
 
   // SSE Realtime Streaming State (Typewriter effect)
@@ -207,8 +208,15 @@ export const InterviewRoomPage: React.FC = () => {
 
           case 'SESSION_FINISHED':
           case 'INTERVIEW_COMPLETED':
+            allowExit();
+            setIsAutoFinish(true);
+            setIsFinishConfirmOpen(true);
+            setIsSubmitting(true);
             exitFullscreen().catch(() => {});
-            navigate(`/interview/report/${id}`, { replace: true });
+            setTimeout(() => {
+              setIsFinishConfirmOpen(false);
+              navigate(`/interview/report/${id}`, { replace: true });
+            }, 1500);
             break;
 
           default:
@@ -228,6 +236,18 @@ export const InterviewRoomPage: React.FC = () => {
   // 3. Submit Answer - Xử lý gửi câu trả lời và đối thoại liên tục không gián đoạn
   const handleSubmitAnswer = async (answerText: string, durationSeconds: number) => {
     if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
+
+    // Kiểm tra trước nếu đây là câu hỏi chưa trả lời cuối cùng trong danh sách
+    const remainingUnanswered = session?.questions?.filter(
+      (q) => q.id !== currentQuestion.id && !isQuestionAnswered(q)
+    ) || [];
+    const isLastQuestion = remainingUnanswered.length === 0;
+
+    if (isLastQuestion) {
+      allowExit();
+      setIsAutoFinish(true);
+      setIsFinishConfirmOpen(true);
+    }
     setIsSubmitting(true);
 
     try {
@@ -242,8 +262,12 @@ export const InterviewRoomPage: React.FC = () => {
       const updated = await interviewService.getInterviewSession(id);
       setSession(updated);
 
-      // Chỉ điều hướng sang trang báo cáo khi backend xác nhận phiên đã hoàn tất
-      if (updated.status === 'COMPLETED') {
+      // Khi backend xác nhận phiên đã hoàn tất hoặc đã trả lời xong câu cuối cùng
+      const isCompleted = updated.status === 'COMPLETED' || isLastQuestion;
+      if (isCompleted) {
+        allowExit();
+        setIsAutoFinish(true);
+        setIsFinishConfirmOpen(true);
         await exitFullscreen().catch(() => {});
 
         const isText = updated.mode === 'TEXT_CHAT';
@@ -272,7 +296,11 @@ export const InterviewRoomPage: React.FC = () => {
           console.warn('>>> finishInterview upon completing last question error:', finishErr);
         }
 
-        navigate(`/interview/report/${id}`, { replace: true });
+        // Tự động chuyển hướng sang trang báo cáo sau khi hộp thông báo hiển thị tiến trình tổng kết
+        setTimeout(() => {
+          setIsFinishConfirmOpen(false);
+          navigate(`/interview/report/${id}`, { replace: true });
+        }, 1500);
         return;
       }
 
@@ -297,6 +325,7 @@ export const InterviewRoomPage: React.FC = () => {
   // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
   const handleFinishInterview = async () => {
     allowExit();
+    setIsAutoFinish(false);
     setIsFinishConfirmOpen(true);
   };
 
@@ -331,8 +360,10 @@ export const InterviewRoomPage: React.FC = () => {
         focusScore: calculatedFocusScore,
         attireScore: calculatedAttireScore,
       });
-      setIsFinishConfirmOpen(false);
-      navigate(`/interview/report/${id}`, { replace: true });
+      setTimeout(() => {
+        setIsFinishConfirmOpen(false);
+        navigate(`/interview/report/${id}`, { replace: true });
+      }, 1500);
     } catch (err: any) {
       setIsFinishConfirmOpen(false);
       setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
@@ -404,12 +435,18 @@ export const InterviewRoomPage: React.FC = () => {
       />
 
 
-      {/* Pop-up tối giản xác nhận kết thúc phỏng vấn sớm */}
+      {/* Hộp thông báo xác nhận kết thúc sớm & Đang tổng hợp kết quả khi xong phiên */}
       <InterviewFinishConfirmModal
         isOpen={isFinishConfirmOpen}
-        onClose={() => setIsFinishConfirmOpen(false)}
+        onClose={() => {
+          if (!isSubmitting) {
+            setIsFinishConfirmOpen(false);
+            setIsAutoFinish(false);
+          }
+        }}
         onConfirm={handleConfirmFinish}
         isLoading={isSubmitting}
+        isAutoFinish={isAutoFinish}
       />
 
       {/* Pop-up tối giản thông báo lỗi khi thực hiện thao tác trong phòng */}
