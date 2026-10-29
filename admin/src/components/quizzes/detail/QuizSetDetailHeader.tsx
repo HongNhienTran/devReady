@@ -143,11 +143,11 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             </div>
           </div>
 
-          {/* Metric 3: Chuẩn đạt */}
+          {/* Metric 3: Điểm đạt yêu cầu */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-3 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
               <Award className="w-4 h-4 text-emerald-600" />
-              <span>Chuẩn đạt</span>
+              <span>Điểm đạt yêu cầu</span>
             </div>
             <div className="text-xl font-bold text-slate-900">
               {passingScore}%

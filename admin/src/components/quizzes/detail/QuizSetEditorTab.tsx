@@ -58,13 +58,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
   const currentQuestion = (questions && questions.length > 0) ? questions[safeIndex] : null;
 
-  // Thời lượng ước tính cho mỗi câu hỏi (tính theo giây, mặc định 45s)
-  const questionDuration = useMemo(() => {
-    if (!questions || questions.length === 0) return 45;
-    const totalSeconds = (durationMinutes || 45) * 60;
-    return Math.max(15, Math.round(totalSeconds / questions.length));
-  }, [questions?.length, durationMinutes]);
-
   // Quản lý thứ tự & xóa câu hỏi
   const handleRemoveQuestion = (index: number) => {
     const updated = questions.filter((_, i) => i !== index);
@@ -372,7 +365,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                 Đáp án
               </label>
               <span className="text-xs text-emerald-700 font-normal">
-                (Click chọn radio của đáp án ĐÚNG)
+                (Click chọn đáp án ĐÚNG)
               </span>
             </div>
 
@@ -514,10 +507,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                     {question.questionText?.trim() || '(Chưa có nội dung câu hỏi)'}
                   </span>
 
-                  {/* Duration badge */}
-                  <span className="text-[11px] font-medium text-slate-400 shrink-0">
-                    {questionDuration}s
-                  </span>
                 </div>
               );
             })

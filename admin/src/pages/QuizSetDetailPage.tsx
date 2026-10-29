@@ -347,7 +347,7 @@ const QuizSetDetailContent: React.FC = () => {
               )}
 
               {activeTab === 'SETTINGS' && (
-                <div className="max-w-4xl mx-auto">
+                <div className="w-full">
                   <QuizSetSettingsTab
                     title={title}
                     onTitleChange={setTitle}
@@ -362,6 +362,7 @@ const QuizSetDetailContent: React.FC = () => {
                     passingScore={passingScore}
                     onPassingScoreChange={setPassingScore}
                     onDeleteSet={() => setIsDeleteModalOpen(true)}
+                    totalQuestions={questions.length}
                   />
                 </div>
               )}
