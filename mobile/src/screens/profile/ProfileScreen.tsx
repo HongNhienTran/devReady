@@ -111,156 +111,170 @@ export const ProfileScreen: React.FC = () => {
     <ScreenContainer
       scrollable
       safeAreaEdges={['top', 'left', 'right']}
-      contentContainerStyle={{ paddingBottom: SPACING.xxl * 1.5 }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'space-between',
+        paddingBottom: SPACING.lg,
+      }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
       }
     >
-      {/* 1. Header Tiêu đề */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Hồ Sơ Cá Nhân</Text>
-      </View>
-
-      {/* 2. Thẻ Thông Tin Ứng Viên (Candidate Identity Card) */}
-      <Card elevated style={styles.profileCard}>
-        <View style={styles.avatarCircle}>
-          <Ionicons name="person" size={36} color={COLORS.primary} />
+      <View style={styles.mainContent}>
+        {/* 1. Header Tiêu đề */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Hồ Sơ Cá Nhân</Text>
         </View>
-        <Text style={styles.candidateName}>{user?.fullName || 'Ứng Viên'}</Text>
-        <Text style={styles.candidateEmail}>{user?.email || 'email@example.com'}</Text>
 
-        <View style={styles.badgeRow}>
-          <Badge label={user?.role || 'CANDIDATE'} variant="indigo" />
-          {user?.targetPosition && (
-            <Badge label={user.targetPosition} variant="blue" />
-          )}
-          {user?.candidateLevel && (
-            <Badge label={user.candidateLevel} variant="emerald" />
-          )}
-        </View>
-      </Card>
-
-      {/* 3. Tiêu Đề Phân Khu Thống Kê Phỏng Vấn */}
-      <View style={styles.sectionHeaderRow}>
-        <View style={styles.sectionHeaderLeft}>
-          <View style={styles.sectionIconBox}>
-            <Ionicons name="podium-outline" size={18} color={COLORS.primary} />
+        {/* 2. Thẻ Thông Tin Ứng Viên (Candidate Identity Card) */}
+        <Card elevated style={styles.profileCard}>
+          <View style={styles.avatarCircle}>
+            <Ionicons name="person" size={36} color={COLORS.primary} />
           </View>
-          <Text style={styles.sectionTitle}>Thống Kê Phỏng Vấn</Text>
-        </View>
-        {loading && <ActivityIndicator size="small" color={COLORS.primary} />}
-      </View>
+          <Text style={styles.candidateName}>{user?.fullName || 'Ứng Viên'}</Text>
+          <Text style={styles.candidateEmail}>{user?.email || 'email@example.com'}</Text>
 
-      {/* 4. Grid 4 Chỉ Số Phỏng Vấn (2x2 Metrics Grid) */}
-      <View style={styles.metricsGrid}>
-        {/* Metric 1: Tổng số phiên phỏng vấn */}
-        <Card elevated style={styles.metricCard}>
-          <View style={styles.metricHeader}>
-            <View style={[styles.metricIconWrap, { backgroundColor: '#EFF6FF' }]}>
-              <Ionicons name="videocam-outline" size={18} color={COLORS.primary} />
-            </View>
-            <Text style={styles.metricLabel}>Tổng Số Phiên</Text>
-          </View>
-          <View style={styles.metricValueRow}>
-            <Text style={styles.metricBigNumber}>{totalInterviewsCount}</Text>
-            {thisWeekSessionsCount > 0 ? (
-              <View style={styles.trendBadgePositive}>
-                <Ionicons name="trending-up" size={10} color="#059669" />
-                <Text style={styles.trendTextPositive}>+{thisWeekSessionsCount} tuần</Text>
-              </View>
-            ) : (
-              <Text style={styles.metricSubLabel}>Đã thực hiện</Text>
+          <View style={styles.badgeRow}>
+            <Badge label={user?.role || 'CANDIDATE'} variant="indigo" />
+            {user?.targetPosition && (
+              <Badge label={user.targetPosition} variant="blue" />
+            )}
+            {user?.candidateLevel && (
+              <Badge label={user.candidateLevel} variant="emerald" />
             )}
           </View>
         </Card>
 
-        {/* Metric 2: Điểm trung bình */}
-        <Card elevated style={styles.metricCard}>
-          <View style={styles.metricHeader}>
-            <View style={[styles.metricIconWrap, { backgroundColor: '#ECFDF5' }]}>
-              <Ionicons name="stats-chart-outline" size={18} color="#059669" />
+        {/* 3. Tiêu Đề Phân Khu Thống Kê Phỏng Vấn */}
+        <View style={styles.sectionHeaderRow}>
+          <View style={styles.sectionHeaderLeft}>
+            <View style={styles.sectionIconBox}>
+              <Ionicons name="podium-outline" size={18} color={COLORS.primary} />
             </View>
-            <Text style={styles.metricLabel}>Điểm Trung Bình</Text>
+            <Text style={styles.sectionTitle}>Thống Kê Phỏng Vấn</Text>
           </View>
-          <View style={styles.metricValueRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Text style={styles.metricBigNumber}>{avgScore}</Text>
-              <Text style={styles.metricUnit}>/100</Text>
+          {loading && <ActivityIndicator size="small" color={COLORS.primary} />}
+        </View>
+
+        {/* 4. Grid 4 Chỉ Số Phỏng Vấn (2x2 Metrics Grid) */}
+        <View style={styles.metricsGrid}>
+          {/* Metric 1: Tổng số phiên phỏng vấn */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#EFF6FF' }]}>
+                <Ionicons name="videocam-outline" size={18} color={COLORS.primary} />
+              </View>
+              <Text style={styles.metricLabel}>Tổng Số Phiên</Text>
             </View>
-            {scoreDiffFromAvg !== null && scoreDiffFromAvg !== 0 && (
-              <View
-                style={
-                  scoreDiffFromAvg > 0 ? styles.trendBadgePositive : styles.trendBadgeNegative
-                }
-              >
-                <Ionicons
-                  name={scoreDiffFromAvg > 0 ? 'arrow-up' : 'arrow-down'}
-                  size={10}
-                  color={scoreDiffFromAvg > 0 ? '#059669' : '#DC2626'}
-                />
-                <Text
+            <View style={styles.metricValueRow}>
+              <Text style={styles.metricBigNumber}>{totalInterviewsCount}</Text>
+              {thisWeekSessionsCount > 0 ? (
+                <View style={styles.trendBadgePositive}>
+                  <Ionicons name="trending-up" size={10} color="#059669" />
+                  <Text style={styles.trendTextPositive}>+{thisWeekSessionsCount} tuần</Text>
+                </View>
+              ) : (
+                <Text style={styles.metricSubLabel}>Đã thực hiện</Text>
+              )}
+            </View>
+          </Card>
+
+          {/* Metric 2: Điểm trung bình */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#ECFDF5' }]}>
+                <Ionicons name="stats-chart-outline" size={18} color="#059669" />
+              </View>
+              <Text style={styles.metricLabel}>Điểm Trung Bình</Text>
+            </View>
+            <View style={styles.metricValueRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                <Text style={styles.metricBigNumber}>{avgScore}</Text>
+                <Text style={styles.metricUnit}>/100</Text>
+              </View>
+              {scoreDiffFromAvg !== null && scoreDiffFromAvg !== 0 && (
+                <View
                   style={
-                    scoreDiffFromAvg > 0 ? styles.trendTextPositive : styles.trendTextNegative
+                    scoreDiffFromAvg > 0 ? styles.trendBadgePositive : styles.trendBadgeNegative
                   }
                 >
-                  {scoreDiffFromAvg > 0 ? `+${scoreDiffFromAvg}` : scoreDiffFromAvg}
-                </Text>
+                  <Ionicons
+                    name={scoreDiffFromAvg > 0 ? 'arrow-up' : 'arrow-down'}
+                    size={10}
+                    color={scoreDiffFromAvg > 0 ? '#059669' : '#DC2626'}
+                  />
+                  <Text
+                    style={
+                      scoreDiffFromAvg > 0 ? styles.trendTextPositive : styles.trendTextNegative
+                    }
+                  >
+                    {scoreDiffFromAvg > 0 ? `+${scoreDiffFromAvg}` : scoreDiffFromAvg}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Card>
+
+          {/* Metric 3: Điểm cao nhất (Kỷ lục cá nhân) */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                <Ionicons name="trophy-outline" size={18} color="#D97706" />
               </View>
-            )}
-          </View>
-        </Card>
+              <Text style={styles.metricLabel}>Điểm Kỷ Lục</Text>
+            </View>
+            <View style={styles.metricValueRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                <Text style={styles.metricBigNumber}>{maxScore}</Text>
+                <Text style={styles.metricUnit}>/100</Text>
+              </View>
+              <Text style={styles.metricSubLabel}>Cao nhất</Text>
+            </View>
+          </Card>
 
-        {/* Metric 3: Điểm cao nhất (Kỷ lục cá nhân) */}
-        <Card elevated style={styles.metricCard}>
-          <View style={styles.metricHeader}>
-            <View style={[styles.metricIconWrap, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="trophy-outline" size={18} color="#D97706" />
+          {/* Metric 4: Tỷ lệ hoàn thành */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#F0F9FF' }]}>
+                <Ionicons name="checkmark-done-circle-outline" size={18} color="#0284C7" />
+              </View>
+              <Text style={styles.metricLabel}>Tỷ Lệ Hoàn Tất</Text>
             </View>
-            <Text style={styles.metricLabel}>Điểm Kỷ Lục</Text>
-          </View>
-          <View style={styles.metricValueRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Text style={styles.metricBigNumber}>{maxScore}</Text>
-              <Text style={styles.metricUnit}>/100</Text>
+            <View style={styles.metricValueRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                <Text style={styles.metricBigNumber}>{completionRate}</Text>
+                <Text style={styles.metricUnit}>%</Text>
+              </View>
+              <Text style={styles.metricSubLabel}>
+                {completedSessions.length}/{totalInterviewsCount}
+              </Text>
             </View>
-            <Text style={styles.metricSubLabel}>Cao nhất</Text>
-          </View>
-        </Card>
-
-        {/* Metric 4: Tỷ lệ hoàn thành */}
-        <Card elevated style={styles.metricCard}>
-          <View style={styles.metricHeader}>
-            <View style={[styles.metricIconWrap, { backgroundColor: '#F0F9FF' }]}>
-              <Ionicons name="checkmark-done-circle-outline" size={18} color="#0284C7" />
-            </View>
-            <Text style={styles.metricLabel}>Tỷ Lệ Hoàn Tất</Text>
-          </View>
-          <View style={styles.metricValueRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Text style={styles.metricBigNumber}>{completionRate}</Text>
-              <Text style={styles.metricUnit}>%</Text>
-            </View>
-            <Text style={styles.metricSubLabel}>
-              {completedSessions.length}/{totalInterviewsCount}
-            </Text>
-          </View>
-        </Card>
+          </Card>
+        </View>
       </View>
 
-      {/* 5. Nút Đăng Xuất Tài Khoản */}
-      <Button
-        title="Đăng Xuất Tài Khoản"
-        variant="danger"
-        size="lg"
-        onPress={handleLogout}
-        icon={<Ionicons name="log-out-outline" size={18} color="#FFFFFF" />}
-        style={{ marginTop: SPACING.xl }}
-      />
+      {/* 5. Nút Đăng Xuất Tài Khoản cố định ở phía dưới cùng màn hình */}
+      <View style={styles.bottomSection}>
+        <Button
+          title="Đăng Xuất Tài Khoản"
+          variant="danger"
+          size="lg"
+          onPress={handleLogout}
+          icon={<Ionicons name="log-out-outline" size={18} color="#FFFFFF" />}
+        />
+      </View>
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
+  mainContent: {
+    flex: 1,
+  },
+  bottomSection: {
+    marginTop: 'auto',
+    paddingTop: SPACING.xl,
+  },
   header: {
     marginBottom: SPACING.md,
   },
