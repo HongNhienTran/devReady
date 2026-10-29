@@ -8,9 +8,19 @@ import {
   StartInterviewRequest,
   SubmitAnswerRequest,
   FinishInterviewRequest,
+  SampleJd,
 } from '@/types';
 
 export const interviewService = {
+  /**
+   * Lấy danh sách JD mẫu đang hoạt động từ Database
+   */
+  getSampleJds: async (params?: { position?: string; level?: string }): Promise<SampleJd[]> => {
+    const res: any = await apiClient.get('/interviews/sample-jds', { params });
+    const result = res?.data ?? res;
+    return Array.isArray(result) ? result : [];
+  },
+
   /**
    * Khởi tạo phiên phỏng vấn mới cùng AI Devie
    */

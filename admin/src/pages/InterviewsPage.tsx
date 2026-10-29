@@ -131,6 +131,7 @@ export const InterviewsPage: React.FC = () => {
         }}
         onExportExcel={handleExportExcel}
         onExportCsv={handleExportCsv}
+        onManageSampleJds={() => navigate('/knowledge')}
       />
 
       {/* 4. Data Table */}

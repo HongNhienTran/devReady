@@ -92,6 +92,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .questionType(qNode.path("questionType").asText("TECHNICAL"))
                             .category(qNode.path("category").asText("Chuyên môn"))
                             .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                             .build());
                 }
                 if (!result.isEmpty()) {
@@ -155,7 +160,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     String feedback = root.path("feedback").asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
                     String suggestedAnswer = groundTruthDetail != null && !groundTruthDetail.isBlank()
                             ? groundTruthDetail
-                            : root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế.");
+                            : (root.hasNonNull("suggestedAnswer") && !root.path("suggestedAnswer").asText().isBlank() ? root.path("suggestedAnswer").asText() : (root.hasNonNull("polishedAnswer") && !root.path("polishedAnswer").asText().isBlank() ? root.path("polishedAnswer").asText() : null));
 
                     String polishedAnswer = root.hasNonNull("polishedAnswer") && !root.path("polishedAnswer").asText().isBlank()
                             ? root.path("polishedAnswer").asText()
@@ -482,6 +487,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .questionType(qNode.path("questionType").asText("SITUATIONAL"))
                             .category(qNode.path("category").asText("Tình huống & Kỹ năng mềm"))
                             .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                             .build());
                 }
                 if (result.size() >= 2) {
@@ -595,6 +605,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                                 .category(qNode.path("category").asText(mod.name()))
                                 .difficulty(qNode.path("difficulty").asText(lvl.contains("INTERN") ? "CƠ BẢN" : "TRUNG BÌNH"))
                                 .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                                 .sampleAnswer(qNode.path("sampleAnswer").asText(""))
                                 .rubric(qNode.path("rubric").asText("1đ: Chưa đạt; 3đ: Đạt cơ bản; 5đ: Xuất sắc"))
                                 .estimatedDurationMinutes(qNode.path("estimatedDurationMinutes").asDouble(mod.getEstimatedDuration(lvl)))

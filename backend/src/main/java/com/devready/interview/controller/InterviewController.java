@@ -9,8 +9,10 @@ import com.devready.interview.dto.request.TtsRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.dto.response.SampleJdResponse;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStreamingService;
+import com.devready.interview.service.SampleJdService;
 import com.devready.interview.service.TextToSpeechService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,6 +37,17 @@ public class InterviewController {
     private final InterviewService interviewService;
     private final InterviewStreamingService streamingService;
     private final TextToSpeechService textToSpeechService;
+    private final SampleJdService sampleJdService;
+
+    @GetMapping("/sample-jds")
+    @Operation(summary = "Lấy danh sách các bản mô tả công việc mẫu (JD mẫu) đang hoạt động cho ứng viên luyện tập")
+    public ResponseEntity<ApiResponse<List<SampleJdResponse>>> getSampleJds(
+            @RequestParam(value = "position", required = false) String position,
+            @RequestParam(value = "level", required = false) String level
+    ) {
+        List<SampleJdResponse> response = sampleJdService.getActiveSampleJds(position, level);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
 
     @PostMapping(value = "/tts", produces = "audio/mpeg")
     @Operation(summary = "Tổng hợp giọng đọc AI chất lượng cao (Microsoft Neural), stream trực tiếp qua RAM không lưu đĩa")

@@ -1,82 +1,15 @@
-import React, { useState } from 'react';
-import { Database, Plus } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Database, Plus, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
 import { KnowledgeStatCards } from '@/components/knowledge/KnowledgeStatCards';
-import { JobDescriptionsTab, StandardJobDescription } from '@/components/knowledge/JobDescriptionsTab';
+import { JobDescriptionsTab } from '@/components/knowledge/JobDescriptionsTab';
 import { SampleCvsTab, BenchmarkSampleCv } from '@/components/knowledge/SampleCvsTab';
 import { InterviewRubricsTab } from '@/components/knowledge/InterviewRubricsTab';
 import { JobDescriptionModal } from '@/components/knowledge/JobDescriptionModal';
 import { SampleCvModal } from '@/components/knowledge/SampleCvModal';
-
-const INITIAL_JDS: StandardJobDescription[] = [
-  {
-    id: 'jd-01',
-    title: 'Senior Java Backend Engineer (Microservices & Cloud)',
-    level: 'SENIOR',
-    category: 'BACKEND',
-    coreSkills: ['Java 17+', 'Spring Boot 3', 'PostgreSQL', 'Kafka', 'Docker'],
-    bonusSkills: ['Kubernetes', 'Redis', 'AWS ECS', 'GraphQL'],
-    responsibilities: 'Thiết kế và triển khai kiến trúc microservices xử lý hàng triệu giao dịch mỗi ngày. Tối ưu truy vấn SQL, đảm bảo tính nhất quán dữ liệu qua Kafka Event-driven.',
-    ragChunksCount: 24,
-    updatedAt: 'Hôm nay 14:20',
-  },
-  {
-    id: 'jd-02',
-    title: 'Frontend React / Next.js Engineer (Design System & Performance)',
-    level: 'MIDDLE',
-    category: 'FRONTEND',
-    coreSkills: ['React 18', 'TypeScript', 'Next.js 14', 'Tailwind CSS', 'Zustand'],
-    bonusSkills: ['SSR/SSG Caching', 'Web Vitals Optimization', 'Cypress'],
-    responsibilities: 'Phát triển các module giao diện người dùng theo chuẩn Figma Design System, tối ưu Core Web Vitals < 1.2s và xử lý state management phân tán.',
-    ragChunksCount: 18,
-    updatedAt: 'Hôm qua 09:15',
-  },
-  {
-    id: 'jd-03',
-    title: 'Fullstack Engineer (NestJS / Node.js & React)',
-    level: 'MIDDLE',
-    category: 'FULLSTACK',
-    coreSkills: ['Node.js', 'NestJS', 'React', 'TypeScript', 'MongoDB'],
-    bonusSkills: ['Redis Caching', 'WebSockets', 'Jest Unit Test'],
-    responsibilities: 'Xây dựng trọn vẹn các tính năng end-to-end từ RESTful API đến trải nghiệm người dùng, đảm bảo kiểm thử tự động đạt độ phủ > 80%.',
-    ragChunksCount: 16,
-    updatedAt: '03/09/2026',
-  },
-  {
-    id: 'jd-04',
-    title: 'DevOps & Cloud Infrastructure Specialist',
-    level: 'SENIOR',
-    category: 'DEVOPS',
-    coreSkills: ['Kubernetes', 'Terraform', 'CI/CD GitHub Actions', 'AWS (EKS, RDS)', 'Prometheus'],
-    bonusSkills: ['Helm', 'ArgoCD GitOps', 'Service Mesh Istio'],
-    responsibilities: 'Quản trị hạ tầng đám mây containerized, thiết lập quy trình CI/CD tự động hóa kiểm thử và rollout không gián đoạn (Zero-downtime).',
-    ragChunksCount: 28,
-    updatedAt: '01/09/2026',
-  },
-  {
-    id: 'jd-05',
-    title: 'AI / Data Engineer (LLM Integration & Pipeline)',
-    level: 'MIDDLE',
-    category: 'DATA',
-    coreSkills: ['Python 3.11', 'FastAPI', 'LangChain / LlamaIndex', 'PostgreSQL', 'Docker'],
-    bonusSkills: ['HuggingFace', 'Docker', 'Apache Spark'],
-    responsibilities: 'Xây dựng pipeline dữ liệu và tích hợp mô hình ngôn ngữ lớn cho hệ thống phỏng vấn, tối ưu độ trễ và trích xuất ngữ cảnh chính xác.',
-    ragChunksCount: 32,
-    updatedAt: '28/08/2026',
-  },
-  {
-    id: 'jd-06',
-    title: 'Junior Backend Developer (Golang / Microservices)',
-    level: 'JUNIOR',
-    category: 'BACKEND',
-    coreSkills: ['Golang', 'Gin / Fiber', 'gRPC', 'PostgreSQL', 'Docker'],
-    bonusSkills: ['Redis', 'RabbitMQ', 'Clean Architecture'],
-    responsibilities: 'Tham gia phát triển các microservices hiệu năng cao sử dụng Go và gRPC, viết unit tests và tích hợp hệ thống backend.',
-    ragChunksCount: 14,
-    updatedAt: '25/08/2026',
-  },
-];
+import { adminSampleJdService } from '@/services/adminSampleJdService';
+import { AdminSampleJd, AdminSampleJdRequest } from '@/types';
 
 const INITIAL_CVS: BenchmarkSampleCv[] = [
   {
@@ -131,59 +64,115 @@ const INITIAL_CVS: BenchmarkSampleCv[] = [
 
 export const RagKnowledgeHubPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<KnowledgeTabType>('JDS');
-  const [jds, setJds] = useState<StandardJobDescription[]>(INITIAL_JDS);
+  const [jds, setJds] = useState<AdminSampleJd[]>([]);
+  const [isLoadingJds, setIsLoadingJds] = useState(true);
+  const [jdError, setJdError] = useState<string | null>(null);
+  const [isSavingJd, setIsSavingJd] = useState(false);
+  const [togglingJdId, setTogglingJdId] = useState<string | null>(null);
+
   const [cvs, setCvs] = useState<BenchmarkSampleCv[]>(INITIAL_CVS);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastSynced, setLastSynced] = useState('Hôm nay, 16:50');
+  const [lastSynced, setLastSynced] = useState('Vừa xong');
 
   // Modals state
   const [isJdModalOpen, setIsJdModalOpen] = useState(false);
-  const [editingJd, setEditingJd] = useState<Partial<StandardJobDescription> | null>(null);
+  const [editingJd, setEditingJd] = useState<AdminSampleJd | null>(null);
 
   const [isCvModalOpen, setIsCvModalOpen] = useState(false);
   const [editingCv, setEditingCv] = useState<Partial<BenchmarkSampleCv> | null>(null);
 
+  const loadSampleJds = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingJds(true);
+    setJdError(null);
+    try {
+      const res = await adminSampleJdService.getAll();
+      setJds(res.data || []);
+      setLastSynced(
+        new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      );
+    } catch (err: any) {
+      console.error('Failed to load sample JDs:', err);
+      setJdError(
+        err?.response?.data?.message ||
+          'Không thể tải danh sách JD mẫu từ máy chủ. Vui lòng kiểm tra kết nối Backend.'
+      );
+    } finally {
+      setIsLoadingJds(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSampleJds();
+  }, [loadSampleJds]);
+
   const handleRefreshKnowledge = () => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      setLastSynced('Vừa xong');
-    }, 600);
+    loadSampleJds(true);
   };
 
-  // JD Actions
+  // JD Actions (Connected to PostgreSQL via /admin/sample-jds)
   const handleAddNewJd = () => {
     setEditingJd(null);
     setIsJdModalOpen(true);
   };
 
-  const handleEditJd = (jd: StandardJobDescription) => {
+  const handleEditJd = (jd: AdminSampleJd) => {
     setEditingJd(jd);
     setIsJdModalOpen(true);
   };
 
-  const handleDeleteJd = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa bản mô tả công việc này?')) {
-      setJds((prev) => prev.filter((item) => item.id !== id));
+  const handleSaveJd = async (payload: AdminSampleJdRequest, existingId?: string) => {
+    setIsSavingJd(true);
+    setJdError(null);
+    try {
+      if (existingId) {
+        const res = await adminSampleJdService.update(existingId, payload);
+        if (res.data) {
+          setJds((prev) => prev.map((item) => (item.id === existingId ? res.data : item)));
+        }
+      } else {
+        const res = await adminSampleJdService.create(payload);
+        if (res.data) {
+          setJds((prev) => [res.data, ...prev]);
+        }
+      }
+      setIsJdModalOpen(false);
+      setEditingJd(null);
+      setLastSynced('Vừa xong');
+    } catch (err: any) {
+      console.error('Failed to save sample JD:', err);
+      alert(err?.response?.data?.message || 'Lưu JD mẫu thất bại. Vui lòng thử lại.');
+    } finally {
+      setIsSavingJd(false);
     }
   };
 
-  const handleSaveJd = (saved: Partial<StandardJobDescription>) => {
-    if (saved.id) {
-      setJds((prev) => prev.map((j) => (j.id === saved.id ? (saved as StandardJobDescription) : j)));
-    } else {
-      const newJd: StandardJobDescription = {
-        id: `jd-${Date.now()}`,
-        title: saved.title || 'Vị trí mới',
-        level: saved.level || 'MIDDLE',
-        category: saved.category || 'BACKEND',
-        coreSkills: saved.coreSkills || [],
-        bonusSkills: saved.bonusSkills || [],
-        responsibilities: saved.responsibilities || '',
-        ragChunksCount: saved.ragChunksCount || 12,
-        updatedAt: 'Vừa xong',
-      };
-      setJds((prev) => [newJd, ...prev]);
+  const handleToggleJdActive = async (id: string) => {
+    setTogglingJdId(id);
+    try {
+      const res = await adminSampleJdService.toggleActive(id);
+      if (res.data) {
+        setJds((prev) => prev.map((item) => (item.id === id ? res.data : item)));
+      }
+    } catch (err: any) {
+      console.error('Failed to toggle sample JD status:', err);
+      alert(err?.response?.data?.message || 'Không thể cập nhật trạng thái hiển thị.');
+    } finally {
+      setTogglingJdId(null);
+    }
+  };
+
+  const handleDeleteJd = async (id: string) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa JD mẫu này khỏi cơ sở dữ liệu?')) {
+      return;
+    }
+    try {
+      await adminSampleJdService.delete(id);
+      setJds((prev) => prev.filter((item) => item.id !== id));
+    } catch (err: any) {
+      console.error('Failed to delete sample JD:', err);
+      alert(err?.response?.data?.message || 'Xóa JD mẫu thất bại. Vui lòng thử lại.');
     }
   };
 
@@ -224,6 +213,8 @@ export const RagKnowledgeHubPage: React.FC = () => {
     }
   };
 
+  const activeJdCount = jds.filter((j) => j.isActive).length;
+
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* 1. Page Header */}
@@ -231,10 +222,10 @@ export const RagKnowledgeHubPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <Database className="w-5 h-5 text-blue-600" />
-            Kho Tri Thức & Tiêu Chuẩn Tuyển Dụng
+            Kho JD Mẫu & Tiêu Chuẩn Tuyển Dụng
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Quản lý cơ sở dữ liệu mô tả công việc (JD), hồ sơ mẫu đạt chuẩn ATS và bộ tiêu chí đánh giá phỏng vấn.
+            Quản lý danh sách JD mẫu hiển thị ở trang luyện phỏng vấn của ứng viên, hồ sơ mẫu ATS và tiêu chí đánh giá.
           </p>
         </div>
 
@@ -247,7 +238,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
               leftIcon={<Plus className="w-4 h-4" />}
               className="text-xs shadow-xs"
             >
-              Thêm JD Mới
+              Thêm JD Mẫu
             </Button>
           )}
 
@@ -265,9 +256,27 @@ export const RagKnowledgeHubPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Knowledge KPI Stat Cards (Replaces old dark banner) */}
+      {/* Error Banner if API unreachable */}
+      {jdError && activeTab === 'JDS' && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{jdError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadSampleJds()}
+            className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-semibold hover:bg-rose-100 transition cursor-pointer shrink-0"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {/* 2. Knowledge KPI Stat Cards */}
       <KnowledgeStatCards
         jdCount={jds.length}
+        activeJdCount={activeJdCount}
         cvCount={cvs.length}
         rubricCount={4}
         lastSynced={lastSynced}
@@ -288,8 +297,11 @@ export const RagKnowledgeHubPage: React.FC = () => {
       {activeTab === 'JDS' && (
         <JobDescriptionsTab
           jds={jds}
+          isLoading={isLoadingJds}
+          togglingId={togglingJdId}
           onAddNew={handleAddNewJd}
           onEdit={handleEditJd}
+          onToggleActive={handleToggleJdActive}
           onDelete={handleDeleteJd}
         />
       )}
@@ -308,8 +320,14 @@ export const RagKnowledgeHubPage: React.FC = () => {
       {/* 5. Modals */}
       <JobDescriptionModal
         isOpen={isJdModalOpen}
-        onClose={() => setIsJdModalOpen(false)}
+        onClose={() => {
+          if (!isSavingJd) {
+            setIsJdModalOpen(false);
+            setEditingJd(null);
+          }
+        }}
         jd={editingJd}
+        isSaving={isSavingJd}
         onSave={handleSaveJd}
       />
 

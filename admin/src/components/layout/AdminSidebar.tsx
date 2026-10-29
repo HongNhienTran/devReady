@@ -80,7 +80,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       items: [
         {
           to: '/knowledge',
-          label: 'Kho Dữ liệu & Tiêu chí',
+          label: 'Kho JD Mẫu & Tiêu chí',
           icon: Database,
         },
       ],

@@ -21,7 +21,7 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
   const tabs = [
     {
       id: 'JDS' as KnowledgeTabType,
-      label: 'Mô Tả Công Việc (JD)',
+      label: 'JD Mẫu Luyện Tập (DB)',
       icon: Briefcase,
       count: jdCount,
     },
@@ -48,6 +48,7 @@ export const KnowledgeTopTabs: React.FC<KnowledgeTopTabsProps> = ({
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => onTabChange(tab.id)}
               className={`group flex items-center gap-2 py-3 px-2 sm:px-3 text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${
                 isActive ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'

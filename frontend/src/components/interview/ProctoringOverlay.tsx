@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, ShieldCheck, Shirt, Sparkles, Mic, Maximize, AlertTriangle } from 'lucide-react';
+import { Eye, ShieldCheck, Shirt, Sparkles, Mic, AlertTriangle } from 'lucide-react';
 
 interface ProctoringOverlayProps {
   focusScore?: number;
@@ -22,7 +22,7 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
   isSpeaking = false,
   micVolume = 0,
   isProctoringActive = true,
-  isFullscreen = true,
+  isFullscreen: _isFullscreen = true,
   violationCount = 0,
   isLookingAway = false,
   fps = 10,
@@ -37,21 +37,12 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
     <div className="absolute inset-0 pointer-events-none p-3.5 flex flex-col justify-between overflow-hidden">
       {/* Top Bar Indicators */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        {/* Left: AI Proctoring Active Badge & Fullscreen Badge */}
+        {/* Left: AI Proctoring Active Badge */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-lg">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>AI Proctoring {isProctoringActive ? 'Bảo Vệ' : 'Tạm Dừng'}</span>
-          </div>
-
-          <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
-            isFullscreen
-              ? 'bg-slate-950/75 border-slate-800 text-slate-300'
-              : 'bg-rose-950/80 border-rose-800 text-rose-300 animate-pulse'
-          }`}>
-            <Maximize className="w-3 h-3 text-brand-400" />
-            <span>{isFullscreen ? 'F11 Kiosk' : 'Mất F11'}</span>
           </div>
 
           {violationCount > 0 && (
@@ -65,9 +56,11 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
         {/* Right: Dual Sensors Pill */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Eye Focus Meter */}
-          <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
-            isLookingAway ? 'border-amber-500/80 text-amber-300 bg-amber-950/40' : 'border-slate-800 text-slate-200'
-          }`}>
+          <div
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
+              isLookingAway ? 'border-amber-500/80 text-amber-300 bg-amber-950/40' : 'border-slate-800 text-slate-200'
+            }`}
+          >
             <Eye className={`w-3.5 h-3.5 ${isLookingAway ? 'text-amber-400 animate-pulse' : 'text-brand-400'}`} />
             <span>Tập trung:</span>
             <span className={`font-bold ${focusScore < 70 ? 'text-amber-400' : 'text-emerald-400'}`}>

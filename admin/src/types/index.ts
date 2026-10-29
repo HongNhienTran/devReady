@@ -67,6 +67,29 @@ export interface CandidateDetailItem extends CandidateItem {
   }[];
 }
 
+export interface AdminSampleJd {
+  id: string;
+  title: string;
+  position: Position | string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminSampleJdRequest {
+  title: string;
+  position: string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+}
+
 export interface AdminInterviewSession {
   id: string;
   candidateId: string;

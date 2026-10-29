@@ -90,7 +90,10 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               const score = q.answer?.score;
               const roundedScore =
                 score !== undefined && score !== null ? Math.round(score) : null;
+              const isPlaceholder = (t?: string | null) => !t || !t.trim() || t.toLowerCase().includes('nên nêu rõ nguyên lý hoạt động') || t.toLowerCase().includes('nên giải thích rõ cơ chế') || t.toLowerCase().includes('nên chuẩn bị kỹ các khái niệm') || t.length < 35;
               const sampleAnswerText =
+                (!isPlaceholder(q.answer?.suggestedAnswer) && q.answer?.suggestedAnswer) ||
+                (!isPlaceholder(q.sampleAnswer) && q.sampleAnswer) ||
                 q.answer?.suggestedAnswer ||
                 q.sampleAnswer ||
                 'Đang cập nhật đáp án chuẩn và lời giải mẫu cho câu hỏi này.';
@@ -204,10 +207,10 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                             </div>
                           </div>
 
-                          {/* 3 & 4. Nhận xét & Lời giải mẫu (2-Column Semantic Grid) */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Nhận xét (Warm Amber) */}
-                            <div className="p-4 sm:p-5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/85 dark:border-amber-800/60 space-y-2.5">
+                          {/* 3 & 4. Nhận xét & Lời giải mẫu (Cột nhận xét gọn gàng hơn, ưu tiên không gian cho lời giải mẫu chi tiết) */}
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                            {/* Nhận xét (Warm Amber - Chiều rộng nhỏ hơn: 5/12 tablet, 4/12 desktop) */}
+                            <div className="md:col-span-5 lg:col-span-4 p-4 sm:p-5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/85 dark:border-amber-800/60 space-y-2.5">
                               <div className="flex items-center gap-2 border-b border-amber-200/60 dark:border-amber-800/50 pb-2.5">
                                 <ClipboardCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                                 <h4 className="font-extrabold text-xs sm:text-[13px] text-amber-900 dark:text-amber-300 uppercase tracking-wider">
@@ -220,8 +223,8 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                               </p>
                             </div>
 
-                            {/* Lời giải mẫu (Fresh Emerald) */}
-                            <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-2.5">
+                            {/* Lời giải mẫu (Fresh Emerald - Chiều rộng lớn hơn: 7/12 tablet, 8/12 desktop) */}
+                            <div className="md:col-span-7 lg:col-span-8 p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-2.5">
                               <div className="flex items-center gap-2 border-b border-emerald-200/60 dark:border-emerald-800/50 pb-2.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                 <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
