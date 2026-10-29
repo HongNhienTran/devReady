@@ -3,7 +3,9 @@ package com.devready.learning.quiz.controller;
 import com.devready.common.enums.Position;
 import com.devready.common.response.ApiResponse;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
+import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
+import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
 import com.devready.learning.quiz.dto.response.QuizResponse;
 import com.devready.learning.quiz.service.QuizService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -95,5 +97,23 @@ public class QuizController {
     public ResponseEntity<ApiResponse<Void>> deleteQuiz(@PathVariable Long quizId) {
         quizService.deleteQuiz(quizId);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xóa bài trắc nghiệm thành công"));
+    }
+
+    @PutMapping("/questions/{questionId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Cập nhật câu hỏi trắc nghiệm (Admin)")
+    public ResponseEntity<ApiResponse<QuizQuestionResponse>> updateQuestion(
+            @PathVariable Long questionId,
+            @RequestBody QuizQuestionRequestDto request) {
+        QuizQuestionResponse response = quizService.updateQuestion(questionId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật câu hỏi thành công"));
+    }
+
+    @DeleteMapping("/questions/{questionId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Xóa câu hỏi trắc nghiệm (Admin)")
+    public ResponseEntity<ApiResponse<Void>> deleteQuestion(@PathVariable Long questionId) {
+        quizService.deleteQuestion(questionId);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa câu hỏi thành công"));
     }
 }

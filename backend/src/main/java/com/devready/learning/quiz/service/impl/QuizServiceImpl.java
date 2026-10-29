@@ -22,11 +22,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
+import com.devready.learning.quiz.dto.request.QuizOptionRequestDto;
 
 @Service
 @RequiredArgsConstructor
@@ -86,10 +86,15 @@ public class QuizServiceImpl implements QuizService {
                 request.getLevel(),
                 request.getTargetPosition(),
                 request.getDurationMinutes(),
-                0,
+                request.getQuestions() != null ? request.getQuestions().size() : 0,
                 true
         );
-        return toResponseWithoutQuestions(quizRepository.save(quiz));
+        Quiz savedQuiz = quizRepository.save(quiz);
+        if (request.getQuestions() != null && !request.getQuestions().isEmpty()) {
+            saveOrUpdateQuizQuestions(savedQuiz.getId(), request.getQuestions());
+            return toResponse(savedQuiz);
+        }
+        return toResponseWithoutQuestions(savedQuiz);
     }
 
     @Override
@@ -105,7 +110,175 @@ public class QuizServiceImpl implements QuizService {
             quiz.setIsActive(request.getIsActive());
         }
         quiz.setUpdatedAt(Instant.now());
+        if (request.getQuestions() != null) {
+            saveOrUpdateQuizQuestions(quiz.getId(), request.getQuestions());
+            quiz.setTotalQuestions(request.getQuestions().size());
+        }
         return toResponse(quizRepository.save(quiz));
+    }
+
+    @Override
+    @Transactional
+    public QuizQuestionResponse updateQuestion(Long questionId, QuizQuestionRequestDto request) {
+        QuizQuestion q = questionRepository.findById(questionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi với ID: " + questionId));
+
+        if (request.getContent() != null) q.setContent(request.getContent());
+        if (request.getCodeSnippet() != null) q.setCodeSnippet(request.getCodeSnippet());
+        if (request.getAnswerSummary() != null) q.setAnswerSummary(request.getAnswerSummary());
+        if (request.getReferencesUrl() != null) q.setReferencesUrl(request.getReferencesUrl());
+        if (request.getOrderIndex() != null) q.setOrderIndex(request.getOrderIndex());
+
+        QuizQuestion saved = questionRepository.save(q);
+
+        if (request.getOptions() != null) {
+            List<QuizOption> existingOpts = optionRepository.findByQuestionIdOrderByOrderIndexAsc(saved.getId());
+            Map<Long, QuizOption> optMap = existingOpts.stream()
+                    .filter(o -> o.getId() != null)
+                    .collect(Collectors.toMap(QuizOption::getId, Function.identity(), (a, b) -> a));
+
+            Set<Long> keptOptIds = new HashSet<>();
+            int optIdx = 1;
+            for (QuizOptionRequestDto optDto : request.getOptions()) {
+                QuizOption opt;
+                if (optDto.getId() != null && optMap.containsKey(optDto.getId())) {
+                    opt = optMap.get(optDto.getId());
+                    opt.setContent(optDto.getContent() != null ? optDto.getContent() : "");
+                    opt.setIsCorrect(Boolean.TRUE.equals(optDto.getIsCorrect()));
+                    opt.setOrderIndex(optDto.getOrderIndex() != null ? optDto.getOrderIndex() : optIdx);
+                    opt.setExplanation(optDto.getExplanation());
+                } else {
+                    opt = new QuizOption(
+                            null,
+                            saved.getId(),
+                            optDto.getContent() != null ? optDto.getContent() : "",
+                            Boolean.TRUE.equals(optDto.getIsCorrect()),
+                            optDto.getOrderIndex() != null ? optDto.getOrderIndex() : optIdx,
+                            optDto.getExplanation()
+                    );
+                }
+                optIdx++;
+                QuizOption savedOpt = optionRepository.save(opt);
+                keptOptIds.add(savedOpt.getId());
+            }
+
+            for (QuizOption oldOpt : existingOpts) {
+                if (!keptOptIds.contains(oldOpt.getId())) {
+                    optionRepository.delete(oldOpt);
+                }
+            }
+        }
+
+        List<QuizOption> options = optionRepository.findByQuestionIdOrderByOrderIndexAsc(saved.getId());
+        List<QuizOptionResponse> optionResponses = options.stream()
+                .map(opt -> QuizOptionResponse.builder()
+                        .id(opt.getId())
+                        .content(opt.getContent())
+                        .isCorrect(opt.getIsCorrect())
+                        .orderIndex(opt.getOrderIndex())
+                        .explanation(opt.getExplanation())
+                        .build())
+                .toList();
+
+        return QuizQuestionResponse.builder()
+                .id(saved.getId())
+                .content(saved.getContent())
+                .codeSnippet(saved.getCodeSnippet())
+                .answerSummary(saved.getAnswerSummary())
+                .referencesUrl(saved.getReferencesUrl())
+                .orderIndex(saved.getOrderIndex())
+                .options(optionResponses)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteQuestion(Long questionId) {
+        QuizQuestion q = questionRepository.findById(questionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi với ID: " + questionId));
+        List<QuizOption> opts = optionRepository.findByQuestionIdOrderByOrderIndexAsc(questionId);
+        optionRepository.deleteAll(opts);
+        questionRepository.delete(q);
+    }
+
+    private void saveOrUpdateQuizQuestions(Long quizId, List<QuizQuestionRequestDto> questionDtos) {
+        List<QuizQuestion> existingQuestions = questionRepository.findByQuizIdOrderByOrderIndexAsc(quizId);
+        Map<Long, QuizQuestion> existingQuestionMap = existingQuestions.stream()
+                .filter(q -> q.getId() != null)
+                .collect(Collectors.toMap(QuizQuestion::getId, Function.identity(), (a, b) -> a));
+
+        Set<Long> keptQuestionIds = new HashSet<>();
+        int defaultOrder = 1;
+
+        for (QuizQuestionRequestDto qDto : questionDtos) {
+            QuizQuestion q;
+            if (qDto.getId() != null && existingQuestionMap.containsKey(qDto.getId())) {
+                q = existingQuestionMap.get(qDto.getId());
+                q.setContent(qDto.getContent() != null ? qDto.getContent() : "");
+                q.setCodeSnippet(qDto.getCodeSnippet());
+                q.setAnswerSummary(qDto.getAnswerSummary());
+                q.setReferencesUrl(qDto.getReferencesUrl());
+                q.setOrderIndex(qDto.getOrderIndex() != null ? qDto.getOrderIndex() : defaultOrder);
+            } else {
+                q = QuizQuestion.builder()
+                        .quizId(quizId)
+                        .content(qDto.getContent() != null ? qDto.getContent() : "")
+                        .codeSnippet(qDto.getCodeSnippet())
+                        .answerSummary(qDto.getAnswerSummary())
+                        .referencesUrl(qDto.getReferencesUrl())
+                        .orderIndex(qDto.getOrderIndex() != null ? qDto.getOrderIndex() : defaultOrder)
+                        .build();
+            }
+            defaultOrder++;
+            QuizQuestion savedQ = questionRepository.save(q);
+            keptQuestionIds.add(savedQ.getId());
+
+            if (qDto.getOptions() != null) {
+                List<QuizOption> existingOpts = optionRepository.findByQuestionIdOrderByOrderIndexAsc(savedQ.getId());
+                Map<Long, QuizOption> optMap = existingOpts.stream()
+                        .filter(o -> o.getId() != null)
+                        .collect(Collectors.toMap(QuizOption::getId, Function.identity(), (a, b) -> a));
+
+                Set<Long> keptOptIds = new HashSet<>();
+                int optIdx = 1;
+                for (QuizOptionRequestDto optDto : qDto.getOptions()) {
+                    QuizOption opt;
+                    if (optDto.getId() != null && optMap.containsKey(optDto.getId())) {
+                        opt = optMap.get(optDto.getId());
+                        opt.setContent(optDto.getContent() != null ? optDto.getContent() : "");
+                        opt.setIsCorrect(Boolean.TRUE.equals(optDto.getIsCorrect()));
+                        opt.setOrderIndex(optDto.getOrderIndex() != null ? optDto.getOrderIndex() : optIdx);
+                        opt.setExplanation(optDto.getExplanation());
+                    } else {
+                        opt = new QuizOption(
+                                null,
+                                savedQ.getId(),
+                                optDto.getContent() != null ? optDto.getContent() : "",
+                                Boolean.TRUE.equals(optDto.getIsCorrect()),
+                                optDto.getOrderIndex() != null ? optDto.getOrderIndex() : optIdx,
+                                optDto.getExplanation()
+                        );
+                    }
+                    optIdx++;
+                    QuizOption savedOpt = optionRepository.save(opt);
+                    keptOptIds.add(savedOpt.getId());
+                }
+
+                for (QuizOption oldOpt : existingOpts) {
+                    if (!keptOptIds.contains(oldOpt.getId())) {
+                        optionRepository.delete(oldOpt);
+                    }
+                }
+            }
+        }
+
+        for (QuizQuestion oldQ : existingQuestions) {
+            if (!keptQuestionIds.contains(oldQ.getId())) {
+                List<QuizOption> oldOpts = optionRepository.findByQuestionIdOrderByOrderIndexAsc(oldQ.getId());
+                optionRepository.deleteAll(oldOpts);
+                questionRepository.delete(oldQ);
+            }
+        }
     }
 
     @Override

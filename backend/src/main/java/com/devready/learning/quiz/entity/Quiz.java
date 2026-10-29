@@ -8,8 +8,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -42,7 +40,7 @@ public class Quiz {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "target_position", length = 50)
-    private Position targetPosition;
+    private com.devready.common.enums.Position targetPosition;
 
     @Column(name = "duration_minutes", nullable = false)
     @Builder.Default
@@ -64,7 +62,7 @@ public class Quiz {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Quiz(Long id, String title, String topic, String level, Position targetPosition,
+    public Quiz(Long id, String title, String topic, String level, com.devready.common.enums.Position targetPosition,
                 Integer durationMinutes, Integer totalQuestions, Boolean isActive) {
         this.id = id;
         this.title = title;

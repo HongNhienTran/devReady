@@ -540,6 +540,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .answerSummary(q.getAnswerDetail())
                 .answerDetail(q.getAnswerDetail())
                 .codeExamples(q.getCodeExamples())
+                .codeSnippet(q.getCodeExamples())
                 .targetPositions(q.getTargetPositions())
                 .tags(tagList)
                 .createdAt(q.getCreatedAt())

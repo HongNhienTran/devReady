@@ -9,6 +9,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,4 +29,6 @@ public class CreateQuizRequest {
     @NotNull(message = "Thời gian làm quiz không được để trống")
     @Positive(message = "Thời gian làm quiz phải lớn hơn 0")
     private Integer durationMinutes;
+
+    private List<QuizQuestionRequestDto> questions;
 }
