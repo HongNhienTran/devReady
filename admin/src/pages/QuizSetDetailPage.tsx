@@ -206,7 +206,7 @@ const QuizSetDetailContent: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      await adminLearningService.updateQuizSet(id, {
+      const res = await adminLearningService.updateQuizSet(id, {
         title: title.trim(),
         topic,
         targetPosition,
@@ -215,6 +215,9 @@ const QuizSetDetailContent: React.FC = () => {
         passingScore: Number(passingScore),
         questions,
       });
+      if (res.data?.questions && res.data.questions.length > 0) {
+        setQuestions(res.data.questions);
+      }
       setSaveSuccess(true);
       await loadAllSets();
     } catch (err: any) {
@@ -329,6 +332,7 @@ const QuizSetDetailContent: React.FC = () => {
                     onOpenImport={() => setIsImportModalOpen(true)}
                     durationMinutes={durationMinutes}
                     passingScore={passingScore}
+                    topic={topic}
                   />
                 </div>
               )}

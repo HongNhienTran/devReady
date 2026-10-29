@@ -12,6 +12,10 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { QuizQuestionDetailItem, QuizSetItem } from '@/types';
+import {
+  parseCodeSnippet,
+  serializeCodeSnippet,
+} from '@/utils/codeSnippet';
 
 interface QuizCreateSetModalProps {
   isOpen: boolean;
@@ -133,10 +137,18 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
     });
   };
 
-  const handleCodeSnippetChange = (idx: number, code: string) => {
+  const handleCodeSnippetChange = (idx: number, raw: string) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      copy[idx] = { ...copy[idx], codeSnippet: code };
+      if (!raw.trim()) {
+        copy[idx] = { ...copy[idx], codeSnippet: '' };
+      } else {
+        const parsed = parseCodeSnippet(raw, topic);
+        copy[idx] = {
+          ...copy[idx],
+          codeSnippet: serializeCodeSnippet(parsed.code, parsed.lang),
+        };
+      }
       return copy;
     });
   };
@@ -446,7 +458,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                     </label>
                     <textarea
                       rows={2}
-                      value={q.codeSnippet || ''}
+                      value={parseCodeSnippet(q.codeSnippet, topic).code}
                       onChange={(e) => handleCodeSnippetChange(qIdx, e.target.value)}
                       placeholder="// const result = calculate();"
                       className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-blue-500/20 outline-none transition"

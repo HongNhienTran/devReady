@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  Code2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { QuizQuestionDetailItem } from '@/types';
+import { parseCodeSnippet } from '@/utils/codeSnippet';
 
 interface QuizSetPreviewTabProps {
   title?: string;
@@ -19,12 +21,19 @@ interface QuizSetPreviewTabProps {
 }
 
 export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
+  topic,
   durationMinutes,
   questions,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
+
+  const currentQ = questions[currentIndex] || {};
+
+  const currentSnippet = useMemo(() => {
+    return parseCodeSnippet(currentQ.codeSnippet, topic);
+  }, [currentQ.codeSnippet, topic]);
 
   if (questions.length === 0) {
     return (
@@ -38,7 +47,6 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
     );
   }
 
-  const currentQ = questions[currentIndex] || questions[0];
   const optionLabels = ['A', 'B', 'C', 'D'];
 
   const handleNext = () => {
@@ -90,10 +98,18 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
             {currentQ.questionText || 'Chưa nhập nội dung câu hỏi'}
           </h3>
 
-          {currentQ.codeSnippet && (
-            <pre className="p-4 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-xs overflow-x-auto">
-              <code>{currentQ.codeSnippet}</code>
-            </pre>
+          {currentSnippet.code && (
+            <div className="rounded-2xl bg-slate-900 overflow-hidden border border-slate-800">
+              <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/80 border-b border-slate-800">
+                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Code2 className="w-3 h-3 text-blue-400" />
+                  {currentSnippet.lang}
+                </span>
+              </div>
+              <pre className="p-4 text-emerald-300 font-mono text-xs overflow-x-auto leading-relaxed">
+                <code>{currentSnippet.code}</code>
+              </pre>
+            </div>
           )}
         </div>
 

@@ -5,13 +5,17 @@ import {
   ChevronDown,
   Code2,
   HelpCircle,
-  Clock,
   Search,
   Copy,
   Check,
   Plus,
 } from 'lucide-react';
 import { QuizQuestionDetailItem } from '@/types';
+import {
+  parseCodeSnippet,
+  serializeCodeSnippet,
+  SUPPORTED_CODE_LANGUAGES,
+} from '@/utils/codeSnippet';
 
 interface QuizSetEditorTabProps {
   questions: QuizQuestionDetailItem[];
@@ -21,6 +25,7 @@ interface QuizSetEditorTabProps {
   onOpenImport: () => void;
   durationMinutes: number;
   passingScore: number;
+  topic?: string;
 }
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -30,10 +35,12 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   onQuestionsChange,
   onAddNewQuestion,
   durationMinutes = 45,
+  topic = 'TypeScript',
 }) => {
   // Trạng thái câu hỏi đang chọn chỉnh sửa (0-indexed)
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
 
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
@@ -44,6 +51,10 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     if (!questions || questions.length === 0) return 0;
     return Math.min(Math.max(0, activeQuestionIndex), questions.length - 1);
   }, [activeQuestionIndex, questions?.length]);
+
+  useEffect(() => {
+    setSelectedLanguage(null);
+  }, [safeIndex]);
 
   const currentQuestion = (questions && questions.length > 0) ? questions[safeIndex] : null;
 
@@ -128,20 +139,46 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     onQuestionsChange(copy);
   };
 
+  const currentSnippet = useMemo(() => {
+    return parseCodeSnippet(currentQuestion?.codeSnippet, topic);
+  }, [currentQuestion?.codeSnippet, topic]);
+
+  const activeLang = selectedLanguage || currentSnippet.lang;
+
   // Sao chép code ví dụ
   const handleCopyCode = () => {
-    if (!currentQuestion?.codeSnippet) return;
-    navigator.clipboard.writeText(currentQuestion.codeSnippet);
+    if (!currentSnippet.code) return;
+    navigator.clipboard.writeText(currentSnippet.code);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 1500);
   };
 
+  const handleCodeChange = (text: string) => {
+    if (!text.trim()) {
+      handleCodeSnippetChange(safeIndex, '');
+      return;
+    }
+    const parsed = parseCodeSnippet(text, activeLang);
+    if (parsed.isJson) {
+      handleCodeSnippetChange(safeIndex, serializeCodeSnippet(parsed.code, parsed.lang));
+    } else {
+      handleCodeSnippetChange(safeIndex, serializeCodeSnippet(text, activeLang));
+    }
+  };
+
+  const handleLanguageChange = (newLang: string) => {
+    setSelectedLanguage(newLang);
+    if (currentSnippet.code.trim()) {
+      handleCodeSnippetChange(safeIndex, serializeCodeSnippet(currentSnippet.code, newLang));
+    }
+  };
+
   // Tính số dòng code snippet để render số thứ tự dòng 1, 2...
   const lineCount = useMemo(() => {
-    if (!currentQuestion?.codeSnippet) return 2;
-    const count = currentQuestion.codeSnippet.split('\n').length;
+    if (!currentSnippet.code) return 2;
+    const count = currentSnippet.code.split('\n').length;
     return Math.max(2, count);
-  }, [currentQuestion?.codeSnippet]);
+  }, [currentSnippet.code]);
 
   const lineNumbers = useMemo(() => {
     return Array.from({ length: lineCount }, (_, i) => i + 1);
@@ -281,12 +318,20 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
               {/* Badges in top-right */}
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-mono text-slate-500 select-none">
-                  Line {lineNumbers.length}
+                  {lineNumbers.length} dòng
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-slate-300">
-                    TypeScript
-                  </span>
+                  <select
+                    value={activeLang}
+                    onChange={(e) => handleLanguageChange(e.target.value)}
+                    className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-slate-300 border border-slate-700 outline-none hover:border-slate-600 focus:border-blue-500 cursor-pointer"
+                  >
+                    {SUPPORTED_CODE_LANGUAGES.map((lang) => (
+                      <option key={lang.value} value={lang.value} className="bg-slate-900 text-slate-200">
+                        {lang.label}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
                     onClick={handleCopyCode}
@@ -304,17 +349,17 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
               {/* Code Editor with Line Numbers */}
               <div className="flex gap-3">
-                <div className="select-none text-slate-600 text-right pr-2.5 font-mono text-xs leading-5 border-r border-slate-800">
+                <div className="select-none text-slate-600 text-right pr-2.5 font-mono text-xs leading-5 border-r border-slate-800 min-w-[20px]">
                   {lineNumbers.map((num) => (
                     <div key={num}>{num}</div>
                   ))}
                 </div>
                 <textarea
-                  rows={Math.max(2, Math.min(6, lineNumbers.length))}
-                  value={currentQuestion.codeSnippet || ''}
-                  onChange={(e) => handleCodeSnippetChange(safeIndex, e.target.value)}
-                  placeholder="// const result = calculate();"
-                  className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto max-h-36 placeholder:text-slate-600"
+                  rows={Math.max(2, Math.min(8, lineNumbers.length))}
+                  value={currentSnippet.code}
+                  onChange={(e) => handleCodeChange(e.target.value)}
+                  placeholder="// Nhập đoạn code minh họa..."
+                  className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto max-h-48 placeholder:text-slate-600"
                 />
               </div>
             </div>

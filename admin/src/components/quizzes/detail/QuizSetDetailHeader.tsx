@@ -6,14 +6,12 @@ import {
   FileText,
   Clock,
   Award,
-  MoreHorizontal,
   Pencil,
   Eye,
   Settings,
   Upload,
   BarChart2,
   Plus,
-  ChevronDown,
 } from 'lucide-react';
 
 interface QuizSetDetailHeaderProps {
@@ -35,7 +33,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
   onOpenSidebar,
   onNavigateBack,
   title = '',
-  topic = 'TypeScript',
+  topic: _topic = 'TypeScript',
   totalQuestions = 0,
   durationMinutes = 45,
   passingScore = 70,
@@ -47,17 +45,10 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
 }) => {
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
-  const addDropdownRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        addDropdownRef.current &&
-        !addDropdownRef.current.contains(e.target as Node)
-      ) {
-        setIsAddDropdownOpen(false);
-      }
       if (
         moreMenuRef.current &&
         !moreMenuRef.current.contains(e.target as Node)
@@ -257,8 +248,8 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             <span>Chọn từ kho</span>
           </button>
 
-          {/* Add Question Button with Dropdown Chevron */}
-          <div ref={addDropdownRef} className="relative inline-flex items-center">
+          {/* Add Question Button */}
+          <div className="relative inline-flex items-center">
             <button
               type="button"
               onClick={onAddNewQuestion}

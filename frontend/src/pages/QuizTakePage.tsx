@@ -22,6 +22,7 @@ import {
   LogOut,
   RefreshCw,
 } from 'lucide-react';
+import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 export const QuizTakePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -409,11 +410,22 @@ export const QuizTakePage: React.FC = () => {
                         </h2>
 
                         {/* Code Snippet nếu có */}
-                        {question.codeSnippet && (
-                          <div className="rounded-2xl bg-slate-950 text-slate-100 p-4 font-mono text-xs sm:text-sm overflow-x-auto border border-slate-800">
-                            <pre><code>{question.codeSnippet.replace(/```/g, '')}</code></pre>
-                          </div>
-                        )}
+                        {(() => {
+                          const parsed = parseCodeSnippetDisplay(question.codeSnippet);
+                          if (!parsed?.code) return null;
+                          return (
+                            <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
+                              {parsed.lang && (
+                                <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                                  {parsed.lang}
+                                </div>
+                              )}
+                              <pre className="p-4 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+                                <code>{parsed.code}</code>
+                              </pre>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Danh sách 4 lựa chọn (Options) */}
@@ -498,11 +510,22 @@ export const QuizTakePage: React.FC = () => {
                     </h2>
 
                     {/* Code Snippet nếu có */}
-                    {currentQuestion.codeSnippet && (
-                      <div className="rounded-2xl bg-slate-950 text-slate-100 p-4 font-mono text-xs sm:text-sm overflow-x-auto border border-slate-800">
-                        <pre><code>{currentQuestion.codeSnippet.replace(/```/g, '')}</code></pre>
-                      </div>
-                    )}
+                    {(() => {
+                      const parsed = parseCodeSnippetDisplay(currentQuestion.codeSnippet);
+                      if (!parsed?.code) return null;
+                      return (
+                        <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
+                          {parsed.lang && (
+                            <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                              {parsed.lang}
+                            </div>
+                          )}
+                          <pre className="p-4 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+                            <code>{parsed.code}</code>
+                          </pre>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Danh sách 4 lựa chọn (Options) */}
