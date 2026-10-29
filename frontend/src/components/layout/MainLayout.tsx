@@ -6,6 +6,7 @@ import { Footer } from './Footer';
 export const MainLayout: React.FC = () => {
   const location = useLocation();
   const isInterviewRoom = location.pathname.startsWith('/interview/room/');
+  const isInterviewReport = location.pathname.startsWith('/interview/report/');
 
   // Khi đang ở trong phòng phỏng vấn, loại bỏ hoàn toàn Header và Footer để giải phóng toàn bộ màn hình
   if (isInterviewRoom) {
@@ -19,10 +20,20 @@ export const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white transition-colors">
+    <div
+      className={`min-h-screen flex flex-col ${
+        isInterviewReport
+          ? 'bg-gradient-to-b from-blue-50/45 via-slate-50/30 to-white'
+          : 'bg-white'
+      } dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white transition-colors`}
+    >
       {/* Subtle Background Ambient Lights */}
-      <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-brand-500/5 dark:bg-brand-600/10 blur-[120px] pointer-events-none" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-amber-500/5 dark:bg-devie-purple/10 blur-[140px] pointer-events-none" />
+      {!isInterviewReport && (
+        <>
+          <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-brand-500/5 dark:bg-brand-600/10 blur-[120px] pointer-events-none" />
+          <div className="fixed bottom-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-amber-500/5 dark:bg-devie-purple/10 blur-[140px] pointer-events-none" />
+        </>
+      )}
 
       {/* Top Navbar */}
       <Navbar />

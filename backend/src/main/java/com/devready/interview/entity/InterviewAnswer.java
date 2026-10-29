@@ -28,9 +28,6 @@ public class InterviewAnswer {
     @Column(name = "transcript_text", columnDefinition = "TEXT")
     private String transcriptText;
 
-    @Column(name = "audio_url", length = 500)
-    private String audioUrl;
-
     @Column(name = "duration_seconds")
     @Builder.Default
     private Integer durationSeconds = 0;
@@ -43,12 +40,6 @@ public class InterviewAnswer {
 
     @Column(name = "suggested_answer", columnDefinition = "TEXT")
     private String suggestedAnswer;
-
-    @Column(name = "polished_answer", columnDefinition = "TEXT")
-    private String polishedAnswer;
-
-    @Column(name = "key_improvements", columnDefinition = "TEXT")
-    private String keyImprovements;
 
     @CreationTimestamp
     @Column(name = "answered_at", nullable = false, updatable = false)

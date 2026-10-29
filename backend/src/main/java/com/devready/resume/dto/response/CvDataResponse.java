@@ -16,5 +16,4 @@ public class CvDataResponse {
     private String extractedText;
     private String skills;
     private String experience;
-    private String education;
 }

@@ -55,11 +55,11 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
   const maxRows = Math.max(strengths.length, weaknesses.length);
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             Nhận Xét Chung
           </h2>
         </div>
@@ -80,7 +80,7 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             )}
             <h3
-              className={`text-sm sm:text-base font-extrabold ${verdict.isPass ? 'text-blue-800 dark:text-blue-300' : 'text-rose-800 dark:text-rose-300'
+              className={`text-base sm:text-lg font-extrabold ${verdict.isPass ? 'text-blue-800 dark:text-blue-300' : 'text-rose-800 dark:text-rose-300'
                 }`}
             >
               {verdict.title}
@@ -99,16 +99,16 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
-              <th className="w-1/2 px-4 py-2.5 text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 border-r border-slate-200 dark:border-slate-800">
+              <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-emerald-800 dark:text-emerald-300 border-r border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Điểm mạnh ({strengths.length})</span>
+                  <span>Điểm mạnh</span>
                 </div>
               </th>
-              <th className="w-1/2 px-4 py-2.5 text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300">
+              <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-amber-800 dark:text-amber-300">
                 <div className="flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Cần hoàn thiện ({weaknesses.length})</span>
+                  <span>Cần hoàn thiện</span>
                 </div>
               </th>
             </tr>

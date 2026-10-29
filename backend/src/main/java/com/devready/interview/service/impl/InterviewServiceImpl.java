@@ -39,12 +39,6 @@ import com.devready.resume.repository.CvDataRepository;
 import com.devready.resume.service.ResumeService;
 import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.dto.request.EvaluateCvRequest;
-import com.devready.interview.dto.response.RecommendedResourceDto;
-import com.devready.learning.quiz.entity.Quiz;
-import com.devready.learning.quiz.repository.QuizRepository;
-import com.devready.learning.flashcard.entity.FlashcardSet;
-import com.devready.learning.flashcard.repository.FlashcardSetRepository;
-import org.springframework.data.domain.PageRequest;
 import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
 import com.devready.common.enums.InterviewModule;
@@ -79,8 +73,6 @@ public class InterviewServiceImpl implements InterviewService {
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
     private final ResumeService resumeService;
-    private final QuizRepository quizRepository;
-    private final FlashcardSetRepository flashcardSetRepository;
 
     private final InterviewAiEngine aiEngine;
     private final InterviewStateMachine stateMachine;
@@ -521,7 +513,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElseGet(() -> InterviewAnswer.builder().question(question).build());
 
         answer.setTranscriptText(request.getAnswerText());
-        answer.setAudioUrl(request.getAudioUrl());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
         // 2. Tra cứu Đáp án chuẩn (Ground Truth - answer_detail & code_examples) từ Ngân hàng câu hỏi
@@ -615,8 +606,6 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setScore(evaluation.getScore());
         answer.setFeedback(evaluation.getFeedback());
         answer.setSuggestedAnswer(optimalAnswer);
-        answer.setPolishedAnswer(evaluation.getPolishedAnswer());
-        answer.setKeyImprovements(evaluation.getKeyImprovements());
         answer = answerRepository.save(answer);
 
         // 3. Xử lý nâng cấp độ khó câu hỏi kỹ thuật (Cơ bản -> Trung bình) khi trả lời điểm cao
@@ -969,8 +958,6 @@ public class InterviewServiceImpl implements InterviewService {
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
         report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));
-        report.setStarBreakdown(writeJsonString(reportResult.getStarBreakdown()));
-        report.setActionPlan(writeJsonString(reportResult.getActionPlan()));
         report.setTechnicalDetails(writeJsonString(reportResult.getTechnicalDetails()));
         report.setTechnicalTip(reportResult.getTechnicalTip());
         report.setProblemSolvingDetails(writeJsonString(reportResult.getProblemSolvingDetails()));
@@ -981,9 +968,6 @@ public class InterviewServiceImpl implements InterviewService {
         report.setFocusTip(reportResult.getFocusTip());
         report.setAttireDetails(writeJsonString(reportResult.getAttireDetails()));
         report.setAttireTip(reportResult.getAttireTip());
-
-        List<RecommendedResourceDto> recommendedResources = buildRecommendedResources(session, reportResult.getWeaknesses());
-        report.setRecommendedResources(writeJsonString(recommendedResources));
         report.setUnassessedCompetencies(session.getUnassessedCompetencies());
 
         report = reportRepository.save(report);
@@ -1489,13 +1473,10 @@ public class InterviewServiceImpl implements InterviewService {
                 .id(a.getId())
                 .questionId(a.getQuestion() != null ? a.getQuestion().getId() : (q != null ? q.getId() : null))
                 .transcriptText(a.getTranscriptText())
-                .audioUrl(a.getAudioUrl())
                 .durationSeconds(a.getDurationSeconds())
                 .score(a.getScore())
                 .feedback(a.getFeedback())
                 .suggestedAnswer(suggestedAnswer)
-                .polishedAnswer(a.getPolishedAnswer())
-                .keyImprovements(a.getKeyImprovements())
                 .answeredAt(a.getAnsweredAt())
                 .build();
     }
@@ -1565,18 +1546,6 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private InterviewReportResponse mapToReportResponse(InterviewReport r) {
-        List<RecommendedResourceDto> recommendedResourcesList = Collections.emptyList();
-        if (r.getRecommendedResources() != null && !r.getRecommendedResources().isBlank()) {
-            try {
-                recommendedResourcesList = objectMapper.readValue(
-                        r.getRecommendedResources(),
-                        new TypeReference<List<RecommendedResourceDto>>() {}
-                );
-            } catch (Exception e) {
-                log.debug(">>> [Interview] Lỗi đọc JSON recommendedResources: {}", e.getMessage());
-            }
-        }
-
         UUID cvId = (r.getSession() != null) ? r.getSession().getCvId() : null;
         UUID cvAnalysisId = null;
         if (cvId != null) {
@@ -1660,9 +1629,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .strengths(readJsonList(r.getStrengths()))
                 .weaknesses(readJsonList(r.getWeaknesses()))
                 .overallSummary(r.getOverallSummary())
-                .starBreakdown(readJsonList(r.getStarBreakdown()))
-                .actionPlan(readJsonList(r.getActionPlan()))
-                .recommendedResources(recommendedResourcesList)
                 .unassessedCompetencies(readJsonList(r.getUnassessedCompetencies()))
                 .technicalDetails(techDetails)
                 .technicalTip(techTip)
@@ -1676,107 +1642,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .attireTip(attTip)
                 .evaluatedAt(r.getEvaluatedAt())
                 .build();
-    }
-
-    private List<RecommendedResourceDto> buildRecommendedResources(InterviewSession session, List<String> weaknesses) {
-        List<RecommendedResourceDto> resources = new ArrayList<>();
-        Set<String> searchKeywords = new LinkedHashSet<>();
-
-        // 1. Thu thập từ khóa từ vị trí ứng tuyển
-        if (session.getPosition() != null && !session.getPosition().isBlank()) {
-            searchKeywords.add(session.getPosition().trim());
-        }
-
-        // 2. Thu thập từ khóa từ điểm yếu
-        if (weaknesses != null) {
-            for (String w : weaknesses) {
-                if (w != null && !w.isBlank()) {
-                    String clean = w.replaceAll("(?i)(lỗ hổng|kiến thức về|kỹ năng|cần cải thiện|cần ôn tập|chưa nắm vững|yếu về|về)\\s*", "").trim();
-                    if (!clean.isBlank() && clean.length() < 30) {
-                        searchKeywords.add(clean);
-                    }
-                }
-            }
-        }
-
-        // 3. Tìm Quizzes phù hợp
-        if (quizRepository != null) {
-            for (String kw : searchKeywords) {
-                if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
-                try {
-                    List<Quiz> quizzes = quizRepository.findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(kw);
-                    if (quizzes.isEmpty()) {
-                        quizzes = quizRepository.findTop3ByIsActiveTrueAndTitleContainingIgnoreCase(kw);
-                    }
-                    for (Quiz q : quizzes) {
-                        boolean alreadyAdded = resources.stream()
-                                .anyMatch(r -> "QUIZ".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), q.getId()));
-                        if (!alreadyAdded) {
-                            resources.add(RecommendedResourceDto.builder()
-                                    .resourceType("QUIZ")
-                                    .resourceId(q.getId())
-                                    .title(q.getTitle())
-                                    .topic(q.getTopic())
-                                    .targetUrl("/quizzes/" + q.getId() + "/take")
-                                    .matchedWeakness("Luyện trắc nghiệm củng cố: " + (q.getTopic() != null ? q.getTopic() : kw))
-                                    .build());
-                        }
-                        if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
-                    }
-                } catch (Exception ex) {
-                    log.debug(">>> Lỗi query Quiz cho từ khóa {}: {}", kw, ex.getMessage());
-                }
-            }
-
-            // Fallback: Nếu chưa có Quiz nào, lấy 2 quiz active bất kỳ để ứng viên luyện tập
-            if (resources.stream().noneMatch(r -> "QUIZ".equals(r.getResourceType()))) {
-                try {
-                    var defaultQuizzes = quizRepository.findByIsActiveTrue(PageRequest.of(0, 2)).getContent();
-                    for (Quiz q : defaultQuizzes) {
-                        resources.add(RecommendedResourceDto.builder()
-                                .resourceType("QUIZ")
-                                .resourceId(q.getId())
-                                .title(q.getTitle())
-                                .topic(q.getTopic())
-                                .targetUrl("/quizzes/" + q.getId() + "/take")
-                                .matchedWeakness("Đề xuất luyện tập tổng hợp")
-                                .build());
-                    }
-                } catch (Exception ignored) {}
-            }
-        }
-
-        // 4. Tìm Flashcard Sets phù hợp
-        if (flashcardSetRepository != null) {
-            for (String kw : searchKeywords) {
-                if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
-                try {
-                    var flashcards = flashcardSetRepository.findByTopicContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
-                    if (flashcards.isEmpty()) {
-                        flashcards = flashcardSetRepository.findByTitleContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
-                    }
-                    for (FlashcardSet fs : flashcards) {
-                        boolean alreadyAdded = resources.stream()
-                                .anyMatch(r -> "FLASHCARD".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), fs.getId()));
-                        if (!alreadyAdded) {
-                            resources.add(RecommendedResourceDto.builder()
-                                    .resourceType("FLASHCARD")
-                                    .resourceId(fs.getId())
-                                    .title(fs.getTitle())
-                                    .topic(fs.getTopic())
-                                    .targetUrl("/flashcards/" + fs.getId() + "/study")
-                                    .matchedWeakness("Bộ thẻ ghi nhớ thuật ngữ: " + (fs.getTopic() != null ? fs.getTopic() : kw))
-                                    .build());
-                        }
-                        if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
-                    }
-                } catch (Exception ex) {
-                    log.debug(">>> Lỗi query Flashcard cho từ khóa {}: {}", kw, ex.getMessage());
-                }
-            }
-        }
-
-        return resources;
     }
 
     private QuestionType parseQuestionType(String str) {
