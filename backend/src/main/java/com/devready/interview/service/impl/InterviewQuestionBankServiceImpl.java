@@ -213,6 +213,9 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     private String detectCategoryFromSourceAndContent(String source, String originalCategory, String question) {
+        if (originalCategory != null && !originalCategory.isBlank() && !originalCategory.equalsIgnoreCase("HTML") && !originalCategory.equalsIgnoreCase("Frontend")) {
+            return originalCategory;
+        }
         String s = (source + " " + question).toLowerCase();
         if (s.contains("/nextjs") || s.contains("next.js") || s.contains("app router") || s.contains("server component")) {
             return "Next.js";
@@ -237,9 +240,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
         if (s.contains("java") || s.contains("spring")) {
             return "Java";
-        }
-        if (originalCategory != null && !originalCategory.isBlank() && !originalCategory.equalsIgnoreCase("HTML")) {
-            return originalCategory;
         }
         return "Frontend";
     }

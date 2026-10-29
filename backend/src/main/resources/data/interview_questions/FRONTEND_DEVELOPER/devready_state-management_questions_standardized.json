@@ -1,0 +1,640 @@
+[
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Redux là gì? Tại sao chúng ta cần sử dụng Redux?",
+    "expectedKeywords": "Redux, central store, global state, predictable updates, debugging, dispatch, reducer, store, unidirectional flow, client state, Redux Toolkit",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nRedux là thư viện quản lý state tập trung cho JavaScript, thường dùng với React.\nNó lưu toàn bộ state ứng dụng trong một store duy nhất, giúp dễ dàng theo dõi, debug và chia sẻ state giữa các component không liên kết trực tiếp.\n\nVí dụ thực tế: trong app có UserProfile ở header và ShoppingCart ở sidebar cùng cần thông tin user đang đăng nhập — không cần prop drilling qua nhiều cấp, cả hai đọc thẳng từ Redux store.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nRedux quản lý client state cần cập nhật có thể dự đoán thông qua dispatch → reducer → store → UI. Không phải cứ nhiều component là cần Redux: state chỉ một màn hình nên để local, còn dữ liệu lấy từ server nên cân nhắc TanStack Query/RTK Query để có cache và đồng bộ.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Ba nguyên tắc cốt lõi của Redux là gì?",
+    "expectedKeywords": "single source of truth, read-only state, pure reducer, unidirectional flow, action, Immer, immutable",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nRedux có ba nguyên tắc nền tảng: (1) phần ứng dụng dùng Redux có một nguồn state chung (single source of truth); (2) state không thay đổi tùy tiện mà thông qua dispatch action; (3) reducer tính state mới bằng logic thuần, tránh side effects. Với Redux thuần phải update immutable; Redux Toolkit dùng Immer cho phép viết cú pháp thay đổi draft bên trong `createSlice`, nhưng state bên ngoài vẫn bất biến. Side effects như API call thuộc thunk/middleware, không nằm trong reducer.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nState là nguồn sự thật chung cho phần state do Redux sở hữu; action là mô tả sự kiện, reducer tính state mới bằng logic thuần. RTK cho phép cú pháp như `state.count++` nhờ Immer tạo bản cập nhật immutable, chứ không cho phép mutation trực tiếp lên store ngoài reducer.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Action trong Redux là gì? Cấu trúc của một action như thế nào?",
+    "expectedKeywords": "Redux action, type, payload, dispatch, plain object, serializable, action creator",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nAction là plain JavaScript object mô tả sự kiện xảy ra trong ứng dụng, bắt buộc có trường type (string định danh) và thường có payload chứa dữ liệu.\n\nVí dụ\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nAction có `type` là string và tùy chọn `payload`, ví dụ `{type:\"cart/itemAdded\",payload:{id:1}}`; dispatch gửi action vào store. Không đặt callback, Date object hay instance phức tạp vào payload nếu cần serializable state/DevTools; RTK `createSlice` tạo action creator thay việc viết tay.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const action = { type: \"cart/itemAdded\", payload: { id: 1, quantity: 1 } };\nstore.dispatch(action);"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Reducer trong Redux là gì? Cách viết một reducer đúng chuẩn?",
+    "expectedKeywords": "pure reducer, state action, immutable update, side effects, Redux, pure function, Immer",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nReducer là pure function nhận (state, action) và trả về state mới — không được mutate state trực tiếp mà phải tạo bản sao mới.\n\nVí dụ đúng: case 'ADD_TODO': return [...state, action.payload] thay vì state.push(action.payload). Pure function nghĩa là không có side effects, không gọi API, không random — cùng input luôn cho cùng output, điều này giúp Redux DevTools time-travel hoạt động được. Luôn có default: return state để tránh trả về undefined khi action không khớp. Với Redux Toolkit, dùng Immer bên trong nên được phép viết state.todos.push(item) mà vẫn immutable thật sự.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nReducer thuần nhận (state, action) và trả state tiếp theo; không gọi API/Date.now/random và không sửa object đầu vào ở Redux thuần. Trong RTK `createSlice`, Immer tạo bản nháp để biểu thức `state.items.push()` vẫn tạo immutable update; nhánh action không khớp giữ state cũ.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "// Redux thuần: tạo mảng mới thay vì push trực tiếp vào state.\nfunction reducer(state = { todos: [] }, action) {\n  if (action.type === \"todo/added\") return { ...state, todos: [...state.todos, action.payload] };\n  return state;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Store trong Redux là gì? Các phương thức chính của store là gì?",
+    "expectedKeywords": "Redux store, getState, dispatch, subscribe, state container, configureStore, Provider, useSelector",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nStore lưu toàn bộ state tree trong một object duy nhất — dùng configureStore() (RTK) thay vì createStore() (legacy); useSelector/useDispatch là interface chính cho React components.\n\nStore là object trung tâm lưu trữ toàn bộ state tree của ứng dụng, được tạo bằng configureStore() (RTK) hoặc createStore() (legacy).\nBa phương thức chính: getState() trả về state hiện tại, dispatch(action) gửi action qua middleware rồi đến reducer để cập nhật state, subscribe(listener) đăng ký callback được gọi sau mỗi dispatch.\nTrong thực tế với React, bạn hiếm khi gọi trực tiếp các phương thức này vì react-redux đã wrap chúng qua useSelector (thay getState + subscribe) và useDispatch (thay dispatch).\nLưu ý: thường nên có một store cho một ứng dụng Redux; có thể tạo store riêng cho từng instance/test hay từng request SSR khi có lý do rõ ràng.\nVới RTK, configureStore tự động setup Redux DevTools, thunk middleware, và development checks (phát hiện accidental mutation).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`configureStore` từ RTK kết hợp các slice reducers và bật middleware/DevTools mặc định. React components dùng Provider, useSelector/useDispatch thay vì tự subscribe trực tiếp; hãy tránh import singleton store trực tiếp vào mọi module vì tăng coupling.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { configureStore } from \"@reduxjs/toolkit\";\nconst store = configureStore({ reducer: { counter: (s = 0, a) => a.type === \"inc\" ? s + 1 : s } });\nstore.dispatch({ type: \"inc\" });\nconsole.log(store.getState().counter); // 1"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Zustand là gì? So sánh với Redux về độ phức tạp?",
+    "expectedKeywords": "Zustand, lightweight store, hooks, boilerplate, Redux comparison, create, set, selector, Redux Toolkit, middleware, devtools, trade-off",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nZustand là thư viện quản lý state nhỏ gọn cho React, không yêu cầu boilerplate như Redux — không cần actions, reducers, dispatch, hay Provider wrapper.\n\nAPI chỉ gồm hàm create trả về một hook, state và actions định nghĩa cùng chỗ.\nKích thước bundle phụ thuộc phiên bản, tree-shaking và những phần được import; cần đo ứng dụng thực tế.\n\nVí dụ tạo store đơn giản: const useStore = create(set => ({ count: 0, inc: () => set(s => ({ count: s.count + 1 })) })), dùng trong component: const count = useStore(s => s.count).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nZustand tạo một store với state/action và hook selector, thích hợp UI state vừa và nhỏ hoặc khi muốn ít cấu hình. Redux Toolkit phù hợp team cần convention thống nhất, reducer/action history và middleware phong phú; không nên chọn chỉ dựa trên số KB bundle chưa đo đúng cách.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách tạo một store với Zustand như thế nào?",
+    "expectedKeywords": "create, Zustand store, set, get, state selector, shallow merge, selector, immutable nested update",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nDùng create từ 'zustand', truyền vào initializer function nhận (set, get) và trả về object chứa cả state lẫn actions trong cùng một chỗ. set() merge partial state (không cần spread toàn bộ như Redux). get() đọc state hiện tại từ bên trong action.\n\nVí dụ đầy đủ: const useCartStore = create((set, get) => ({ items: [], total: 0, addItem: (item) => set((s) => ({ items: [...s.items, item], total: s.total + item.price })), clearCart: () => set({ items: [], total: 0 }), getItemCount: () => get().items.length })).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`set` nhận object hoặc updater function; phần state mức gốc được shallow merge, còn dữ liệu nested phải cập nhật bất biến thủ công hoặc dùng Immer middleware. Component nên chọn đúng field (`useStore(s=>s.items)`) để không rerender do field không liên quan.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { create } from \"zustand\";\nconst useCart = create((set, get) => ({\n  items: [],\n  add: (item) => set(s => ({ items: [...s.items, item] })),\n  count: () => get().items.length\n}));\n// Component: const items = useCart(s => s.items);"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "React Query (TanStack Query) là gì? Mục đích chính của nó là gì?",
+    "expectedKeywords": "TanStack Query, server state, caching, background refetch, data fetching, query cache, staleTime, refetch, mutations",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nTanStack Query (tên trước đây là React Query; ví dụ dùng API v5) là thư viện quản lý server state cho React, giải quyết bài toán mà useState + useEffect không làm tốt: fetching, caching, synchronizing và updating data từ API.\n\nVí dụ thực tế: không cần React Query, bạn phải tự viết loading state, error handling, cache, deduplication, refetch khi focus window, retry khi fail — React Query làm tất cả tự động.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nTanStack Query quản lý **server state** với query key, cache, stale/refetch, retry và mutations; nó không thay thế toàn bộ client state như modal mở, theme hay form đang gõ. Dữ liệu cache vẫn phải được cập nhật/invalidate đúng khi mutation thành công.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "useQuery hook hoạt động như thế nào? Các tham số cơ bản là gì?",
+    "expectedKeywords": "useQuery, queryKey, queryFn, data, loading state, useQuery v5, enabled, isPending, isLoading, isFetching",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nTanStack Query v5 dùng `useQuery({queryKey, queryFn, ...options})`; `queryKey` định danh bản ghi trong cache và `queryFn` trả Promise dữ liệu. Kết quả có data, error, isPending, isFetching, isLoading, isError và các hàm như refetch. isPending nghĩa chưa có dữ liệu, isFetching là request đang chạy (cả refetch nền), còn isLoading = isPending && isFetching. Data stale có thể được dùng ngay rồi refetch theo cấu hình; query disabled có thể pending nhưng không loading.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nAPI v5 dùng `useQuery({ queryKey:[\"users\",id], queryFn:()=>getUser(id), enabled:!!id })`. `queryKey` xác định cache entry; `isPending` là chưa có dữ liệu, `isFetching` là request đang chạy và `isLoading` là lần fetch đầu đang diễn ra (`isPending && isFetching`).",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { useQuery } from \"@tanstack/react-query\";\nconst query = useQuery({\n  queryKey: [\"users\", userId],\n  queryFn: async () => { const res = await fetch(`/api/users/${userId}`); if (!res.ok) throw new Error(\"HTTP error\"); return res.json(); },\n  enabled: Boolean(userId),\n});\n// query.isLoading: đang fetch lần đầu; query.isFetching: mọi lần fetch."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "QueryClientProvider là gì? Tại sao cần wrap app bằng nó?",
+    "expectedKeywords": "QueryClientProvider, QueryClient, React context, query cache, hooks, context, cache scope, SSR, hydration",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nQueryClientProvider là Context Provider bắt buộc — tạo QueryClient BÊN NGOÀI component, wrap app để mọi useQuery/useMutation đều access được cache.\n\nQueryClientProvider là React Context Provider cung cấp QueryClient instance cho toàn bộ component tree.\nQueryClient là 'bộ não' quản lý cache, chứa tất cả cached data, query states, và config.\nMọi useQuery/useMutation bên trong đều cần access QueryClient.\nSetup: tạo const queryClient = new QueryClient() BÊN NGOÀI component (tránh re-create mỗi render), wrap app bằng <QueryClientProvider client={queryClient}>.\nCó thể cấu hình defaultOptions cho tất cả queries: new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 2 } } }).\nTrong Next.js App Router, đặt ở root layout nhưng cần 'use client' wrapper.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nDùng QueryClient ổn định suốt vòng đời ứng dụng (không tạo mới ở mỗi render) và đặt QueryClientProvider bao quanh những component sử dụng hooks. Trong SSR/Next.js có thể cần QueryClient theo request/hydration để tránh chia sẻ cache người dùng giữa các request.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { QueryClient, QueryClientProvider } from \"@tanstack/react-query\";\nconst client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });\n// JSX: <QueryClientProvider client={client}><App /></QueryClientProvider>"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Sự khác biệt giữa isLoading và isFetching trong useQuery?",
+    "expectedKeywords": "isLoading, isFetching, initial fetch, background refetch, cached data, isPending, disabled query",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nTrong TanStack Query v5, `isPending` nghĩa query chưa có dữ liệu; `isFetching` nghĩa đang chạy queryFn, kể cả background refetch khi đã có cached data. `isLoading` là `isPending && isFetching`, phù hợp chỉ báo lần tải đầu. Với query `enabled:false` và chưa có data, isPending có thể true nhưng isLoading false. Khi đã có cached data mà refetch, isFetching true trong khi isLoading false.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nỞ TanStack Query v5, `isLoading = isPending && isFetching`; query có `enabled:false` và chưa có data có thể `isPending:true` nhưng `isLoading:false`. `isFetching` báo mọi lần fetch, gồm refetch nền dù đang hiển thị dữ liệu cache; vì vậy chọn spinner phù hợp trạng thái.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const { isPending, isLoading, isFetching, data } = useQuery({\n  queryKey: [\"items\"], queryFn: fetchItems,\n});\n// isLoading = isPending && isFetching; refetch nền chỉ làm isFetching=true."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Redux Toolkit (RTK) là gì? Tại sao nên dùng RTK thay vì Redux thuần?",
+    "expectedKeywords": "Redux Toolkit, configureStore, createSlice, Immer, boilerplate, createAsyncThunk, RTK Query, recommended",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nRedux Toolkit (RTK) là bộ công cụ chính thức được khuyến nghị để viết Redux: `configureStore` giảm cấu hình, `createSlice` tạo reducer/actions, Immer giúp immutable update và `createAsyncThunk` hỗ trợ async workflow; RTK Query là lựa chọn tích hợp fetching/cache. Redux thuần vẫn hợp lệ nhưng phải tự xử lý nhiều boilerplate. Không phải mọi tác vụ async bắt buộc dùng RTK Query, và Redux Toolkit không thay thế local component state.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nRedux Toolkit là cách chính thức được khuyến nghị để viết Redux mới: `configureStore`, `createSlice`, `createAsyncThunk` và RTK Query giảm boilerplate. Tuy vậy Redux core vẫn hợp lệ; “khuyến nghị” không đồng nghĩa code Redux thuần không chạy hoặc RTK Query bắt buộc thay mọi thunk.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { createSlice, configureStore } from \"@reduxjs/toolkit\";\nconst counter = createSlice({ name: \"counter\", initialState: 0, reducers: { inc: s => s + 1 } });\nconst store = configureStore({ reducer: { counter: counter.reducer } });\nstore.dispatch(counter.actions.inc());"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "createSlice trong RTK hoạt động như thế nào?",
+    "expectedKeywords": "createSlice, name, initialState, reducers, generated actions, Immer, case reducer, actions",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\ncreateSlice gộp actions, action types, và reducer vào một chỗ — Immer bên trong cho phép viết mutable syntax mà vẫn immutable thật sự. createSlice là API quan trọng nhất của RTK, nhận object gồm name (prefix cho action types), initialState, và reducers (object chứa các reducer functions).\n\nNó tự động tạo action creators và action types — ví dụ: reducer increment trong slice tên 'counter' tạo ra action type counter/increment và action creator counterSlice.actions.increment().\nBên trong dùng Immer nên viết state.value += 1 thay vì return { ...state, value: state.value + 1 } — code ngắn hơn 3-4 lần với nested state.\nExport 2 thứ: counterSlice.actions (dùng trong component dispatch) và counterSlice.reducer (dùng trong configureStore).\nLưu ý thường gặp: trong reducers của createSlice, hoặc mutate state HOẶC return state mới, KHÔNG làm cả hai — Immer sẽ throw error.\n\nVí dụ sai: state.items.push(item); return state;.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`createSlice({name,initialState,reducers})` sinh reducer và action creators từ một định nghĩa; gọi `slice.actions.increment()` để tạo action và gắn `slice.reducer` vào store. Immer cho phép sửa draft trong reducer, nhưng không nên vừa mutate draft vừa return giá trị mới không tương thích.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const counterSlice = createSlice({\n  name: \"counter\", initialState: { count: 0 },\n  reducers: { increment(state) { state.count += 1; } }\n});\n// counterSlice.actions.increment() tạo { type: \"counter/increment\" }"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "createAsyncThunk được dùng để làm gì? Các trạng thái lifecycle của nó là gì?",
+    "expectedKeywords": "createAsyncThunk, pending, fulfilled, rejected, async dispatch, extraReducers, thunkAPI, rejectWithValue",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\n`createAsyncThunk(typePrefix, payloadCreator)` tạo thunk async phát các lifecycle action `pending`, `fulfilled`, `rejected`, cho phép reducer cập nhật loading, data và error. Có thể dùng `rejectWithValue` để trả lỗi có cấu trúc mà reducer đọc từ payload; việc throw cũng hợp lệ và dẫn tới rejected action. Trong `extraReducers`, dùng builder.addCase để xử lý từng trạng thái; tránh đặt API call trong reducer.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`createAsyncThunk` sinh ba action lifecycle `pending/fulfilled/rejected`; xử lý trạng thái và lỗi trong `extraReducers`. Async thunk có thể abort; tránh tự retry vô hạn và cân nhắc RTK Query nếu nhu cầu chủ yếu là fetch/cache server state.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const fetchUser = createAsyncThunk(\"users/fetch\", async (id, { rejectWithValue }) => {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) return rejectWithValue(\"Không tải được user\");\n  return res.json();\n});\n// extraReducers xử lý fetchUser.pending/fulfilled/rejected"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Selector trong Redux là gì? Tại sao nên dùng createSelector?",
+    "expectedKeywords": "selector, createSelector, memoization, derived state, recomputation, referential equality",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\ncreateSelector memoize kết quả selector — chỉ recompute khi input thay đổi, tránh re-render không cần thiết khi filter/map trả về reference mới.\n\nSelector là function nhận toàn bộ Redux state và trích xuất/tính toán phần data cần thiết, ví dụ: const selectActiveTodos = state => state.todos.filter(t => !t.completed).\nVấn đề: filter() tạo array mới mỗi lần gọi → useSelector thấy reference khác → component re-render dù data không đổi. createSelector từ Reselect giải quyết bằng memoization: chỉ tính toán lại khi input selectors trả về giá trị khác.\n\nVí dụ: createSelector([selectTodos, selectFilter], (todos, filter) => todos.filter(t => t.status === filter)) — nếu todos và filter không đổi, trả về kết quả cached.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nSelector đọc hoặc suy ra dữ liệu từ store. `createSelector` memoize kết quả dựa trên input selector để tránh tạo array/object mới khi input không đổi; hữu ích cho filter/sort đắt hoặc useSelector dùng reference equality. Không cần memoize phép truy xuất đơn giản như `state.user.name`.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { createSelector } from \"@reduxjs/toolkit\";\nconst selectItems = state => state.cart.items;\nconst selectTotal = createSelector([selectItems], items => items.reduce((sum, x) => sum + x.price, 0));"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Redux middleware là gì? Cho ví dụ về middleware phổ biến?",
+    "expectedKeywords": "middleware, dispatch pipeline, Redux Thunk, logger, side effects, middleware chain, thunk, dispatch, Redux Toolkit",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nMiddleware là function nằm giữa dispatch(action) và reducer, có thể inspect, modify, delay, hoặc cancel action trước khi đến reducer.\n\nFlow: dispatch → middleware1 → middleware2 → reducer.\nMiddleware phổ biến: redux-thunk (cho phép dispatch function thay vì object, xử lý async — RTK include mặc định), redux-saga (dùng generator functions cho complex async flows như race conditions, cancellation, debounce), redux-logger (log action type, prev state, next state — hữu ích cho debug).\n\nVí dụ custom middleware: const logger = store => next => action => { console.log(action.type); return next(action) }.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nMiddleware đứng giữa dispatch và reducer, hỗ trợ log, thunk async, side effects hoặc kiểm tra. Middleware không phải chỗ “sửa state trực tiếp”; muốn thay đổi state vẫn dispatch action/reducer. RTK tự cấu hình thunk và development checks.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const logger = store => next => action => {\n  console.log(\"dispatch\", action.type);\n  return next(action); // phải chuyển action trong middleware bình thường\n};"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "useSelector và useDispatch hook trong React-Redux hoạt động như thế nào?",
+    "expectedKeywords": "useSelector, useDispatch, React-Redux, subscriptions, dispatch, subscription, reference equality, shallowEqual",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nuseSelector nhận selector function, subscribe vào Redux store, và dùng strict === comparison (reference equality) để quyết định có re-render không.\n\nLưu ý quan trọng: nếu selector trả về object/array mới mỗi lần gọi — ví dụ useSelector(s => s.items.filter(...)) — reference luôn khác nên component re-render liên tục dù data không đổi.\nFix: dùng shallowEqual từ react-redux làm argument thứ hai (useSelector(selector, shallowEqual)) để so sánh từng property, hoặc dùng createSelector (Reselect) để memoize. useDispatch trả về stable dispatch reference — không bao giờ thay đổi giữa các render, an toàn khi đặt vào dependency array.\nSo sánh với connect() HOC cũ: connect() dùng shallowEqual mặc định nên ít gặp re-render issue hơn, nhưng code verbose (mapStateToProps, mapDispatchToProps) và wrap component trong HOC gây khó debug. useSelector/useDispatch code gọn hơn 50% nhưng developer phải tự xử lý equality.\n\nVí dụ pitfall thực tế: useSelector(s => ({ a: s.a, b: s.b })) tạo object mới mỗi render → infinite re-render loop khi có dispatch trong useEffect — fix bằng 2 useSelector riêng biệt hoặc shallowEqual.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`useSelector` subscribe phần state được chọn và rerender khi kết quả selector đổi theo equality function (thông thường ===). `useDispatch` đưa action tới store; dùng selector nhỏ, ổn định và cân nhắc `shallowEqual`/memoization khi trả object mới.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { useSelector, useDispatch } from \"react-redux\";\nfunction Counter() {\n  const count = useSelector(s => s.counter.count);\n  const dispatch = useDispatch();\n  return <button onClick={() => dispatch({ type: \"counter/increment\" })}>{count}</button>;\n}"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách định nghĩa actions trong Zustand store?",
+    "expectedKeywords": "Zustand actions, set, store methods, immutable update, state changes, Zustand action, set updater, async action, state selector",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nActions trong Zustand là plain functions sống cùng state trong store object — không có action types, không dispatch, không reducers.\n\nCó 3 pattern chính:\n\nPartial update với set: increment: () => set(s => ({ count: s.count + 1 })).\nComputed values dùng get() để đọc state hiện tại bên trong action: addItem: (item) => { const existing = get().items.find(i => i.id === item.id); set(s => ({ items: existing ? s.items.map(i => i.id === item.id ? {...i, qty: i.qty+1} : i) : [...s.items, item] })) }.\nAsync actions — không cần thunk middleware, viết async/await trực tiếp: fetchUser: async (id) => { set({ loading: true }); const user = await api.getUser(id); set({ user, loading: false }) }\n\nMultiple state updates trong một set call tự động batched.\n\nLưu ý: set merge shallow — nested object phải tự spread: set(s => ({ config: { ...s.config, theme: 'dark' } })).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nTrong Zustand, action đơn giản là function trong store, gọi `set` để update state, không cần chuẩn hóa thành Redux action object. Với update dựa vào giá trị trước đó dùng `set(state => ...)` để tránh stale state; side effect async cần xử lý loading/error rõ ràng.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const useCounter = create(set => ({\n  count: 0, increment: () => set(s => ({ count: s.count + 1 }))\n}));\n// useCounter.getState().increment();"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Zustand khác Redux như thế nào về kiến trúc?",
+    "expectedKeywords": "Zustand, Redux, store architecture, subscriptions, boilerplate, dispatch reducer, direct actions, store, selector, devtools, convention",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nKiến trúc khác nhau căn bản: Redux theo Flux pattern — action object → dispatch → middleware → reducer → new state; Zustand không có khái niệm action types hay reducers — chỉ là functions gọi set().\n\nRedux bắt buộc: Provider wrapper, combineReducers, action creators, selectors riêng biệt, middleware để async.\nZustand không cần gì trong số đó.\nRedux enforces một flow dữ liệu nghiêm ngặt (tốt cho team lớn, audit), Zustand flexible hơn (tốt cho DX và speed).\nVề middleware: Redux có ecosystem middleware phong phú (thunk, saga, logger, sentry), Zustand có middleware nhẹ hơn (devtools, persist, immer) nhưng đủ dùng cho hầu hết cases.\nVề DevTools: cả hai đều kết nối được Redux DevTools Extension.\nKhi Zustand tỏa sáng: prototype nhanh, app vừa, team nhỏ.\nKhi Redux tỏa sáng: large team cần consistency, cần RTK Query, cần full audit trail, cần time-travel debugging end-to-end.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nRedux dùng dispatch → middleware → reducer → immutable state; Zustand cho phép gọi action trực tiếp và subscribe qua selector, đơn giản hơn nhưng ít ép convention. Cả hai có thể phục vụ global client state; chọn theo nhu cầu tracing, testability, kích thước dự án và tiêu chuẩn của nhóm.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Làm thế nào để tránh re-render không cần thiết trong Zustand?",
+    "expectedKeywords": "selector, shallow equality, re-render, Zustand, state slice, fine-grained selector, useShallow, equality, referential stability, rerender",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nLuôn dùng selector cụ thể trong Zustand — gọi useStore() không có selector subscribe toàn bộ store và re-render khi bất kỳ state nào thay đổi.\n\nZustand mặc định dùng strict === equality để so sánh — nếu selector trả về primitive (number, string, boolean) thì không vấn đề gì.\n\nVấn đề xảy ra khi selector trả về object/array mới mỗi lần: useStore(s => ({ a: s.a, b: s.b })) tạo object mới mỗi render → component luôn re-render.\n\nGiải pháp:\n\nTách thành 2 selectors riêng: const a = useStore(s => s.a); const b = useStore(s => s.b).\nDùng useShallow hook từ 'zustand/react/shallow' để shallow compare object/array: const { a, b } = useStore(useShallow(s => ({ a: s.a, b: s.b }))).\nDùng createSelectors pattern để auto-generate per-property selectors\n\nAuto-selector pattern: const createSelectors = (store) => { const s = store; s.use = {}; Object.keys(s.getState()).forEach(k => { s.use[k] = () => s(x => x[k]) }); return s } → dùng useStore.use.count().\n\nLưu ý khác: gọi useStore() không truyền selector → subscribe toàn bộ store, re-render khi bất kỳ state nào thay đổi.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nChọn phạm vi tối thiểu qua selector (`useCartStore(s=>s.total)`), tránh `useStore()` không selector khi store lớn. Nếu selector tạo object/array mới, dùng `useShallow` hoặc memoization thích hợp; cũng cần cập nhật state theo immutable reference để component nhận biết thay đổi.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "// Đừng subscribe toàn bộ store nếu chỉ cần số lượng.\nconst count = useCartStore(s => s.items.length);\n// Với selector trả object, cân nhắc Zustand useShallow."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Zustand middleware là gì? Cho ví dụ về devtools middleware?",
+    "expectedKeywords": "Zustand middleware, devtools, debugging, middleware composition, devtools middleware, persist, immer",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nZustand middleware wrap store creator với higher-order function — devtools, immer, persist là ba middleware phổ biến nhất; compose bằng cách nest lồng nhau, devtools ở ngoài cùng.\n\nZustand middleware dùng pattern higher-order function wrap store creator.\n\nImport từ 'zustand/middleware'.\n\nCompose nhiều middleware bằng cú pháp lồng nhau: create(devtools(immer(persist(storeCreator, persistOptions)), devtoolsOptions)) — thứ tự quan trọng: devtools nên ở ngoài cùng để capture đúng actions.\n\nMiddleware phổ biến:\n\ndevtools — kết nối Redux DevTools Extension, đặt tên action cho mỗi set call: set(updater, false, 'addItem') để log đẹp trong DevTools;\nimmer — cho phép mutate state trực tiếp trong set: set(s => { s.items.push(item) }) thay vì phải spread;\npersist — lưu/khôi phục state vào storage;\nsubscribeWithSelector — cho phép subscribe vào một phần state với selector và equality function, hữu ích cho side effects\n\nCustom middleware: function nhận (config) => (set, get, api) => config(set, get, api) với logic thêm vào trước/sau set.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nMiddleware Zustand bọc quá trình tạo store để bổ sung tính năng như devtools, persist, immer hoặc subscribeWithSelector. Devtools chỉ hỗ trợ quan sát action/state, không tự biến action thành transaction hoặc sửa logic cập nhật không đúng.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "persist middleware trong Zustand hoạt động như thế nào?",
+    "expectedKeywords": "persist, localStorage, state rehydration, Zustand middleware, serialization, storage, partialize, version, migrate, hydration, security",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\npersist middleware serialize state ra storage và rehydrate khi app khởi động — dùng partialize để chỉ lưu phần cần thiết và version+migrate để handle schema changes.\n\nMiddleware persist từ 'zustand/middleware' serialize state thành JSON rồi lưu vào storage, rehydrate khi app khởi động.\nConfig quan trọng: name (storage key, bắt buộc), partialize để chọn phần state cần persist — tránh lưu thừa: partialize: (s) => ({ user: s.user, theme: s.theme }) (không lưu loading/error states), storage để override engine: createJSONStorage(() => sessionStorage) hoặc custom AsyncStorage cho React Native. onRehydrateStorage là lifecycle hook chạy khi rehydrate: onRehydrateStorage: () => (state, error) => { if (error) console.error('hydration failed', error) }. version + migrate để handle schema changes giữa các app versions: version: 2, migrate: (persistedState, version) => { if (version === 1) return { ...persistedState, newField: 'default' } }.\nLưu ý: persist không merge deep — nếu cấu trúc state thay đổi giữa releases mà không có migrate, rehydrate sẽ cho state không hợp lệ.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`persist` có thể lưu các phần state xuống localStorage/AsyncStorage, hỗ trợ `partialize`, `version`, `migrate` và hydration. Không lưu mật khẩu/token nhạy cảm vào localStorage; SSR cần chú ý khác biệt trạng thái server và client trước khi hydrate.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { create } from \"zustand\";\nimport { persist } from \"zustand/middleware\";\nconst useTheme = create(persist(set => ({ theme: \"light\", toggle: () => set(s => ({ theme: s.theme === \"light\" ? \"dark\" : \"light\" })) }), { name: \"ui-theme\" }));"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "useMutation hook dùng để làm gì? Cách xử lý optimistic updates?",
+    "expectedKeywords": "useMutation, optimistic update, onMutate, rollback, invalidateQueries, cancelQueries, setQueryData",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nuseMutation xử lý write operations (POST/PUT/DELETE) — khác useQuery chỉ đọc.\n\nCung cấp mutate() (fire-and-forget) hoặc mutateAsync() (trả về Promise).\n\nStates: isPending, isError, isSuccess, data, error.\n\nOptimistic update flow:\n\nonMutate: cancel ongoing queries, snapshot data cũ, set cache mới ngay → UI cập nhật tức thì.\nonError: nhận snapshot từ onMutate context, rollback cache.\nonSettled: invalidate queries để sync với server\n\nVí dụ thực tế: user like bài viết → heart đỏ ngay lập tức (optimistic), nếu API fail → rollback heart về trắng.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`useMutation` xử lý write như POST/PUT/DELETE; optimistic update thường `onMutate`: cancel query liên quan, snapshot cache cũ, `setQueryData` cập nhật tạm. `onError` rollback, `onSettled` invalidate/refetch để đồng bộ nguồn sự thật; cần cân nhắc trùng mutation khi nhiều người cùng sửa.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const mutation = useMutation({\n  mutationFn: updateTodo,\n  onMutate: async next => {\n    await queryClient.cancelQueries({ queryKey: [\"todos\"] });\n    const old = queryClient.getQueryData([\"todos\"]);\n    queryClient.setQueryData([\"todos\"], (items = []) => items.map(x => x.id === next.id ? { ...x, ...next } : x));\n    return { old };\n  },\n  onError: (_err, _next, ctx) => queryClient.setQueryData([\"todos\"], ctx.old),\n  onSettled: () => queryClient.invalidateQueries({ queryKey: [\"todos\"] }),\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cache invalidation trong React Query hoạt động như thế nào?",
+    "expectedKeywords": "invalidateQueries, queryKey, stale state, refetch, TanStack Query, stale, active query refetch, queryKey prefix, mutation",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nCache invalidation là cơ chế đánh dấu data đã cũ (stale) để trigger refetch.\n\nCách dùng: queryClient.invalidateQueries({ queryKey: ['todos'] }) — tất cả queries có key bắt đầu bằng 'todos' bị đánh dấu stale.\nNếu component đang mount thì refetch ngay, nếu không thì refetch khi component mount lại.\nThường gọi sau mutation thành công: thêm todo mới → invalidate todo list → list tự động refetch.\nNgoài ra có queryClient.setQueryData() để update cache trực tiếp mà không cần refetch — hữu ích khi mutation trả về data mới.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`invalidateQueries({queryKey:[\"todos\"]})` đánh dấu các query phù hợp là stale; các query active thông thường được refetch, không đồng nghĩa xóa ngay toàn bộ cache. Cần thiết kế queryKey nhất quán và invalidate đúng phạm vi, tránh refetch thừa sau mọi mutation.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "await queryClient.invalidateQueries({ queryKey: [\"todos\"] });\n// Prefix: có thể invalidates [\"todos\", {status:\"open\"}] và các key con."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "staleTime và gcTime (cacheTime) trong React Query là gì? Sự khác biệt?",
+    "expectedKeywords": "staleTime, gcTime, freshness, garbage collection, caching, stale cache, inactive query",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nstaleTime kiểm soát khi nào refetch; gcTime kiểm soát khi nào xóa cache — staleTime nên ≤ gcTime.\n\nHai config quan trọng nhất quyết định caching behavior. staleTime (mặc định 0): thời gian data được coi là 'fresh' — trong khoảng này component mount mới sẽ dùng cached data mà KHÔNG refetch.\n\nVí dụ: staleTime: 5 60 1000 (5 phút) → trong 5 phút, navigate qua lại giữa các page sẽ show cached data ngay, không loading. gcTime (mặc định 5 phút): thời gian data ở lại trong cache SAU KHI không còn component nào subscribe.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`staleTime` quyết định dữ liệu còn “fresh” bao lâu; `gcTime` quyết định một cache entry **không còn subscriber** nằm lại bao lâu trước khi dọn. Data stale vẫn có thể được hiển thị; `gcTime` không có nghĩa server data hết hạn hay refetch chính xác tại thời điểm đó.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "useQuery({\n  queryKey: [\"products\"], queryFn: fetchProducts,\n  staleTime: 60_000, // fresh trong 60 giây\n  gcTime: 300_000,    // dọn cache sau 5 phút không còn observer\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Tại sao React Query được coi là giải pháp 'server state' không phải 'global state'?",
+    "expectedKeywords": "server state, client state, synchronization, TanStack Query, global state, server state vs client state, cache synchronization, stale data, mutations",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nServer state thuộc server (có thể thay đổi bởi người khác bất kỳ lúc nào) — React Query quản lý caching/sync, không phải \"global state\" như Redux.\n\nCó 2 loại state khác biệt bản chất: Client state (theme, sidebar open, form input) — thuộc sở hữu hoàn toàn của client, đồng bộ ngay lập tức, không bao giờ 'stale'. Server state (user profile, todo list, product catalog) — thuộc sở hữu của server, có thể bị thay đổi bởi người khác, cần đồng bộ liên tục, luôn có khả năng 'stale'.\nRedux trộn lẫn 2 loại này vào 1 store, dẫn đến phức tạp không cần thiết (loading states, error states, normalization).\nReact Query tách biệt: nó CHỈ quản lý server state với caching, background refetch, retry, deduplication.\nClient state dùng useState/useReducer/Zustand.\nKết quả: giảm 50-80% Redux code trong hầu hết projects.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nServer state có chủ sở hữu ở backend, có thể stale, cần đồng bộ giữa nhiều client và có lifecycle tải lại; client state là điều khiển UI do app sở hữu. TanStack Query chuyên về trạng thái truy xuất/dồng bộ server, còn Context/Zustand/Redux phù hợp với lựa chọn tab, wizard, draft và tương tác cục bộ.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách cấu hình React Query với QueryClient và QueryClientProvider?",
+    "expectedKeywords": "QueryClient, QueryClientProvider, query cache, React context, configuration, defaultOptions, SSR",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nTạo QueryClient BÊN NGOÀI component; dùng cache() factory trong Next.js App Router để mỗi request server có instance riêng — tránh data leak giữa users.\n\nQueryClient là singleton quản lý toàn bộ cache và config.\nTạo BÊN NGOÀI component để tránh re-create mỗi render. defaultOptions áp dụng cho tất cả queries/mutations trừ khi override per-query: new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: 5 60_000, retry: 2, retryDelay: (attempt) => Math.min(1000 2 ** attempt, 30_000), refetchOnWindowFocus: false } } }).\nRetry strategy: mặc định retry 3 lần với exponential backoff, có thể set retry: (count, error) => error.status !== 404 && count < 3 để không retry 404.\nError handling defaults: từ v5 không còn onError global — dùng QueryCache listener: new QueryClient({ queryCache: new QueryCache({ onError: (error) => toast.error(error.message) }) }). staleTime strategy theo loại data: static data (currencies, countries) → Infinity, user data → 5 phút, real-time data → 0.\nTrong Next.js App Router, tạo QueryClient trong server component và dùng makeQueryClient() factory pattern để mỗi request có instance riêng tránh data leaking giữa users.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nTạo một QueryClient có vòng đời ổn định, đặt Provider ở mức root phù hợp và dùng `useQuery` ở component con. Các `defaultOptions` như `staleTime`, `retry` phải dựa trên tính chất API; tránh dùng một QueryClient singleton trên server cho nhiều người dùng trong SSR.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const queryClient = new QueryClient({\n  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },\n});\n// Đặt QueryClientProvider ở root phía client."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "refetchOnWindowFocus trong React Query là gì? Khi nào nên tắt nó?",
+    "expectedKeywords": "refetchOnWindowFocus, stale query, focus event, background refetch, staleTime, focusManager, automatic refetch, UX",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nrefetchOnWindowFocus (mặc định bật) refetch tất cả stale queries khi user quay lại tab — tắt khi data ít thay đổi hoặc refetch gây UX kém. refetchOnWindowFocus là behavior mặc định: khi user chuyển tab rồi quay lại, React Query tự động refetch tất cả stale queries.\n\nMục đích: đảm bảo data luôn fresh — ví dụ user đang xem dashboard, chuyển qua Slack 5 phút, quay lại thì data cập nhật mới nhất.\n\nNên tắt (refetchOnWindowFocus: false) khi:\n\ndata ít thay đổi (config, static content),\nrefetch gây UX tệ (reset scroll, flash loading),\nAPI có rate limit\n\nCó thể set global qua defaultOptions hoặc per-query.\n\nTương tự có refetchOnReconnect (khi mạng khôi phục) và refetchInterval (polling định kỳ).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nKhi cửa sổ lấy lại focus, query stale có thể được refetch để cập nhật dữ liệu mới. Tắt `refetchOnWindowFocus` khi dữ liệu rất ít thay đổi hoặc refetch tốn kém, nhưng có thể giữ và tăng `staleTime` để tránh request không cần thiết; không có một lựa chọn đúng cho mọi trang.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "useQuery({ queryKey: [\"reports\"], queryFn: fetchReports,\n  staleTime: 5 * 60_000, refetchOnWindowFocus: false\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách xử lý error trong React Query?",
+    "expectedKeywords": "isError, error, retry, error boundary, queryFn, throwOnError, refetch error",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nReact Query v5 thay đổi error handling so với v4: onError callback bị deprecated, thay bằng throwOnError hoặc meta.\n\nRetry strategies: mặc định retry 3 lần, exponential backoff — override: retry: (failureCount, error) => error.status !== 401 && failureCount < 3 để không retry auth errors.\nGlobal error handling với QueryCache observer: new QueryClient({ queryCache: new QueryCache({ onError: (error, query) => { if (query.meta?.showErrorToast) toast.error(error.message) } }) }) — per-query opt-in: useQuery({ ..., meta: { showErrorToast: true } }).\nError Boundary integration: throwOnError: true khiến query throw error lên Error Boundary thay vì return isError.\nHoặc dùng useSuspenseQuery — tự động throw lên Error Boundary. error.message vs error.response.data: với fetch API, HTTP errors không tự throw — phải check if (!res.ok) throw new Error(res.statusText) trong queryFn.\nLưu ý v5: onError ở useMutation vẫn hoạt động nhưng global onError trong defaultOptions đã bị xóa.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`useQuery` trả `isError`, `error` và có tùy chọn retry; với dữ liệu đã cache, lỗi refetch không nhất thiết đồng nghĩa không có data. Dùng error UI và retry có kiểm soát; `throwOnError` cho phép chuyển lỗi đến React error boundary khi phù hợp.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const { data, error, isError, isPending } = useQuery({\n  queryKey: [\"orders\"], queryFn: fetchOrders, retry: 2\n});\n// UI: if (isPending) loading; else if (isError) error.message; else render(data)."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "QueryKey trong React Query nên được thiết kế như thế nào?",
+    "expectedKeywords": "queryKey, hierarchical keys, cache identity, parameters, invalidation, filter parameter, deterministic hashing, invalidation prefix",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nQueryKey design là nền tảng của cache architecture.\n\nRules:\n\nInclude ALL dependencies — bất cứ biến nào dùng trong queryFn phải có trong key: ['todos', userId, { status, page, sort }].\nDùng array, không dùng string thuần — array cho phép fuzzy matching khi invalidate.\nHierarchy từ general đến specific: ['todos'] → ['todos', todoId] → ['todos', todoId, 'comments']\n\nFactory pattern (best practice): const todoKeys = { all: ['todos'] as const, lists: () => [...todoKeys.all, 'list'] as const, list: (filters) => [...todoKeys.lists(), filters] as const, detail: (id) => [...todoKeys.all, 'detail', id] as const } — dùng: useQuery({ queryKey: todoKeys.detail(id) }), invalidate: queryClient.invalidateQueries({ queryKey: todoKeys.lists() }).\n\nFuzzy matching rules: invalidateQueries({ queryKey: ['todos'] }) invalidates tất cả keys bắt đầu bằng 'todos' — cả ['todos', 1] lẫn ['todos', { status: 'active' }].\n\nSerialization: React Query serialize key thành stable string cho cache lookup — objects được serialized theo key order.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nQuery key phải là array có tính xác định, bao gồm mọi tham số ảnh hưởng queryFn: `[\"products\",{category,page,sort}]`. Phân cấp từ tổng quát đến chi tiết giúp invalidate prefix; tránh dùng đối tượng không serialize được hoặc quên đưa filter vào key gây trộn cache.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const queryKey = [\"products\", { category: \"books\", page: 2, sort: \"new\" }];\nuseQuery({ queryKey, queryFn: () => fetchProducts({ category: \"books\", page: 2, sort: \"new\" }) });"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Jotai là gì? So sánh với Recoil?",
+    "expectedKeywords": "Jotai, atomic state, atom, Recoil, React, derived atom, fine-grained subscription, React state graph",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nJotai là thư viện React state dựa trên atom: mỗi đơn vị có thể được đọc/ghi độc lập, derived atom biểu diễn dữ liệu tính toán, khiến component subscribe chính xác phần cần thiết. Recoil cũng sử dụng atom/selector concept nhưng API và hệ sinh thái khác nhau. Khi chọn giữa chúng, cần xem tình trạng dự án/phiên bản, tài liệu và độ phù hợp với ứng dụng; không nên giả định hai thư viện có cùng cam kết hỗ trợ.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nJotai dùng atom nhỏ, subscribe theo từng atom, hợp khi state cần chia thành các đơn vị độc lập và tính toán derived state. Recoil có atom/selector và tư tưởng graph tương tự, nhưng tình trạng bảo trì/compatibility phải kiểm tra theo phiên bản; không chọn theo cảm tính “mới hơn”.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách tạo và sử dụng atom trong Jotai?",
+    "expectedKeywords": "atom, useAtom, read write, reactive state, Jotai, useAtomValue, useSetAtom, derived atom",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nPrimitive atom: const countAtom = atom(0) — trong component dùng useAtom(countAtom) trả về [value, setValue].\nDerived read-only: const doubleAtom = atom(get => get(countAtom) * 2) — dùng useAtomValue.\nDerived read-write: atom(get => get(baseAtom), (get, set, newVal) => set(baseAtom, newVal * 2)). atomWithStorage('key', defaultVal) từ jotai/utils tự đồng bộ localStorage, handle SSR hydration. atomWithDefault(get => get(otherAtom)) tạo atom có thể override nhưng mặc định derive.\nArchitecture Provider-less: Jotai dùng WeakMap lưu state theo atom object reference thay vì string key như Recoil — atoms tự nhiên unique, hỗ trợ code-split, không lo duplicate key. useAtomValue (chỉ đọc) và useSetAtom (chỉ ghi, không subscribe, không re-render) là hooks tối ưu performance.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nĐịnh nghĩa `const countAtom = atom(0)` rồi component dùng `const [count,setCount]=useAtom(countAtom)`. Derived atom có thể chỉ đọc (`atom(get => get(countAtom)*2)`) hoặc có write function riêng; atom được khai báo ở phạm vi module hoặc memoize để tránh tạo atom mới ở mỗi render.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { atom, useAtom } from \"jotai\";\nconst countAtom = atom(0);\nconst doubleAtom = atom(get => get(countAtom) * 2);\nfunction Counter() { const [count, setCount] = useAtom(countAtom); return <button onClick={() => setCount(n => n + 1)}>{count}</button>; }"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Jotai Provider là gì? Khi nào cần dùng?",
+    "expectedKeywords": "Jotai Provider, store isolation, scope, context, testing, store scope, provider-less mode, SSR, state isolation",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nProvider-less (mặc định): Jotai dùng global WeakMap store — mọi component trong app share cùng atom values mà không cần wrap Provider.\n\nKhi nào cần Provider:\n\nTesting — <Provider store={createStore()}> tạo isolated store mỗi test, tránh state leak giữa tests;\nMicro-frontend — mỗi app widget có store riêng;\nReset toàn bộ atoms khi component unmount (ví dụ modal dialog)\n\nStore API: const myStore = createStore(); myStore.get(atom); myStore.set(atom, value); myStore.sub(atom, callback) — dùng để interact với atoms ngoài React (WebSocket handlers, analytics).\n\nTradeoff: Provider-less tiện nhưng dễ gây test pollution nếu không reset; with-Provider an toàn hơn cho testing nhưng cần boilerplate. <Provider store={store}> cũng là cách implement DevTools hoặc persist toàn bộ store state.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nKhông bắt buộc dùng Provider cho tất cả use case Jotai; provider-less mode dùng store mặc định. Provider hữu ích để cô lập state của subtree, khởi tạo lại theo phạm vi, hoặc kiểm soát SSR/test mà không chia sẻ ngoài ý muốn.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "So sánh các thư viện quản lý state phổ biến: Redux Toolkit, Zustand, Context API, Jotai? Khi nào dùng gì?",
+    "expectedKeywords": "Redux Toolkit, Zustand, Context API, Jotai, trade-offs, use cases, React Context, server state, selector",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nContext API: state đơn giản, ít thay đổi (theme, auth, locale) — không cần cài thêm gì. Zustand: nhẹ (~1KB), ít boilerplate, API đơn giản, phù hợp đa số projects. Redux Toolkit: enterprise, complex state cần middleware (async thunks, saga), DevTools mạnh, team lớn cần convention rõ ràng. Jotai: atomic state (mỗi state là 1 atom độc lập), tối ưu re-render vì chỉ component dùng atom đó mới update.\n\nLưu ý: Recoil (Meta) đã ngừng phát triển — nên chuyển sang Jotai. Thực tế hiện tại: Zustand phổ biến nhất cho project mới vì đơn giản và đủ mạnh.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nContext tốt cho cấu hình ít đổi như theme; Zustand cho UI/global state đơn giản và selector; Jotai cho trạng thái phân mảnh theo atom; Redux Toolkit cho workflow/action phức tạp cần convention và tooling. Server data nên có lớp cache chuyên dụng như RTK Query/TanStack Query; không cần đưa toàn bộ API result vào global state thủ công.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Redux Toolkit createSlice hoạt động thế nào?",
+    "expectedKeywords": "createSlice, initialState, reducers, action creators, Immer, actions, reducer, extraReducers, action type",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\ncreateSlice kết hợp action creators + reducer trong cùng một file, dùng Immer nên có thể mutate state trực tiếp.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`createSlice` tự sinh action type dạng `name/reducerName`, action creators và reducer; `extraReducers` phản ứng với action ngoài slice (ví dụ thunk lifecycle). Phương thức reducer viết cú pháp “mutating” nhưng Immer bảo toàn bất biến; đặt side effect ngoài reducer.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const userSlice = createSlice({ name: \"user\", initialState: { name: \"\" }, reducers: { setName(state, action) { state.name = action.payload; } } });\nexport const { setName } = userSlice.actions;\nexport default userSlice.reducer;"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Placeholder data và initial data trong React Query khác gì nhau?",
+    "expectedKeywords": "placeholderData, initialData, cache, loading UI, stale state, isPlaceholderData, initialDataUpdatedAt",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\ninitialData được treat như real cached data và ảnh hưởng staleTime; placeholderData là temporary fill UI (isPlaceholderData=true), không persist vào cache — dùng placeholderData: prev => prev để giữ data trang trước khi paginate.\n\nHai option này phục vụ mục đích khác nhau. placeholderData: data tạm thời để fill UI trong khi fetch, KHÔNG được lưu vào cache, không có timestamp, isPlaceholderData: true để component biết đang hiển thị placeholder.\nDùng khi: muốn show skeleton data có structure (ví dụ array 5 empty items), hoặc placeholderData: (prev) => prev để giữ data page trước khi chuyển page (keepPreviousData pattern). initialData: được treat như real cached data — có dataUpdatedAt, ảnh hưởng staleTime (nếu initialData đủ fresh thì không refetch ngay).\nDùng khi: data đã có từ nguồn khác (ví dụ đã fetch list, giờ dùng item từ list làm initialData cho detail query: initialData: () => queryClient.getQueryData(['todos'])?.find(t => t.id === id), initialDataUpdatedAt: () => queryClient.getQueryDataState(['todos'])?.dataUpdatedAt).\nLưu ý: dùng sai initialData với hardcoded value sẽ ngăn query refetch vì React Query nghĩ data còn fresh — luôn kết hợp với initialDataUpdatedAt: 0 nếu muốn force refetch.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`initialData` ghi dữ liệu vào cache và chịu quy tắc staleTime/dataUpdatedAt; `placeholderData` chỉ hiển thị tạm ở observer, không ghi giá trị placeholder vào cache query. Dùng placeholder cho skeleton dựa trên preview; initialData khi đã có dữ liệu phù hợp thật sự từ trước.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "useQuery({\n  queryKey: [\"todos\", page], queryFn: () => fetchTodos(page),\n  placeholderData: previous => previous, // không lưu placeholder vào cache key mới\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "select option trong useQuery dùng để làm gì?",
+    "expectedKeywords": "select, data transformation, useQuery, derived data, memoization, query cache untouched",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nselect transform data sau fetch trước khi component nhận — cache vẫn lưu raw data; component chỉ re-render khi select result thay đổi; stabilize function với useCallback để tránh re-render không cần thiết. select là transform function chạy sau khi queryFn trả về data, trước khi component nhận — không ảnh hưởng gì đến cache (cache vẫn lưu raw data).\n\nRe-render optimization: React Query memoize select result — component chỉ re-render khi select(data) trả về giá trị khác (dùng structural equality).\n\nVí dụ: nhiều components dùng cùng query ['todos'] nhưng mỗi component có select khác nhau — select: d => d.filter(t => !t.done) (incomplete) và select: d => d.filter(t => t.done) (complete) — component nào chỉ re-render khi phần data của nó thay đổi.\n\nPatterns thực tế:\n\nPick fields: select: d => ({ name: d.name, avatar: d.avatar }) giảm re-render khi các field khác thay đổi.\nSort/filter: select: d => [...d].sort((a,b) => b.date - a.date).\nNormalize: select: d => Object.fromEntries(d.map(i => [i.id, i]))\n\nLưu ý: nếu select là inline arrow function, memoization không hoạt động vì function reference thay đổi mỗi render — stabilize bằng useCallback hoặc định nghĩa outside component.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`select` chuyển đổi phần data trả cho component (ví dụ `users.map(u=>u.name)`), không sửa dữ liệu nguyên gốc trong cache. Khi transform tốn kém hoặc trả object mới, nên ổn định function reference để tránh tính lại không cần thiết.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const { data: names } = useQuery({\n  queryKey: [\"users\"], queryFn: fetchUsers,\n  select: users => users.map(user => user.name),\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Parallel queries và useQueries trong React Query là gì?",
+    "expectedKeywords": "useQueries, parallel requests, queryKey, independent queries, concurrency, parallel queries, dependent query, enabled",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nParallel queries là kỹ thuật fetch nhiều API endpoints cùng lúc thay vì tuần tự (waterfall).\n\nCách 1: gọi nhiều useQuery hooks trong cùng component — React Query tự động chạy chúng parallel.\nCách 2: useQueries hook nhận mảng query configs, hữu ích khi số lượng queries dynamic (ví dụ fetch details cho danh sách product IDs).\nKết quả trả về mảng objects, mỗi object giống useQuery result.\n\nVí dụ: dashboard cần user info + notifications + stats → 3 useQuery hooks chạy song song, tổng thời gian = query chậm nhất (thay vì cộng dồn).\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nNhiều `useQuery` độc lập có thể chạy song song khi không phụ thuộc nhau; `useQueries` hữu ích khi số query thay đổi động theo danh sách id. Nếu query B cần id từ query A, dùng `enabled` theo điều kiện thay vì cố chạy song song khi chưa có dữ liệu.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const queries = useQueries({\n  queries: userIds.map(id => ({ queryKey: [\"users\", id], queryFn: () => fetchUser(id) }))\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách cancel queries trong React Query khi component unmount?",
+    "expectedKeywords": "AbortSignal, queryFn, cancellation, unmount, request abort, queryFn signal, fetch cancellation, cancelQueries",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nTanStack Query truyền `signal` của AbortController cho queryFn. Nếu queryFn dùng signal khi gọi fetch/axios hỗ trợ, quá trình query có thể bị hủy khi không còn cần thiết hoặc khi `queryClient.cancelQueries` được gọi. Nhưng unmount không mặc nhiên hủy mọi request mạng: nếu không tiêu thụ signal, request có thể tiếp tục và cập nhật cache. Cần phân biệt cancellation, retry và garbage collection.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nTanStack Query truyền `AbortSignal` vào queryFn; muốn hủy request mạng, queryFn phải chuyển signal cho `fetch`/client hỗ trợ. Unmount không có nghĩa mọi request tự bị hủy ngay: query có thể tiếp tục và cache kết quả nếu signal không được dùng; phân biệt cancel với xóa dữ liệu.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "useQuery({ queryKey: [\"users\"],\n  queryFn: async ({ signal }) => {\n    const res = await fetch(\"/api/users\", { signal });\n    if (!res.ok) throw new Error(\"HTTP error\");\n    return res.json();\n  }\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "keepPreviousData (placeholderData với identity function) dùng khi nào?",
+    "expectedKeywords": "placeholderData, keepPreviousData, pagination, previous page, queryKey, isPlaceholderData",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nkeepPreviousData (v4) / placeholderData: prev => prev (v5) giữ data trang trước khi paginate — tránh flash trắng; kết hợp với prefetch trang tiếp theo cho UX hoàn hảo. keepPreviousData là v3/v4 API, trong v5 thay bằng placeholderData: (previousData) => previousData (identity function).\n\nKhi queryKey thay đổi (page 1 → page 2), thay vì show loading + clear data cũ, React Query giữ nguyên data của page 1 trong khi fetch page 2 — isPlaceholderData: true cho biết đang hiển thị data cũ.\nUX impact lớn với pagination: user thấy page 1 vẫn hiển thị (có thể mờ đi để indicate loading), page 2 load xong thì replace — không có flash trắng.\nKết hợp với prefetch để UX hoàn hảo: useEffect(() => { if (!isPlaceholderData && hasNextPage) { queryClient.prefetchQuery({ queryKey: ['todos', page + 1], queryFn: () => fetchTodos(page + 1) }) } }, [data, page, isPlaceholderData, queryClient]).\nCũng hữu ích với filter/search: khi user gõ query search, giữ previous results trong khi tìm kiếm mới → không flash empty.\nLưu ý: nếu dùng select transform, previousData cũng đã qua select — types match đúng.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nỞ v5, `placeholderData: keepPreviousData` giữ dữ liệu trang cũ trong lúc key chuyển sang trang mới để tránh UI nhấp nháy, và `isPlaceholderData` báo trạng thái này. Đây là dữ liệu hiển thị tạm, không nên nhầm với trang mới đã load thành công; nên khóa nút “Next” phù hợp.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { keepPreviousData, useQuery } from \"@tanstack/react-query\";\nconst { data, isPlaceholderData } = useQuery({\n  queryKey: [\"products\", page], queryFn: () => fetchProducts(page),\n  placeholderData: keepPreviousData\n});"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "enabled option trong useQuery dùng để làm gì?",
+    "expectedKeywords": "enabled, dependent queries, conditional fetching, queryKey, isPending, isLoading, fetchStatus",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nenabled: !!dependency là pattern chuẩn cho dependent queries — query không fetch cho đến khi dependency có giá trị; enabled: false + refetch() cho lazy queries triggered by user action. enabled option kiểm soát khi nào query được phép chạy — là boolean hoặc function trả về boolean.\n\nKhi enabled: false, query ở trạng thái 'disabled': không auto-fetch, status là 'pending' với fetchStatus: 'idle' (không phải loading).\n\nKhi enabled chuyển từ false sang true, query tự động fetch ngay.\n\nUse cases:\n\nDependent queries — chỉ fetch khi dependency sẵn sàng: enabled: !!userId && !!orgId.\nLazy queries — chỉ fetch khi user trigger: const [enabled, setEnabled] = useState(false) → button onClick: setEnabled(true).\nConditional skip — skip query dựa trên route hay feature flag.\nPause queries khi offline: enabled: isOnline\n\nPattern với TypeScript: khi enabled: !!userId, TypeScript vẫn thấy userId có thể undefined trong queryFn — workaround: queryFn: () => fetchUser(userId!) hoặc queryFn: () => fetchUser(userId as string).\n\nLưu ý: enabled: someExpensiveCheck() gọi mỗi render — wrap trong useMemo nếu check tốn kém. isLoading với disabled query: isLoading = true nếu enabled=false và chưa có data (status=pending) — check fetchStatus === 'idle' để phân biệt disabled vs loading.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`enabled:false` ngăn query tự fetch khi mount/key đổi theo bình thường, hữu ích cho dependent query chờ userId, nhưng query vẫn có thể ở `pending` dù không fetch. Hãy dùng `isLoading` hoặc `fetchStatus` để hiển thị loading đúng thay vì dựa chỉ `isPending`.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "useQuery({ queryKey: [\"users\", userId], queryFn: () => fetchUser(userId), enabled: Boolean(userId) });"
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "NÂNG CAO",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "RTK Query là gì? Lợi ích so với cách fetch data thủ công?",
+    "expectedKeywords": "RTK Query, createApi, caching, data fetching, Redux Toolkit, generated hooks, tag invalidation, server state",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nRTK Query là mô-đun fetch dữ liệu và quản lý cache chính thức nằm trong Redux Toolkit, chuyên giải quyết server state thay vì tự viết thunk + state loading/error + cache. Developer khai báo API endpoints qua `createApi`, chọn `fetchBaseQuery` hoặc baseQuery tùy chỉnh; RTK Query sinh React hooks như useGetPostsQuery và useAddPostMutation, gộp request giống nhau theo endpoint/arg, lưu kết quả có thời gian và invalidate theo tags. Có thể polling, refetch khi focus và optimistic update. Phù hợp khi ứng dụng đã có Redux; nếu app đã dùng TanStack Query hiệu quả, không nhất thiết thay. Vẫn cần xử lý server permissions, dữ liệu nhạy cảm và error/retry.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nRTK Query là lớp data fetching/cache tích hợp Redux Toolkit: định nghĩa endpoint một lần, tự sinh hooks, cache theo endpoint + arg, quản lý loading/error và invalidation theo tag. Phù hợp ứng dụng đang dùng Redux; không bắt buộc khi hệ thống đã dùng TanStack Query ổn định.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "const api = createApi({\n  reducerPath: \"api\", baseQuery: fetchBaseQuery({ baseUrl: \"/api\" }),\n  endpoints: build => ({ getUsers: build.query({ query: () => \"users\" }) })\n});\n// api.useGetUsersQuery() được sinh tự động."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "NÂNG CAO",
+    "questionType": "TECHNICAL",
+    "category": "State Management",
+    "content": "Cách định nghĩa API với createApi trong RTK Query như thế nào?",
+    "expectedKeywords": "createApi, baseQuery, endpoints, reducerPath, generated hooks, fetchBaseQuery, query, mutation, middleware, providesTags, invalidatesTags",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nĐịnh nghĩa một API slice bằng `createApi({ reducerPath, baseQuery, tagTypes, endpoints })`: endpoints nhận builder để khai báo `builder.query` cho GET/đọc và `builder.mutation` cho thao tác ghi. Dùng `providesTags` cho query và `invalidatesTags` cho mutation để cập nhật cache sau thay đổi; RTK Query tạo các hook tương ứng. Muốn chạy đúng phải ghép `api.reducer` vào Redux store và thêm `api.middleware` (và Provider React-Redux). Nên đặt base URL, endpoint args và tags rõ ràng; tránh tạo quá nhiều API slice cùng base URL vì có thể tăng middleware và bỏ lỡ invalidation chéo.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\n`createApi({reducerPath,baseQuery,endpoints,tagTypes})` định nghĩa query/mutation; thêm `api.reducer` và `api.middleware` vào `configureStore`, sau đó dùng `useGetPostsQuery` hoặc `useAddPostMutation`. `providesTags` và `invalidatesTags` cho cache tự refresh khi mutation, không phải tự dispatch fetch thủ công.",
+    "codeExamples": [
+      {
+        "language": "JAVASCRIPT",
+        "code": "import { createApi, fetchBaseQuery } from \"@reduxjs/toolkit/query/react\";\nexport const api = createApi({\n  reducerPath: \"api\", baseQuery: fetchBaseQuery({ baseUrl: \"/api/\" }), tagTypes: [\"Post\"],\n  endpoints: build => ({\n    getPosts: build.query({ query: () => \"posts\", providesTags: [\"Post\"] }),\n    addPost: build.mutation({ query: body => ({ url: \"posts\", method: \"POST\", body }), invalidatesTags: [\"Post\"] }),\n  }),\n});\nexport const { useGetPostsQuery, useAddPostMutation } = api;\n// Store: reducer [api.reducerPath]: api.reducer; middleware: gDM => gDM().concat(api.middleware)."
+      }
+    ],
+    "references": []
+  }
+]
