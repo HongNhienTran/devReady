@@ -77,4 +77,7 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
             @Param("position") String position,
             @Param("limit") int limit
     );
+
+    @Query("SELECT DISTINCT q.category FROM InterviewQuestionBank q WHERE q.category IS NOT NULL ORDER BY q.category ASC")
+    List<String> findDistinctCategories();
 }

@@ -597,10 +597,12 @@ public class InterviewServiceImpl implements InterviewService {
                 }
             }
             optimalAnswer = sb.toString();
-        } else if (evaluation != null && evaluation.getSuggestedAnswer() != null && !evaluation.getSuggestedAnswer().isBlank()) {
+        } else if (question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank() && !isGenericPlaceholder(question.getSampleAnswer())) {
+            optimalAnswer = question.getSampleAnswer();
+        } else if (evaluation != null && evaluation.getSuggestedAnswer() != null && !evaluation.getSuggestedAnswer().isBlank() && !isGenericPlaceholder(evaluation.getSuggestedAnswer())) {
             optimalAnswer = evaluation.getSuggestedAnswer();
         } else {
-            optimalAnswer = "Nên phân tích rõ nguyên lý hoạt động, cấu trúc xử lý thực tế và các trường hợp ngoại lệ liên quan.";
+            optimalAnswer = lookupSampleAnswer(question);
         }
 
         answer.setScore(evaluation.getScore());
@@ -1433,7 +1435,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String sampleAnswer = q.getSampleAnswer();
-        if (sampleAnswer == null || sampleAnswer.isBlank()) {
+        if (isGenericPlaceholder(sampleAnswer)) {
             sampleAnswer = lookupSampleAnswer(q);
         }
 
@@ -1465,7 +1467,7 @@ public class InterviewServiceImpl implements InterviewService {
         if (a == null) return null;
 
         String suggestedAnswer = a.getSuggestedAnswer();
-        if (suggestedAnswer == null || suggestedAnswer.isBlank()) {
+        if (isGenericPlaceholder(suggestedAnswer)) {
             suggestedAnswer = lookupSampleAnswer(q);
         }
 
@@ -1479,6 +1481,16 @@ public class InterviewServiceImpl implements InterviewService {
                 .suggestedAnswer(suggestedAnswer)
                 .answeredAt(a.getAnsweredAt())
                 .build();
+    }
+
+    private boolean isGenericPlaceholder(String text) {
+        if (text == null || text.isBlank()) return true;
+        String lower = text.trim().toLowerCase();
+        return lower.contains("nên nêu rõ nguyên lý hoạt động")
+                || lower.contains("nên giải thích rõ cơ chế")
+                || lower.contains("nên chuẩn bị kỹ các khái niệm")
+                || lower.contains("câu trả lời tối ưu nên giải thích")
+                || lower.contains("nên phân tích rõ nguyên lý hoạt động");
     }
 
     private String lookupSampleAnswer(InterviewQuestion q) {
@@ -1520,11 +1532,18 @@ public class InterviewServiceImpl implements InterviewService {
         QuestionType type = q.getQuestionType();
 
         if (type == QuestionType.SITUATIONAL) {
-            return "Lời giải mẫu & Quy trình xử lý sự cố chuẩn:\n" +
-                   "1. Giám sát & Cô lập sự cố: Kiểm tra Metrics, APM, Logs hệ thống để xác định vị trí và nguyên nhân gây lỗi/nghẽn.\n" +
-                   "2. Biện pháp ứng cứu tức thời: Kích hoạt cơ chế dự phòng (Rollback phiên bản ổn định, scale pod, kích hoạt read-replica / Redis cache, hoặc áp dụng Rate Limiting / Circuit Breaker).\n" +
-                   "3. Khắc phục triệt để nguyên nhân gốc (Root cause): Tối ưu hóa câu truy vấn, đánh chỉ mục (Index) chính xác, vá lỗi rò rỉ bộ nhớ hoặc điều chỉnh Connection Pool.\n" +
-                   "4. Đánh giá sau sự cố (Post-mortem): Ghi nhận tài liệu, thiết lập cảnh báo sớm chủ động để không tái diễn sự cố tương tự.\n" +
+            return "Lời giải mẫu & Quy trình 4 bước xử lý tình huống sự cố thực tế chuẩn mực:\n\n" +
+                   "1. Khoanh vùng & Xác định nguyên nhân (Detection & Isolation):\n" +
+                   "- Ngay khi phát hiện sự cố, em sẽ kiểm tra hệ thống giám sát (APM, Prometheus, Grafana) và tra cứu Logs tập trung để xác định endpoint/dịch vụ phát sinh lỗi hoặc nghẽn.\n" +
+                   "- Tái hiện lỗi trên môi trường staging/local (nếu có thể) hoặc đối chiếu các bản commit/deploy gần nhất.\n\n" +
+                   "2. Biện pháp ứng cứu tức thời (Mitigation):\n" +
+                   "- Nếu lỗi phát sinh sau đợt deploy mới: Ngay lập tức thực hiện Rollback về phiên bản ổn định gần nhất để bảo vệ trải nghiệm của người dùng.\n" +
+                   "- Nếu do quá tải lưu lượng: Kích hoạt Rate Limiting / Circuit Breaker, bổ sung cache tạm thời hoặc scale thêm instance phục vụ.\n\n" +
+                   "3. Khắc phục triệt để nguyên nhân gốc (Root Cause Analysis - RCA):\n" +
+                   "- Kiểm tra và tối ưu câu truy vấn cơ sở dữ liệu (đánh chỉ mục Index, triệt tiêu N+1 queries), giải phóng bộ nhớ (vá memory leak), điều chỉnh Connection Pool hoặc sửa đổi logic thuật toán bị nghẽn.\n" +
+                   "- Bổ sung automated unit tests và integration tests bao phủ trường hợp biên (edge cases) vừa phát hiện.\n\n" +
+                   "4. Đúc kết bài học & Phòng ngừa tái diễn (Post-Mortem):\n" +
+                   "- Viết tài liệu ghi nhận sự cố, bổ sung ngưỡng cảnh báo tự động (Alert thresholds) để phát hiện sớm bất thường trước khi người dùng bị ảnh hưởng.\n" +
                    (!keywords.isBlank() ? "\n*Thuật ngữ kỹ thuật trọng tâm:* " + keywords : "");
         } else if (type == QuestionType.BEHAVIORAL) {
             return "Khung câu trả lời mẫu chuẩn theo mô hình STAR:\n" +
@@ -1534,10 +1553,12 @@ public class InterviewServiceImpl implements InterviewService {
                    "- Result (Kết quả): Bài toán được giải quyết trọn vẹn, tính năng phát hành đúng tiến độ và tăng cường sự tin cậy trong nội bộ nhóm.\n" +
                    (!keywords.isBlank() ? "\n*Kỹ năng & Từ khóa trọng tâm:* " + keywords : "");
         } else if (type == QuestionType.WARM_UP) {
-            return "Khung câu trả lời giới thiệu bản thân mẫu:\n" +
-                   "Trình bày mạch lạc trong 2-3 phút: Tên, học vấn/chuyên ngành, các công nghệ và kỹ năng cốt lõi sở trường, 1-2 dự án tiêu biểu bạn đã trực tiếp xây dựng (nêu bật vai trò, giải pháp kỹ thuật và kết quả đạt được), cùng định hướng phát triển và mục tiêu cống hiến cho vị trí ứng tuyển.";
+            return "Bài giới thiệu bản thân mẫu mực:\n\n" +
+                   "Dạ em chào anh/chị. Em tên là [Họ và Tên], tốt nghiệp chuyên ngành Công nghệ Thông tin.\n\n" +
+                   "- Về chuyên môn kỹ thuật: Em định hướng phát triển chuyên sâu, làm chủ các công nghệ nền tảng, có thói quen viết clean code và sử dụng thành thạo Git.\n\n" +
+                   "- Về dự án thực tế: Trong đồ án tốt nghiệp/dự án gần nhất, em trực tiếp thiết kế module chính, tích hợp RESTful API và tối ưu hóa trải nghiệm người dùng.\n\n" +
+                   "- Về mục tiêu cống hiến: Em mong muốn được gia nhập công ty để mang những kiến thức đã tích lũy đóng góp vào sản phẩm thực tế, đồng thời học hỏi thêm từ đội ngũ kỹ sư giàu kinh nghiệm.";
         }
-
         return "Lời giải mẫu & Hướng dẫn kỹ thuật:\n" +
                "1. Khái niệm cốt lõi: Giải thích định nghĩa, bản chất và nguyên lý vận hành ngầm (Under the hood) của công nghệ.\n" +
                "2. Cơ chế hoạt động: Phân tích luồng xử lý dữ liệu, ưu điểm, nhược điểm và sự đánh đổi (trade-off).\n" +

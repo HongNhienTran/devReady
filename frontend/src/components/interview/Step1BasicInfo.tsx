@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { FileText, ChevronDown, Check } from 'lucide-react';
-import { Position, CandidateLevel } from '@/types';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { FileText, ChevronDown, Check, Loader2, HelpCircle } from 'lucide-react';
+import { Position, CandidateLevel, SampleJd } from '@/types';
+import { interviewService } from '@/services/interviewService';
 
 interface Step1BasicInfoProps {
   position: Position | '';
@@ -27,87 +28,7 @@ const LEVEL_OPTIONS: { value: CandidateLevel; label: string }[] = [
   { value: 'FRESHER', label: 'Fresher' },
 ];
 
-interface SampleJdTemplate {
-  position: Position;
-  title: string;
-  techSummary: string;
-  buildContent: (level: CandidateLevel | '') => string;
-}
-
-const SAMPLE_JD_TEMPLATES: SampleJdTemplate[] = [
-  {
-    position: 'FRONTEND_DEVELOPER',
-    title: 'Frontend Developer (React / TypeScript)',
-    techSummary: 'HTML/CSS, JavaScript/TypeScript, ReactJS, RESTful API, Git',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} Frontend Developer (ReactJS, TypeScript, HTML5/CSS3, TailwindCSS, RESTful API).\n- Phát triển giao diện web responsive, tối ưu trải nghiệm người dùng và hiệu năng hiển thị.\n- Nắm vững JavaScript (ES6+), React Hooks, quản lý state, bất đồng bộ (Promise/Async-Await) và tích hợp REST API.\n- Biết sử dụng Git cơ bản, có tư duy clean code và chủ động học hỏi công nghệ mới.`;
-    },
-  },
-  {
-    position: 'BACKEND_DEVELOPER',
-    title: 'Backend Developer (Java Spring Boot / SQL)',
-    techSummary: 'Java/OOP, Spring Boot, REST API, PostgreSQL/MySQL, Redis',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} Backend Developer (Java, Spring Boot, RESTful API, SQL/PostgreSQL, JPA/Hibernate).\n- Tham gia xây dựng và bảo trì hệ thống API phía server, thiết kế cơ sở dữ liệu quan hệ và tối ưu truy vấn SQL.\n- Nắm chắc lập trình hướng đối tượng (OOP), cấu trúc dữ liệu, xác thực JWT/Spring Security cơ bản và xử lý ngoại lệ.\n- Hiểu biết về Git, Docker hoặc Redis caching cơ bản là điểm cộng.`;
-    },
-  },
-  {
-    position: 'FULLSTACK_DEVELOPER',
-    title: 'Fullstack Developer (React & Node.js / Spring)',
-    techSummary: 'ReactJS, TypeScript, Node.js/Spring Boot, SQL, REST API',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} Fullstack Developer (ReactJS, TypeScript, Node.js/Spring Boot, PostgreSQL, RESTful API).\n- Phát triển tính năng trọn vẹn từ giao diện người dùng (Frontend) đến xử lý nghiệp vụ và cơ sở dữ liệu (Backend).\n- Nắm vững thiết kế REST API, xác thực phân quyền, quản lý state phía client và truy vấn SQL.\n- Có kinh nghiệm làm đồ án/dự án thực tế, sử dụng thành thạo Git và kỹ năng debug tốt.`;
-    },
-  },
-  {
-    position: 'MOBILE_DEVELOPER',
-    title: 'Mobile Developer (Flutter / React Native)',
-    techSummary: 'Flutter/React Native, Dart/TypeScript, REST API, State Management',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} Mobile Developer (Flutter/React Native, RESTful API, State Management, Mobile UI/UX).\n- Phát triển ứng dụng di động đa nền tảng trên iOS và Android, đảm bảo giao diện mượt mà trên nhiều kích thước màn hình.\n- Nắm vững vòng đời ứng dụng (Lifecycle), quản lý trạng thái, xử lý bất đồng bộ, lưu trữ cục bộ và kết nối API.\n- Có tư duy tối ưu hiệu năng render và xử lý lỗi mạng trên thiết bị di động.`;
-    },
-  },
-  {
-    position: 'DEVOPS_ENGINEER',
-    title: 'DevOps / Cloud Engineer (Docker / CI-CD / Linux)',
-    techSummary: 'Linux, Docker, GitLab CI/GitHub Actions, Nginx, Cloud cơ bản',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} DevOps / Cloud Engineer (Linux, Docker, CI/CD, GitHub Actions/GitLab CI, AWS/Cloud cơ bản).\n- Hỗ trợ đóng gói ứng dụng bằng Docker, thiết lập luồng CI/CD tự động hóa build/test/deploy.\n- Nắm vững quản trị hệ điều hành Linux, mạng máy tính (TCP/IP, DNS, HTTP/HTTPS, Nginx) và Bash/Python scripting.\n- Có hiểu biết cơ bản về giám sát hệ thống (Monitoring/Logging) và bảo mật hạ tầng.`;
-    },
-  },
-  {
-    position: 'DATA_ENGINEER',
-    title: 'Data Engineer (SQL / Python / ETL Pipeline)',
-    techSummary: 'SQL nâng cao, Python, ETL/ELT, Data Warehouse, Spark/Airflow',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} Data Engineer (SQL, Python, ETL/ELT Pipeline, Data Modeling, PostgreSQL/Data Warehouse).\n- Xây dựng luồng thu thập, làm sạch và chuẩn hóa dữ liệu (ETL/ELT) phục vụ phân tích và báo cáo.\n- Thành thạo truy vấn SQL (Join, Window Functions, Indexing) và xử lý dữ liệu với Python (Pandas/PySpark cơ bản).\n- Hiểu khái niệm Data Warehouse, thiết kế bảng dữ liệu (Star/Snowflake Schema) và lập lịch tác vụ.`;
-    },
-  },
-  {
-    position: 'AI_ENGINEER',
-    title: 'AI / Machine Learning Engineer (Python / LLM)',
-    techSummary: 'Python, PyTorch/Scikit-learn, NLP/LLM, RAG, FastAPI',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} AI / Machine Learning Engineer (Python, Machine Learning, Deep Learning, LLM/RAG, FastAPI).\n- Nghiên cứu, huấn luyện/tinh chỉnh mô hình học máy hoặc tích hợp LLM/RAG vào sản phẩm thực tế.\n- Nắm vững nền tảng xác suất thống kê, tiền xử lý dữ liệu, đánh giá mô hình (Precision/Recall/F1) và Python.\n- Biết triển khai mô hình qua REST API (FastAPI/Docker) và tối ưu độ trễ suy luận.`;
-    },
-  },
-  {
-    position: 'QA_AUTOMATION',
-    title: 'QA / Automation Tester (Testing / Playwright / API)',
-    techSummary: 'Test Case Design, API Testing (Postman), Selenium/Playwright, SQL',
-    buildContent: (lvl) => {
-      const roleTag = lvl === 'FRESHER' ? 'Fresher' : 'Intern/Fresher';
-      return `Vị trí: ${roleTag} QA / Automation Tester (Manual & Automation Testing, Test Case, Postman API, Playwright/Selenium).\n- Phân tích yêu cầu, thiết kế kịch bản kiểm thử (Test Case), thực thi kiểm thử giao diện và API (Postman).\n- Viết kịch bản kiểm thử tự động cơ bản với Playwright/Selenium hoặc Cypress, quản lý lỗi trên Jira.\n- Nắm vững quy trình kiểm thử phần mềm (STLC), truy vấn SQL cơ bản để đối chiếu dữ liệu.`;
-    },
-  },
-];
+const VALID_POSITIONS = new Set<string>(POSITION_OPTIONS.map((p) => p.value));
 
 export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
   position,
@@ -118,7 +39,33 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
   onJobDescriptionChange,
 }) => {
   const [isSampleMenuOpen, setIsSampleMenuOpen] = useState(false);
+  const [sampleJds, setSampleJds] = useState<SampleJd[]>([]);
+  const [isLoadingSamples, setIsLoadingSamples] = useState(false);
   const sampleMenuRef = useRef<HTMLDivElement>(null);
+
+  // Tải danh sách JD mẫu đang hoạt động từ Database
+  useEffect(() => {
+    let isMounted = true;
+    const loadSamples = async () => {
+      setIsLoadingSamples(true);
+      try {
+        const list = await interviewService.getSampleJds();
+        if (isMounted) {
+          setSampleJds(list);
+        }
+      } catch (err) {
+        console.debug('Không thể tải danh sách JD mẫu từ máy chủ:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoadingSamples(false);
+        }
+      }
+    };
+    loadSamples();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -134,23 +81,39 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
     };
   }, [isSampleMenuOpen]);
 
-  // Đưa mẫu JD khớp với vị trí đang chọn lên đầu danh sách để tiện click nhanh
-  const sortedTemplates = [...SAMPLE_JD_TEMPLATES].sort((a, b) => {
-    if (a.position === position) return -1;
-    if (b.position === position) return 1;
-    return 0;
-  });
+  // Lọc chính xác JD mẫu theo đúng Vị trí & Cấp bậc ứng viên đã chọn
+  const matchingSamples = useMemo(() => {
+    if (!position) return [];
+    const posMatches = sampleJds.filter((j) => j.position === position);
+    if (!level) return posMatches;
 
-  const handleSelectSampleJd = (template: SampleJdTemplate) => {
-    if (!position) {
-      onPositionChange(template.position);
+    const exactLevelMatches = posMatches.filter(
+      (j) => j.level === 'ALL' || !j.level || j.level === level
+    );
+    return exactLevelMatches.length > 0 ? exactLevelMatches : posMatches;
+  }, [sampleJds, position, level]);
+
+  const handleSelectSampleJd = (tpl: SampleJd) => {
+    if (!position && VALID_POSITIONS.has(tpl.position)) {
+      onPositionChange(tpl.position as Position);
     }
     if (!level) {
-      onLevelChange('INTERN');
+      onLevelChange(tpl.level === 'FRESHER' ? 'FRESHER' : 'INTERN');
+    } else if (tpl.level === 'INTERN' || tpl.level === 'FRESHER') {
+      onLevelChange(tpl.level);
     }
-    onJobDescriptionChange(template.buildContent(level || 'INTERN'));
+    onJobDescriptionChange(tpl.content);
     setIsSampleMenuOpen(false);
   };
+
+  const getLevelLabel = (lvl: string) => {
+    if (lvl === 'INTERN') return 'Intern';
+    if (lvl === 'FRESHER') return 'Fresher';
+    return 'Intern / Fresher';
+  };
+
+  const selectedPositionLabel =
+    POSITION_OPTIONS.find((p) => p.value === position)?.label || '';
 
   return (
     <div className="space-y-6">
@@ -228,19 +191,19 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Nhập mô tả công việc - JD kèm Menu chọn JD mẫu */}
+      {/* Row 2: Nhập mô tả công việc - JD kèm Nút chọn JD mẫu */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <label className="block text-sm font-bold text-slate-900 dark:text-white">
             Nhập mô tả công việc - JD <span className="text-red-500">*</span>
           </label>
 
-          {/* Dropdown Menu Chọn JD Mẫu */}
-          <div className="relative" ref={sampleMenuRef}>
+          {/* Nút Chọn JD Mẫu kèm Tooltip khi trỏ chuột & Menu Dropdown trực tiếp */}
+          <div className="relative group" ref={sampleMenuRef}>
             <button
               type="button"
               onClick={() => setIsSampleMenuOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100/80 dark:bg-blue-950/50 dark:hover:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200/90 dark:border-blue-800 transition cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100/80 dark:bg-blue-950/50 dark:hover:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200/90 dark:border-blue-800 transition cursor-pointer shadow-xs"
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>Chọn JD mẫu</span>
@@ -251,53 +214,77 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
               />
             </button>
 
-            {isSampleMenuOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-30 overflow-hidden animate-fadeIn">
-                <div className="px-4 py-2.5 bg-slate-50/90 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-700">
-                  <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                    Chọn nhanh JD mẫu để luyện tập
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Dành cho ứng viên muốn thử sức ngay khi chưa có sẵn JD
-                  </p>
-                </div>
+            {/* Tooltip khi trỏ chuột vào nút (chỉ hiển thị khi menu dropdown đang đóng) */}
+            {!isSampleMenuOpen && (
+              <div className="absolute right-0 bottom-full mb-2 hidden group-hover:flex flex-col w-64 p-3.5 rounded-2xl bg-white dark:bg-slate-900 text-left border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/40 pointer-events-none z-40 transition-all duration-150">
+                <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
+                  Chọn nhanh JD mẫu để luyện tập
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  Dành cho ứng viên muốn thử sức ngay khi chưa có sẵn JD
+                </span>
+                {/* Mũi tên tooltip */}
+                <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-white dark:bg-slate-900 border-r border-b border-slate-200 dark:border-slate-800 rotate-45" />
+              </div>
+            )}
 
-                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 custom-scrollbar">
-                  {sortedTemplates.map((tpl) => {
-                    const isMatchedPos = position === tpl.position;
-                    return (
+            {/* Dropdown Menu: Chỉ hiển thị danh sách thông tin JD */}
+            {isSampleMenuOpen && (
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-30 overflow-hidden">
+                {isLoadingSamples ? (
+                  <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                    <span>Đang tải JD mẫu từ hệ thống...</span>
+                  </div>
+                ) : !position ? (
+                  /* Chưa chọn vị trí */
+                  <div className="p-5 text-center text-xs space-y-1.5">
+                    <HelpCircle className="w-7 h-7 text-amber-500 mx-auto" />
+                    <p className="font-bold text-slate-800 dark:text-slate-100">
+                      Vui lòng chọn Vị trí ứng tuyển ở trên trước
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Hệ thống sẽ lọc chính xác các JD mẫu chuẩn phù hợp với vị trí và cấp bậc bạn đang chọn.
+                    </p>
+                  </div>
+                ) : matchingSamples.length === 0 ? (
+                  /* Đã chọn vị trí nhưng chưa có JD trong DB */
+                  <div className="p-5 text-center text-xs space-y-1">
+                    <p className="font-bold text-slate-800 dark:text-slate-100">
+                      Chưa có JD mẫu cho vị trí {selectedPositionLabel}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Bạn có thể dán trực tiếp nội dung mô tả công việc vào ô bên dưới.
+                    </p>
+                  </div>
+                ) : (
+                  /* Danh sách JD mẫu phù hợp */
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 custom-scrollbar">
+                    {matchingSamples.map((tpl) => (
                       <button
-                        key={tpl.position}
+                        key={tpl.id}
                         type="button"
                         onClick={() => handleSelectSampleJd(tpl)}
-                        className={`w-full px-4 py-2.5 text-left transition cursor-pointer flex items-start justify-between gap-2.5 ${
-                          isMatchedPos
-                            ? 'bg-blue-50/60 hover:bg-blue-50 dark:bg-blue-950/30 dark:hover:bg-blue-950/50'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                        }`}
+                        className="w-full px-4 py-3 text-left transition cursor-pointer flex items-start justify-between gap-2.5 hover:bg-blue-50/60 dark:hover:bg-slate-800/60 group/item"
                       >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover/item:text-blue-600 dark:group-hover/item:text-blue-400 transition-colors">
                               {tpl.title}
                             </span>
-                            {isMatchedPos && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                                Khớp vị trí
-                              </span>
-                            )}
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                              {getLevelLabel(tpl.level)}
+                            </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                            {tpl.techSummary}
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {(tpl.coreSkills || []).join(', ')}
                           </p>
                         </div>
-                        {isMatchedPos && (
-                          <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                        )}
+                        <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5 opacity-0 group-hover/item:opacity-100 transition-opacity" />
                       </button>
-                    );
-                  })}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

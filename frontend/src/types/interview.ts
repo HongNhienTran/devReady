@@ -171,3 +171,14 @@ export interface InterviewProgressionAnalytics {
   persistentStrengths: string[];
 }
 
+
+export interface SampleJd {
+  id: string;
+  title: string;
+  position: string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  updatedAt?: string;
+}
