@@ -193,6 +193,18 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
         <div className="flex items-center gap-6">
           <button
             type="button"
+            onClick={() => onTabChange('SETTINGS')}
+            className={`flex items-center gap-2 py-3.5 text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap ${activeTab === 'SETTINGS'
+              ? 'text-blue-600 border-blue-600 font-bold'
+              : 'text-slate-500 border-transparent hover:text-slate-800'
+              }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Cài đặt đề thi</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onTabChange('EDITOR')}
             className={`flex items-center gap-2 py-3.5 text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap ${activeTab === 'EDITOR'
               ? 'text-blue-600 border-blue-600 font-bold'
@@ -213,18 +225,6 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Xem trước</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('SETTINGS')}
-            className={`flex items-center gap-2 py-3.5 text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap ${activeTab === 'SETTINGS'
-              ? 'text-blue-600 border-blue-600 font-bold'
-              : 'text-slate-500 border-transparent hover:text-slate-800'
-              }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Cài đặt đề thi</span>
           </button>
         </div>
 

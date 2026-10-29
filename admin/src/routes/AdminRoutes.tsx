@@ -38,6 +38,7 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/flashcards/sets/new" element={<FlashcardSetDetailPage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
+          <Route path="/quizzes/sets/new" element={<QuizSetDetailPage />} />
           <Route path="/quizzes/sets/:id" element={<QuizSetDetailPage />} />
           <Route path="/settings" element={<SystemSettingsPage />} />
           

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Eye, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, Pencil, Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import { QuizSetItem, QuizQuestionDetailItem } from '@/types';
 import { QuizSetDetailSidebar } from '@/components/quizzes/detail/QuizSetDetailSidebar';
@@ -11,7 +11,6 @@ import { QuizSetSettingsTab } from '@/components/quizzes/detail/QuizSetSettingsT
 import { QuizPoolPickerModal } from '@/components/quizzes/detail/QuizPoolPickerModal';
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
-import { QuizCreateSetModal } from '@/components/quizzes/QuizCreateSetModal';
 import { validateQuizQuestion, QuestionValidationResult } from '@/utils/quizValidation';
 
 interface ErrorBoundaryProps {
@@ -84,6 +83,8 @@ export const QuizSetDetailPage: React.FC = () => {
 const QuizSetDetailContent: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isCreatingNewSet = id === 'new' || location.pathname.endsWith('/quizzes/sets/new');
 
   // Sidebar Sets Navigation
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -107,7 +108,9 @@ const QuizSetDetailContent: React.FC = () => {
   const [questions, setQuestions] = useState<QuizQuestionDetailItem[]>([]);
 
   // Active View Tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS'
-  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>('EDITOR');
+  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>(
+    isCreatingNewSet ? 'SETTINGS' : 'EDITOR'
+  );
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [editorValidationError, setEditorValidationError] = useState<QuestionValidationResult | null>(null);
 
@@ -116,7 +119,6 @@ const QuizSetDetailContent: React.FC = () => {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
   const [isSaveSuccessModalOpen, setIsSaveSuccessModalOpen] = useState(false);
 
   useEffect(() => {
@@ -157,9 +159,40 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Load Current Set Detail
   const loadSetDetail = useCallback(async () => {
+    if (isCreatingNewSet) {
+      setTitle('Bộ đề trắc nghiệm mới');
+      setTopic('TypeScript');
+      setTargetPosition('FRONTEND_DEVELOPER');
+      setLevel('INTERN');
+      setDurationMinutes(45);
+      setPassingScore(70);
+      setQuestions([
+        {
+          questionText: '',
+          codeSnippet: '',
+          explanation: '',
+          questionType: 'SINGLE_CHOICE',
+          orderIndex: 1,
+          options: [
+            { content: '', isCorrect: false, orderIndex: 1 },
+            { content: '', isCorrect: false, orderIndex: 2 },
+            { content: '', isCorrect: false, orderIndex: 3 },
+            { content: '', isCorrect: false, orderIndex: 4 },
+          ],
+        },
+      ]);
+      setActiveQuestionIndex(0);
+      setActiveTab('SETTINGS');
+      setErrorMessage(null);
+      setEditorValidationError(null);
+      setIsLoading(false);
+      return;
+    }
+
     if (!id) return;
     setIsLoading(true);
     setErrorMessage(null);
+    setEditorValidationError(null);
     try {
       const res = await adminLearningService.getQuizSetDetail(id);
       if (res.data) {
@@ -177,7 +210,7 @@ const QuizSetDetailContent: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, isCreatingNewSet]);
 
   useEffect(() => {
     loadSetDetail();
@@ -242,7 +275,16 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Save changes
   const handleSave = async () => {
-    if (!id) return;
+    if (!title.trim()) {
+      setErrorMessage('Vui lòng nhập tiêu đề cho bộ đề thi trước khi lưu.');
+      setActiveTab('SETTINGS');
+      return;
+    }
+
+    if (questions.length === 0) {
+      setErrorMessage('Bộ đề thi phải có ít nhất 1 câu hỏi.');
+      return;
+    }
 
     // Kiểm tra tất cả câu hỏi: nội dung không được trống, 4 câu trả lời không được trống, buộc phải chọn 1 câu đúng
     for (let i = 0; i < questions.length; i++) {
@@ -263,7 +305,7 @@ const QuizSetDetailContent: React.FC = () => {
     setEditorValidationError(null);
 
     try {
-      const res = await adminLearningService.updateQuizSet(id, {
+      const payload = {
         title: title.trim(),
         topic,
         targetPosition,
@@ -271,15 +313,26 @@ const QuizSetDetailContent: React.FC = () => {
         durationMinutes: Number(durationMinutes),
         passingScore: Number(passingScore),
         questions,
-      });
-      if (res.data?.questions && res.data.questions.length > 0) {
-        setQuestions(res.data.questions);
+      };
+
+      if (isCreatingNewSet) {
+        await adminLearningService.createQuizSet(payload);
+      } else {
+        const res = await adminLearningService.updateQuizSet(id!, payload);
+        if (res.data?.questions && res.data.questions.length > 0) {
+          setQuestions(res.data.questions);
+        }
       }
       setSaveSuccess(true);
       await loadAllSets();
       setIsSaveSuccessModalOpen(true);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Không thể lưu thay đổi bộ đề thi.');
+      setErrorMessage(
+        err.message ||
+          (isCreatingNewSet
+            ? 'Không thể tạo mới bộ đề thi.'
+            : 'Không thể lưu thay đổi bộ đề thi.')
+      );
     } finally {
       setIsSaving(false);
     }
@@ -298,24 +351,7 @@ const QuizSetDetailContent: React.FC = () => {
     }
   };
 
-  // Create Set from Sidebar
-  const handleCreateNewSet = async (payload: {
-    id?: string;
-    title: string;
-    topic: string;
-    level: string;
-    targetPosition: string;
-    durationMinutes: number;
-    passingScore: number;
-    questions: QuizQuestionDetailItem[];
-  }) => {
-    const res = await adminLearningService.createQuizSet(payload);
-    await loadAllSets();
-    setIsCreateSetModalOpen(false);
-    if (res.data?.id) {
-      navigate(`/quizzes/sets/${res.data.id}`);
-    }
-  };
+
 
   const currentSetObject: QuizSetItem = {
     id: id || '',
@@ -341,7 +377,13 @@ const QuizSetDetailContent: React.FC = () => {
         searchQuery={sidebarSearch}
         onSearchChange={setSidebarSearch}
         onSelectSet={(selectedId) => navigate(`/quizzes/sets/${selectedId}`)}
-        onCreateNew={() => setIsCreateSetModalOpen(true)}
+        onCreateNew={() => {
+          if (isCreatingNewSet) {
+            loadSetDetail();
+          } else {
+            navigate('/quizzes/sets/new');
+          }
+        }}
       />
 
       {/* Main Content Area */}
@@ -426,8 +468,15 @@ const QuizSetDetailContent: React.FC = () => {
                     onDurationMinutesChange={setDurationMinutes}
                     passingScore={passingScore}
                     onPassingScoreChange={setPassingScore}
-                    onDeleteSet={() => setIsDeleteModalOpen(true)}
+                    onDeleteSet={() => {
+                      if (isCreatingNewSet) {
+                        navigate('/quizzes');
+                      } else {
+                        setIsDeleteModalOpen(true);
+                      }
+                    }}
                     totalQuestions={questions.length}
+                    isNewSet={isCreatingNewSet}
                   />
                 </div>
               )}
@@ -445,25 +494,44 @@ const QuizSetDetailContent: React.FC = () => {
               }`}
             />
             <span className="font-bold text-slate-900">
-              {saveSuccess ? 'Đã lưu thay đổi' : 'Bản nháp đang chỉnh sửa'}
+              {saveSuccess
+                ? (isCreatingNewSet ? 'Đã tạo thành công' : 'Đã lưu thay đổi')
+                : (isCreatingNewSet ? 'Đang tạo bộ đề mới' : 'Bản nháp đang chỉnh sửa')}
             </span>
             <span className="text-slate-500 hidden sm:inline">
               {saveSuccess
                 ? 'Mọi thay đổi đã được cập nhật thành công.'
-                : 'Hãy lưu để cập nhật nội dung bộ đề.'}
+                : (isCreatingNewSet
+                    ? 'Hoàn thiện câu hỏi và cấu hình rồi nhấn Tạo bộ đề thi.'
+                    : 'Hãy lưu để cập nhật nội dung bộ đề.')}
             </span>
           </div>
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setActiveTab(activeTab === 'PREVIEW' ? 'EDITOR' : 'PREVIEW')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer shadow-2xs"
-            >
-              <Eye className="w-3.5 h-3.5 text-slate-600" />
-              <span>{activeTab === 'PREVIEW' ? 'Soạn câu hỏi' : 'Xem trước'}</span>
-            </button>
+            {activeTab === 'SETTINGS' ? (
+              <button
+                type="button"
+                onClick={() => handleTabChange('EDITOR')}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer shadow-2xs"
+              >
+                <Pencil className="w-3.5 h-3.5 text-slate-600" />
+                <span>Soạn câu hỏi ({questions.length})</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleTabChange(activeTab === 'PREVIEW' ? 'EDITOR' : 'PREVIEW')}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer shadow-2xs"
+              >
+                {activeTab === 'PREVIEW' ? (
+                  <Pencil className="w-3.5 h-3.5 text-slate-600" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5 text-slate-600" />
+                )}
+                <span>{activeTab === 'PREVIEW' ? 'Soạn câu hỏi' : 'Xem trước'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -481,7 +549,13 @@ const QuizSetDetailContent: React.FC = () => {
                 <Save className="w-4 h-4" />
               )}
               <span>
-                {isSaving ? 'Đang lưu...' : saveSuccess ? 'Đã lưu' : 'Lưu thay đổi'}
+                {isSaving
+                  ? 'Đang lưu...'
+                  : saveSuccess
+                  ? 'Đã lưu'
+                  : isCreatingNewSet
+                  ? 'Tạo bộ đề thi'
+                  : 'Lưu thay đổi'}
               </span>
             </button>
           </div>
@@ -511,12 +585,6 @@ const QuizSetDetailContent: React.FC = () => {
         quizSet={currentSetObject}
       />
 
-      <QuizCreateSetModal
-        isOpen={isCreateSetModalOpen}
-        onClose={() => setIsCreateSetModalOpen(false)}
-        onSave={handleCreateNewSet}
-      />
-
       {/* Hộp thoại thông báo lưu thành công & quay về trang chính */}
       {isSaveSuccessModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
@@ -527,10 +595,12 @@ const QuizSetDetailContent: React.FC = () => {
 
             <div className="space-y-1.5">
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Lưu thành công!
+                {isCreatingNewSet ? 'Tạo bộ đề thành công!' : 'Lưu thành công!'}
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Bộ đề thi đã được lưu thành công vào hệ thống. Đang quay về trang chính...
+                {isCreatingNewSet
+                  ? 'Bộ đề thi mới đã được tạo thành công vào hệ thống. Đang quay về trang chính...'
+                  : 'Bộ đề thi đã được lưu thành công vào hệ thống. Đang quay về trang chính...'}
               </p>
             </div>
 

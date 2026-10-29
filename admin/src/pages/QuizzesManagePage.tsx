@@ -10,7 +10,6 @@ import {
   QuizSetSortOption,
 } from '@/components/quizzes/QuizSetsFilterBar';
 import { QuizSetCard } from '@/components/quizzes/QuizSetCard';
-import { QuizCreateSetModal } from '@/components/quizzes/QuizCreateSetModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
 import {
   QuizQuestionsFilterBar,
@@ -42,9 +41,7 @@ export const QuizzesManagePage: React.FC = () => {
   const [setsTotalPages, setSetsTotalPages] = useState(1);
   const [setsTotalElements, setSetsTotalElements] = useState(0);
 
-  // Create / Edit Quiz Set Modal
-  const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
-  const [editingSet, setEditingSet] = useState<QuizSetItem | null>(null);
+
   const [deletingSet, setDeletingSet] = useState<QuizSetItem | null>(null);
 
   // ==========================================
@@ -207,23 +204,7 @@ export const QuizzesManagePage: React.FC = () => {
   // ==========================================
   // QUIZ SET ACTIONS
   // ==========================================
-  const handleSaveSet = async (payload: {
-    id?: string;
-    title: string;
-    topic: string;
-    level: string;
-    targetPosition: string;
-    durationMinutes: number;
-    passingScore: number;
-    questions: QuizQuestionDetailItem[];
-  }) => {
-    if (payload.id) {
-      await adminLearningService.updateQuizSet(payload.id, payload);
-    } else {
-      await adminLearningService.createQuizSet(payload);
-    }
-    loadQuizSets();
-  };
+
 
   const handleConfirmDeleteSet = async () => {
     if (!deletingSet) return;
@@ -293,10 +274,7 @@ export const QuizzesManagePage: React.FC = () => {
         totalSets={setsTotalElements}
         totalQuestions={qTotalElements}
         onRefresh={handleRefresh}
-        onCreateSet={() => {
-          setEditingSet(null);
-          setIsCreateSetModalOpen(true);
-        }}
+        onCreateSet={() => navigate('/quizzes/sets/new')}
         onCreateQuestion={() => {
           setEditingQuestion(null);
           setIsSingleQuestionModalOpen(true);
@@ -480,12 +458,7 @@ export const QuizzesManagePage: React.FC = () => {
       )}
 
       {/* Modals */}
-      <QuizCreateSetModal
-        isOpen={isCreateSetModalOpen}
-        onClose={() => setIsCreateSetModalOpen(false)}
-        onSave={handleSaveSet}
-        initialSet={editingSet}
-      />
+
 
       <QuizSetDeleteModal
         isOpen={!!deletingSet}

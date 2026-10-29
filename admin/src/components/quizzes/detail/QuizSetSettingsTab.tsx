@@ -22,6 +22,7 @@ interface QuizSetSettingsTabProps {
   onPassingScoreChange: (val: number) => void;
   onDeleteSet: () => void;
   totalQuestions?: number;
+  isNewSet?: boolean;
 }
 
 const TOPIC_OPTIONS = [
@@ -52,6 +53,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
   onPassingScoreChange,
   onDeleteSet,
   totalQuestions: _totalQuestions = 0,
+  isNewSet = false,
 }) => {
   return (
     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
@@ -206,7 +208,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
           <div className="flex items-center gap-2.5 text-rose-600 pb-3 ">
             <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
             <p className="text-xs text-rose-500 leading-relaxed">
-              Xóa toàn bộ bộ đề thi và tất cả câu hỏi đính kèm. Hành động này không thể hoàn tác.
+              {isNewSet ? 'Hủy tạo bộ đề thi mới và quay về danh sách. Các nội dung đang soạn sẽ không được lưu.' : 'Xóa toàn bộ bộ đề thi và tất cả câu hỏi đính kèm. Hành động này không thể hoàn tác.'}
             </p>
           </div>
 
@@ -216,7 +218,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
             className="w-full h-11 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-2"
           >
             <Trash2 className="w-4 h-4" />
-            <span>Xóa toàn bộ bộ đề thi</span>
+            <span>{isNewSet ? "Hủy tạo bộ đề thi" : "Xóa toàn bộ bộ đề thi"}</span>
           </button>
         </div>
 
