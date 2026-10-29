@@ -3,7 +3,6 @@ import {
   Settings,
   AlertTriangle,
   Trash2,
-  CheckCircle2,
   Info,
   ChevronDown,
 } from 'lucide-react';
@@ -53,7 +52,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
   passingScore,
   onPassingScoreChange,
   onDeleteSet,
-  totalQuestions = 0,
+  totalQuestions: _totalQuestions = 0,
 }) => {
   return (
     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
@@ -68,9 +67,11 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
             <h3 className="text-base font-bold text-slate-900">
               Cấu hình chung bộ đề thi
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Điều chỉnh thông tin, chuyên môn và tiêu chí làm bài
-            </p>
+            <div className="text-xs text-slate-500 space-y-0.5 leading-relaxed">
+              <p>
+                Thay đổi thời lượng hoặc điểm chuẩn sẽ ảnh hưởng đến các lượt làm bài tiếp theo.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -86,7 +87,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
               placeholder="Nhập tiêu đề bộ đề thi..."
-              className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+              className="w-full h-11 px-3.5 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
             />
           </div>
 
@@ -100,7 +101,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
                 <select
                   value={topic}
                   onChange={(e) => onTopicChange(e.target.value)}
-                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                 >
                   {!TOPIC_OPTIONS.some((o) => o.value === topic) && topic && (
                     <option value={topic}>{topic}</option>
@@ -123,7 +124,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
                 <select
                   value={level}
                   onChange={(e) => onLevelChange(e.target.value)}
-                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                 >
                   {!LEVEL_OPTIONS.some((o) => o.value === level) && level && (
                     <option value={level}>{level}</option>
@@ -149,7 +150,7 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
                 <select
                   value={targetPosition}
                   onChange={(e) => onTargetPositionChange(e.target.value)}
-                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
+                  className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
                 >
                   {!FLASHCARD_POSITION_OPTIONS.some((o) => o.value === targetPosition) && targetPosition && (
                     <option value={targetPosition}>{targetPosition}</option>
@@ -175,13 +176,13 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
                   max="180"
                   value={durationMinutes}
                   onChange={(e) => onDurationMinutesChange(Number(e.target.value))}
-                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                 />
               </div>
 
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
-                  Đạt (≥ x %)
+                  Điểm đạt yêu cầu
                 </label>
                 <input
                   type="number"
@@ -189,27 +190,13 @@ export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
                   max="100"
                   value={passingScore}
                   onChange={(e) => onPassingScoreChange(Number(e.target.value))}
-                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border-2 border-slate-300 text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                 />
               </div>
             </div>
           </div>
 
-          {/* Callout thông báo lưu ý */}
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5 flex items-start gap-3 mt-4">
-            <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h4 className="text-xs sm:text-sm font-semibold text-slate-800">
-                Thông tin được áp dụng cho toàn bộ đề thi
-              </h4>
-              <div className="text-xs text-slate-500 space-y-0.5 leading-relaxed">
-                <p>
-                  Thay đổi thời lượng hoặc điểm chuẩn sẽ ảnh hưởng đến các lượt làm bài tiếp theo.
-                </p>
-                <p>Nội dung câu hỏi được quản lý độc lập trong tab Soạn câu hỏi.</p>
-              </div>
-            </div>
-          </div>
+
         </div>
       </div>
 

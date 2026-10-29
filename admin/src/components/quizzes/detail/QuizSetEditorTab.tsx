@@ -34,7 +34,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   questions = [],
   onQuestionsChange,
   onAddNewQuestion,
-  durationMinutes = 45,
+  durationMinutes: _durationMinutes = 45,
   topic = 'TypeScript',
 }) => {
   // Trạng thái câu hỏi đang chọn chỉnh sửa (0-indexed)
@@ -349,10 +349,11 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                 </div>
                 <textarea
                   rows={Math.max(2, Math.min(8, lineNumbers.length))}
+                  ref={autoResizeTextarea}
                   value={currentSnippet.code}
                   onChange={(e) => handleCodeChange(e.target.value)}
                   placeholder="// Nhập đoạn code minh họa..."
-                  className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto max-h-48 placeholder:text-slate-600"
+                  className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto placeholder:text-slate-600"
                 />
               </div>
             </div>
