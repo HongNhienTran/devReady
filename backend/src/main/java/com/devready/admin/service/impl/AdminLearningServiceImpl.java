@@ -438,7 +438,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .targetLevel(request.getLevel() != null ? request.getLevel() : "JUNIOR")
                 .question(request.getQuestionText())
                 .answerDetail(request.getAnswerDetail() != null ? request.getAnswerDetail() : request.getAnswerSummary())
-                .codeExamples(request.getCodeExamples())
+                .codeExamples(request.getCodeSnippet())
                 .targetPositions(request.getTargetPositions())
                 .tags(request.getTags() != null ? String.join(",", request.getTags()) : "")
                 .createdAt(Instant.now())
@@ -459,7 +459,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         if (request.getQuestionText() != null) q.setQuestion(request.getQuestionText());
         if (request.getAnswerDetail() != null) q.setAnswerDetail(request.getAnswerDetail());
         else if (request.getAnswerSummary() != null) q.setAnswerDetail(request.getAnswerSummary());
-        if (request.getCodeExamples() != null) q.setCodeExamples(request.getCodeExamples());
+        if (request.getCodeSnippet() != null) q.setCodeExamples(request.getCodeSnippet());
         if (request.getTargetPositions() != null) q.setTargetPositions(request.getTargetPositions());
         if (request.getTags() != null) {
             q.setTags(String.join(",", request.getTags()));
@@ -539,7 +539,6 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .questionText(q.getQuestion())
                 .answerSummary(q.getAnswerDetail())
                 .answerDetail(q.getAnswerDetail())
-                .codeExamples(q.getCodeExamples())
                 .codeSnippet(q.getCodeExamples())
                 .targetPositions(q.getTargetPositions())
                 .tags(tagList)

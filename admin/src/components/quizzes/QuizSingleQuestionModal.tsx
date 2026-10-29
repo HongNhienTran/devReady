@@ -50,7 +50,7 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
         setLevel(initialData.level || 'INTERN');
         setTargetPositions(initialData.targetPositions || 'FRONTEND_DEVELOPER');
         setQuestionText(initialData.questionText || '');
-        const snippet = parseCodeSnippet(initialData.codeSnippet || initialData.codeExamples, tech);
+        const snippet = parseCodeSnippet(initialData.codeSnippet, tech);
         setCodeLang(snippet.lang);
         setCodeText(snippet.code);
         setExplanation(initialData.explanation || initialData.answerDetail || initialData.answerSummary || '');
@@ -147,7 +147,6 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
         targetPositions,
         questionText: questionText.trim(),
         codeSnippet: finalSnippet,
-        codeExamples: finalSnippet,
         explanation: explanation.trim() || undefined,
         answerDetail: explanation.trim() || undefined,
         answerSummary: options[correctIndex]?.content || undefined,

@@ -24,7 +24,6 @@ public class AdminQuizQuestionResponse {
     private String questionText;
     private String answerSummary;
     private String answerDetail;
-    private String codeExamples;
     private String codeSnippet;
     private String targetPositions;
     private List<String> tags;

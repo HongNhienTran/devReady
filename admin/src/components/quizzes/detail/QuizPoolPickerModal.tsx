@@ -90,7 +90,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
 
       return {
         questionText: q.questionText,
-        codeSnippet: q.codeSnippet || q.codeExamples,
+        codeSnippet: q.codeSnippet,
         explanation: q.explanation || q.answerDetail || q.answerSummary,
         technology: q.technology,
         level: q.level,

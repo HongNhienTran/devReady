@@ -48,9 +48,9 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
   const optionLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
   const parsedSnippet = React.useMemo(() => {
-    const raw = quiz.codeSnippet || quiz.codeExamples;
+    const raw = quiz.codeSnippet;
     return parseCodeSnippet(raw, quiz.technology);
-  }, [quiz.codeSnippet, quiz.codeExamples, quiz.technology]);
+  }, [quiz.codeSnippet, quiz.technology]);
 
   return (
     <Card className="p-5 bg-white border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-4">
