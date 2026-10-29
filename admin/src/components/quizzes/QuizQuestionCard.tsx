@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2, Edit3, ChevronDown, ChevronUp, Sparkles, Code } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { QuizQuestionItem } from '@/types';
+import { parseCodeSnippet } from '@/utils/codeSnippet';
 
 interface QuizQuestionCardProps {
   quiz: QuizQuestionItem;
@@ -28,69 +29,70 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
           <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
             {quiz.technology || 'Chung'}
           </span>
-          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-            {quiz.level || 'ALL'}
+          <span className="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">
+            {quiz.level || 'level'}
           </span>
-          <span className="text-xs text-slate-400">
-            Câu #{index + 1}
-          </span>
+          {quiz.targetPositions && (
+            <span className="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/60">
+              {quiz.targetPositions}
+            </span>
+          )}
+          {quiz.externalId && (
+            <span className="text-[10px] text-slate-400 font-mono">
+              {quiz.externalId}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1 self-end sm:self-auto">
           <button
-            type="button"
-            onClick={onToggleExpand}
-            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition cursor-pointer"
-          >
-            {isExpanded ? (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" /> Thu gọn
-              </>
-            ) : (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" /> Xem đáp án
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={onEdit}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-50 transition cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
             title="Chỉnh sửa câu hỏi"
           >
             <Edit3 className="w-4 h-4" />
           </button>
-
           <button
-            type="button"
             onClick={onDelete}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-            title="Xóa câu hỏi khỏi DB"
+            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+            title="Xóa câu hỏi"
           >
             <Trash2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onToggleExpand}
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition ml-1"
+          >
+            {isExpanded ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Question Prompt */}
-      <div>
-        <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
-          {quiz.questionText}
-        </h3>
+      {/* Question Content */}
+      <div className="flex items-start gap-3">
+        <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-blue-100/70 text-blue-700 font-bold text-xs shrink-0 mt-0.5">
+          {index + 1}
+        </span>
+        <div className="space-y-1.5 flex-1">
+          <h4 className="text-sm font-bold text-slate-900 leading-snug">
+            {quiz.questionText}
+          </h4>
+          {quiz.answerSummary && (
+            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+              <span className="font-semibold text-slate-700">Tóm tắt: </span>
+              {quiz.answerSummary}
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Answer Summary preview */}
-      {quiz.answerSummary && (
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
-          <strong className="text-slate-900">Tóm tắt: </strong>
-          {quiz.answerSummary}
-        </div>
-      )}
-
-      {/* Expanded Detailed Answer & Code */}
+      {/* Expanded Details */}
       {isExpanded && (
-        <div className="space-y-3 pt-1 animate-fadeIn">
+        <div className="pt-3 border-t border-slate-100 space-y-3">
           {quiz.answerDetail && (
             <div className="space-y-1">
               <p className="text-xs font-bold text-blue-600 flex items-center gap-1.5">
@@ -102,16 +104,20 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
             </div>
           )}
 
-          {quiz.codeExamples && (
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
-                <Code className="w-3.5 h-3.5" /> Ví dụ code:
-              </p>
-              <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto">
-                <code>{quiz.codeExamples}</code>
-              </pre>
-            </div>
-          )}
+          {(() => {
+            const snippet = parseCodeSnippet(quiz.codeSnippet, quiz.technology);
+            if (!snippet.code) return null;
+            return (
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                  <Code className="w-3.5 h-3.5" /> Đoạn code minh họa ({snippet.lang.toUpperCase()}):
+                </p>
+                <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto">
+                  <code>{snippet.code}</code>
+                </pre>
+              </div>
+            );
+          })()}
         </div>
       )}
     </Card>

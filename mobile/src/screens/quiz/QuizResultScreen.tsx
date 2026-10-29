@@ -20,6 +20,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { quizApi } from '../../api/quizApi';
 import { QuizResultResponse, QuestionReviewItem } from '../../types';
+import { parseCodeSnippetDisplay } from '../../utils/codeSnippet';
 
 type QuizResultRouteProp = RouteProp<RootStackParamList, 'QuizResult'>;
 
@@ -486,15 +487,22 @@ export const QuizResultScreen: React.FC = () => {
                 <Text style={styles.questionContent}>{q.content}</Text>
 
                 {/* Code Snippet (nếu có) */}
-                {q.codeSnippet && (
-                  <View style={styles.codeSnippetBox}>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      <Text style={styles.codeSnippetText}>
-                        {q.codeSnippet.replace(/```[a-z]*/g, '').trim()}
-                      </Text>
-                    </ScrollView>
-                  </View>
-                )}
+                {(() => {
+                  const snippet = parseCodeSnippetDisplay(q.codeSnippet);
+                  if (!snippet?.code) return null;
+                  return (
+                    <View style={styles.codeSnippetBox}>
+                      <View style={styles.codeSnippetHeader}>
+                        <Text style={styles.codeSnippetTag}>{snippet.lang.toUpperCase()}</Text>
+                      </View>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <Text style={styles.codeSnippetText}>
+                          {snippet.code}
+                        </Text>
+                      </ScrollView>
+                    </View>
+                  );
+                })()}
 
                 {/* Danh sách đáp án */}
                 <View style={styles.optionsList}>

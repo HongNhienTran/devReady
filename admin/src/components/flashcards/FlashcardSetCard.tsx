@@ -1,6 +1,7 @@
 import React from 'react';
-import { Layers, CheckCircle2, AlertTriangle, Trash2, Users } from 'lucide-react';
+import { Layers, Users, Trash2 } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 interface FlashcardSetCardProps {
   set: FlashcardSetItem;
@@ -8,81 +9,147 @@ interface FlashcardSetCardProps {
   onDelete: (set: FlashcardSetItem) => void;
 }
 
+interface Palette {
+  cardBg: string;
+  cardBorder: string;
+  posBg: string;
+  posText: string;
+  iconColor: string;
+}
+
+const PALETTES: Palette[] = [
+  // 0: Sky Blue (Frontend Java / Default Blue)
+  {
+    cardBg: 'bg-[#EBF3FE]',
+    cardBorder: 'border-[#D4E4FC]',
+    posBg: 'bg-[#D8E7FD]',
+    posText: 'text-[#2563EB]',
+    iconColor: 'text-[#2563EB]',
+  },
+  // 1: Soft Purple (Frontend JavaScript / Mobile)
+  {
+    cardBg: 'bg-[#F3F0FF]',
+    cardBorder: 'border-[#E6DCFE]',
+    posBg: 'bg-[#EADBFE]',
+    posText: 'text-[#7C3AED]',
+    iconColor: 'text-[#7C3AED]',
+  },
+  // 2: Warm Amber / Yellow (Backend Database)
+  {
+    cardBg: 'bg-[#FEF9E6]',
+    cardBorder: 'border-[#FCECB8]',
+    posBg: 'bg-[#FEEBB8]',
+    posText: 'text-[#B45309]',
+    iconColor: 'text-[#B45309]',
+  },
+  // 3: Mint Green (Backend Java)
+  {
+    cardBg: 'bg-[#EDFAF1]',
+    cardBorder: 'border-[#D0F2DD]',
+    posBg: 'bg-[#D2F4DE]',
+    posText: 'text-[#16A34A]',
+    iconColor: 'text-[#16A34A]',
+  },
+  // 4: Cyan / Teal (DevOps)
+  {
+    cardBg: 'bg-[#E7F7F6]',
+    cardBorder: 'border-[#C4EFEA]',
+    posBg: 'bg-[#C4EFEA]',
+    posText: 'text-[#0D9488]',
+    iconColor: 'text-[#0D9488]',
+  },
+  // 5: Soft Pink (Fullstack)
+  {
+    cardBg: 'bg-[#FDF0F3]',
+    cardBorder: 'border-[#FCD3DC]',
+    posBg: 'bg-[#FCD9E1]',
+    posText: 'text-[#E11D48]',
+    iconColor: 'text-[#E11D48]',
+  },
+];
+
+const getCardPalette = (position?: string, _topic?: string): Palette => {
+  const pos = (position || '').toUpperCase();
+
+  if (pos.includes('DEVOPS')) return PALETTES[4]; // Teal
+  if (pos.includes('FULLSTACK')) return PALETTES[5]; // Pink
+  if (pos.includes('FRONTEND')) return PALETTES[3]; // Sky Blue
+  if (pos.includes('BACKEND')) return PALETTES[2]; // Mint Green
+  if (pos.includes('MOBILE')) return PALETTES[1]; // Purple
+
+  return PALETTES[0];
+};
+
 export const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({
   set,
   onNavigateDetail,
   onDelete,
 }) => {
-  const totalCards = set.total || set.cardsCount || 0;
+  const totalCards = set.total || set.cardsCount || set.cards?.length || set.flashcards?.length || 0;
   const attemptCount = set.attemptCount ?? 0;
   const canDelete = attemptCount === 0;
+  const palette = getCardPalette(set.targetPosition, set.topic);
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md cursor-pointer" 
-           onClick={() => onNavigateDetail(set.id)}>
-      {/* Top Row: Tags */}
+    <div
+      onClick={() => onNavigateDetail(set.id)}
+      className={`group relative flex min-h-[195px] flex-col justify-between rounded-[22px] border p-5 transition-all duration-200 hover:shadow-md cursor-pointer ${palette.cardBg} ${palette.cardBorder}`}
+    >
       <div>
-        <div className="flex items-center justify-between gap-2 mb-3 ">
+        {/* Top Row: Tags & Action */}
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-100">
-              {set.topic || 'General'}
+            {/* Target Position Pill (Tiếng Việt) */}
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${palette.posBg} ${palette.posText}`}
+            >
+              {formatPositionToVietnamese(set.targetPosition)}
             </span>
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              {set.targetPosition || 'All Levels'}
+
+            {/* Topic Pill */}
+            <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-700 shadow-2xs">
+              {set.topic || 'General'}
             </span>
           </div>
         </div>
 
         {/* Set Title */}
         <h3
-          onClick={() => onNavigateDetail(set.id)}
-          className="text-base font-bold text-slate-900 line-clamp-2 hover:text-blue-600 cursor-pointer transition leading-snug"
+          className="text-[17px] font-bold text-slate-900 line-clamp-1 hover:text-blue-600 transition leading-snug mb-3.5"
           title={set.title}
         >
           {set.title}
         </h3>
 
-        {/* Card Count & Requirement */}
-        <div className="mt-3 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
-            <Layers className="h-3.5 w-3.5 text-blue-600" />
+        {/* Badges: Card Count */}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Card Count Pill */}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs">
+            <Layers className={`h-4 w-4 ${palette.iconColor}`} />
             {totalCards} thẻ
           </span>
-
-          
-
-          {totalCards >= 5 ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-              <CheckCircle2 className="h-3 w-3" /> Đạt chuẩn (≥ 5 thẻ)
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
-              <AlertTriangle className="h-3 w-3" /> Cần bổ sung thêm thẻ
-            </span>
-          )}
         </div>
-        
       </div>
 
-      {/* Bottom Action Footer */}
-      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
-        <span className="inline-flex items-center gap-1 text-xs font-bold   px-2.5 py-1 rounded-lg">
-            <Users className="h-3.5 w-3.5 text-indigo-600" />
-            {set.attemptCount ?? 0} lượt tham gia
-          </span>
+      {/* Bottom Row: Lượt tham gia & Nút Xóa */}
+      <div className="mt-4 flex items-center justify-between pt-2">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-800">
+          <Users className="h-4 w-4 text-slate-600" />
+          <span>{attemptCount} lượt tham gia</span>
+        </div>
+
         <button
+          type="button"
           onClick={(event) => {
             event.stopPropagation();
             if (canDelete) onDelete(set);
           }}
           disabled={!canDelete}
-          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-rose-500 hover:bg-rose-50 transition shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:text-slate-300 disabled:opacity-40"
           title={canDelete ? 'Xóa bộ thẻ này' : 'Không thể xóa vì bộ thẻ đã có lượt tham gia'}
         >
           <Trash2 className="h-4 w-4" />
         </button>
-
-       
       </div>
     </div>
   );

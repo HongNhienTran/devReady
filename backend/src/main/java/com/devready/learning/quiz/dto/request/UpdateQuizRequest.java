@@ -9,6 +9,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -29,4 +31,6 @@ public class UpdateQuizRequest {
     private Integer durationMinutes;
 
     private Boolean isActive;
+
+    private List<QuizQuestionRequestDto> questions;
 }

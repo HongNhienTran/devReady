@@ -12,6 +12,10 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { QuizQuestionDetailItem, QuizSetItem } from '@/types';
+import {
+  parseCodeSnippet,
+  serializeCodeSnippet,
+} from '@/utils/codeSnippet';
 
 interface QuizCreateSetModalProps {
   isOpen: boolean;
@@ -36,7 +40,7 @@ const createDefaultQuestion = (index: number): QuizQuestionDetailItem => ({
   questionType: 'SINGLE_CHOICE',
   orderIndex: index,
   options: [
-    { content: '', isCorrect: true, orderIndex: 1 },
+    { content: '', isCorrect: false, orderIndex: 1 },
     { content: '', isCorrect: false, orderIndex: 2 },
     { content: '', isCorrect: false, orderIndex: 3 },
     { content: '', isCorrect: false, orderIndex: 4 },
@@ -133,10 +137,18 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
     });
   };
 
-  const handleCodeSnippetChange = (idx: number, code: string) => {
+  const handleCodeSnippetChange = (idx: number, raw: string) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      copy[idx] = { ...copy[idx], codeSnippet: code };
+      if (!raw.trim()) {
+        copy[idx] = { ...copy[idx], codeSnippet: '' };
+      } else {
+        const parsed = parseCodeSnippet(raw, topic);
+        copy[idx] = {
+          ...copy[idx],
+          codeSnippet: serializeCodeSnippet(parsed.code, parsed.lang),
+        };
+      }
       return copy;
     });
   };
@@ -408,11 +420,11 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
               {questions.map((q, qIdx) => (
                 <div
                   key={qIdx}
-                  className="p-5 rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-3.5"
+                  className=" rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded-lg text-xs font-black bg-blue-100 text-blue-700">
-                      Câu hỏi #{qIdx + 1}
+                      Câu hỏi {qIdx + 1}
                     </span>
 
                     <button
@@ -446,7 +458,7 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                     </label>
                     <textarea
                       rows={2}
-                      value={q.codeSnippet || ''}
+                      value={parseCodeSnippet(q.codeSnippet, topic).code}
                       onChange={(e) => handleCodeSnippetChange(qIdx, e.target.value)}
                       placeholder="// const result = calculate();"
                       className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 font-mono text-xs focus:ring-2 focus:ring-blue-500/20 outline-none transition"
@@ -464,11 +476,10 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                         return (
                           <div
                             key={optIdx}
-                            className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${
-                              opt.isCorrect
-                                ? 'bg-emerald-50/60 border-emerald-300 ring-2 ring-emerald-500/20'
-                                : 'bg-slate-50 border-slate-200'
-                            }`}
+                            className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${opt.isCorrect
+                              ? 'bg-emerald-50/60 border-emerald-300 ring-2 ring-emerald-500/20'
+                              : 'bg-slate-50 border-slate-200'
+                              }`}
                           >
                             <input
                               type="radio"

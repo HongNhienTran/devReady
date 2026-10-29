@@ -195,6 +195,21 @@ export const adminLearningService = {
       level: payload.level || 'INTERN',
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
+      questions: payload.questions?.map((q, idx) => ({
+        id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,
+        content: q.questionText || '',
+        questionText: q.questionText || '',
+        codeSnippet: q.codeSnippet ? q.codeSnippet.trim() : null,
+        answerSummary: q.explanation || q.answerSummary || '',
+        explanation: q.explanation || q.answerSummary || '',
+        orderIndex: q.orderIndex ?? (idx + 1),
+        options: q.options?.map((opt, optIdx) => ({
+          id: opt.id && !isNaN(Number(opt.id)) ? Number(opt.id) : undefined,
+          content: opt.content,
+          isCorrect: Boolean(opt.isCorrect),
+          orderIndex: opt.orderIndex ?? (optIdx + 1),
+        })),
+      })),
     };
     const res = await apiClient.post<ApiResponse<any>>('/quizzes', backendPayload);
     const created = res.data?.data || res.data;
@@ -226,6 +241,21 @@ export const adminLearningService = {
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
       isActive: true,
+      questions: payload.questions?.map((q, idx) => ({
+        id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,
+        content: q.questionText || '',
+        questionText: q.questionText || '',
+        codeSnippet: q.codeSnippet ? q.codeSnippet.trim() : null,
+        answerSummary: q.explanation || q.answerSummary || '',
+        explanation: q.explanation || q.answerSummary || '',
+        orderIndex: q.orderIndex ?? (idx + 1),
+        options: q.options?.map((opt, optIdx) => ({
+          id: opt.id && !isNaN(Number(opt.id)) ? Number(opt.id) : undefined,
+          content: opt.content,
+          isCorrect: Boolean(opt.isCorrect),
+          orderIndex: opt.orderIndex ?? (optIdx + 1),
+        })),
+      })),
     };
     const res = await apiClient.put<ApiResponse<any>>(`/quizzes/${id}`, backendPayload);
     const updated = res.data?.data || res.data;
@@ -259,10 +289,16 @@ export const adminLearningService = {
   },
 
   async updateQuizQuestion(id: string, payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
+    if (/^\d+$/.test(id)) {
+      return apiClient.put(`/quizzes/questions/${id}`, payload);
+    }
     return apiClient.put(`/admin/learning/quizzes/${id}`, payload);
   },
 
   async deleteQuizQuestion(id: string): Promise<ApiResponse<void>> {
+    if (/^\d+$/.test(id)) {
+      return apiClient.delete(`/quizzes/questions/${id}`);
+    }
     return apiClient.delete(`/admin/learning/quizzes/${id}`);
   },
 };

@@ -15,6 +15,7 @@ import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/Button';
 import { downloadFlashcardsXlsx } from '@/utils/flashcardTemplateUtils';
 import { adminLearningService } from '@/services/adminLearningService';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 // Mô tả một lỗi validation.
 interface ImportError {
@@ -882,7 +883,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
 
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200/60">
-                                {group.targetPosition}
+                                {formatPositionToVietnamese(group.targetPosition)}
                               </span>
                               <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/60">
                                 {group.topic}
@@ -978,7 +979,7 @@ export const FlashcardImportModal: React.FC<FlashcardImportModalProps> = ({ isOp
 
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
-                                {group.targetPosition}
+                                {formatPositionToVietnamese(group.targetPosition)}
                               </span>
                               <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
                                 {group.topic}

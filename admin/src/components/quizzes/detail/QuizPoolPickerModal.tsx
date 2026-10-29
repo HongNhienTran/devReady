@@ -90,7 +90,7 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
 
       return {
         questionText: q.questionText,
-        codeSnippet: q.codeSnippet || q.codeExamples,
+        codeSnippet: q.codeSnippet,
         explanation: q.explanation || q.answerDetail || q.answerSummary,
         technology: q.technology,
         level: q.level,
@@ -115,6 +115,8 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
 
   const selectedCount = Object.values(selectedIds).filter(Boolean).length;
 
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
       <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
@@ -126,10 +128,10 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900">
-                Chọn Câu Hỏi Từ Ngân Hàng Câu Hỏi Lẻ
+                Ngân hàng câu hỏi lẻ
               </h3>
               <p className="text-xs text-slate-500">
-                Tích chọn các câu hỏi trắc nghiệm để gắn vào bộ đề hiện tại
+                Chọn các câu hỏi trắc nghiệm để gắn vào bộ đề hiện tại
               </p>
             </div>
           </div>
@@ -190,11 +192,10 @@ export const QuizPoolPickerModal: React.FC<QuizPoolPickerModalProps> = ({
                 <div
                   key={q.id}
                   onClick={() => toggleSelect(q.id)}
-                  className={`p-3.5 rounded-2xl border text-xs flex items-start gap-3 cursor-pointer transition-all ${
-                    isChecked
-                      ? 'bg-blue-50/70 border-blue-300 ring-2 ring-blue-500/20'
-                      : 'bg-white border-slate-200 hover:border-slate-300'
-                  }`}
+                  className={`p-3.5 rounded-2xl border text-xs flex items-start gap-3 cursor-pointer transition-all ${isChecked
+                    ? 'bg-blue-50/70 border-blue-300 ring-2 ring-blue-500/20'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                    }`}
                 >
                   <input
                     type="checkbox"

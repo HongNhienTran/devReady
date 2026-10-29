@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { AlertCircle, Plus } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
 import { FlashcardRichCardItem } from './FlashcardRichCardItem';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 interface FlashcardSetEditorTabProps {
   title: string;
@@ -22,20 +23,7 @@ interface FlashcardSetEditorTabProps {
   onAddBlankCard: () => void;
 }
 
-const formatPositionLabel = (pos: string) => {
-  const map: Record<string, string> = {
-    BACKEND_DEVELOPER: 'Backend Developer',
-    FRONTEND_DEVELOPER: 'Frontend Developer',
-    FULLSTACK_DEVELOPER: 'Fullstack Developer',
-    DEVOPS_ENGINEER: 'DevOps Engineer',
-    MOBILE_DEVELOPER: 'Mobile Developer',
-    DATA_ENGINEER: 'Data Engineer',
-    QA_QC_ENGINEER: 'QA / QC Engineer',
-    SECURITY_ENGINEER: 'Security Engineer',
-    OTHER: 'Vị trí khác',
-  };
-  return map[pos] || pos.replace(/_/g, ' ');
-};
+const formatPositionLabel = (pos: string) => formatPositionToVietnamese(pos);
 
 export const FlashcardSetEditorTab: React.FC<FlashcardSetEditorTabProps> = ({
   title,

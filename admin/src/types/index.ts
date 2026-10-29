@@ -265,7 +265,6 @@ export interface QuizQuestionDetailItem {
   options: QuizOptionItem[];
   answerSummary?: string;
   answerDetail?: string;
-  codeExamples?: string;
   targetPositions?: string;
   tags?: string[];
   createdAt?: string;
@@ -298,7 +297,6 @@ export interface QuizQuestionItem {
   codeSnippet?: string;
   answerSummary?: string;
   answerDetail?: string;
-  codeExamples?: string;
   targetPositions?: string;
   tags?: string[];
   options?: (string | QuizOptionItem)[];

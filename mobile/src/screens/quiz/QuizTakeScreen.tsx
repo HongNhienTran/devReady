@@ -25,6 +25,7 @@ import {
   QuizOptionItem,
   QuizMode,
 } from '../../types';
+import { parseCodeSnippetDisplay } from '../../utils/codeSnippet';
 
 type QuizTakeRouteProp = RouteProp<RootStackParamList, 'QuizTake'>;
 
@@ -356,18 +357,22 @@ export const QuizTakeScreen: React.FC = () => {
             </Text>
 
             {/* Code Snippet Box (Nếu có) */}
-            {currentQuestion.codeSnippet ? (
-              <View style={styles.codeSnippetBox}>
-                <View style={styles.codeSnippetHeader}>
-                  <Text style={styles.codeSnippetTag}>CODE SNIPPET</Text>
+            {(() => {
+              const snippet = parseCodeSnippetDisplay(currentQuestion.codeSnippet);
+              if (!snippet?.code) return null;
+              return (
+                <View style={styles.codeSnippetBox}>
+                  <View style={styles.codeSnippetHeader}>
+                    <Text style={styles.codeSnippetTag}>{snippet.lang.toUpperCase()}</Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <Text style={styles.codeSnippetText}>
+                      {snippet.code}
+                    </Text>
+                  </ScrollView>
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <Text style={styles.codeSnippetText}>
-                    {currentQuestion.codeSnippet}
-                  </Text>
-                </ScrollView>
-              </View>
-            ) : null}
+              );
+            })()}
 
             {/* Options List */}
             <View style={styles.optionsList}>

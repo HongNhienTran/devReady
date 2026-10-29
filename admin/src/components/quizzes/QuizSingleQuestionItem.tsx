@@ -7,9 +7,11 @@ import {
   Sparkles,
   CheckCircle2,
   HelpCircle,
+  Code2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { QuizOptionItem, QuizQuestionItem } from '@/types';
+import { parseCodeSnippet } from '@/utils/codeSnippet';
 
 interface QuizSingleQuestionItemProps {
   quiz: QuizQuestionItem;
@@ -44,6 +46,11 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
   }, [quiz.options, quiz.correctOptionIndex]);
 
   const optionLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  const parsedSnippet = React.useMemo(() => {
+    const raw = quiz.codeSnippet;
+    return parseCodeSnippet(raw, quiz.technology);
+  }, [quiz.codeSnippet, quiz.technology]);
 
   return (
     <Card className="p-5 bg-white border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-4">
@@ -110,10 +117,18 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
         </h3>
 
         {/* Code Snippet if present */}
-        {(quiz.codeSnippet || quiz.codeExamples) && (
-          <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto">
-            <code>{quiz.codeSnippet || quiz.codeExamples}</code>
-          </pre>
+        {parsedSnippet.code && (
+          <div className="rounded-2xl bg-slate-900 overflow-hidden border border-slate-800">
+            <div className="flex items-center justify-between px-3 py-1 bg-slate-800/80 border-b border-slate-800">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                <Code2 className="w-3 h-3 text-blue-400" />
+                {parsedSnippet.lang}
+              </span>
+            </div>
+            <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">
+              <code>{parsedSnippet.code}</code>
+            </pre>
+          </div>
         )}
       </div>
 

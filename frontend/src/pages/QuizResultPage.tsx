@@ -13,6 +13,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
+import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 export const QuizResultPage: React.FC = () => {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -357,11 +358,22 @@ export const QuizResultPage: React.FC = () => {
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
                     {q.content}
                   </h3>
-                  {q.codeSnippet && (
-                    <div className="rounded-2xl bg-slate-950 text-slate-100 p-4 font-mono text-xs overflow-x-auto border border-slate-800">
-                      <pre><code>{q.codeSnippet.replace(/```/g, '')}</code></pre>
-                    </div>
-                  )}
+                  {(() => {
+                    const parsed = parseCodeSnippetDisplay(q.codeSnippet);
+                    if (!parsed?.code) return null;
+                    return (
+                      <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
+                        {parsed.lang && (
+                          <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                            {parsed.lang}
+                          </div>
+                        )}
+                        <pre className="p-4 font-mono text-xs overflow-x-auto leading-relaxed">
+                          <code>{parsed.code}</code>
+                        </pre>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Options List with Review indicators */}

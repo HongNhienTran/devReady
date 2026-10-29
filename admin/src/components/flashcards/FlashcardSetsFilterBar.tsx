@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search, RefreshCw, X } from 'lucide-react';
+import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
 
 export type SortOption = 'NEWEST' | 'OLDEST' | 'MOST_CARDS' | 'LEAST_CARDS' | 'NAME_ASC' | 'NAME_DESC';
 
@@ -95,7 +96,11 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="ALL">Tất cả vị trí</option>
-          {positions.map((position) => <option key={position} value={position}>{position}</option>)}
+          {positions.map((position) => (
+            <option key={position} value={position}>
+              {formatPositionToVietnamese(position)}
+            </option>
+          ))}
         </select>
 
         <select
