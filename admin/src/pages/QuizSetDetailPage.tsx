@@ -13,7 +13,74 @@ import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
 import { QuizCreateSetModal } from '@/components/quizzes/QuizCreateSetModal';
 
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+
+class DetailErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('QuizSetDetailPage crashed:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex h-screen w-full flex-col items-center justify-center p-6 bg-slate-50 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4 border border-rose-100 shadow-2xs">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900 mb-1">
+            Đã xảy ra lỗi khi hiển thị bộ đề thi
+          </h2>
+          <p className="text-xs text-slate-500 max-w-md mb-4 font-mono bg-white p-3 rounded-xl border border-slate-200 text-left overflow-auto max-h-32">
+            {this.state.error?.message || 'Lỗi không xác định'}
+          </p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer shadow-xs"
+            >
+              Tải lại trang
+            </button>
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+            >
+              Quay lại
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const QuizSetDetailPage: React.FC = () => {
+  return (
+    <DetailErrorBoundary>
+      <QuizSetDetailContent />
+    </DetailErrorBoundary>
+  );
+};
+
+const QuizSetDetailContent: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -217,9 +284,9 @@ export const QuizSetDetailPage: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="flex flex-1 flex-col overflow-hidden bg-slate-50/70">
+      <main className="flex flex-1 flex-col h-full overflow-hidden bg-slate-50/70">
         {/* Scrollable Center Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 space-y-5 max-w-7xl mx-auto w-full">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-4 w-full">
           {/* Header & Overview Section */}
           <QuizSetDetailHeader
             onOpenSidebar={() => setIsSidebarOpen(true)}
@@ -231,6 +298,9 @@ export const QuizSetDetailPage: React.FC = () => {
             passingScore={passingScore}
             activeTab={activeTab}
             onTabChange={setActiveTab}
+            onAddNewQuestion={handleAddNewQuestion}
+            onOpenPoolPicker={() => setIsPickerOpen(true)}
+            onOpenImport={() => setIsImportModalOpen(true)}
           />
 
           {/* Error Message */}
@@ -250,15 +320,17 @@ export const QuizSetDetailPage: React.FC = () => {
           ) : (
             <>
               {activeTab === 'EDITOR' && (
-                <QuizSetEditorTab
-                  questions={questions}
-                  onQuestionsChange={setQuestions}
-                  onAddNewQuestion={handleAddNewQuestion}
-                  onOpenPoolPicker={() => setIsPickerOpen(true)}
-                  onOpenImport={() => setIsImportModalOpen(true)}
-                  durationMinutes={durationMinutes}
-                  passingScore={passingScore}
-                />
+                <div className="h-[calc(100vh-320px)] min-h-[580px]">
+                  <QuizSetEditorTab
+                    questions={questions}
+                    onQuestionsChange={setQuestions}
+                    onAddNewQuestion={handleAddNewQuestion}
+                    onOpenPoolPicker={() => setIsPickerOpen(true)}
+                    onOpenImport={() => setIsImportModalOpen(true)}
+                    durationMinutes={durationMinutes}
+                    passingScore={passingScore}
+                  />
+                </div>
               )}
 
               {activeTab === 'PREVIEW' && (
@@ -271,28 +343,30 @@ export const QuizSetDetailPage: React.FC = () => {
               )}
 
               {activeTab === 'SETTINGS' && (
-                <QuizSetSettingsTab
-                  title={title}
-                  onTitleChange={setTitle}
-                  topic={topic}
-                  onTopicChange={setTopic}
-                  targetPosition={targetPosition}
-                  onTargetPositionChange={setTargetPosition}
-                  level={level}
-                  onLevelChange={setLevel}
-                  durationMinutes={durationMinutes}
-                  onDurationMinutesChange={setDurationMinutes}
-                  passingScore={passingScore}
-                  onPassingScoreChange={setPassingScore}
-                  onDeleteSet={() => setIsDeleteModalOpen(true)}
-                />
+                <div className="max-w-4xl mx-auto">
+                  <QuizSetSettingsTab
+                    title={title}
+                    onTitleChange={setTitle}
+                    topic={topic}
+                    onTopicChange={setTopic}
+                    targetPosition={targetPosition}
+                    onTargetPositionChange={setTargetPosition}
+                    level={level}
+                    onLevelChange={setLevel}
+                    durationMinutes={durationMinutes}
+                    onDurationMinutesChange={setDurationMinutes}
+                    passingScore={passingScore}
+                    onPassingScoreChange={setPassingScore}
+                    onDeleteSet={() => setIsDeleteModalOpen(true)}
+                  />
+                </div>
               )}
             </>
           )}
         </div>
 
         {/* Sticky Bottom Action Bar */}
-        <footer className="shrink-0 bg-white border-t border-slate-200/90 px-5 sm:px-8 py-3.5 flex items-center justify-between shadow-2xs z-20">
+        <footer className="shrink-0 bg-white border-t border-slate-200/90 px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-2xs z-20">
           {/* Status Indicator */}
           <div className="flex items-center gap-2 text-xs">
             <span

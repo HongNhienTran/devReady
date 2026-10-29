@@ -55,11 +55,12 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
     };
   }, [isOpen, onClose]);
 
-  const filteredSets = sets.filter((s) => {
+  const filteredSets = (sets || []).filter((s) => {
+    if (!s) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
-      s.title.toLowerCase().includes(q) ||
+      (s.title || '').toLowerCase().includes(q) ||
       (s.topic && s.topic.toLowerCase().includes(q))
     );
   });
@@ -97,7 +98,7 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
               Kho Đề Quiz
             </span>
             <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-              {sets.length}
+              {(sets || []).length}
             </span>
           </div>
 
