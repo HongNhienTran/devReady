@@ -45,7 +45,6 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
   onOpenPoolPicker,
   onOpenImport,
 }) => {
-  const [isAddDropdownOpen, setIsAddDropdownOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const addDropdownRef = useRef<HTMLDivElement>(null);
@@ -263,57 +262,12 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
             <button
               type="button"
               onClick={onAddNewQuestion}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-l-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-xs transition cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-xs transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Thêm câu hỏi</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setIsAddDropdownOpen(!isAddDropdownOpen)}
-              className="inline-flex items-center justify-center h-8 px-2 rounded-r-xl bg-blue-700 hover:bg-blue-800 text-white border-l border-blue-500 shadow-xs transition cursor-pointer"
-              title="Lựa chọn thêm câu hỏi"
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
 
-            {isAddDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1 z-30 animate-fadeIn">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddDropdownOpen(false);
-                    onAddNewQuestion();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Thêm câu hỏi mới</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddDropdownOpen(false);
-                    onOpenPoolPicker();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2 cursor-pointer"
-                >
-                  <BarChart2 className="w-3.5 h-3.5" />
-                  <span>Chọn từ kho câu hỏi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddDropdownOpen(false);
-                    onOpenImport();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Nhập từ file Excel / JSON</span>
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>

@@ -408,11 +408,11 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
               {questions.map((q, qIdx) => (
                 <div
                   key={qIdx}
-                  className="p-5 rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-3.5"
+                  className=" rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-300 transition-all shadow-2xs space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded-lg text-xs font-black bg-blue-100 text-blue-700">
-                      Câu hỏi #{qIdx + 1}
+                      Câu hỏi {qIdx + 1}
                     </span>
 
                     <button
@@ -464,11 +464,10 @@ export const QuizCreateSetModal: React.FC<QuizCreateSetModalProps> = ({
                         return (
                           <div
                             key={optIdx}
-                            className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${
-                              opt.isCorrect
-                                ? 'bg-emerald-50/60 border-emerald-300 ring-2 ring-emerald-500/20'
-                                : 'bg-slate-50 border-slate-200'
-                            }`}
+                            className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${opt.isCorrect
+                              ? 'bg-emerald-50/60 border-emerald-300 ring-2 ring-emerald-500/20'
+                              : 'bg-slate-50 border-slate-200'
+                              }`}
                           >
                             <input
                               type="radio"

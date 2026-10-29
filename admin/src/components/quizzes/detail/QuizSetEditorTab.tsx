@@ -34,7 +34,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   // Trạng thái câu hỏi đang chọn chỉnh sửa (0-indexed)
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isExplanationOpen, setIsExplanationOpen] = useState<boolean>(true);
+
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
   const activeItemRef = useRef<HTMLDivElement | null>(null);
@@ -62,7 +62,11 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       setActiveQuestionIndex(Math.max(0, updated.length - 1));
     }
   };
-
+  const autoResizeTextarea = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  };
   const handleMoveUp = (index: number) => {
     if (index === 0) return;
     const copy = [...questions];
@@ -200,19 +204,14 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       {/* ========================================================= */}
       {/* LEFT COLUMN: ACTIVE QUESTION EDITOR                       */}
       {/* ========================================================= */}
-      <div className="flex-1 min-w-0 h-full flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="flex-1 min-w-0 h-full flex flex-col bg-white rounded-2xl border-2 border-blue-200/90 shadow-2xs overflow-hidden">
         {/* Top Header of Question Card */}
         <div className="shrink-0 px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white">
           <div className="inline-flex items-center px-3.5 py-1 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs border border-blue-100/60 shadow-2xs">
             Câu {safeIndex + 1} / {questions.length}
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Thời lượng: {questionDuration} giây</span>
-            </div>
-
+          <div className="flex items-center gap-1">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -248,17 +247,21 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* 1. Question Text */}
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1.5">
+            <label className="block text-sm font-bold text-slate-800 mb-1.5">
               Nội dung câu hỏi <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <textarea
                 rows={3}
                 value={currentQuestion.questionText || ''}
-                onChange={(e) => handleQuestionTextChange(safeIndex, e.target.value)}
+                ref={autoResizeTextarea}
+                onChange={(e) => {
+                  handleQuestionTextChange(safeIndex, e.target.value);
+                  autoResizeTextarea(e.currentTarget);
+                }}
                 maxLength={500}
                 placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-                className="w-full p-3.5 pb-6 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition resize-y overflow-y-auto min-h-[72px] max-h-36"
+                className="w-full p-3.5 pb-6 rounded-xl border-2 border-blue-200 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition resize-none overflow-hidden min-h-[72px]"
               />
               <div className="absolute right-3.5 bottom-2 text-[10px] text-slate-400 font-mono select-none">
                 {(currentQuestion.questionText || '').length}/500
@@ -268,9 +271,9 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
           {/* 2. Code Snippet Block (Optional) */}
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+            <label className="block text-sm font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
               <Code2 className="w-3.5 h-3.5 text-blue-600" />
-              <span>Đoạn code ví dụ đính kèm</span>
+              <span>Đoạn code đính kèm </span>
               <span className="text-slate-400 font-normal text-xs">(tùy chọn)</span>
             </label>
 
@@ -320,10 +323,10 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           {/* 3. 4 Options Grid/Stack */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="text-xs font-bold text-slate-800">
-                4 Phương án lựa chọn
+              <label className="text-sm font-bold text-emerald-700">
+                Đáp án
               </label>
-              <span className="text-xs text-slate-500 font-normal">
+              <span className="text-xs text-emerald-700 font-normal">
                 (Click chọn radio của đáp án ĐÚNG)
               </span>
             </div>
@@ -335,7 +338,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   <div
                     key={optIdx}
                     onClick={() => handleOptionCorrectChange(safeIndex, optIdx)}
-                    className={`flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer ${isCorrect
+                    className={`flex items-start gap-3 p-3 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${isCorrect
                       ? 'border-2 border-blue-500 bg-blue-50/50 shadow-2xs'
                       : 'border border-slate-200 bg-white hover:border-slate-300'
                       }`}
@@ -366,6 +369,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                     <textarea
                       rows={1}
                       value={opt.content}
+                      ref={autoResizeTextarea}
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) =>
                         handleOptionContentChange(safeIndex, optIdx, e.target.value)
@@ -373,7 +377,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                       maxLength={500}
                       placeholder={`Phương án ${OPTION_LABELS[optIdx] || optIdx + 1
                         }...`}
-                      className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 outline-none resize-none overflow-y-auto max-h-20 placeholder:text-slate-400"
+                      className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 outline-none  overflow-y-auto  placeholder:text-slate-400"
                     />
                   </div>
                 );
@@ -382,36 +386,22 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           </div>
 
           {/* 4. Collapsible Explanation Section */}
-          <div className="rounded-xl border border-blue-100 bg-blue-50/40 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setIsExplanationOpen(!isExplanationOpen)}
-              className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-blue-50/70 transition cursor-pointer"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <span className="text-amber-500">💡</span>
-                <span>Hiện Đáp Án & Lời Giải</span>
-              </div>
-              {isExplanationOpen ? (
-                <ChevronUp className="w-4 h-4 text-slate-500" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-slate-500" />
-              )}
-            </button>
+          <div className="rounded-xl border-2 border-orange-200 bg-orange-50">
+            <span className="block text-sm font-bold text-orange-800 p-2">
+              Giải thích đáp án
+            </span>
 
-            {isExplanationOpen && (
-              <div className="px-4 pb-3.5 pt-1">
-                <textarea
-                  rows={3}
-                  value={currentQuestion.explanation || ''}
-                  onChange={(e) =>
-                    handleExplanationChange(safeIndex, e.target.value)
-                  }
-                  placeholder="Nhập giải thích chi tiết cho đáp án đúng..."
-                  className="w-full p-3 rounded-lg border border-blue-200/80 bg-white text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-y overflow-y-auto max-h-32 placeholder:text-slate-400 leading-relaxed"
-                />
-              </div>
-            )}
+            <div className="px-4 pb-3.5 pt-1">
+              <textarea
+                rows={3}
+                value={currentQuestion.explanation || ''}
+                onChange={(e) =>
+                  handleExplanationChange(safeIndex, e.target.value)
+                }
+                placeholder="Nhập giải thích chi tiết cho đáp án đúng..."
+                className="w-full p-3 rounded-lg border border-orange-200 bg-white text-xs font-medium text-slate-800 outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-300 resize-none overflow-hidden placeholder:text-slate-400 leading-relaxed"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -459,19 +449,17 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   key={originalIndex}
                   ref={isActive ? activeItemRef : null}
                   onClick={() => setActiveQuestionIndex(originalIndex)}
-                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
-                      : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
-                  }`}
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${isActive
+                    ? 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
+                    }`}
                 >
                   {/* Number badge */}
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                      isActive
-                        ? 'bg-blue-100 text-blue-600'
-                        : 'text-slate-500'
-                    }`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${isActive
+                      ? 'bg-blue-100 text-blue-600'
+                      : 'text-slate-500'
+                      }`}
                   >
                     {originalIndex + 1}
                   </span>
