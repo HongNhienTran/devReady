@@ -3,7 +3,6 @@ import {
   Settings,
   AlertTriangle,
   Trash2,
-  Info,
   ChevronDown,
 } from 'lucide-react';
 import { FLASHCARD_POSITION_OPTIONS } from '../../../utils/flashcardPositionUtils';

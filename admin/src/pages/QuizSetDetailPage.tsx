@@ -12,6 +12,7 @@ import { QuizPoolPickerModal } from '@/components/quizzes/detail/QuizPoolPickerM
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
 import { QuizCreateSetModal } from '@/components/quizzes/QuizCreateSetModal';
+import { validateQuizQuestion, QuestionValidationResult } from '@/utils/quizValidation';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -107,6 +108,8 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Active View Tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS'
   const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>('EDITOR');
+  const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
+  const [editorValidationError, setEditorValidationError] = useState<QuestionValidationResult | null>(null);
 
   // Modals
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -114,6 +117,15 @@ const QuizSetDetailContent: React.FC = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
+  const [isSaveSuccessModalOpen, setIsSaveSuccessModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isSaveSuccessModalOpen) return;
+    const timer = window.setTimeout(() => {
+      navigate('/quizzes');
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [isSaveSuccessModalOpen, navigate]);
 
   useEffect(() => {
     if (!saveSuccess) return;
@@ -173,21 +185,51 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Question Management Actions
   const handleAddNewQuestion = () => {
+    // Nếu câu hỏi hiện tại đang soạn chưa hợp lệ, yêu cầu hoàn thành trước khi thêm câu mới
+    if (activeTab === 'EDITOR' && questions.length > 0) {
+      const currentQ = questions[activeQuestionIndex];
+      const validation = validateQuizQuestion(currentQ, activeQuestionIndex + 1);
+      if (!validation.isValid) {
+        setErrorMessage(validation.message || 'Vui lòng hoàn thành câu hiện tại.');
+        setEditorValidationError(validation);
+        return;
+      }
+    }
+
+    setErrorMessage(null);
+    setEditorValidationError(null);
+    const newIndex = questions.length;
     const newQ: QuizQuestionDetailItem = {
       questionText: '',
       codeSnippet: '',
       explanation: '',
       questionType: 'SINGLE_CHOICE',
-      orderIndex: questions.length + 1,
+      orderIndex: newIndex + 1,
       options: [
-        { content: '', isCorrect: true, orderIndex: 1 },
+        { content: '', isCorrect: false, orderIndex: 1 },
         { content: '', isCorrect: false, orderIndex: 2 },
         { content: '', isCorrect: false, orderIndex: 3 },
         { content: '', isCorrect: false, orderIndex: 4 },
       ],
     };
     setQuestions((prev) => [...prev, newQ]);
+    setActiveQuestionIndex(newIndex);
     setActiveTab('EDITOR');
+  };
+
+  const handleTabChange = (newTab: 'EDITOR' | 'PREVIEW' | 'SETTINGS') => {
+    if (activeTab === 'EDITOR' && questions.length > 0) {
+      const currentQ = questions[activeQuestionIndex];
+      const validation = validateQuizQuestion(currentQ, activeQuestionIndex + 1);
+      if (!validation.isValid) {
+        setErrorMessage(validation.message || 'Vui lòng hoàn thành câu hiện tại.');
+        setEditorValidationError(validation);
+        return;
+      }
+    }
+    setErrorMessage(null);
+    setEditorValidationError(null);
+    setActiveTab(newTab);
   };
 
   const handleAddPoolQuestions = (newItems: QuizQuestionDetailItem[]) => {
@@ -201,9 +243,24 @@ const QuizSetDetailContent: React.FC = () => {
   // Save changes
   const handleSave = async () => {
     if (!id) return;
+
+    // Kiểm tra tất cả câu hỏi: nội dung không được trống, 4 câu trả lời không được trống, buộc phải chọn 1 câu đúng
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      const validation = validateQuizQuestion(q, i + 1);
+      if (!validation.isValid) {
+        setErrorMessage(validation.message || `Câu #${i + 1} chưa hợp lệ! Vui lòng kiểm tra lại.`);
+        setEditorValidationError(validation);
+        setActiveQuestionIndex(i);
+        setActiveTab('EDITOR');
+        return;
+      }
+    }
+
     setIsSaving(true);
     setSaveSuccess(false);
     setErrorMessage(null);
+    setEditorValidationError(null);
 
     try {
       const res = await adminLearningService.updateQuizSet(id, {
@@ -220,6 +277,7 @@ const QuizSetDetailContent: React.FC = () => {
       }
       setSaveSuccess(true);
       await loadAllSets();
+      setIsSaveSuccessModalOpen(true);
     } catch (err: any) {
       setErrorMessage(err.message || 'Không thể lưu thay đổi bộ đề thi.');
     } finally {
@@ -300,7 +358,7 @@ const QuizSetDetailContent: React.FC = () => {
             durationMinutes={durationMinutes}
             passingScore={passingScore}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
             onAddNewQuestion={handleAddNewQuestion}
             onOpenPoolPicker={() => setIsPickerOpen(true)}
             onOpenImport={() => setIsImportModalOpen(true)}
@@ -333,6 +391,13 @@ const QuizSetDetailContent: React.FC = () => {
                     durationMinutes={durationMinutes}
                     passingScore={passingScore}
                     topic={topic}
+                    activeQuestionIndex={activeQuestionIndex}
+                    onActiveQuestionIndexChange={setActiveQuestionIndex}
+                    validationError={editorValidationError}
+                    onValidationErrorChange={(res) => {
+                      setEditorValidationError(res);
+                      if (!res) setErrorMessage(null);
+                    }}
                   />
                 </div>
               )}
@@ -451,6 +516,34 @@ const QuizSetDetailContent: React.FC = () => {
         onClose={() => setIsCreateSetModalOpen(false)}
         onSave={handleCreateNewSet}
       />
+
+      {/* Hộp thoại thông báo lưu thành công & quay về trang chính */}
+      {isSaveSuccessModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-200 space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-100 shadow-2xs">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                Lưu thành công!
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Bộ đề thi đã được lưu thành công vào hệ thống. Đang quay về trang chính...
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/quizzes')}
+              className="w-full h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>Quay về trang chính ngay</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

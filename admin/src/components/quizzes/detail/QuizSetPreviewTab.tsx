@@ -3,10 +3,8 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
-  Sparkles,
   CheckCircle2,
   Clock,
-  Eye,
   Code2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';

@@ -40,7 +40,7 @@ const createDefaultQuestion = (index: number): QuizQuestionDetailItem => ({
   questionType: 'SINGLE_CHOICE',
   orderIndex: index,
   options: [
-    { content: '', isCorrect: true, orderIndex: 1 },
+    { content: '', isCorrect: false, orderIndex: 1 },
     { content: '', isCorrect: false, orderIndex: 2 },
     { content: '', isCorrect: false, orderIndex: 3 },
     { content: '', isCorrect: false, orderIndex: 4 },

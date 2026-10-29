@@ -9,6 +9,7 @@ import {
   Copy,
   Check,
   Plus,
+  AlertCircle,
 } from 'lucide-react';
 import { QuizQuestionDetailItem } from '@/types';
 import {
@@ -16,6 +17,7 @@ import {
   serializeCodeSnippet,
   SUPPORTED_CODE_LANGUAGES,
 } from '@/utils/codeSnippet';
+import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidation';
 
 interface QuizSetEditorTabProps {
   questions: QuizQuestionDetailItem[];
@@ -26,9 +28,11 @@ interface QuizSetEditorTabProps {
   durationMinutes: number;
   passingScore: number;
   topic?: string;
+  activeQuestionIndex?: number;
+  onActiveQuestionIndexChange?: (index: number) => void;
+  validationError?: QuestionValidationResult | null;
+  onValidationErrorChange?: (res: QuestionValidationResult | null) => void;
 }
-
-const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
 export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   questions = [],
@@ -36,15 +40,48 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   onAddNewQuestion,
   durationMinutes: _durationMinutes = 45,
   topic = 'TypeScript',
+  activeQuestionIndex: externalActiveIndex,
+  onActiveQuestionIndexChange,
+  validationError: externalValidationError,
+  onValidationErrorChange,
 }) => {
   // Trạng thái câu hỏi đang chọn chỉnh sửa (0-indexed)
-  const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
+  const [internalActiveIndex, setInternalActiveIndex] = useState<number>(0);
+  const activeQuestionIndex =
+    externalActiveIndex !== undefined ? externalActiveIndex : internalActiveIndex;
+
+  const setActiveQuestionIndex = (index: number) => {
+    if (onActiveQuestionIndexChange) {
+      onActiveQuestionIndexChange(index);
+    } else {
+      setInternalActiveIndex(index);
+    }
+  };
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
+  const [internalValidationError, setInternalValidationError] =
+    useState<QuestionValidationResult | null>(null);
+
+  const validationError =
+    externalValidationError !== undefined
+      ? externalValidationError
+      : internalValidationError;
+
+  const setValidationError = (res: QuestionValidationResult | null) => {
+    if (onValidationErrorChange) {
+      onValidationErrorChange(res);
+    } else {
+      setInternalValidationError(res);
+    }
+  };
 
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
   const activeItemRef = useRef<HTMLDivElement | null>(null);
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const optionInputRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const correctOptionSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Đảm bảo activeQuestionIndex luôn hợp lệ
   const safeIndex = useMemo(() => {
@@ -54,9 +91,27 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
   useEffect(() => {
     setSelectedLanguage(null);
+    setValidationError(null);
   }, [safeIndex]);
 
   const currentQuestion = (questions && questions.length > 0) ? questions[safeIndex] : null;
+
+  // Kiểm tra trước khi chuyển câu hỏi
+  const handleSelectQuestion = (targetIndex: number) => {
+    if (targetIndex === safeIndex) return;
+
+    // Kiểm tra câu hỏi hiện tại: nội dung câu hỏi, 4 đáp án và đáp án đúng
+    if (currentQuestion) {
+      const validation = validateQuizQuestion(currentQuestion, safeIndex + 1);
+      if (!validation.isValid) {
+        setValidationError(validation);
+        return;
+      }
+    }
+
+    setValidationError(null);
+    setActiveQuestionIndex(targetIndex);
+  };
 
   // Quản lý thứ tự & xóa câu hỏi
   const handleRemoveQuestion = (index: number) => {
@@ -96,6 +151,9 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     const copy = [...questions];
     copy[index] = { ...copy[index], questionText: text };
     onQuestionsChange(copy);
+    if (validationError?.field === 'questionText' && text.trim()) {
+      setValidationError(null);
+    }
   };
 
   const handleCodeSnippetChange = (index: number, code: string) => {
@@ -120,6 +178,13 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     opts[optIndex] = { ...opts[optIndex], content };
     copy[qIndex] = { ...copy[qIndex], options: opts };
     onQuestionsChange(copy);
+    if (
+      validationError?.field === 'options' &&
+      validationError.optionIndex === optIndex &&
+      content.trim()
+    ) {
+      setValidationError(null);
+    }
   };
 
   const handleOptionCorrectChange = (qIndex: number, optIndex: number) => {
@@ -130,6 +195,9 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     }));
     copy[qIndex] = { ...copy[qIndex], options: opts };
     onQuestionsChange(copy);
+    if (validationError?.field === 'correctOption') {
+      setValidationError(null);
+    }
   };
 
   const currentSnippet = useMemo(() => {
@@ -191,6 +259,13 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       });
   }, [questions, searchQuery]);
 
+  // Xóa bộ lọc tìm kiếm khi số lượng câu hỏi thay đổi để luôn nhìn thấy câu mới
+  useEffect(() => {
+    if (searchQuery) {
+      setSearchQuery('');
+    }
+  }, [questions.length]);
+
   // Tự động cuộn đến câu hỏi đang chọn trong danh sách bên phải
   useEffect(() => {
     try {
@@ -203,7 +278,57 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     } catch {
       // Ignore scrollIntoView errors in edge environments
     }
-  }, [safeIndex]);
+  }, [safeIndex, questions.length]);
+
+  // Tự động focus vào ô nhập nội dung câu hỏi khi là câu hỏi mới (chưa có nội dung)
+  useEffect(() => {
+    if (currentQuestion && !currentQuestion.questionText) {
+      const timer = setTimeout(() => {
+        questionInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [safeIndex, questions.length]);
+
+  // Tự động cuộn đến đúng vị trí bị lỗi để người dùng biết nhập
+  useEffect(() => {
+    if (!validationError) return;
+
+    const timer = setTimeout(() => {
+      try {
+        if (validationError.field === 'questionText') {
+          if (questionInputRef.current) {
+            questionInputRef.current.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+            questionInputRef.current.focus();
+          }
+        } else if (validationError.field === 'options') {
+          const optIdx = validationError.optionIndex ?? 0;
+          const optEl = optionInputRefs.current[optIdx];
+          if (optEl) {
+            optEl.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+            optEl.focus();
+          }
+        } else if (validationError.field === 'correctOption') {
+          if (correctOptionSectionRef.current) {
+            correctOptionSectionRef.current.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+          }
+        }
+      } catch {
+        // Ignored
+      }
+    }, 80);
+
+    return () => clearTimeout(timer);
+  }, [validationError, safeIndex]);
 
   if (!questions || questions.length === 0 || !currentQuestion) {
     return (
@@ -284,19 +409,32 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
               <textarea
                 rows={3}
                 value={currentQuestion.questionText || ''}
-                ref={autoResizeTextarea}
+                ref={(el) => {
+                  questionInputRef.current = el;
+                  autoResizeTextarea(el);
+                }}
                 onChange={(e) => {
                   handleQuestionTextChange(safeIndex, e.target.value);
                   autoResizeTextarea(e.currentTarget);
                 }}
                 maxLength={500}
-                placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-                className="w-full p-3.5 pb-6 rounded-xl border-2 border-blue-200 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition resize-none overflow-hidden min-h-[72px]"
+                placeholder="Nhập nội dung câu hỏi trắc nghiệm (Bắt buộc)..."
+                className={`w-full p-3.5 pb-6 rounded-xl border-2 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition resize-none overflow-hidden min-h-[72px] ${
+                  validationError?.field === 'questionText'
+                    ? 'border-rose-400 focus:border-rose-500 focus:ring-1 focus:ring-rose-500/20'
+                    : 'border-blue-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
+                }`}
               />
               <div className="absolute right-3.5 bottom-2 text-[10px] text-slate-400 font-mono select-none">
                 {(currentQuestion.questionText || '').length}/500
               </div>
             </div>
+            {validationError?.field === 'questionText' && (
+              <p className="text-xs text-rose-600 font-semibold mt-1.5 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{validationError.message}</span>
+              </p>
+            )}
           </div>
 
           {/* 2. Code Snippet Block (Optional) */}
@@ -360,64 +498,97 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           </div>
 
           {/* 3. 4 Options Grid/Stack */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-sm font-bold text-emerald-700">
-                Đáp án
-              </label>
-              <span className="text-xs text-emerald-700 font-normal">
-                (Click chọn đáp án ĐÚNG)
-              </span>
+          <div ref={correctOptionSectionRef}>
+            <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-bold text-emerald-700">
+                  Đáp án <span className="text-rose-500">*</span>
+                </label>
+                <span className="text-xs text-emerald-700 font-normal">
+                  (Click chọn đáp án ĐÚNG)
+                </span>
+              </div>
+              {validationError?.field === 'correctOption' && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 shadow-2xs">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  {validationError.message}
+                </span>
+              )}
             </div>
 
             <div className="space-y-2">
               {(currentQuestion.options || []).map((opt, optIdx) => {
                 const isCorrect = Boolean(opt.isCorrect);
+                const isOptError =
+                  validationError?.field === 'options' &&
+                  validationError.optionIndex === optIdx;
                 return (
-                  <div
-                    key={optIdx}
-                    onClick={() => handleOptionCorrectChange(safeIndex, optIdx)}
-                    className={`flex items-start gap-3 p-3 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${isCorrect
-                      ? 'border-2 border-blue-500 bg-blue-50/50 shadow-2xs'
-                      : 'border border-slate-200 bg-white hover:border-slate-300'
+                  <div key={optIdx} className="space-y-1">
+                    <div
+                      onClick={() => handleOptionCorrectChange(safeIndex, optIdx)}
+                      className={`flex items-start gap-3 p-3 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${
+                        isCorrect
+                          ? 'border-2 border-blue-500 bg-blue-50/50 shadow-2xs'
+                          : isOptError
+                          ? 'border-2 border-rose-400 bg-rose-50/10'
+                          : 'border border-slate-200 bg-white hover:border-slate-300'
                       }`}
-                  >
-                    {/* Radio indicator */}
-                    <div className="pt-0.5">
-                      <div
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition ${isCorrect
-                          ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-slate-300 bg-white'
-                          }`}
-                      >
-                        {isCorrect && (
-                          <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Option Letter (A., B., C., D.) */}
-                    <span
-                      className={`text-xs font-bold pt-0.5 shrink-0 ${isCorrect ? 'text-blue-700' : 'text-slate-700'
-                        }`}
                     >
-                      {OPTION_LABELS[optIdx] || `${optIdx + 1}`}.
-                    </span>
+                      {/* Radio indicator */}
+                      <div className="pt-0.5">
+                        <div
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition ${
+                            isCorrect
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : isOptError
+                              ? 'border-rose-400 bg-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                        >
+                          {isCorrect && (
+                            <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                          )}
+                        </div>
+                      </div>
 
-                    {/* Option Textarea (preserved) */}
-                    <textarea
-                      rows={1}
-                      value={opt.content}
-                      ref={autoResizeTextarea}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        handleOptionContentChange(safeIndex, optIdx, e.target.value)
-                      }
-                      maxLength={500}
-                      placeholder={`Phương án ${OPTION_LABELS[optIdx] || optIdx + 1
+                      {/* Option Letter (A., B., C., D.) */}
+                      <span
+                        className={`text-xs font-bold pt-0.5 shrink-0 ${
+                          isCorrect
+                            ? 'text-blue-700'
+                            : isOptError
+                            ? 'text-rose-600'
+                            : 'text-slate-700'
+                        }`}
+                      >
+                        {OPTION_LABELS[optIdx] || `${optIdx + 1}`}.
+                      </span>
+
+                      {/* Option Textarea (preserved) */}
+                      <textarea
+                        rows={1}
+                        value={opt.content}
+                        ref={(el) => {
+                          optionInputRefs.current[optIdx] = el;
+                          autoResizeTextarea(el);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          handleOptionContentChange(safeIndex, optIdx, e.target.value)
+                        }
+                        maxLength={500}
+                        placeholder={`Phương án ${
+                          OPTION_LABELS[optIdx] || optIdx + 1
                         }...`}
-                      className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 outline-none  overflow-y-auto  placeholder:text-slate-400"
-                    />
+                        className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 outline-none overflow-y-auto placeholder:text-slate-400"
+                      />
+                    </div>
+                    {isOptError && (
+                      <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1 pl-7">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{validationError.message}</span>
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -487,7 +658,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                 <div
                   key={originalIndex}
                   ref={isActive ? activeItemRef : null}
-                  onClick={() => setActiveQuestionIndex(originalIndex)}
+                  onClick={() => handleSelectQuestion(originalIndex)}
                   className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${isActive
                     ? 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
                     : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
@@ -507,7 +678,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   <span className="flex-1 min-w-0 truncate text-slate-800">
                     {question.questionText?.trim() || '(Chưa có nội dung câu hỏi)'}
                   </span>
-
                 </div>
               );
             })
