@@ -258,13 +258,13 @@ BEGIN
                 INSERT INTO interview_answers (id, question_id, transcript_text, duration_seconds, score, feedback, suggested_answer, answered_at)
                 VALUES (v_ans_id, v_q_id, 'Em dành 20% thời gian đọc tài liệu chính thức, làm PoC nhanh 30% và 50% còn lại triển khai tính năng chính.', 70, v_comm_score, 'Có phương pháp tự học tốt, biết cân đối thời gian thực tế.', 'Rất phù hợp với tiêu chí tuyển dụng vị trí ' || v_cand_levels[v_c_idx] || '.', v_sess_started + INTERVAL '15 minutes');
 
-                -- Báo cáo đánh giá INTERVIEW_REPORTS (Schema V29)
+                -- Báo cáo đánh giá INTERVIEW_REPORTS (Schema V30)
                 v_rep_id := gen_random_uuid();
                 INSERT INTO interview_reports (
                     id, session_id, overall_score, technical_score, problem_solving_score,
                     communication_score, confidence_score, focus_score, attire_score, cv_score,
                     cv_match_details, recommendation, strengths, weaknesses, overall_summary,
-                    star_breakdown, action_plan, technical_details, technical_tip,
+                    technical_details, technical_tip,
                     problem_solving_details, problem_solving_tip, communication_details, communication_tip,
                     focus_details, focus_tip, attire_details, attire_tip, evaluated_at
                 ) VALUES (
@@ -283,8 +283,6 @@ BEGIN
                     '["Nắm chắc các nguyên lý cốt lõi của ' || v_cand_positions[v_c_idx] || '", "Tư duy phản xạ logic và tinh thần học hỏi tốt"]',
                     '["Cần rèn luyện thêm khả năng giải quyết bài toán tình huống thực tế", "Luyện tập diễn đạt súc tích hơn theo cấu trúc STAR"]',
                     'Ứng viên ' || v_cand_names[v_c_idx] || ' thể hiện sự chuẩn bị tốt cho vị trí ' || v_cand_positions[v_c_idx] || ' (' || v_cand_levels[v_c_idx] || '). Thể hiện tiềm năng phát triển nhanh trong môi trường doanh nghiệp.',
-                    '["Situation: Được giao xử lý bài toán trong ' || v_cand_topics[v_c_idx] || '", "Task: Cần tìm ra giải pháp phù hợp với thời gian ngắn", "Action: Nghiên cứu tài liệu, xây dựng giải pháp và kiểm thử cẩn thận", "Result: Hoàn thành đúng yêu cầu và hiểu sâu bản chất công nghệ"]',
-                    '["Bước 1: Ôn tập các bộ thẻ Flashcard về công nghệ cốt lõi", "Bước 2: Hoàn thành bài Quiz kiểm tra kiến thức", "Bước 3: Thực hành làm thêm các bài tập tình huống thực tế"]',
                     '["Nắm chắc các khái niệm nền tảng chuyên môn của vị trí ' || v_cand_positions[v_c_idx] || '.", "Khả năng liên hệ kiến thức với các bài toán cơ bản tự tin."]',
                     'Tiếp tục đào sâu vào thực hành để nâng cao tốc độ giải quyết bài toán.',
                     '["Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic khá tốt, phản xạ nhanh trước các gợi ý."]',
