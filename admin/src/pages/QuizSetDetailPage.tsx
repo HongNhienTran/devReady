@@ -11,7 +11,7 @@ import { QuizSetSettingsTab } from '@/components/quizzes/detail/QuizSetSettingsT
 import { QuizPoolPickerModal } from '@/components/quizzes/detail/QuizPoolPickerModal';
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
-import { validateQuizQuestion, QuestionValidationResult } from '@/utils/quizValidation';
+import { validateQuizQuestion, QuestionValidationResult } from '@/utils/quizValidationUtils';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;

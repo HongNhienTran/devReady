@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { QuizOptionItem, QuizQuestionItem } from '@/types';
-import { parseCodeSnippet } from '@/utils/codeSnippet';
+import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
 
 interface QuizSingleQuestionItemProps {
   quiz: QuizQuestionItem;

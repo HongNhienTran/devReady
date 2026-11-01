@@ -7,7 +7,7 @@ import {
   serializeCodeSnippet,
   SUPPORTED_CODE_LANGUAGES,
   detectLanguageFromTopic,
-} from '@/utils/codeSnippet';
+} from '@/utils/codeSnippetUtils';
 
 interface QuizSingleQuestionModalProps {
   isOpen: boolean;

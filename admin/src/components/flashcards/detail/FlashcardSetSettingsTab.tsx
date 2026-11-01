@@ -2,7 +2,7 @@ import React from 'react';
 import { Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { FLASHCARD_POSITION_OPTIONS } from '@/utils/flashcardPositionUtils';
+import { FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 
 interface FlashcardSetSettingsTabProps {
   title: string;

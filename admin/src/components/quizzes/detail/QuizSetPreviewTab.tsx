@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { QuizQuestionDetailItem } from '@/types';
-import { parseCodeSnippet } from '@/utils/codeSnippet';
+import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
 
 interface QuizSetPreviewTabProps {
   title?: string;

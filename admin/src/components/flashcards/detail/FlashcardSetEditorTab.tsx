@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { AlertCircle, Plus } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
 import { FlashcardRichCardItem } from './FlashcardRichCardItem';
-import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 
 interface FlashcardSetEditorTabProps {
   title: string;

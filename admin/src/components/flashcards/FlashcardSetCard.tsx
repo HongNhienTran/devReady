@@ -1,7 +1,7 @@
 import React from 'react';
 import { Layers, Users, Trash2 } from 'lucide-react';
 import { FlashcardSetItem } from '@/types';
-import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 
 interface FlashcardSetCardProps {
   set: FlashcardSetItem;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, RefreshCw, X } from 'lucide-react';
-import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
+import { LEVEL_FILTER_OPTIONS, LevelOption } from '@/utils/levelUtils';
 
 export type SortOption = 'NEWEST' | 'OLDEST' | 'MOST_CARDS' | 'LEAST_CARDS' | 'NAME_ASC' | 'NAME_DESC';
 
@@ -11,10 +12,13 @@ interface FlashcardSetsFilterBarProps {
   onClear?: () => void;
   topics: string[];
   positions: string[];
+  levels?: LevelOption[];
   selectedTopic: string;
   onTopicChange: (val: string) => void;
   selectedPosition: string;
   onPositionChange: (val: string) => void;
+  selectedLevel?: string;
+  onLevelChange?: (val: string) => void;
   sortBy: SortOption;
   onSortChange: (val: SortOption) => void;
   onRefresh: () => void;
@@ -27,14 +31,19 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
   onClear,
   topics,
   positions,
+  levels,
   selectedTopic,
   onTopicChange,
   selectedPosition,
   onPositionChange,
+  selectedLevel,
+  onLevelChange,
   sortBy,
   onSortChange,
   onRefresh,
 }) => {
+  const availableLevels = levels && levels.length > 0 ? levels : LEVEL_FILTER_OPTIONS;
+
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
       {/* Search */}
@@ -77,10 +86,11 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
 
       {/* Filter Dropdowns */}
       <div className="flex flex-wrap items-center gap-2">
+        {/* 1. Chủ đề */}
         <select
           value={selectedTopic}
           onChange={(e) => onTopicChange(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
           <option value="ALL">Tất cả chủ đề</option>
           {topics.map((topic) => (
@@ -90,10 +100,11 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           ))}
         </select>
 
+        {/* 2. Vị trí */}
         <select
           value={selectedPosition}
           onChange={(e) => onPositionChange(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
           <option value="ALL">Tất cả vị trí</option>
           {positions.map((position) => (
@@ -103,10 +114,26 @@ export const FlashcardSetsFilterBar: React.FC<FlashcardSetsFilterBarProps> = ({
           ))}
         </select>
 
+        {/* 3. Cấp bậc (nếu có handler) */}
+        {onLevelChange && (
+          <select
+            value={selectedLevel || 'ALL'}
+            onChange={(e) => onLevelChange(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
+          >
+            {availableLevels.map((lvl) => (
+              <option key={lvl.value} value={lvl.value}>
+                {lvl.label}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {/* 4. Sắp xếp */}
         <select
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as SortOption)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
           <option value="NEWEST">Mới nhất</option>
           <option value="OLDEST">Cũ nhất</option>

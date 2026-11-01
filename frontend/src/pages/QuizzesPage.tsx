@@ -122,6 +122,7 @@ export const QuizzesPage: React.FC = () => {
       result = result.filter((quiz) =>
         selectedCareers.some(
           (career) =>
+            (quiz.targetPosition && quiz.targetPosition.toLowerCase() === career.toLowerCase()) ||
             quiz.title.toLowerCase().includes(career.toLowerCase()) ||
             (quiz.topic || '').toLowerCase().includes(career.toLowerCase())
         )

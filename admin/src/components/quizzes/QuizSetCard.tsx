@@ -1,20 +1,14 @@
 import React from 'react';
 import { Clock, HelpCircle, CheckCircle2, Trash2, Calendar } from 'lucide-react';
 import { QuizSetItem } from '@/types';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
+import { formatLevelToVietnamese } from '@/utils/levelUtils';
 
 interface QuizSetCardProps {
   quizSet: QuizSetItem;
   onNavigateDetail: (id: string) => void;
   onDelete: (quizSet: QuizSetItem) => void;
 }
-
-const formatPosition = (pos?: string) => {
-  if (!pos) return 'Tất cả vị trí';
-  return pos
-    .replace('_DEVELOPER', ' Dev')
-    .replace('_ENGINEER', ' Eng')
-    .replace('_', ' ');
-};
 
 export const QuizSetCard: React.FC<QuizSetCardProps> = ({
   quizSet,
@@ -41,11 +35,11 @@ export const QuizSetCard: React.FC<QuizSetCardProps> = ({
               {quizSet.topic || 'Chung'}
             </span>
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              {formatPosition(quizSet.targetPosition)}
+              {formatPositionToVietnamese(quizSet.targetPosition)}
             </span>
             {quizSet.level && (
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 border border-slate-200">
-                {quizSet.level}
+                {formatLevelToVietnamese(quizSet.level)}
               </span>
             )}
           </div>

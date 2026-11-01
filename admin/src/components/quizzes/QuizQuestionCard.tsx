@@ -2,7 +2,7 @@ import React from 'react';
 import { Trash2, Edit3, ChevronDown, ChevronUp, Sparkles, Code } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { QuizQuestionItem } from '@/types';
-import { parseCodeSnippet } from '@/utils/codeSnippet';
+import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
 
 interface QuizQuestionCardProps {
   quiz: QuizQuestionItem;

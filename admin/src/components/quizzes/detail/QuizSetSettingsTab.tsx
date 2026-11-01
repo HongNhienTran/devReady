@@ -5,8 +5,8 @@ import {
   Trash2,
   ChevronDown,
 } from 'lucide-react';
-import { FLASHCARD_POSITION_OPTIONS } from '../../../utils/flashcardPositionUtils';
-import { LEVEL_OPTIONS } from '../../../utils/level';
+import { FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
+import { LEVEL_OPTIONS } from '@/utils/levelUtils';
 interface QuizSetSettingsTabProps {
   title: string;
   onTitleChange: (val: string) => void;

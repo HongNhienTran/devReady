@@ -26,6 +26,10 @@ export const QuizzesManagePage: React.FC = () => {
   // Tab State: 'SETS' (Quản lý theo Bộ Đề) vs 'QUESTIONS' (Kho Câu Hỏi Lẻ)
   const [activeTab, setActiveTab] = useState<'SETS' | 'QUESTIONS'>('SETS');
 
+  // Shared Filter Options loaded from Backend Database
+  const [topicOptions, setTopicOptions] = useState<string[]>([]);
+  const [positionOptions, setPositionOptions] = useState<string[]>([]);
+
   // ==========================================
   // 1. QUIZ SETS STATE
   // ==========================================
@@ -104,6 +108,32 @@ export const QuizzesManagePage: React.FC = () => {
     setSelectedLevel,
   ]);
 
+  const loadFilterOptions = useCallback(async () => {
+    try {
+      const res = await adminLearningService.getQuizFilterOptions();
+      if (res.data) {
+        setTopicOptions(res.data.technologies ?? []);
+        setPositionOptions(res.data.positions ?? []);
+      }
+    } catch (e) {
+      console.error('Failed to load quiz filter options:', e);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFilterOptions();
+  }, [loadFilterOptions]);
+
+  // Reset Sets pagination when filter / sort changes
+  useEffect(() => {
+    setSetsCurrentPage(0);
+  }, [setSelectedTopic, setSelectedPosition, setSelectedLevel, setSortBy]);
+
+  // Reset Questions pagination when filter / sort changes
+  useEffect(() => {
+    setQCurrentPage(0);
+  }, [qSelectedTech, qSelectedLevel, qSelectedPosition, qSortBy]);
+
   useEffect(() => {
     loadQuizSets();
   }, [loadQuizSets]);
@@ -141,9 +171,9 @@ export const QuizzesManagePage: React.FC = () => {
     const list = [...sets];
     switch (setSortBy) {
       case 'TITLE_AZ':
-        return list.sort((a, b) => a.title.localeCompare(b.title));
+        return list.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
       case 'TITLE_ZA':
-        return list.sort((a, b) => b.title.localeCompare(a.title));
+        return list.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
       case 'QUESTIONS_DESC':
         return list.sort(
           (a, b) => (b.totalQuestions || 0) - (a.totalQuestions || 0)
@@ -153,10 +183,18 @@ export const QuizzesManagePage: React.FC = () => {
           (a, b) => (b.durationMinutes || 0) - (a.durationMinutes || 0)
         );
       case 'OLDEST':
-        return list;
+        return list.sort((a, b) => {
+          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return tA - tB;
+        });
       case 'NEWEST':
       default:
-        return list;
+        return list.sort((a, b) => {
+          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return tB - tA;
+        });
     }
   }, [sets, setSortBy]);
 
@@ -181,14 +219,22 @@ export const QuizzesManagePage: React.FC = () => {
     }
     switch (qSortBy) {
       case 'QUESTION_AZ':
-        return list.sort((a, b) => a.questionText.localeCompare(b.questionText));
+        return list.sort((a, b) => a.questionText.localeCompare(b.questionText, 'vi'));
       case 'QUESTION_ZA':
-        return list.sort((a, b) => b.questionText.localeCompare(a.questionText));
+        return list.sort((a, b) => b.questionText.localeCompare(a.questionText, 'vi'));
       case 'OLDEST':
-        return list;
+        return list.sort((a, b) => {
+          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return tA - tB;
+        });
       case 'NEWEST':
       default:
-        return list;
+        return list.sort((a, b) => {
+          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return tB - tA;
+        });
     }
   }, [allQuestions, qSearchQuery, qSelectedPosition, qSortBy]);
 
@@ -290,6 +336,12 @@ export const QuizzesManagePage: React.FC = () => {
             searchQuery={setSearchQuery}
             onSearchChange={setSetSearchQuery}
             onSearch={loadQuizSets}
+            onClear={() => {
+              setSetSearchQuery('');
+              loadQuizSets();
+            }}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTopic={setSelectedTopic}
             onTopicChange={setSetSelectedTopic}
             selectedPosition={setSelectedPosition}
@@ -372,6 +424,9 @@ export const QuizzesManagePage: React.FC = () => {
           <QuizQuestionsFilterBar
             searchQuery={qSearchQuery}
             onSearchChange={setQSearchQuery}
+            onClear={() => setQSearchQuery('')}
+            topics={topicOptions}
+            positions={positionOptions}
             selectedTech={qSelectedTech}
             onTechChange={setQSelectedTech}
             selectedLevel={qSelectedLevel}

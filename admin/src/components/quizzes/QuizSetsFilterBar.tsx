@@ -1,5 +1,7 @@
 import React from 'react';
-import { Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, X } from 'lucide-react';
+import { formatPositionToVietnamese, FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
+import { LEVEL_FILTER_OPTIONS, LevelOption } from '@/utils/levelUtils';
 
 export type QuizSetSortOption =
   | 'NEWEST'
@@ -9,10 +11,26 @@ export type QuizSetSortOption =
   | 'QUESTIONS_DESC'
   | 'DURATION_DESC';
 
+const DEFAULT_TOPICS = [
+  'JavaScript',
+  'React',
+  'TypeScript',
+  'Java',
+  'Spring',
+  'Python',
+  'DevOps',
+  'SQL',
+  'Architecture',
+];
+
 interface QuizSetsFilterBarProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
   onSearch?: () => void;
+  onClear?: () => void;
+  topics?: string[];
+  positions?: string[];
+  levels?: LevelOption[];
   selectedTopic: string;
   onTopicChange: (val: string) => void;
   selectedPosition: string;
@@ -28,6 +46,10 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
   searchQuery,
   onSearchChange,
   onSearch,
+  onClear,
+  topics,
+  positions,
+  levels,
   selectedTopic,
   onTopicChange,
   selectedPosition,
@@ -38,9 +60,12 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
   onSortChange,
   onRefresh,
 }) => {
+  const availableTopics = topics && topics.length > 0 ? topics : DEFAULT_TOPICS;
+  const availableLevels = levels && levels.length > 0 ? levels : LEVEL_FILTER_OPTIONS;
+
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-      {/* Search Bar with Submit Button */}
+      {/* Search Bar with Submit and Clear Buttons */}
       <form
         className="relative flex flex-1"
         onSubmit={(e) => {
@@ -54,15 +79,29 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Tìm kiếm theo tên đề thi, công nghệ, chủ đề..."
-          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-12 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-20 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
         />
-        <button
-          type="submit"
-          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
-          title="Tìm kiếm"
-        >
-          <Search className="h-4 w-4" />
-        </button>
+        {searchQuery ? (
+          <button
+            type="button"
+            onClick={() => {
+              onSearchChange('');
+              if (onClear) onClear();
+            }}
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-300 cursor-pointer"
+            title="Xóa tìm kiếm"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
+            title="Tìm kiếm"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        )}
       </form>
 
       {/* Filter Dropdowns */}
@@ -74,15 +113,11 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
           <option value="ALL">Tất cả chủ đề</option>
-          <option value="JavaScript">JavaScript</option>
-          <option value="React">React</option>
-          <option value="TypeScript">TypeScript</option>
-          <option value="Java">Java</option>
-          <option value="Spring">Spring / Spring Boot</option>
-          <option value="Python">Python</option>
-          <option value="DevOps">DevOps / Docker</option>
-          <option value="SQL">SQL & Database</option>
-          <option value="Architecture">System Architecture</option>
+          {availableTopics.map((topic) => (
+            <option key={topic} value={topic}>
+              {topic === 'OTHER' ? 'Khác' : topic}
+            </option>
+          ))}
         </select>
 
         {/* 2. Position */}
@@ -91,13 +126,22 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
           onChange={(e) => onPositionChange(e.target.value)}
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
-          <option value="ALL">Tất cả vị trí</option>
-          <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
-          <option value="BACKEND_DEVELOPER">Backend Developer</option>
-          <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
-          <option value="DEVOPS_ENGINEER">DevOps Engineer</option>
-          <option value="MOBILE_DEVELOPER">Mobile Developer</option>
-          <option value="QA_QC_ENGINEER">QA / QC Engineer</option>
+          {positions && positions.length > 0 ? (
+            <>
+              <option value="ALL">Tất cả vị trí</option>
+              {positions.map((position) => (
+                <option key={position} value={position}>
+                  {formatPositionToVietnamese(position)}
+                </option>
+              ))}
+            </>
+          ) : (
+            FLASHCARD_POSITION_OPTIONS.map((pos) => (
+              <option key={pos.value} value={pos.value}>
+                {pos.label}
+              </option>
+            ))
+          )}
         </select>
 
         {/* 3. Level */}
@@ -106,12 +150,11 @@ export const QuizSetsFilterBar: React.FC<QuizSetsFilterBarProps> = ({
           onChange={(e) => onLevelChange(e.target.value)}
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
-          <option value="ALL">Tất cả cấp bậc</option>
-          <option value="INTERN">Intern</option>
-          <option value="FRESHER">Fresher</option>
-          <option value="JUNIOR">Junior</option>
-          <option value="MIDDLE">Middle</option>
-          <option value="SENIOR">Senior</option>
+          {availableLevels.map((lvl) => (
+            <option key={lvl.value} value={lvl.value}>
+              {lvl.label}
+            </option>
+          ))}
         </select>
 
         {/* 4. Sort By */}

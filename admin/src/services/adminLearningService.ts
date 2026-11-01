@@ -126,6 +126,46 @@ export const adminLearningService = {
   // ==========================================
   // Quiz Sets (Quản lý theo Bộ đề thi từ CSDL)
   // ==========================================
+  async getQuizTopics(): Promise<ApiResponse<string[]>> {
+    return apiClient.get('/quizzes/topics');
+  },
+
+  async getQuizFilterOptions(): Promise<
+    ApiResponse<{ technologies: string[]; positions: string[] }>
+  > {
+    try {
+      const [flashcardOpts, quizTopics] = await Promise.all([
+        this.getFlashcardFilterOptions().catch(() => ({ data: { technologies: [], positions: [] } } as any)),
+        this.getQuizTopics().catch(() => ({ data: [] } as any)),
+      ]);
+      const topicSet = new Set<string>();
+      (quizTopics.data || []).forEach((t: string) => t && topicSet.add(t));
+      (flashcardOpts.data?.technologies || []).forEach((t: string) => t && topicSet.add(t));
+
+      return {
+        success: true,
+        status: 200,
+        message: 'OK',
+        timestamp: new Date().toISOString(),
+        data: {
+          technologies: Array.from(topicSet),
+          positions: flashcardOpts.data?.positions || [],
+        },
+      };
+    } catch {
+      return {
+        success: true,
+        status: 200,
+        message: 'OK',
+        timestamp: new Date().toISOString(),
+        data: {
+          technologies: [],
+          positions: [],
+        },
+      };
+    }
+  },
+
   async getQuizSets(params?: {
     page?: number;
     size?: number;

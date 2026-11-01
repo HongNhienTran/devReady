@@ -15,7 +15,7 @@ import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/Button';
 import { downloadFlashcardsXlsx } from '@/utils/flashcardTemplateUtils';
 import { adminLearningService } from '@/services/adminLearningService';
-import { formatPositionToVietnamese } from '@/utils/flashcardPositionUtils';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 
 // Mô tả một lỗi validation.
 interface ImportError {

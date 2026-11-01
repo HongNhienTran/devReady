@@ -16,8 +16,8 @@ import {
   parseCodeSnippet,
   serializeCodeSnippet,
   SUPPORTED_CODE_LANGUAGES,
-} from '@/utils/codeSnippet';
-import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidation';
+} from '@/utils/codeSnippetUtils';
+import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidationUtils';
 
 interface QuizSetEditorTabProps {
   questions: QuizQuestionDetailItem[];
