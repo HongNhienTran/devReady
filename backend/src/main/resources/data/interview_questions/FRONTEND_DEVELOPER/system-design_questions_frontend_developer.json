@@ -1,0 +1,45 @@
+[
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "CƠ BẢN",
+    "questionType": "TECHNICAL",
+    "category": "System Design",
+    "content": "CDN là gì và nó cải thiện hiệu năng hệ thống như thế nào?",
+    "expectedKeywords": "CDN, edge caching, static assets, latency, cache invalidation, origin, cache-control, invalidation, TTL, private data",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nCDN (Content Delivery Network) là mạng lưới các server phân tán địa lý, lưu trữ bản sao (cache) của static content (hình ảnh, JS, CSS, video) tại các edge nodes gần người dùng nhất.\n\nKhi user request một file, CDN route request đến edge node gần nhất thay vì origin server, giảm latency đáng kể – ví dụ user ở Việt Nam truy cập CDN node Singapore thay vì origin server ở US.\nNgoài latency, CDN còn giảm tải cho origin server, tăng throughput toàn cầu, có built-in DDoS protection, và cải thiện availability (cache vẫn serve được khi origin tạm thời down).\nCDN phù hợp nhất cho static assets và video streaming; dynamic content cũng có thể cache nếu dùng Edge Computing (Cloudflare Workers, Vercel Edge).\nCác CDN lớn: Cloudflare, AWS CloudFront, Akamai, Fastly.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nCDN cache ở edge theo cache key/Cache-Control để giảm RTT và tải origin; với nội dung versioned có thể dùng URL hash, còn dữ liệu riêng cần tránh public caching để không lộ thông tin. CDN không đương nhiên đảm bảo origin luôn sẵn sàng hoặc ngăn được mọi DDoS.",
+    "codeExamples": [],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "TRUNG BÌNH",
+    "questionType": "TECHNICAL",
+    "category": "System Design",
+    "content": "Caching strategies cho frontend app?",
+    "expectedKeywords": "browser cache, HTTP cache, service worker, CDN, stale-while-revalidate, Cache-Control, ETag, privacy",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nCó nhiều tầng caching cho frontend application, mỗi tầng phục vụ mục đích khác nhau. Tầng trình duyệt dùng HTTP headers như Cache-Control và ETag để cache tài nguyên tĩnh (JS, CSS, images), giúp giảm network requests khi user quay lại trang.\n\nTầng ứng dụng dùng React Query hoặc SWR với chiến lược stale-while-revalidate để cache dữ liệu API — hiển thị data cũ ngay lập tức rồi cập nhật phía sau, mang lại trải nghiệm nhanh cho user. Service Worker cho phép xây dựng ứng dụng offline-first bằng cách cache resources trong Cache API.\n\nNgoài ra còn localStorage cho user preferences, SessionStorage cho form drafts tạm thời, IndexedDB cho tập dữ liệu lớn cần truy vấn, và CDN cho static assets giúp giảm latency theo vùng địa lý.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nPhân tầng cache: HTTP browser cache cho assets, service worker/Cache API cho offline, TanStack Query/SWR cho server API state, CDN cho nội dung công khai. Đặt cache key/TTL và chiến lược invalidation rõ; tránh lưu response theo người dùng vào shared/public cache không phân biệt cookie/auth.",
+    "codeExamples": [
+      {
+        "language": "HTTP",
+        "code": "Cache-Control: public, max-age=31536000, immutable\nETag: \"app-v23\"\n# Chỉ cache public/immutable asset theo URL hash; dữ liệu cá nhân cần chính sách khác."
+      }
+    ],
+    "references": []
+  },
+  {
+    "position": "FRONTEND_DEVELOPER",
+    "level": "NÂNG CAO",
+    "questionType": "TECHNICAL",
+    "category": "System Design",
+    "content": "Thiết kế infinite scroll feed (như Facebook/Twitter)?",
+    "expectedKeywords": "infinite scroll, cursor pagination, keyset pagination, feed ranking, cache, cursor, stable sort, compound index, fan-out on write, fan-out on read, deduplication",
+    "sampleAnswer": "1. Khái niệm và cơ chế hoạt động:\nInfinite scroll feed dùng cursor/keyset pagination, sắp xếp ổn định bằng `createdAt DESC, id DESC` hoặc score kết hợp tie-breaker, và index tương ứng. Trang sau dùng `WHERE (createdAt,id) < (:lastCreatedAt,:lastId)` thay vì OFFSET lớn dễ chậm hoặc trùng/mất bài khi insert mới. Nguồn feed có thể fan-out on write (precompute feed cho follower) hoặc fan-out on read (tổng hợp khi request, tốt cho celebrity nhiều follower); triển khai lai thường tối ưu hơn. Cache feed theo user/ranking, lazy-load ảnh, filter quyền xem, xử lý dedup và gộp bài mới xuất hiện. Nếu điểm ranking thay đổi liên tục, cần cursor gắn snapshot/version/ranking boundary để duy trì trải nghiệm nhất quán.\n\n2. Áp dụng thực tế và điểm cần phân biệt:\nThiết kế feed theo keyset/cursor pagination trên cặp `(score_or_createdAt,id)` ổn định và index tương ứng, tránh `OFFSET` sâu bị chậm và trùng/mất item khi có bài mới. Feed có thể fan-out on write cho người dùng bình thường, fan-out on read cho tài khoản cực nhiều follower; lưu cache phân trang, lọc quyền riêng tư và chống duplicate khi client nối trang. Trộn nội dung ranking theo thời gian thực đòi cursor/snapshot có thể tái hiện, cùng quy tắc hết feed và tải ảnh lazy.",
+    "codeExamples": [
+      {
+        "language": "SQL",
+        "code": "-- Trang đầu\nSELECT id, created_at, content FROM posts\nORDER BY created_at DESC, id DESC LIMIT 20;\n-- Trang sau: dùng cursor (created_at, id) của item cuối trang trước\nSELECT id, created_at, content FROM posts\nWHERE (created_at, id) < (:cursor_time, :cursor_id)\nORDER BY created_at DESC, id DESC LIMIT 20;"
+      }
+    ],
+    "references": []
+  }
+]

@@ -39,12 +39,6 @@ import com.devready.resume.repository.CvDataRepository;
 import com.devready.resume.service.ResumeService;
 import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.dto.request.EvaluateCvRequest;
-import com.devready.interview.dto.response.RecommendedResourceDto;
-import com.devready.learning.quiz.entity.Quiz;
-import com.devready.learning.quiz.repository.QuizRepository;
-import com.devready.learning.flashcard.entity.FlashcardSet;
-import com.devready.learning.flashcard.repository.FlashcardSetRepository;
-import org.springframework.data.domain.PageRequest;
 import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
 import com.devready.common.enums.InterviewModule;
@@ -79,8 +73,6 @@ public class InterviewServiceImpl implements InterviewService {
     private final CvAnalysisRepository cvAnalysisRepository;
     private final CvDataRepository cvDataRepository;
     private final ResumeService resumeService;
-    private final QuizRepository quizRepository;
-    private final FlashcardSetRepository flashcardSetRepository;
 
     private final InterviewAiEngine aiEngine;
     private final InterviewStateMachine stateMachine;
@@ -521,7 +513,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElseGet(() -> InterviewAnswer.builder().question(question).build());
 
         answer.setTranscriptText(request.getAnswerText());
-        answer.setAudioUrl(request.getAudioUrl());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
         // 2. Tra cứu Đáp án chuẩn (Ground Truth - answer_detail & code_examples) từ Ngân hàng câu hỏi
@@ -606,17 +597,17 @@ public class InterviewServiceImpl implements InterviewService {
                 }
             }
             optimalAnswer = sb.toString();
-        } else if (evaluation != null && evaluation.getSuggestedAnswer() != null && !evaluation.getSuggestedAnswer().isBlank()) {
+        } else if (question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank() && !isGenericPlaceholder(question.getSampleAnswer())) {
+            optimalAnswer = question.getSampleAnswer();
+        } else if (evaluation != null && evaluation.getSuggestedAnswer() != null && !evaluation.getSuggestedAnswer().isBlank() && !isGenericPlaceholder(evaluation.getSuggestedAnswer())) {
             optimalAnswer = evaluation.getSuggestedAnswer();
         } else {
-            optimalAnswer = "Nên phân tích rõ nguyên lý hoạt động, cấu trúc xử lý thực tế và các trường hợp ngoại lệ liên quan.";
+            optimalAnswer = lookupSampleAnswer(question);
         }
 
         answer.setScore(evaluation.getScore());
         answer.setFeedback(evaluation.getFeedback());
         answer.setSuggestedAnswer(optimalAnswer);
-        answer.setPolishedAnswer(evaluation.getPolishedAnswer());
-        answer.setKeyImprovements(evaluation.getKeyImprovements());
         answer = answerRepository.save(answer);
 
         // 3. Xử lý nâng cấp độ khó câu hỏi kỹ thuật (Cơ bản -> Trung bình) khi trả lời điểm cao
@@ -969,8 +960,6 @@ public class InterviewServiceImpl implements InterviewService {
         report.setOverallSummary(reportResult.getOverallSummary());
         report.setStrengths(writeJsonString(reportResult.getStrengths()));
         report.setWeaknesses(writeJsonString(reportResult.getWeaknesses()));
-        report.setStarBreakdown(writeJsonString(reportResult.getStarBreakdown()));
-        report.setActionPlan(writeJsonString(reportResult.getActionPlan()));
         report.setTechnicalDetails(writeJsonString(reportResult.getTechnicalDetails()));
         report.setTechnicalTip(reportResult.getTechnicalTip());
         report.setProblemSolvingDetails(writeJsonString(reportResult.getProblemSolvingDetails()));
@@ -981,9 +970,6 @@ public class InterviewServiceImpl implements InterviewService {
         report.setFocusTip(reportResult.getFocusTip());
         report.setAttireDetails(writeJsonString(reportResult.getAttireDetails()));
         report.setAttireTip(reportResult.getAttireTip());
-
-        List<RecommendedResourceDto> recommendedResources = buildRecommendedResources(session, reportResult.getWeaknesses());
-        report.setRecommendedResources(writeJsonString(recommendedResources));
         report.setUnassessedCompetencies(session.getUnassessedCompetencies());
 
         report = reportRepository.save(report);
@@ -1449,7 +1435,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String sampleAnswer = q.getSampleAnswer();
-        if (sampleAnswer == null || sampleAnswer.isBlank()) {
+        if (isGenericPlaceholder(sampleAnswer)) {
             sampleAnswer = lookupSampleAnswer(q);
         }
 
@@ -1481,7 +1467,7 @@ public class InterviewServiceImpl implements InterviewService {
         if (a == null) return null;
 
         String suggestedAnswer = a.getSuggestedAnswer();
-        if (suggestedAnswer == null || suggestedAnswer.isBlank()) {
+        if (isGenericPlaceholder(suggestedAnswer)) {
             suggestedAnswer = lookupSampleAnswer(q);
         }
 
@@ -1489,15 +1475,22 @@ public class InterviewServiceImpl implements InterviewService {
                 .id(a.getId())
                 .questionId(a.getQuestion() != null ? a.getQuestion().getId() : (q != null ? q.getId() : null))
                 .transcriptText(a.getTranscriptText())
-                .audioUrl(a.getAudioUrl())
                 .durationSeconds(a.getDurationSeconds())
                 .score(a.getScore())
                 .feedback(a.getFeedback())
                 .suggestedAnswer(suggestedAnswer)
-                .polishedAnswer(a.getPolishedAnswer())
-                .keyImprovements(a.getKeyImprovements())
                 .answeredAt(a.getAnsweredAt())
                 .build();
+    }
+
+    private boolean isGenericPlaceholder(String text) {
+        if (text == null || text.isBlank()) return true;
+        String lower = text.trim().toLowerCase();
+        return lower.contains("nên nêu rõ nguyên lý hoạt động")
+                || lower.contains("nên giải thích rõ cơ chế")
+                || lower.contains("nên chuẩn bị kỹ các khái niệm")
+                || lower.contains("câu trả lời tối ưu nên giải thích")
+                || lower.contains("nên phân tích rõ nguyên lý hoạt động");
     }
 
     private String lookupSampleAnswer(InterviewQuestion q) {
@@ -1539,11 +1532,18 @@ public class InterviewServiceImpl implements InterviewService {
         QuestionType type = q.getQuestionType();
 
         if (type == QuestionType.SITUATIONAL) {
-            return "Lời giải mẫu & Quy trình xử lý sự cố chuẩn:\n" +
-                   "1. Giám sát & Cô lập sự cố: Kiểm tra Metrics, APM, Logs hệ thống để xác định vị trí và nguyên nhân gây lỗi/nghẽn.\n" +
-                   "2. Biện pháp ứng cứu tức thời: Kích hoạt cơ chế dự phòng (Rollback phiên bản ổn định, scale pod, kích hoạt read-replica / Redis cache, hoặc áp dụng Rate Limiting / Circuit Breaker).\n" +
-                   "3. Khắc phục triệt để nguyên nhân gốc (Root cause): Tối ưu hóa câu truy vấn, đánh chỉ mục (Index) chính xác, vá lỗi rò rỉ bộ nhớ hoặc điều chỉnh Connection Pool.\n" +
-                   "4. Đánh giá sau sự cố (Post-mortem): Ghi nhận tài liệu, thiết lập cảnh báo sớm chủ động để không tái diễn sự cố tương tự.\n" +
+            return "Lời giải mẫu & Quy trình 4 bước xử lý tình huống sự cố thực tế chuẩn mực:\n\n" +
+                   "1. Khoanh vùng & Xác định nguyên nhân (Detection & Isolation):\n" +
+                   "- Ngay khi phát hiện sự cố, em sẽ kiểm tra hệ thống giám sát (APM, Prometheus, Grafana) và tra cứu Logs tập trung để xác định endpoint/dịch vụ phát sinh lỗi hoặc nghẽn.\n" +
+                   "- Tái hiện lỗi trên môi trường staging/local (nếu có thể) hoặc đối chiếu các bản commit/deploy gần nhất.\n\n" +
+                   "2. Biện pháp ứng cứu tức thời (Mitigation):\n" +
+                   "- Nếu lỗi phát sinh sau đợt deploy mới: Ngay lập tức thực hiện Rollback về phiên bản ổn định gần nhất để bảo vệ trải nghiệm của người dùng.\n" +
+                   "- Nếu do quá tải lưu lượng: Kích hoạt Rate Limiting / Circuit Breaker, bổ sung cache tạm thời hoặc scale thêm instance phục vụ.\n\n" +
+                   "3. Khắc phục triệt để nguyên nhân gốc (Root Cause Analysis - RCA):\n" +
+                   "- Kiểm tra và tối ưu câu truy vấn cơ sở dữ liệu (đánh chỉ mục Index, triệt tiêu N+1 queries), giải phóng bộ nhớ (vá memory leak), điều chỉnh Connection Pool hoặc sửa đổi logic thuật toán bị nghẽn.\n" +
+                   "- Bổ sung automated unit tests và integration tests bao phủ trường hợp biên (edge cases) vừa phát hiện.\n\n" +
+                   "4. Đúc kết bài học & Phòng ngừa tái diễn (Post-Mortem):\n" +
+                   "- Viết tài liệu ghi nhận sự cố, bổ sung ngưỡng cảnh báo tự động (Alert thresholds) để phát hiện sớm bất thường trước khi người dùng bị ảnh hưởng.\n" +
                    (!keywords.isBlank() ? "\n*Thuật ngữ kỹ thuật trọng tâm:* " + keywords : "");
         } else if (type == QuestionType.BEHAVIORAL) {
             return "Khung câu trả lời mẫu chuẩn theo mô hình STAR:\n" +
@@ -1553,10 +1553,12 @@ public class InterviewServiceImpl implements InterviewService {
                    "- Result (Kết quả): Bài toán được giải quyết trọn vẹn, tính năng phát hành đúng tiến độ và tăng cường sự tin cậy trong nội bộ nhóm.\n" +
                    (!keywords.isBlank() ? "\n*Kỹ năng & Từ khóa trọng tâm:* " + keywords : "");
         } else if (type == QuestionType.WARM_UP) {
-            return "Khung câu trả lời giới thiệu bản thân mẫu:\n" +
-                   "Trình bày mạch lạc trong 2-3 phút: Tên, học vấn/chuyên ngành, các công nghệ và kỹ năng cốt lõi sở trường, 1-2 dự án tiêu biểu bạn đã trực tiếp xây dựng (nêu bật vai trò, giải pháp kỹ thuật và kết quả đạt được), cùng định hướng phát triển và mục tiêu cống hiến cho vị trí ứng tuyển.";
+            return "Bài giới thiệu bản thân mẫu mực:\n\n" +
+                   "Dạ em chào anh/chị. Em tên là [Họ và Tên], tốt nghiệp chuyên ngành Công nghệ Thông tin.\n\n" +
+                   "- Về chuyên môn kỹ thuật: Em định hướng phát triển chuyên sâu, làm chủ các công nghệ nền tảng, có thói quen viết clean code và sử dụng thành thạo Git.\n\n" +
+                   "- Về dự án thực tế: Trong đồ án tốt nghiệp/dự án gần nhất, em trực tiếp thiết kế module chính, tích hợp RESTful API và tối ưu hóa trải nghiệm người dùng.\n\n" +
+                   "- Về mục tiêu cống hiến: Em mong muốn được gia nhập công ty để mang những kiến thức đã tích lũy đóng góp vào sản phẩm thực tế, đồng thời học hỏi thêm từ đội ngũ kỹ sư giàu kinh nghiệm.";
         }
-
         return "Lời giải mẫu & Hướng dẫn kỹ thuật:\n" +
                "1. Khái niệm cốt lõi: Giải thích định nghĩa, bản chất và nguyên lý vận hành ngầm (Under the hood) của công nghệ.\n" +
                "2. Cơ chế hoạt động: Phân tích luồng xử lý dữ liệu, ưu điểm, nhược điểm và sự đánh đổi (trade-off).\n" +
@@ -1565,18 +1567,6 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private InterviewReportResponse mapToReportResponse(InterviewReport r) {
-        List<RecommendedResourceDto> recommendedResourcesList = Collections.emptyList();
-        if (r.getRecommendedResources() != null && !r.getRecommendedResources().isBlank()) {
-            try {
-                recommendedResourcesList = objectMapper.readValue(
-                        r.getRecommendedResources(),
-                        new TypeReference<List<RecommendedResourceDto>>() {}
-                );
-            } catch (Exception e) {
-                log.debug(">>> [Interview] Lỗi đọc JSON recommendedResources: {}", e.getMessage());
-            }
-        }
-
         UUID cvId = (r.getSession() != null) ? r.getSession().getCvId() : null;
         UUID cvAnalysisId = null;
         if (cvId != null) {
@@ -1660,9 +1650,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .strengths(readJsonList(r.getStrengths()))
                 .weaknesses(readJsonList(r.getWeaknesses()))
                 .overallSummary(r.getOverallSummary())
-                .starBreakdown(readJsonList(r.getStarBreakdown()))
-                .actionPlan(readJsonList(r.getActionPlan()))
-                .recommendedResources(recommendedResourcesList)
                 .unassessedCompetencies(readJsonList(r.getUnassessedCompetencies()))
                 .technicalDetails(techDetails)
                 .technicalTip(techTip)
@@ -1676,107 +1663,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .attireTip(attTip)
                 .evaluatedAt(r.getEvaluatedAt())
                 .build();
-    }
-
-    private List<RecommendedResourceDto> buildRecommendedResources(InterviewSession session, List<String> weaknesses) {
-        List<RecommendedResourceDto> resources = new ArrayList<>();
-        Set<String> searchKeywords = new LinkedHashSet<>();
-
-        // 1. Thu thập từ khóa từ vị trí ứng tuyển
-        if (session.getPosition() != null && !session.getPosition().isBlank()) {
-            searchKeywords.add(session.getPosition().trim());
-        }
-
-        // 2. Thu thập từ khóa từ điểm yếu
-        if (weaknesses != null) {
-            for (String w : weaknesses) {
-                if (w != null && !w.isBlank()) {
-                    String clean = w.replaceAll("(?i)(lỗ hổng|kiến thức về|kỹ năng|cần cải thiện|cần ôn tập|chưa nắm vững|yếu về|về)\\s*", "").trim();
-                    if (!clean.isBlank() && clean.length() < 30) {
-                        searchKeywords.add(clean);
-                    }
-                }
-            }
-        }
-
-        // 3. Tìm Quizzes phù hợp
-        if (quizRepository != null) {
-            for (String kw : searchKeywords) {
-                if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
-                try {
-                    List<Quiz> quizzes = quizRepository.findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(kw);
-                    if (quizzes.isEmpty()) {
-                        quizzes = quizRepository.findTop3ByIsActiveTrueAndTitleContainingIgnoreCase(kw);
-                    }
-                    for (Quiz q : quizzes) {
-                        boolean alreadyAdded = resources.stream()
-                                .anyMatch(r -> "QUIZ".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), q.getId()));
-                        if (!alreadyAdded) {
-                            resources.add(RecommendedResourceDto.builder()
-                                    .resourceType("QUIZ")
-                                    .resourceId(q.getId())
-                                    .title(q.getTitle())
-                                    .topic(q.getTopic())
-                                    .targetUrl("/quizzes/" + q.getId() + "/take")
-                                    .matchedWeakness("Luyện trắc nghiệm củng cố: " + (q.getTopic() != null ? q.getTopic() : kw))
-                                    .build());
-                        }
-                        if (resources.stream().filter(r -> "QUIZ".equals(r.getResourceType())).count() >= 3) break;
-                    }
-                } catch (Exception ex) {
-                    log.debug(">>> Lỗi query Quiz cho từ khóa {}: {}", kw, ex.getMessage());
-                }
-            }
-
-            // Fallback: Nếu chưa có Quiz nào, lấy 2 quiz active bất kỳ để ứng viên luyện tập
-            if (resources.stream().noneMatch(r -> "QUIZ".equals(r.getResourceType()))) {
-                try {
-                    var defaultQuizzes = quizRepository.findByIsActiveTrue(PageRequest.of(0, 2)).getContent();
-                    for (Quiz q : defaultQuizzes) {
-                        resources.add(RecommendedResourceDto.builder()
-                                .resourceType("QUIZ")
-                                .resourceId(q.getId())
-                                .title(q.getTitle())
-                                .topic(q.getTopic())
-                                .targetUrl("/quizzes/" + q.getId() + "/take")
-                                .matchedWeakness("Đề xuất luyện tập tổng hợp")
-                                .build());
-                    }
-                } catch (Exception ignored) {}
-            }
-        }
-
-        // 4. Tìm Flashcard Sets phù hợp
-        if (flashcardSetRepository != null) {
-            for (String kw : searchKeywords) {
-                if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
-                try {
-                    var flashcards = flashcardSetRepository.findByTopicContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
-                    if (flashcards.isEmpty()) {
-                        flashcards = flashcardSetRepository.findByTitleContainingIgnoreCase(kw, PageRequest.of(0, 2)).getContent();
-                    }
-                    for (FlashcardSet fs : flashcards) {
-                        boolean alreadyAdded = resources.stream()
-                                .anyMatch(r -> "FLASHCARD".equals(r.getResourceType()) && Objects.equals(r.getResourceId(), fs.getId()));
-                        if (!alreadyAdded) {
-                            resources.add(RecommendedResourceDto.builder()
-                                    .resourceType("FLASHCARD")
-                                    .resourceId(fs.getId())
-                                    .title(fs.getTitle())
-                                    .topic(fs.getTopic())
-                                    .targetUrl("/flashcards/" + fs.getId() + "/study")
-                                    .matchedWeakness("Bộ thẻ ghi nhớ thuật ngữ: " + (fs.getTopic() != null ? fs.getTopic() : kw))
-                                    .build());
-                        }
-                        if (resources.stream().filter(r -> "FLASHCARD".equals(r.getResourceType())).count() >= 2) break;
-                    }
-                } catch (Exception ex) {
-                    log.debug(">>> Lỗi query Flashcard cho từ khóa {}: {}", kw, ex.getMessage());
-                }
-            }
-        }
-
-        return resources;
     }
 
     private QuestionType parseQuestionType(String str) {

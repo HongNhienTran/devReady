@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, RefreshCw, Download, FileSpreadsheet } from 'lucide-react';
+import { Search, RefreshCw, Download, FileSpreadsheet, Briefcase } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -13,6 +13,7 @@ interface InterviewFilterBarProps {
   onStatusChange: (val: string) => void;
   onExportExcel: () => void;
   onExportCsv: () => void;
+  onManageSampleJds?: () => void;
 }
 
 export const InterviewFilterBar: React.FC<InterviewFilterBarProps> = ({
@@ -24,6 +25,7 @@ export const InterviewFilterBar: React.FC<InterviewFilterBarProps> = ({
   onStatusChange,
   onExportExcel,
   onExportCsv,
+  onManageSampleJds,
 }) => {
   return (
     <Card className="p-3.5 bg-white border-slate-200 shadow-xs">
@@ -35,6 +37,18 @@ export const InterviewFilterBar: React.FC<InterviewFilterBarProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {onManageSampleJds && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onManageSampleJds}
+              leftIcon={<Briefcase className="w-3.5 h-3.5 text-blue-600" />}
+              className="border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 h-8 text-xs font-semibold shadow-xs"
+            >
+              Quản lý JD Mẫu
+            </Button>
+          )}
+
           <Button
             variant="secondary"
             size="sm"

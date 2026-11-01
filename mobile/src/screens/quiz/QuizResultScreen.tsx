@@ -962,6 +962,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
+  codeSnippetHeader: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
+    paddingBottom: 4,
+    marginBottom: 8,
+  },
+  codeSnippetTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 1,
+  },
   codeSnippetText: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontSize: 11,

@@ -2,12 +2,8 @@ import React, { useRef, useState, useEffect } from 'react';
 import {
   UploadCloud,
   FileText,
-  CheckCircle2,
-  Calendar,
-  HardDrive,
   FolderGit2,
-  Trash2,
-  Plus
+  X,
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
 import { CvDocTypeIcon } from '@/components/shared/CvDocTypeIcon';
@@ -38,7 +34,6 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
     if (resumes && resumes.length > 0) {
       if (!selectedFile) {
         setActiveTab('EXISTING');
-        // Nếu chưa có CV nào được chọn, tự động gán CV mặc định hoặc CV đầu tiên
         if (!selectedCvId) {
           const defaultCv = resumes.find((c) => c.isDefault) || resumes[0];
           if (defaultCv) {
@@ -59,20 +54,6 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
     return `${(bytes / (k * k)).toFixed(1)} MB`;
   };
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return 'Mới tải lên';
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -82,7 +63,7 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
 
   const processSelectedFile = (file: File) => {
     const validExtensions = ['.pdf', '.docx', '.doc'];
-    const hasValidExt = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    const hasValidExt = validExtensions.some((ext) => file.name.toLowerCase().endsWith(ext));
 
     if (hasValidExt || file.type === 'application/pdf' || file.type.includes('word')) {
       if (file.size > 20 * 1024 * 1024) {
@@ -149,10 +130,11 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('EXISTING')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'EXISTING'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'EXISTING'
+              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
+          }`}
         >
           <FileText className="w-4 h-4" />
           <span>Kho CV Của Bạn ({resumes?.length || 0})</span>
@@ -161,17 +143,18 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('UPLOAD_NEW')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'UPLOAD_NEW'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'UPLOAD_NEW'
+              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
+          }`}
         >
           <UploadCloud className="w-4 h-4" />
           <span>Tải File Mới Từ Máy</span>
         </button>
       </div>
 
-      {/* Tab 1 Content: Danh sách CV đã có trong tài khoản */}
+      {/* Tab 1 Content: Danh sách CV đã có trong tài khoản (Clean & tối giản như Luyện phỏng vấn) */}
       {activeTab === 'EXISTING' && (
         <div className="space-y-3">
           {resumes && resumes.length > 0 ? (
@@ -185,50 +168,21 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
                       onSelectCvId(cv.id);
                       onFileSelect(null);
                     }}
-                    className={`relative p-3.5 sm:p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${isSelected
+                    className={`relative p-3.5 sm:p-4 rounded-xl border transition cursor-pointer flex items-center gap-3 ${
+                      isSelected
                         ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-500'
                         : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
-                      }`}
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CvDocTypeIcon fileName={cv.fileName} />
-                        <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
-                            {cv.fileName}
-                          </h4>
-                          <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                            <span className="flex items-center gap-1">
-                              <HardDrive className="w-3 h-3" />
-                              {formatFileSize(cv.fileSize)}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {formatDate(cv.uploadedAt)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Selection Radio / Check icon */}
-                      <div
-                        className={`w-4 h-4 rounded-full flex items-center justify-center border transition shrink-0 mt-0.5 ${isSelected
-                            ? 'bg-brand-600 border-brand-600 text-white'
-                            : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-700'
-                          }`}
+                    <CvDocTypeIcon fileName={cv.fileName} />
+                    <div className="min-w-0">
+                      <h4
+                        className="text-sm font-bold text-slate-900 dark:text-white truncate"
+                        title={cv.fileName}
                       >
-                        {isSelected && <CheckCircle2 className="w-3 h-3" />}
-                      </div>
+                        {cv.fileName}
+                      </h4>
                     </div>
-
-                    {/* Bottom Badges */}
-                    {cv.isDefault && (
-                      <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
-                        <span className="px-2 py-0.5 rounded bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 text-[10px] font-bold">
-                          CV Mặc Định
-                        </span>
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -247,8 +201,8 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
                 onClick={() => setActiveTab('UPLOAD_NEW')}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                <span>Tải CV mới ngay</span>
+                <UploadCloud className="w-4 h-4" />
+                <span>Tải CV Lên Ngay</span>
               </button>
             </div>
           )}
@@ -257,39 +211,33 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
 
       {/* Tab 2 Content: Tải tệp CV mới từ máy */}
       {activeTab === 'UPLOAD_NEW' && (
-        <div>
+        <div className="space-y-3">
           {selectedFile ? (
-            /* Selected New File Card Preview */
-            <div className="p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-300 dark:border-brand-800 flex items-center justify-between gap-3 shadow-xs">
+            /* Selected File Display Banner */
+            <div className="flex items-center justify-between p-4 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border-2 border-brand-500 shadow-sm">
               <div className="flex items-center gap-3 min-w-0">
-                <CvDocTypeIcon fileName={selectedFile.name} size="md" />
+                <CvDocTypeIcon fileName={selectedFile.name} />
                 <div className="min-w-0">
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  <h4
+                    className="text-sm font-bold text-slate-900 dark:text-white truncate"
+                    title={selectedFile.name}
+                  >
                     {selectedFile.name}
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatFileSize(selectedFile.size)} • Sẵn sàng tải lên & phân tích
+                    {formatFileSize(selectedFile.size)} • Sẵn sàng phân tích
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Đổi file
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearFile}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                  title="Xóa tệp này"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleClearFile}
+                className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                title="Hủy chọn file này"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
           ) : (
             /* Drag and Drop Zone */
@@ -298,21 +246,25 @@ export const ResumeStep2Upload: React.FC<ResumeStep2UploadProps> = ({
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`p-8 sm:p-10 rounded-2xl border-2 border-dashed text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-3.5 ${isDragOver
-                  ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30 scale-[1.01]'
-                  : 'border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 hover:border-brand-400 dark:hover:border-brand-500 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                }`}
+              className={`p-8 rounded-2xl border-2 border-dashed text-center space-y-3 cursor-pointer transition-all duration-200 ${
+                isDragOver
+                  ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
+                  : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center shadow-xs">
-                <UploadCloud className="w-7 h-7" />
+              <div className="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto shadow-sm">
+                <UploadCloud className="w-6 h-6" />
               </div>
 
               <div className="space-y-1">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  Kéo thả tệp CV vào đây hoặc <span className="text-brand-600 dark:text-brand-400 underline">duyệt từ máy</span>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  Kéo thả tệp CV vào đây, hoặc{' '}
+                  <span className="text-brand-600 dark:text-brand-400 underline">
+                    duyệt từ thiết bị
+                  </span>
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Hỗ trợ định dạng PDF (.pdf), Word (.docx, .doc) dung lượng tối đa 20MB
+                  Hỗ trợ các tệp: .pdf, .docx, .doc (Tối đa 20MB)
                 </p>
               </div>
             </div>

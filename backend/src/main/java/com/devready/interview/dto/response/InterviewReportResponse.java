@@ -67,15 +67,6 @@ public class InterviewReportResponse {
     @Schema(description = "Đoạn văn nhận xét tổng quan chuyên nghiệp của CTO")
     private String overallSummary;
 
-    @Schema(description = "Chi tiết phân tích năng lực 4 thành phần theo mô hình STAR (Situation, Task, Action, Result)")
-    private List<String> starBreakdown;
-
-    @Schema(description = "Lộ trình khắc phục kỹ năng 3 bước (Personalized Action Plan)")
-    private List<String> actionPlan;
-
-    @Schema(description = "Danh sách tài nguyên học tập đề xuất (Quiz, Flashcard) giúp bù đắp lỗ hổng kiến thức")
-    private List<RecommendedResourceDto> recommendedResources;
-
     @Schema(description = "Thời điểm hoàn tất đánh giá")
     private Instant evaluatedAt;
 

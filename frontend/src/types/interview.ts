@@ -39,7 +39,6 @@ export interface StartInterviewRequest {
 export interface SubmitAnswerRequest {
   questionId: string;
   answerText?: string;
-  audioUrl?: string;
   durationSeconds?: number;
 }
 
@@ -48,26 +47,14 @@ export interface FinishInterviewRequest {
   attireScore?: number;
 }
 
-export interface RecommendedResource {
-  resourceType: 'QUIZ' | 'FLASHCARD' | string;
-  resourceId?: string;
-  title: string;
-  topic?: string;
-  targetUrl: string;
-  matchedWeakness?: string;
-}
-
 export interface InterviewAnswer {
   id: string;
   questionId: string;
   transcriptText: string;
-  audioUrl?: string;
   durationSeconds: number;
   score?: number;
   feedback?: string;
   suggestedAnswer?: string;
-  polishedAnswer?: string;
-  keyImprovements?: string;
   answeredAt: string;
 }
 
@@ -132,10 +119,7 @@ export interface InterviewReport {
   strengths: string[];
   weaknesses: string[];
   overallSummary: string;
-  starBreakdown: string[];
-  actionPlan: string[];
   unassessedCompetencies?: string;
-  recommendedResources?: RecommendedResource[];
   technicalDetails?: string[];
   technicalTip?: string;
   problemSolvingDetails?: string[];
@@ -187,3 +171,14 @@ export interface InterviewProgressionAnalytics {
   persistentStrengths: string[];
 }
 
+
+export interface SampleJd {
+  id: string;
+  title: string;
+  position: string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  updatedAt?: string;
+}

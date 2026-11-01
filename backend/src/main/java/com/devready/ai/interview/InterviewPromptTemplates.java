@@ -92,6 +92,10 @@ public final class InterviewPromptTemplates {
             4. Câu cuối cùng (Chỉ dành cho Fresher, Loại: BEHAVIORAL, Module: LEARNING_OWNERSHIP): Câu hỏi tình huống làm việc nhóm, giao tiếp hoặc xử lý tiến độ theo chuẩn STAR.
 
             Mỗi câu hỏi có mục tiêu đánh giá competency, thời lượng dự kiến estimatedDurationMinutes (2-5 phút) và rubric chấm điểm 1-5.
+            LƯU Ý ĐẶC BIỆT VỀ "sampleAnswer": BẮT BUỘC phải là một lời giải mẫu hoàn chỉnh, chi tiết và chuẩn mực để ứng viên học hỏi cách trả lời:
+            - Đối với câu tình huống (SITUATIONAL): Trình bày lời giải mẫu chi tiết theo 4 bước xử lý sự cố (1. Khoanh vùng & Xác định nguyên nhân -> 2. Biện pháp ứng phó tức thời -> 3. Khắc phục triệt để nguyên nhân gốc -> 4. Bài học & Phòng ngừa).
+            - Đối với câu khởi động (WARM_UP): Bài giới thiệu bản thân mẫu mực dành cho Intern/Fresher (Họ tên, chuyên ngành, công nghệ sở trường, dự án tiêu biểu và mục tiêu cống hiến).
+            - Đối với câu kỹ thuật (TECHNICAL): Giải thích rõ bản chất, cơ chế hoạt động, ví dụ áp dụng thực tế và lưu ý quan trọng.
 
             BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
             {
@@ -146,6 +150,7 @@ public final class InterviewPromptTemplates {
             {
               "score": 75.0,
               "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
+              "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế).",
               "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
               "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null
@@ -174,6 +179,7 @@ public final class InterviewPromptTemplates {
             {
               "score": 75.0,
               "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
+              "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế).",
               "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
               "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null

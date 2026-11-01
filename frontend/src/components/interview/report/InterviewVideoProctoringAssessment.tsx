@@ -9,6 +9,12 @@ interface InterviewVideoProctoringAssessmentProps {
 export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctoringAssessmentProps> = ({
   report,
 }) => {
+  const getBarColor = (score: number) => {
+    if (score >= 85) return 'bg-emerald-500';
+    if (score >= 70) return 'bg-blue-500';
+    return 'bg-rose-500';
+  };
+
   const focusScore = Math.round(report.focusScore || 0);
   const attireScore = Math.round(report.attireScore || 0);
 
@@ -104,15 +110,13 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
 
   return (
     <div className="space-y-5">
-
-
       {/* 2 Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
         {videoPillars.map((pillar, idx) => {
           return (
             <div
               key={idx}
-              className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#D9E2EF] dark:border-slate-800 shadow-[0_2px_8px_rgba(23,36,58,0.04)] dark:shadow-none flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] hover:-translate-y-0.5 dark:shadow-none flex flex-col justify-between transition-all duration-200"
             >
               <div>
                 {/* 1. Competency Title & Icon */}
@@ -125,7 +129,7 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
                         className="w-full h-full object-contain"
                       />
                     </div>
-                    <h3 className="text-[20px] sm:text-[21px] font-semibold text-[#17243A] dark:text-white leading-[1.4]">
+                    <h3 className="text-[22px] sm:text-[24px] font-bold text-[#17243A] dark:text-white leading-[1.35]">
                       {pillar.title}
                     </h3>
                   </div>
@@ -145,7 +149,7 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
                   {/* 2. Progress Bar */}
                   <div className="w-full h-2 bg-[#E5EBF3] dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#2458D3] rounded-full transition-all duration-300"
+                      className={`h-full ${getBarColor(pillar.score)} rounded-full transition-all duration-300`}
                       style={{
                         width: `${Math.min(100, Math.max(0, pillar.score))}%`,
                       }}
@@ -153,10 +157,10 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
                   </div>
                 </div>
 
-                {/* 3. NHẬN ĐỊNH Section */}
+                {/* 3. NHẬN XÉT Section */}
                 <div className="space-y-3.5">
-                  <div className="text-[14px] sm:text-[15px] font-bold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
-                    NHẬN ĐỊNH
+                  <div className="text-[15px] sm:text-[16px] font-extrabold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
+                    NHẬN XÉT
                   </div>
                   <div className="space-y-4">
                     {pillar.info.details.map((item, i) => (
@@ -176,8 +180,8 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
               {/* 4. KẾ HOẠCH CẢI THIỆN Section */}
               <div className="mt-6 pt-5 border-t border-[#D9E2EF] dark:border-slate-800">
                 <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/40 border border-[#D9E2EF] dark:border-slate-800/80 space-y-3.5">
-                  <div className="text-[14px] sm:text-[15px] font-bold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
-                    KẾ HOẠCH CẢI THIỆN
+                  <div className="text-[15px] sm:text-[16px] font-extrabold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
+                    GỢI Ý CẢI THIỆN
                   </div>
                   <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#17243A] dark:text-slate-100 font-semibold">
                     {pillar.info.tip}

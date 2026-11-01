@@ -40,7 +40,8 @@ public class SecurityConfig {
             "/public/**",
             "/quizzes",
             "/quizzes/**",
-            "/interviews/tts"
+            "/interviews/tts",
+            "/interviews/sample-jds"
     };
 
     @Bean

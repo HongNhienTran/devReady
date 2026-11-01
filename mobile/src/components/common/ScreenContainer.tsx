@@ -6,6 +6,7 @@ import {
   ViewStyle,
   KeyboardAvoidingView,
   Platform,
+  RefreshControlProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, SPACING } from '../../constants/theme';
@@ -16,6 +17,7 @@ interface ScreenContainerProps {
   style?: ViewStyle;
   contentContainerStyle?: ViewStyle;
   safeAreaEdges?: ('top' | 'right' | 'bottom' | 'left')[];
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 }
 
 export const ScreenContainer: React.FC<ScreenContainerProps> = ({
@@ -24,6 +26,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   style,
   contentContainerStyle,
   safeAreaEdges = ['top', 'left', 'right'],
+  refreshControl,
 }) => {
   return (
     <SafeAreaView edges={safeAreaEdges} style={[styles.container, style]}>
@@ -37,6 +40,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
             contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
           >
             {children}
           </ScrollView>
@@ -60,11 +64,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
+    padding: SPACING.lg,
+    flexGrow: 1,
   },
   content: {
     flex: 1,
-    padding: SPACING.md,
+    padding: SPACING.lg,
   },
 });

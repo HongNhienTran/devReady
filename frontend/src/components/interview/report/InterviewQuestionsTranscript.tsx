@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Eye,
-  EyeOff,
+  ClipboardCheck,
+  HelpCircle,
+  ListChecks,
+  MessageSquare,
 } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
@@ -15,7 +19,7 @@ interface InterviewQuestionsTranscriptProps {
 export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscriptProps> = ({
   questions = [],
 }) => {
-  // Mặc định ẩn toàn bộ phần chi tiết để tránh làm trang báo cáo quá dài
+  // Mặc định ẩn toàn bộ phần chi tiết để giữ bố cục trang báo cáo gọn gàng
   const [isSectionOpen, setIsSectionOpen] = useState<boolean>(false);
 
   const [expandedId, setExpandedId] = useState<string | null>(
@@ -33,57 +37,50 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   };
 
   const getScoreBadgeClass = (score: number) => {
-    if (score >= 80) {
-      return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+    if (score >= 85) {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200/90 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+    }
+    if (score >= 70) {
+      return 'bg-blue-50 text-blue-700 border-blue-200/90 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
     }
     if (score >= 50) {
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+      return 'bg-amber-50 text-amber-700 border-amber-200/90 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
     }
-    return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+    return 'bg-rose-50 text-rose-700 border-rose-200/90 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
   };
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-      {/* Header section with toggle button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              Chi Tiết Từng Câu Hỏi & Nhận Xét
-            </h2>
-            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-              {answeredCount}/{questions.length} đã trả lời
-            </span>
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] dark:shadow-none overflow-hidden transition-all duration-200">
+      {/* Clickable Section Header */}
+      <button
+        type="button"
+        onClick={() => setIsSectionOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between gap-3 p-5 sm:p-6 text-left cursor-pointer bg-slate-50/80 hover:bg-slate-100/80 dark:bg-slate-800/50 dark:hover:bg-slate-800/80 transition-colors"
+      >
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="w-9 h-9 rounded-xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <ListChecks className="w-5 h-5" />
           </div>
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Chi Tiết Từng Câu Hỏi
+          </h2>
+          <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/90 dark:border-blue-800">
+            {answeredCount}/{questions.length} đã trả lời
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsSectionOpen((prev) => !prev)}
-          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 shadow-xs ${isSectionOpen
-            ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600'
-            : 'bg-blue-600 hover:bg-blue-700 text-white'
+        <span className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 shadow-sm">
+          <ChevronDown
+            className={`w-4 h-4 text-slate-600 dark:text-slate-300 transition-transform duration-200 ${
+              isSectionOpen ? 'rotate-180' : ''
             }`}
-        >
-          {isSectionOpen ? (
-            <>
-              <EyeOff className="w-4 h-4" />
-              <span>Thu gọn danh sách</span>
-              <ChevronUp className="w-4 h-4" />
-            </>
-          ) : (
-            <>
-              <Eye className="w-4 h-4" />
-              <span>Xem chi tiết ({questions.length} câu)</span>
-              <ChevronDown className="w-4 h-4" />
-            </>
-          )}
-        </button>
-      </div>
+          />
+        </span>
+      </button>
 
       {/* Collapsible Questions List */}
       {isSectionOpen && (
-        <div className="space-y-4 pt-1 animate-fadeIn">
+        <div className="bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-4 border-t border-slate-200/80 dark:border-slate-800 animate-fadeIn">
           <div className="space-y-4">
             {questions.map((q) => {
               const isExpanded = expandedId === q.id;
@@ -91,7 +88,12 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                 q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
               );
               const score = q.answer?.score;
+              const roundedScore =
+                score !== undefined && score !== null ? Math.round(score) : null;
+              const isPlaceholder = (t?: string | null) => !t || !t.trim() || t.toLowerCase().includes('nên nêu rõ nguyên lý hoạt động') || t.toLowerCase().includes('nên giải thích rõ cơ chế') || t.toLowerCase().includes('nên chuẩn bị kỹ các khái niệm') || t.length < 35;
               const sampleAnswerText =
+                (!isPlaceholder(q.answer?.suggestedAnswer) && q.answer?.suggestedAnswer) ||
+                (!isPlaceholder(q.sampleAnswer) && q.sampleAnswer) ||
                 q.answer?.suggestedAnswer ||
                 q.sampleAnswer ||
                 'Đang cập nhật đáp án chuẩn và lời giải mẫu cho câu hỏi này.';
@@ -99,81 +101,86 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               return (
                 <div
                   key={q.id}
-                  className={`rounded-2xl border transition overflow-hidden ${isExpanded
-                    ? 'bg-slate-50/60 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-300 dark:border-slate-700'
-                    }`}
+                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                    isExpanded
+                      ? 'bg-white dark:bg-slate-900 border-blue-300/90 dark:border-blue-800/80 shadow-md ring-1 ring-blue-500/10'
+                      : 'bg-white dark:bg-slate-800/40 border-slate-200/95 dark:border-slate-700/80 hover:border-blue-300/80 dark:hover:border-slate-600 shadow-sm'
+                  }`}
                 >
-                  {/* Accordion Header */}
+                  {/* Accordion Question Header */}
                   <button
                     type="button"
                     onClick={() => toggleExpand(q.id)}
-                    className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left hover:bg-slate-100/60 dark:hover:bg-slate-800/80 transition cursor-pointer"
+                    className={`w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer ${
+                      isExpanded
+                        ? 'bg-blue-50/55 dark:bg-blue-950/30 hover:bg-blue-50/80 dark:hover:bg-blue-950/40'
+                        : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/70'
+                    }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-bold text-sm flex items-center justify-center shrink-0">
+                      <span
+                        className={`w-8 h-8 rounded-xl font-extrabold text-sm flex items-center justify-center shrink-0 transition-colors ${
+                          isExpanded
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800'
+                        }`}
+                      >
                         #{q.orderIndex}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {q.module && (
-                            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                              {q.module}
-                            </span>
-                          )}
-                          {q.category && (
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                              {q.category}
-                            </span>
-                          )}
-                          {q.isFollowUp && (
-                            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                              Câu hỏi đào sâu
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate mt-1">
-                          {q.content}
+                        <p
+                          className={`text-sm sm:text-base font-bold truncate ${
+                            isExpanded
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
+                          {q.content.replace(/```[a-zA-Z0-9#+_-]*[\s\S]*?```/g, ' [Đoạn mã code] ').replace(/\s+/g, ' ').trim()}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      {score !== undefined && score !== null ? (
+                      {roundedScore !== null ? (
                         <span
-                          className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-bold border ${getScoreBadgeClass(
-                            score
+                          className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-extrabold border shadow-sm ${getScoreBadgeClass(
+                            roundedScore
                           )}`}
                         >
-                          {score}/100
+                          {roundedScore}/100
                         </span>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200/70 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600">
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700">
                           Chưa trả lời
                         </span>
                       )}
                       {isExpanded ? (
-                        <ChevronUp className="w-5 h-5 text-slate-400" />
+                        <ChevronUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                       ) : (
                         <ChevronDown className="w-5 h-5 text-slate-400" />
                       )}
                     </div>
                   </button>
 
-                  {/* Accordion Content */}
+                  {/* Accordion Expanded Body */}
                   {isExpanded && (
-                    <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700/80 space-y-4">
-                      {/* Full Question Text */}
-                      <div className="space-y-2 p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-                        <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs tracking-wider">
-                          Nội dung câu hỏi:
-                        </span>
-                        <p className="text-slate-900 dark:text-slate-100 font-bold text-sm sm:text-base leading-relaxed">
-                          {q.content}
-                        </p>
+                    <div className="p-5 sm:p-6 bg-slate-50/55 dark:bg-slate-900/60 border-t border-blue-100/90 dark:border-slate-800 space-y-4">
+                      {/* 1. Nội dung câu hỏi (Blue Theme - Không dùng viền trái đậm) */}
+                      <div className="space-y-2.5 p-4 sm:p-5 rounded-xl bg-blue-50/55 dark:bg-blue-950/25 border border-blue-200/85 dark:border-blue-800/60">
+                        <div className="flex items-center gap-2">
+                          <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                          <span className="font-extrabold text-blue-800 dark:text-blue-300 uppercase text-xs tracking-wider">
+                            Nội dung câu hỏi
+                          </span>
+                        </div>
+                        <div className="text-slate-900 dark:text-slate-100 font-bold text-sm sm:text-base leading-relaxed">
+                          <FormattedInterviewContent content={q.content} />
+                        </div>
                         {q.rubric1To5 && (
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
-                            <strong className="text-slate-700 dark:text-slate-300">Tiêu chuẩn Rubric (1-5):</strong>{' '}
+                          <div className="mt-2 p-3 rounded-lg bg-white/85 dark:bg-slate-900/70 border border-blue-100 dark:border-blue-900/50 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <strong className="text-blue-800 dark:text-blue-300">
+                              Tiêu chuẩn đánh giá (Rubric 1-5):
+                            </strong>{' '}
                             <span>{q.rubric1To5}</span>
                           </div>
                         )}
@@ -182,112 +189,90 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                       {/* Khi ứng viên ĐÃ TRẢ LỜI */}
                       {hasAnswer ? (
                         <>
-                          {/* Candidate Answer */}
-                          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 space-y-2.5">
-                            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2.5">
-                              <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm uppercase tracking-wider">
+                          {/* 2. Câu trả lời của ứng viên (Crisp White + Teal Header - Không dùng màu tím) */}
+                          <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/95 dark:border-slate-700 shadow-sm space-y-2.5">
+                            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                              <MessageSquare className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                              <span className="font-extrabold text-teal-800 dark:text-teal-300 text-xs sm:text-[13px] uppercase tracking-wider">
                                 Câu trả lời của ứng viên
                               </span>
-                              {score !== undefined && score !== null && (
-                                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                  Điểm đạt được:{' '}
-                                  <strong className="font-black text-slate-900 dark:text-white text-sm">
-                                    {score}/100
-                                  </strong>
-                                </span>
-                              )}
                             </div>
-                            <div className="text-slate-800 dark:text-slate-200 font-medium text-sm sm:text-base leading-relaxed pt-1">
+                            <div className="text-slate-800 dark:text-slate-100 font-medium text-sm sm:text-[15px] leading-relaxed pt-0.5">
                               <FormattedInterviewContent
-                                content={q.answer?.transcriptText || 'Không ghi nhận được âm thanh / bản ghi.'}
+                                content={
+                                  q.answer?.transcriptText ||
+                                  'Không ghi nhận được âm thanh / bản ghi.'
+                                }
                               />
                             </div>
                           </div>
 
-                          {/* Feedback & Standard Answer Grid */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Feedback Frame */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-300 dark:border-slate-700 space-y-2.5">
-                              <div className="border-b border-slate-200 dark:border-slate-700 pb-2">
-                                <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Nhận xét & Đánh giá chuyên môn
+                          {/* 3 & 4. Nhận xét & Lời giải mẫu (Cột nhận xét gọn gàng hơn, ưu tiên không gian cho lời giải mẫu chi tiết) */}
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                            {/* Nhận xét (Warm Amber - Chiều rộng nhỏ hơn: 5/12 tablet, 4/12 desktop) */}
+                            <div className="md:col-span-5 lg:col-span-4 p-4 sm:p-5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/85 dark:border-amber-800/60 space-y-2.5">
+                              <div className="flex items-center gap-2 border-b border-amber-200/60 dark:border-amber-800/50 pb-2.5">
+                                <ClipboardCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                                <h4 className="font-extrabold text-xs sm:text-[13px] text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                                  Nhận xét
                                 </h4>
                               </div>
-                              <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                                {q.answer?.feedback || 'Chưa có nhận xét chi tiết cho câu hỏi này.'}
+                              <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                                {q.answer?.feedback ||
+                                  'Chưa có nhận xét chi tiết cho câu hỏi này.'}
                               </p>
                             </div>
 
-                            {/* Suggested Answer Frame */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-300 dark:border-slate-700 space-y-2.5">
-                              <div className="border-b border-slate-200 dark:border-slate-700 pb-2">
-                                <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Lời giải mẫu chuẩn
+                            {/* Lời giải mẫu (Fresh Emerald - Chiều rộng lớn hơn: 7/12 tablet, 8/12 desktop) */}
+                            <div className="md:col-span-7 lg:col-span-8 p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-2.5">
+                              <div className="flex items-center gap-2 border-b border-emerald-200/60 dark:border-emerald-800/50 pb-2.5">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
+                                  Lời giải mẫu
                                 </h4>
                               </div>
-                              <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+                              <div className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
                                 <FormattedInterviewContent content={sampleAnswerText} />
                               </div>
                             </div>
                           </div>
-
-                          {/* Polished Answer (Clean framing, no AI sparkles/purple gradients) */}
-                          {Boolean(q.answer?.polishedAnswer || q.answer?.keyImprovements) && (
-                            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 space-y-3">
-                              <div className="border-b border-slate-200 dark:border-slate-700 pb-2.5 flex items-center justify-between">
-                                <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Gợi ý trau chuốt câu trả lời tối ưu
-                                </h4>
-                                <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                  Tham khảo nâng cao
-                                </span>
-                              </div>
-                              {q.answer?.polishedAnswer && (
-                                <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-300 dark:border-slate-700">
-                                  <FormattedInterviewContent content={q.answer.polishedAnswer} />
-                                </div>
-                              )}
-                              {q.answer?.keyImprovements && (
-                                <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/50 text-xs text-blue-900 dark:text-blue-200 flex items-start gap-2">
-                                  <span className="font-bold shrink-0">Điểm cải thiện cốt lõi:</span>
-                                  <span className="font-medium">{q.answer.keyImprovements}</span>
-                                </div>
-                              )}
-                            </div>
-                          )}
                         </>
                       ) : (
                         /* Khi ứng viên CHƯA TRẢ LỜI */
                         <div className="space-y-4">
-                          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-start gap-3">
-                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold shrink-0 mt-0.5">
-                              Lưu ý
-                            </span>
-                            <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                              <strong>Chưa nhận được câu trả lời:</strong> Bạn đã bỏ qua hoặc chưa hoàn thành câu hỏi này trong phiên phỏng vấn. Bạn có thể đọc và tham khảo câu trả lời mẫu bên dưới để củng cố kỹ năng cho các phỏng vấn thực tế.
+                          <div className="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/85 dark:border-amber-800/60 flex items-start gap-3">
+                            <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                            <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                              <strong className="text-amber-900 dark:text-amber-300">
+                                Chưa nhận được câu trả lời:
+                              </strong>{' '}
+                              Bạn đã bỏ qua hoặc chưa hoàn thành câu hỏi này trong phiên phỏng vấn.
+                              Hãy tham khảo lời giải mẫu bên dưới để củng cố kiến thức cho các buổi
+                              phỏng vấn tiếp theo.
                             </div>
                           </div>
 
-                          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 space-y-3.5">
-                            <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700">
-                              <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                                Câu trả lời mẫu chuẩn
+                          <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-3">
+                            <div className="flex items-center gap-2 pb-2.5 border-b border-emerald-200/60 dark:border-emerald-800/50">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
+                                Lời giải mẫu tham khảo
                               </h4>
                             </div>
 
-                            <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+                            <div className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
                               <FormattedInterviewContent content={sampleAnswerText} />
                             </div>
 
                             {q.expectedKeywords && (
-                              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                              <div className="pt-3 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
                                   Từ khóa trọng tâm:
                                 </span>
                                 {q.expectedKeywords.split(',').map((kw, kwIdx) => (
                                   <span
                                     key={kwIdx}
-                                    className="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                                    className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-sm"
                                   >
                                     {kw.trim()}
                                   </span>
@@ -303,21 +288,8 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               );
             })}
           </div>
-
-          {/* Bottom collapse button */}
-          <div className="flex justify-center pt-3">
-            <button
-              type="button"
-              onClick={() => setIsSectionOpen(false)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer border border-slate-200 dark:border-slate-700"
-            >
-              <ChevronUp className="w-4 h-4" />
-              <span>Thu gọn phần chi tiết câu hỏi</span>
-            </button>
-          </div>
         </div>
       )}
     </div>
   );
 };
-

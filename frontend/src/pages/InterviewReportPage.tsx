@@ -142,11 +142,13 @@ export const InterviewReportPage: React.FC = () => {
       {/* 4. Hồ Sơ CV (Đặt ngay sau tiến trình phát triển) */}
       <InterviewCvReferenceCard report={report} session={session} />
 
-      {/* 5. CÁC NỘI DUNG NHẬN XÉT TƯƠNG ỨNG THEO ĐIỂM (Gắn liền với điểm tương ứng) */}
-      <InterviewPillarsBreakdown report={report} session={session} />
-      {isVideo && (
-        <InterviewVideoProctoringAssessment report={report} session={session} />
-      )}
+      {/* 5. CÁC NỘI DUNG NHẬN XÉT TƯƠNG ỨNG THEO ĐIỂM (Tăng khoảng cách trên và dưới tổng component) */}
+      <div className="pt-8 pb-8 space-y-6">
+        <InterviewPillarsBreakdown report={report} session={session} />
+        {isVideo && (
+          <InterviewVideoProctoringAssessment report={report} session={session} />
+        )}
+      </div>
 
       {/* 6. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
       <InterviewQuestionsTranscript questions={session?.questions} />

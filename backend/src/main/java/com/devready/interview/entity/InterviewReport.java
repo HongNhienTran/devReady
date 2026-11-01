@@ -69,15 +69,6 @@ public class InterviewReport {
     @Column(name = "overall_summary", columnDefinition = "TEXT")
     private String overallSummary;
 
-    @Column(name = "star_breakdown", columnDefinition = "TEXT")
-    private String starBreakdown;
-
-    @Column(name = "action_plan", columnDefinition = "TEXT")
-    private String actionPlan;
-
-    @Column(name = "recommended_resources", columnDefinition = "TEXT")
-    private String recommendedResources;
-
     @Column(name = "unassessed_competencies", columnDefinition = "TEXT")
     private String unassessedCompetencies;
 

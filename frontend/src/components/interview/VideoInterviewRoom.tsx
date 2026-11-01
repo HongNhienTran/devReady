@@ -9,7 +9,6 @@ import {
   Clock,
   BrainCircuit,
   Flame,
-  Maximize,
   AlertTriangle,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
@@ -17,6 +16,7 @@ import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
+import { FormattedInterviewContent } from './FormattedInterviewContent';
 
 interface VideoInterviewRoomProps {
   session: InterviewSession;
@@ -669,21 +669,15 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
         {/* Right: Progress Meter, Timer & Finish Button */}
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          {/* F11 Anti-Cheat Indicator - Ẩn khi đang hoàn thành/chấm điểm */}
-          {!isSubmitting && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-              <Maximize className="w-3.5 h-3.5 text-brand-500" />
-              <span>F11 Toàn màn hình</span>
-              {violationCount > 0 && (
-                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 ${
-                  isTerminated || violationCount >= 3
-                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                    : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                }`}>
-                  <AlertTriangle className="w-3 h-3 text-rose-500" />
-                  Vi phạm: {violationCount}/3 {isTerminated || violationCount >= 3 ? '(Đình chỉ)' : ''}
-                </span>
-              )}
+          {/* Cảnh báo vi phạm nếu có */}
+          {violationCount > 0 && !isSubmitting && (
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold ${
+              isTerminated || violationCount >= 3
+                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+            }`}>
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+              <span>Vi phạm: {violationCount}/3 {isTerminated || violationCount >= 3 ? '(Đình chỉ)' : ''}</span>
             </div>
           )}
 
@@ -842,8 +836,16 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               {/* Question Content with Typewriter support */}
               <div key={currentQuestion?.id || 'question-box'} className="space-y-3 animate-fadeIn">
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
-                  {streamingText || currentQuestion?.content || 'Đang chờ Devie đặt câu hỏi...'}
-                  {isStreaming && <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />}
+                  {isStreaming ? (
+                    <>
+                      <span>{streamingText}</span>
+                      <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
+                    </>
+                  ) : currentQuestion?.content ? (
+                    <FormattedInterviewContent content={currentQuestion.content} />
+                  ) : (
+                    'Đang chờ Devie đặt câu hỏi...'
+                  )}
                 </div>
 
                 {/* Expected keywords hints */}

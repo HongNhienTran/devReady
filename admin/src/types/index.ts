@@ -67,6 +67,58 @@ export interface CandidateDetailItem extends CandidateItem {
   }[];
 }
 
+export interface AdminSampleJd {
+  id: string;
+  title: string;
+  position: Position | string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminSampleJdRequest {
+  title: string;
+  position: string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+}
+
+export interface AdminQuestionBankItem {
+  id: string;
+  externalId: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminQuestionBankRequest {
+  externalId?: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
+}
+
 export interface AdminInterviewSession {
   id: string;
   candidateId: string;

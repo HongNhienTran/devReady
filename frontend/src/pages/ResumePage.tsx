@@ -222,7 +222,7 @@ export const ResumePage: React.FC = () => {
       <ResumeHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar message="Chào bạn! Bạn hãy thiết lập vị trí mục tiêu và tải lên CV của mình để AI phân tích và đánh giá nhé!" />
+      <DevieGuidanceBar message="Chào bạn! Hãy chọn vị trí ứng tuyển và tải CV lên để bắt đầu đánh giá cùng Devie nhé!" />
 
       {/* Error Alert Banner (chỉ hiển thị khi có lỗi API backend thực tế) */}
       {errorMessage && (

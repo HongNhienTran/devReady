@@ -99,7 +99,6 @@ public class ResumeServiceImpl implements ResumeService {
                 .extractedText(extractedText)
                 .skills(extractedText.length() > 500 ? extractedText.substring(0, 500) : extractedText)
                 .experience("")
-                .education("")
                 .build();
 
         cvDataRepository.save(cvData);
@@ -224,7 +223,6 @@ public class ResumeServiceImpl implements ResumeService {
                 .extractedText(cvData.getExtractedText())
                 .skills(cvData.getSkills())
                 .experience(cvData.getExperience())
-                .education(cvData.getEducation())
                 .build();
     }
 
