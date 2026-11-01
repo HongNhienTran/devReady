@@ -153,18 +153,16 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
                 {normalizedOptions.map((opt, optIdx) => (
                   <div
                     key={optIdx}
-                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs leading-relaxed transition-all ${
-                      opt.isCorrect
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs leading-relaxed transition-all ${opt.isCorrect
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-950 font-bold ring-2 ring-emerald-500/20'
                         : 'bg-slate-50 border-slate-200 text-slate-700'
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
-                        opt.isCorrect
+                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${opt.isCorrect
                           ? 'bg-emerald-600 text-white'
                           : 'bg-slate-200 text-slate-600'
-                      }`}
+                        }`}
                     >
                       {optionLabels[optIdx] || optIdx + 1}
                     </span>

@@ -44,6 +44,7 @@ export const QuizzesManagePage: React.FC = () => {
   const [setsPageSize] = useState(6);
   const [setsTotalPages, setSetsTotalPages] = useState(1);
   const [setsTotalElements, setSetsTotalElements] = useState(0);
+  const [setsRefreshKey, setSetsRefreshKey] = useState(0);
 
 
   const [deletingSet, setDeletingSet] = useState<QuizSetItem | null>(null);
@@ -62,6 +63,7 @@ export const QuizzesManagePage: React.FC = () => {
   const [qPageSize] = useState(8);
   const [qTotalPages, setQTotalPages] = useState(1);
   const [qTotalElements, setQTotalElements] = useState(0);
+  const [questionsRefreshKey, setQuestionsRefreshKey] = useState(0);
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Record<string, boolean>>({});
 
   // Single Question Create / Edit Modal
@@ -75,38 +77,54 @@ export const QuizzesManagePage: React.FC = () => {
   // ==========================================
   // LOAD DATA HANDLERS
   // ==========================================
-  const loadQuizSets = useCallback(async () => {
-    setIsLoadingSets(true);
-    try {
-      const res = await adminLearningService.getQuizSets({
-        page: setsCurrentPage,
-        size: setsPageSize,
-        search: setSearchQuery.trim() || undefined,
-        topic: setSelectedTopic === 'ALL' ? undefined : setSelectedTopic,
-        position: setSelectedPosition === 'ALL' ? undefined : setSelectedPosition,
-        level: setSelectedLevel === 'ALL' ? undefined : setSelectedLevel,
-      });
+  const loadQuizSets = useCallback(
+    async (overrides?: {
+      search?: string;
+      topic?: string;
+      position?: string;
+      level?: string;
+      page?: number;
+    }) => {
+      setIsLoadingSets(true);
+      try {
+        const searchVal = overrides && overrides.search !== undefined ? overrides.search : setSearchQuery;
+        const topicVal = overrides && overrides.topic !== undefined ? overrides.topic : setSelectedTopic;
+        const posVal = overrides && overrides.position !== undefined ? overrides.position : setSelectedPosition;
+        const lvlVal = overrides && overrides.level !== undefined ? overrides.level : setSelectedLevel;
+        const pageVal = overrides && overrides.page !== undefined ? overrides.page : setsCurrentPage;
 
-      if (res.data) {
-        const list = res.data.content || res.data.items || [];
-        setSets(list);
-        setSetsTotalElements(res.data.totalElements ?? list.length);
-        setSetsTotalPages(res.data.totalPages ?? 1);
+        const res = await adminLearningService.getQuizSets({
+          page: pageVal,
+          size: setsPageSize,
+          search: searchVal.trim() || undefined,
+          topic: !topicVal || topicVal === 'ALL' ? undefined : topicVal,
+          position: !posVal || posVal === 'ALL' ? undefined : posVal,
+          level: !lvlVal || lvlVal === 'ALL' ? undefined : lvlVal,
+        });
+
+        if (res.data) {
+          const list = res.data.content || res.data.items || [];
+          setSets(list);
+          setSetsTotalElements(res.data.totalElements ?? list.length);
+          setSetsTotalPages(res.data.totalPages ?? 1);
+        }
+      } catch (e) {
+        console.error('Failed to load quiz sets:', e);
+        setSets([]);
+      } finally {
+        setIsLoadingSets(false);
       }
-    } catch (e) {
-      console.error('Failed to load quiz sets:', e);
-      setSets([]);
-    } finally {
-      setIsLoadingSets(false);
-    }
-  }, [
-    setsCurrentPage,
-    setsPageSize,
-    setSearchQuery,
-    setSelectedTopic,
-    setSelectedPosition,
-    setSelectedLevel,
-  ]);
+    },
+    [
+      setsCurrentPage,
+      setsPageSize,
+      setSearchQuery,
+      setSelectedTopic,
+      setSelectedPosition,
+      setSelectedLevel,
+      setsRefreshKey,
+    ]
+  );
 
   const loadFilterOptions = useCallback(async () => {
     try {
@@ -138,29 +156,42 @@ export const QuizzesManagePage: React.FC = () => {
     loadQuizSets();
   }, [loadQuizSets]);
 
-  const loadIndividualQuestions = useCallback(async () => {
-    setIsLoadingQuestions(true);
-    try {
-      const res = await adminLearningService.getQuizQuestions({
-        page: qCurrentPage,
-        size: qPageSize,
-        tech: qSelectedTech === 'ALL' ? undefined : qSelectedTech,
-        level: qSelectedLevel === 'ALL' ? undefined : qSelectedLevel,
-      });
+  const loadIndividualQuestions = useCallback(
+    async (overrides?: {
+      search?: string;
+      tech?: string;
+      level?: string;
+      position?: string;
+      page?: number;
+    }) => {
+      setIsLoadingQuestions(true);
+      try {
+        const techVal = overrides && overrides.tech !== undefined ? overrides.tech : qSelectedTech;
+        const lvlVal = overrides && overrides.level !== undefined ? overrides.level : qSelectedLevel;
+        const pageVal = overrides && overrides.page !== undefined ? overrides.page : qCurrentPage;
 
-      if (res.data) {
-        const list = res.data.content || res.data.items || [];
-        setAllQuestions(list);
-        setQTotalElements(res.data.totalElements ?? list.length);
-        setQTotalPages(res.data.totalPages ?? 1);
+        const res = await adminLearningService.getQuizQuestions({
+          page: pageVal,
+          size: qPageSize,
+          tech: !techVal || techVal === 'ALL' ? undefined : techVal,
+          level: !lvlVal || lvlVal === 'ALL' ? undefined : lvlVal,
+        });
+
+        if (res.data) {
+          const list = res.data.content || res.data.items || [];
+          setAllQuestions(list);
+          setQTotalElements(res.data.totalElements ?? list.length);
+          setQTotalPages(res.data.totalPages ?? 1);
+        }
+      } catch (e) {
+        console.error('Failed to load quiz questions:', e);
+        setAllQuestions([]);
+      } finally {
+        setIsLoadingQuestions(false);
       }
-    } catch (e) {
-      console.error('Failed to load quiz questions:', e);
-      setAllQuestions([]);
-    } finally {
-      setIsLoadingQuestions(false);
-    }
-  }, [qCurrentPage, qPageSize, qSelectedTech, qSelectedLevel]);
+    },
+    [qCurrentPage, qPageSize, qSelectedTech, qSelectedLevel, questionsRefreshKey]
+  );
 
   useEffect(() => {
     loadIndividualQuestions();
@@ -238,12 +269,50 @@ export const QuizzesManagePage: React.FC = () => {
     }
   }, [allQuestions, qSearchQuery, qSelectedPosition, qSortBy]);
 
-  // Refresh
+  // Xóa toàn bộ bộ lọc, từ khóa tìm kiếm, đặt lại sắp xếp và tải lại danh sách Bộ đề thi
+  const handleRefreshSets = () => {
+    setSetSearchQuery('');
+    setSetSelectedTopic('ALL');
+    setSetSelectedPosition('ALL');
+    setSetSelectedLevel('ALL');
+    setSetSortBy('NEWEST');
+    setSetsCurrentPage(0);
+    setSetsRefreshKey((prev) => prev + 1);
+    loadFilterOptions();
+    loadQuizSets({
+      search: '',
+      topic: 'ALL',
+      position: 'ALL',
+      level: 'ALL',
+      page: 0,
+    });
+  };
+
+  // Xóa toàn bộ bộ lọc, từ khóa tìm kiếm, đặt lại sắp xếp và tải lại danh sách Câu hỏi lẻ
+  const handleRefreshQuestions = () => {
+    setQSearchQuery('');
+    setQSelectedTech('ALL');
+    setQSelectedLevel('ALL');
+    setQSelectedPosition('ALL');
+    setQSortBy('NEWEST');
+    setQCurrentPage(0);
+    setQuestionsRefreshKey((prev) => prev + 1);
+    loadFilterOptions();
+    loadIndividualQuestions({
+      search: '',
+      tech: 'ALL',
+      level: 'ALL',
+      position: 'ALL',
+      page: 0,
+    });
+  };
+
+  // Xử lý nút tải lại chung ở Header Tabs
   const handleRefresh = () => {
     if (activeTab === 'SETS') {
-      loadQuizSets();
+      handleRefreshSets();
     } else {
-      loadIndividualQuestions();
+      handleRefreshQuestions();
     }
   };
 
@@ -350,7 +419,7 @@ export const QuizzesManagePage: React.FC = () => {
             onLevelChange={setSetSelectedLevel}
             sortBy={setSortBy}
             onSortChange={setSetSortBy}
-            onRefresh={handleRefresh}
+            onRefresh={handleRefreshSets}
           />
 
           {/* Sets Grid */}
@@ -435,7 +504,7 @@ export const QuizzesManagePage: React.FC = () => {
             onPositionChange={setQSelectedPosition}
             sortBy={qSortBy}
             onSortChange={setQSortBy}
-            onRefresh={handleRefresh}
+            onRefresh={handleRefreshQuestions}
             onAddNewQuestion={() => {
               setEditingQuestion(null);
               setIsSingleQuestionModalOpen(true);

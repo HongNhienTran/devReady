@@ -153,9 +153,10 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
         {/* Refresh Button */}
         {onRefresh && (
           <button
+            type="button"
             onClick={onRefresh}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition cursor-pointer"
-            title="Tải lại danh sách"
+            title="Tải lại và xóa bộ lọc"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
