@@ -88,13 +88,13 @@ function beautifyCodeSnippet(src: string): string {
 }
 
 /**
- * Xử lý văn bản thường có chứa inline code `...`
+ * Xử lý văn bản thường có chứa inline code `...` hoặc **in đậm**
  */
 const InlineTextRenderer: React.FC<{ text: string }> = ({ text }) => {
   if (!text) return null;
 
-  // Tách theo inline code `code`
-  const segments = text.split(/(`[^`]+`)/g);
+  // Tách theo inline code `code` hoặc markdown bold **bold**
+  const segments = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
 
   return (
     <span>
@@ -108,6 +108,14 @@ const InlineTextRenderer: React.FC<{ text: string }> = ({ text }) => {
             >
               {codeVal}
             </code>
+          );
+        }
+        if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
+          const boldVal = seg.slice(2, -2);
+          return (
+            <strong key={idx} className="font-bold text-slate-950 dark:text-white">
+              {boldVal}
+            </strong>
           );
         }
         return <React.Fragment key={idx}>{seg}</React.Fragment>;
@@ -247,9 +255,9 @@ export const FormattedInterviewContent: React.FC<FormattedInterviewContentProps>
         if (paragraphs.length === 0) return null;
 
         return (
-          <div key={i} className="space-y-1.5">
+          <div key={i} className="space-y-2">
             {paragraphs.map((p, pIdx) => (
-              <p key={pIdx} className="leading-relaxed">
+              <p key={pIdx} className="leading-relaxed whitespace-pre-line">
                 <InlineTextRenderer text={p.trim()} />
               </p>
             ))}

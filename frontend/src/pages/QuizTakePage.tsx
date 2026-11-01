@@ -22,6 +22,7 @@ import {
   LogOut,
   RefreshCw,
 } from 'lucide-react';
+import { requestStudyFullscreen, exitStudyFullscreen, isStudyFullscreen } from '@/utils/fullscreen';
 import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 export const QuizTakePage: React.FC = () => {
@@ -52,6 +53,26 @@ export const QuizTakePage: React.FC = () => {
   const [showSubmitModal, setShowSubmitModal] = useState<boolean>(false);
   const [showExitModal, setShowExitModal] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const isIntentionalExit = useRef<boolean>(false);
+
+  useEffect(() => {
+    void requestStudyFullscreen();
+
+    const handleFsChange = () => {
+      // Khi thoát toàn màn hình (bấm Esc hoặc F11) mà không phải do nộp bài/xác nhận thoát
+      if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+        if (!isIntentionalExit.current) {
+          setShowExitModal(true);
+        }
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      void exitStudyFullscreen();
+    };
+  }, []);
 
   // 1. Khởi tạo lượt làm bài từ backend
   useEffect(() => {
@@ -193,6 +214,8 @@ export const QuizTakePage: React.FC = () => {
         timeSpentSeconds: timeSpent,
       });
       // Chuyển sang trang kết quả
+      isIntentionalExit.current = true;
+      void exitStudyFullscreen();
       navigate(`/quizzes/attempts/${attempt.id}/result`, { state: { result } });
     } catch (err) {
       console.error('>>> Lỗi khi nộp bài:', err);
@@ -237,7 +260,7 @@ export const QuizTakePage: React.FC = () => {
         <p className="text-sm text-slate-500 dark:text-slate-400">{loadError || 'Đề thi không tồn tại hoặc đã bị gỡ.'}</p>
         <button
           type="button"
-          onClick={() => navigate('/quizzes')}
+          onClick={() => { isIntentionalExit.current = true; void exitStudyFullscreen(); navigate('/quizzes'); }}
           className="px-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition"
         >
           Quay lại danh sách Quiz
@@ -862,7 +885,7 @@ export const QuizTakePage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/quizzes')}
+                onClick={() => { isIntentionalExit.current = true; void exitStudyFullscreen(); navigate('/quizzes'); }}
                 className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
               >
                 Thoát ra ngoài

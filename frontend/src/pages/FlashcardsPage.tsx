@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
-import { RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { flashcardService, FlashcardId } from '@/services/flashcardService';
+import { FlashcardFolderCard } from '@/components/flashcard/FlashcardFolderCard';
+import { requestStudyFullscreen } from '@/utils/fullscreen';
 
 interface FlashcardSetViewModel {
   id: FlashcardId;
@@ -212,6 +214,7 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   const handleStudy = (setId: FlashcardId) => {
+    void requestStudyFullscreen();
     navigate(`/flashcards/${setId}/study`);
   };
 
@@ -273,7 +276,7 @@ export const FlashcardsPage: React.FC = () => {
           </div>
 
           {/* Cards 3-Column Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {!loading && filteredFlashcards.length === 0 && (
               <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 space-y-3">
                 <p>Không tìm thấy bộ flashcard nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm.</p>
@@ -293,97 +296,13 @@ export const FlashcardsPage: React.FC = () => {
               </div>
             )}
 
-            {filteredFlashcards.map((set) => {
-              const isNew = set.status === 'NEW';
-              const isInProgress = set.status === 'IN_PROGRESS';
-              const isCompleted = set.status === 'COMPLETED';
-              const levelLabel = (set.level || 'BEGINNER').toUpperCase() === 'INTERMEDIATE' ? 'Nâng cao' : 'Cơ bản';
-
-              return (
-                <div
-                  key={set.id}
-                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3.5 group"
-                >
-                  {/* Top Row: Tech Tag + Level Tag (đồng bộ chuẩn UI Quiz) */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
-                      {set.topic || 'Chung'}
-                    </span>
-                    <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                      (set.level || '').toUpperCase() === 'INTERMEDIATE'
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50'
-                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50'
-                    }`}>
-                      {levelLabel}
-                    </span>
-                  </div>
-
-                  {/* Mid: Logo + Title */}
-                  <div className="flex items-start gap-3 pt-0.5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-yellow-400 dark:bg-yellow-400 dark:text-slate-950 font-black text-sm flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                      {set.logo}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2">
-                        {set.title}
-                      </h4>
-                    </div>
-                  </div>
-
-                  {/* Bottom: Progress / Count & Action Button */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-                    <div>
-                      {isNew && (
-                        <span className="text-slate-500 dark:text-slate-400">
-                          Bao gồm: <strong>{set.total } thẻ</strong>
-                        </span>
-                      )}
-                      {isInProgress && (
-                        <span className="text-brand-600 dark:text-brand-400 font-semibold">
-                          Tiến độ: <strong>{set.completed}/{set.total}</strong>
-                        </span>
-                      )}
-                      {isCompleted && (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Tiến độ: <strong>{set.total}/{set.total}</strong>
-                        </span>
-                      )}
-                    </div>
-
-                    {isNew && (
-                      <button
-                        type="button"
-                        onClick={() => handleStudy(set.id)}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-200 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 text-slate-700 dark:text-slate-200 transition cursor-pointer active:scale-95"
-                      >
-                        Học ngay
-                      </button>
-                    )}
-
-                    {isInProgress && (
-                      <button
-                        type="button"
-                        onClick={() => handleStudy(set.id)}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white dark:bg-brand-950/60 dark:hover:bg-brand-600 dark:text-brand-300 transition cursor-pointer active:scale-95"
-                      >
-                        Tiếp tục
-                      </button>
-                    )}
-
-                    {isCompleted && (
-                      <button
-                        type="button"
-                        onClick={() => handleStudy(set.id)}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer active:scale-95 flex items-center gap-1"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Học lại</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {filteredFlashcards.map((set) => (
+              <FlashcardFolderCard
+                key={set.id}
+                set={set}
+                onStudy={handleStudy}
+              />
+            ))}
           </div>
 
           {/* Pagination */}

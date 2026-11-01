@@ -8,11 +8,14 @@ import { initSmoothScroll, destroySmoothScroll, scrollToTop } from '@/utils/smoo
 export const MainLayout: React.FC = () => {
   const location = useLocation();
   const isInterviewRoom = location.pathname.startsWith('/interview/room/');
+  const isFlashcardStudy = location.pathname.includes('/flashcards/') && location.pathname.includes('/study');
+  const isQuizTake = location.pathname.startsWith('/quizzes/') && location.pathname.includes('/take');
+  const isFullscreenRoom = isInterviewRoom || isFlashcardStudy || isQuizTake;
   const isInterviewReport = location.pathname.startsWith('/interview/report/');
 
   // Quản lý hệ thống cuộn mượt (Smooth Momentum Scrolling)
   useEffect(() => {
-    if (isInterviewRoom) {
+    if (isFullscreenRoom) {
       destroySmoothScroll();
       return;
     }
@@ -22,7 +25,7 @@ export const MainLayout: React.FC = () => {
 
     // Reset vị trí cuộn lên đầu trang tức thì khi chuyển route
     scrollToTop(true);
-  }, [location.pathname, isInterviewRoom]);
+  }, [location.pathname, isFullscreenRoom]);
 
   // Clean up khi component unmount
   useEffect(() => {
@@ -31,8 +34,8 @@ export const MainLayout: React.FC = () => {
     };
   }, []);
 
-  // Khi đang ở trong phòng phỏng vấn, loại bỏ hoàn toàn Header và Footer để giải phóng toàn bộ màn hình
-  if (isInterviewRoom) {
+  // Khi đang ở trong phòng phỏng vấn, phòng học flashcard hoặc làm quiz, loại bỏ hoàn toàn Header và Footer để giải phóng toàn bộ màn hình
+  if (isFullscreenRoom) {
     return (
       <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white">
         <main className="w-full min-h-screen p-0 m-0 overflow-x-hidden">

@@ -108,6 +108,16 @@ export const Navbar: React.FC = () => {
         {/* Navigation Links */}
         <nav className="hidden md:flex items-center gap-1">
           <Link
+            to="/"
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${location.pathname === "/"
+                ? "text-[#F59E0B] font-bold"
+                : "font-medium text-slate-700 hover:text-[#F59E0B]"
+              }`}
+          >
+            Trang chủ
+          </Link>
+
+          <Link
             to="/interview"
             className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-2 ${isActive('/interview')
                 ? 'text-[#F59E0B] font-bold'

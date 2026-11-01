@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -193,11 +192,11 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/95 dark:border-slate-700 shadow-sm space-y-2.5">
                             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
                               <MessageSquare className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
-                              <span className="font-extrabold text-teal-800 dark:text-teal-300 text-xs sm:text-[13px] uppercase tracking-wider">
+                              <span className="font-extrabold text-teal-900 dark:text-teal-300 text-xs sm:text-[13px] uppercase tracking-wider">
                                 Câu trả lời của ứng viên
                               </span>
                             </div>
-                            <div className="text-slate-800 dark:text-slate-100 font-medium text-sm sm:text-[15px] leading-relaxed pt-0.5">
+                            <div className="text-slate-900 dark:text-slate-100 font-semibold text-[15px] sm:text-base leading-relaxed pt-0.5">
                               <FormattedInterviewContent
                                 content={
                                   q.answer?.transcriptText ||
@@ -210,28 +209,28 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           {/* 3 & 4. Nhận xét & Lời giải mẫu (Cột nhận xét gọn gàng hơn, ưu tiên không gian cho lời giải mẫu chi tiết) */}
                           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                             {/* Nhận xét (Warm Amber - Chiều rộng nhỏ hơn: 5/12 tablet, 4/12 desktop) */}
-                            <div className="md:col-span-5 lg:col-span-4 p-4 sm:p-5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/85 dark:border-amber-800/60 space-y-2.5">
+                            <div className="md:col-span-5 lg:col-span-4 p-4 sm:p-5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-800/60 space-y-2.5">
                               <div className="flex items-center gap-2 border-b border-amber-200/60 dark:border-amber-800/50 pb-2.5">
                                 <ClipboardCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                                <h4 className="font-extrabold text-xs sm:text-[13px] text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                                <h4 className="font-extrabold text-xs sm:text-[13px] text-amber-950 dark:text-amber-300 uppercase tracking-wider">
                                   Nhận xét
                                 </h4>
                               </div>
-                              <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                              <p className="text-[15px] sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
                                 {q.answer?.feedback ||
                                   'Chưa có nhận xét chi tiết cho câu hỏi này.'}
                               </p>
                             </div>
 
                             {/* Lời giải mẫu (Fresh Emerald - Chiều rộng lớn hơn: 7/12 tablet, 8/12 desktop) */}
-                            <div className="md:col-span-7 lg:col-span-8 p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-2.5">
+                            <div className="md:col-span-7 lg:col-span-8 p-4 sm:p-5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/90 dark:border-emerald-800/60 space-y-2.5">
                               <div className="flex items-center gap-2 border-b border-emerald-200/60 dark:border-emerald-800/50 pb-2.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
+                                <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-950 dark:text-emerald-300 uppercase tracking-wider">
                                   Lời giải mẫu
                                 </h4>
                               </div>
-                              <div className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
+                              <div className="text-[15px] sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
                                 <FormattedInterviewContent content={sampleAnswerText} />
                               </div>
                             </div>
@@ -239,47 +238,33 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         </>
                       ) : (
                         /* Khi ứng viên CHƯA TRẢ LỜI */
-                        <div className="space-y-4">
-                          <div className="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/85 dark:border-amber-800/60 flex items-start gap-3">
-                            <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                              <strong className="text-amber-900 dark:text-amber-300">
-                                Chưa nhận được câu trả lời:
-                              </strong>{' '}
-                              Bạn đã bỏ qua hoặc chưa hoàn thành câu hỏi này trong phiên phỏng vấn.
-                              Hãy tham khảo lời giải mẫu bên dưới để củng cố kiến thức cho các buổi
-                              phỏng vấn tiếp theo.
-                            </div>
+                        <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/90 dark:border-emerald-800/60 space-y-3">
+                          <div className="flex items-center gap-2 pb-2.5 border-b border-emerald-200/60 dark:border-emerald-800/50">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-950 dark:text-emerald-300 uppercase tracking-wider">
+                              Lời giải mẫu tham khảo
+                            </h4>
                           </div>
 
-                          <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/85 dark:border-emerald-800/60 space-y-3">
-                            <div className="flex items-center gap-2 pb-2.5 border-b border-emerald-200/60 dark:border-emerald-800/50">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                              <h4 className="font-extrabold text-xs sm:text-[13px] text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
-                                Lời giải mẫu tham khảo
-                              </h4>
-                            </div>
+                          <div className="text-[15px] sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
+                            <FormattedInterviewContent content={sampleAnswerText} />
+                          </div>
 
-                            <div className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
-                              <FormattedInterviewContent content={sampleAnswerText} />
-                            </div>
-
-                            {q.expectedKeywords && (
-                              <div className="pt-3 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
-                                  Từ khóa trọng tâm:
+                          {q.expectedKeywords && (
+                            <div className="pt-3 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                                Từ khóa trọng tâm:
+                              </span>
+                              {q.expectedKeywords.split(',').map((kw, kwIdx) => (
+                                <span
+                                  key={kwIdx}
+                                  className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-sm"
+                                >
+                                  {kw.trim()}
                                 </span>
-                                {q.expectedKeywords.split(',').map((kw, kwIdx) => (
-                                  <span
-                                    key={kwIdx}
-                                    className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-sm"
-                                  >
-                                    {kw.trim()}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

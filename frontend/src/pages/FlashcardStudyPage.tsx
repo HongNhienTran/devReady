@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
+import { requestStudyFullscreen, exitStudyFullscreen, isStudyFullscreen } from '@/utils/fullscreen';
 import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
 import { flashcardService, FlashcardId, FlashcardItemApiResponse } from '@/services/flashcardService';
 
@@ -25,6 +26,26 @@ export const FlashcardStudyPage: React.FC = () => {
   const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
   const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
   const [displayedDefCard, setDisplayedDefCard] = useState<FlashcardItemApiResponse | null>(null);
+  const isIntentionalExit = React.useRef<boolean>(false);
+
+  useEffect(() => {
+    void requestStudyFullscreen();
+
+    const handleFsChange = () => {
+      // Khi thoát toàn màn hình (bấm Esc hoặc F11) mà không phải do bấm nút kết thúc/quay lại
+      if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+        if (!isIntentionalExit.current) {
+          setShowFinishModal(true);
+        }
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      void exitStudyFullscreen();
+    };
+  }, []);
 
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
@@ -253,6 +274,8 @@ export const FlashcardStudyPage: React.FC = () => {
   };
 
   const handleFinishStudy = async () => {
+    isIntentionalExit.current = true;
+    void exitStudyFullscreen();
     if (isFinishing) {
       return;
     }
@@ -279,6 +302,8 @@ export const FlashcardStudyPage: React.FC = () => {
   };
 
   const handleExitStudy = async () => {
+    isIntentionalExit.current = true;
+    void exitStudyFullscreen();
     if (attemptId && currentCard) {
       try {
         await flashcardService.saveStudyProgress(attemptId, currentCard.id);
@@ -348,7 +373,7 @@ export const FlashcardStudyPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowFinishModal(true)}
                 disabled={isFinishing || !currentCard}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500 cursor-pointer"
               >
                 Kết thúc học
               </button>
