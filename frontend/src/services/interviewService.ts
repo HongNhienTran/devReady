@@ -46,6 +46,14 @@ export const interviewService = {
   },
 
   /**
+   * Tiếp nhận kết thúc lượt nói đàm thoại (VAD im lặng 8-10s hoặc nút bấm)
+   */
+  finishTurn: async (sessionId: string, payload: SubmitAnswerRequest): Promise<InterviewAnswer> => {
+    const res: any = await apiClient.post(`/interviews/${sessionId}/turns/finish`, payload, { timeout: 180000 });
+    return res?.data ?? res;
+  },
+
+  /**
    * Kết thúc phiên phỏng vấn và tạo báo cáo STAR
    */
   finishInterview: async (sessionId: string, payload?: FinishInterviewRequest): Promise<InterviewReport> => {
@@ -86,6 +94,7 @@ export const interviewService = {
 
     const eventNames = [
       'CONNECTED',
+      'TRANSITION_START',
       'QUESTION_READY',
       'QUESTION_READY_CHUNK',
       'QUESTION_READY_END',

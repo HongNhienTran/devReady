@@ -327,7 +327,8 @@ async def gen_segment_audio(text: str, voice: str, rate: str, pitch: str):
         sys.stderr.write(f"Segment Error [{voice}] '{t}': {str(e)}\n")
 
     try:
-        comm = edge_tts.Communicate(t, "vi-VN-HoaiMyNeural", rate=rate, pitch=pitch)
+        fallback_voice = voice if voice else "vi-VN-HoaiMyNeural"
+        comm = edge_tts.Communicate(t, fallback_voice, rate=rate, pitch=pitch)
         buf = io.BytesIO()
         async for chunk in comm.stream():
             if chunk["type"] == "audio":

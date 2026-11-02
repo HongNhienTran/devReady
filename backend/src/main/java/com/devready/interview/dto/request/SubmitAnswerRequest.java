@@ -24,4 +24,10 @@ public class SubmitAnswerRequest {
     @Schema(description = "Thời lượng ứng viên trả lời (tính bằng giây)", example = "45")
     @Builder.Default
     private Integer durationSeconds = 0;
+
+    @Schema(description = "Phương thức nộp câu trả lời: VAD_SILENCE (tự động nhận diện im lặng 8-10s) hoặc MANUAL_CLICK (bấm nút thủ công)", example = "VAD_SILENCE")
+    private String triggerType;
+
+    @Schema(description = "Tên giọng đọc Microsoft Neural (ví dụ: vi-VN-HoaiMyNeural hoặc vi-VN-NamMinhNeural)", example = "vi-VN-HoaiMyNeural")
+    private String voice;
 }

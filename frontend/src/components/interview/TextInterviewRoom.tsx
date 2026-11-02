@@ -22,13 +22,14 @@ interface TextInterviewRoomProps {
   currentQuestion: InterviewQuestion | null;
   streamingText: string;
   isStreaming: boolean;
-  onSubmitAnswer: (answerText: string, durationSeconds: number) => Promise<void>;
+  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK') => Promise<void>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
   violationCount?: number;
   focusScore?: number;
   isFullscreen?: boolean;
   isTerminated?: boolean;
+  transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
 }
 
 interface ChatMessage {
@@ -38,6 +39,7 @@ interface ChatMessage {
   timestamp: string;
   isFollowUp?: boolean;
   isPending?: boolean;
+  isTransition?: boolean;
 }
 
 export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
@@ -52,6 +54,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   focusScore: _focusScore = 100,
   isFullscreen: _isFullscreen = true,
   isTerminated = false,
+  transitionData,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>('');
@@ -96,6 +99,16 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             content: q.answer.transcriptText,
             timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
           });
+
+          if (q.answer.transitionText) {
+            list.push({
+              id: `trans-${q.answer.id || q.id}`,
+              sender: 'DEVIE',
+              content: q.answer.transitionText,
+              timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+              isTransition: true,
+            });
+          }
         } else if (currentQuestion && q.id === currentQuestion.id) {
           // Current active unanswered question -> display it and stop (do not reveal future questions!)
           list.push({
@@ -224,7 +237,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
-                Phòng Chat Phỏng Vấn AI
+                {session.position} ({session.level})
               </span>
               {currentQuestion?.isFollowUp && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
@@ -233,7 +246,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               )}
             </div>
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-              {session.currentStageTitle || session.currentStage}
+              Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
             </h2>
           </div>
         </div>
@@ -302,12 +315,20 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               <div
                 className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-all ${
                   msg.sender === 'DEVIE'
-                    ? msg.isFollowUp
+                    ? msg.isTransition
+                      ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-950 dark:text-indigo-200 rounded-bl-xs italic'
+                      : msg.isFollowUp
                       ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-slate-900 dark:text-amber-100 rounded-bl-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs'
                     : 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-br-xs font-medium'
                 }`}
               >
+                {msg.isTransition && (
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-brand-600 dark:text-brand-400 not-italic mb-1">
+                    <Sparkles className="w-3.5 h-3.5 text-brand-500" />
+                    <span>DEVIE PHẢN HỒI ĐÀM THOẠI:</span>
+                  </div>
+                )}
                 {msg.isFollowUp && (
                   <div className="flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-1">
                     <Flame className="w-3.5 h-3.5 fill-current" />
@@ -340,6 +361,22 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 {streamingText}
                 <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
               </p>
+            </div>
+          </div>
+        )}
+
+        {/* Realtime Live Conversational Bridge Bubble */}
+        {transitionData?.transitionText && (
+          <div className="flex items-end gap-2.5 animate-fadeIn">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Bot className="w-4 h-4" />
+            </div>
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-950 dark:text-indigo-200 rounded-bl-xs text-sm leading-relaxed max-w-[85%] font-medium italic">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-brand-600 dark:text-brand-400 not-italic mb-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>DEVIE GHI NHẬN & CHUYỂN TIẾP:</span>
+              </div>
+              <p>{transitionData.transitionText}</p>
             </div>
           </div>
         )}

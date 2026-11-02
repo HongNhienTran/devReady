@@ -32,6 +32,9 @@ import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
+import com.devready.interview.service.ContextualTransitionService;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.entity.CvData;
 import com.devready.resume.repository.CvAnalysisRepository;
@@ -81,6 +84,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewQuestionPlanner questionPlanner;
     private final QuestionDeduplicator questionDeduplicator;
     private final TextToSpeechService textToSpeechService;
+    private final ContextualTransitionService contextualTransitionService;
 
     @Override
     @Transactional
@@ -515,6 +519,33 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setTranscriptText(request.getAnswerText());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
+        // 1.1 Khởi tạo phản xạ đàm thoại chuyển tiếp ngữ cảnh tức thì (<100ms) để che giấu độ trễ đánh giá LLM
+        List<InterviewQuestion> allActiveEarly = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
+        InterviewQuestion nextCandidateEarly = allActiveEarly.stream()
+                .filter(q -> !q.getId().equals(question.getId()))
+                .filter(q -> q.getOrderIndex() > question.getOrderIndex())
+                .filter(q -> answerRepository.findByQuestionId(q.getId()).isEmpty())
+                .findFirst()
+                .orElse(null);
+
+        boolean isSessionEndingEarly = (nextCandidateEarly == null);
+        String transitionText = contextualTransitionService.generateTransition(
+                question,
+                nextCandidateEarly,
+                request.getAnswerText(),
+                session.getCurrentStage(),
+                isSessionEndingEarly
+        );
+
+        String requestedVoice = (request.getVoice() != null && !request.getVoice().isBlank())
+                ? request.getVoice().trim()
+                : null;
+        String voiceParam = requestedVoice != null ? "&voice=" + URLEncoder.encode(requestedVoice, StandardCharsets.UTF_8) : "";
+        String transitionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(transitionText, StandardCharsets.UTF_8) + voiceParam;
+
+        // BẮT ĐẦU PHÁT LỜI ĐỆM NGAY LẬP TỨC (<100ms) để AI Devie bắt đầu cất giọng, che giấu hoàn toàn độ trễ chấm điểm của LLM
+        streamingService.broadcastTransition(sessionId, transitionText, transitionAudioUrl, question.getId());
+
         // 2. Tra cứu Đáp án chuẩn (Ground Truth - answer_detail & code_examples) từ Ngân hàng câu hỏi
         String groundTruthDetail = null;
         String groundTruthCode = null;
@@ -787,18 +818,23 @@ public class InterviewServiceImpl implements InterviewService {
                 "suggestedAnswer", answer.getSuggestedAnswer()
         ));
 
+        String nextQuestionAudioUrl = null;
+        InterviewQuestion nextQFinal = null;
+
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
         if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
-            InterviewQuestion nextQ = currentQuestions.get(updatedIndex);
+            nextQFinal = currentQuestions.get(updatedIndex);
+            nextQuestionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(nextQFinal.getContent(), StandardCharsets.UTF_8) + voiceParam;
             streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
-                    "questionId", nextQ.getId().toString(),
-                    "orderIndex", nextQ.getOrderIndex(),
-                    "content", nextQ.getContent(),
-                    "type", nextQ.getQuestionType().name(),
-                    "category", nextQ.getCategory() != null ? nextQ.getCategory() : "Chuyên môn"
+                    "questionId", nextQFinal.getId().toString(),
+                    "orderIndex", nextQFinal.getOrderIndex(),
+                    "content", nextQFinal.getContent(),
+                    "type", nextQFinal.getQuestionType().name(),
+                    "category", nextQFinal.getCategory() != null ? nextQFinal.getCategory() : "Chuyên môn",
+                    "audioUrl", nextQuestionAudioUrl
             ));
             try {
-                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQ.getContent());
+                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQFinal.getContent());
             } catch (Exception streamEx) {
                 log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
             }
@@ -814,7 +850,16 @@ public class InterviewServiceImpl implements InterviewService {
             ));
         }
 
-        return mapToAnswerResponse(answer, question);
+        InterviewAnswerResponse answerResponse = mapToAnswerResponse(answer, question);
+        if (answerResponse != null) {
+            answerResponse.setTransitionText(transitionText);
+            answerResponse.setTransitionAudioUrl(transitionAudioUrl);
+            if (nextQFinal != null) {
+                answerResponse.setNextQuestion(mapToQuestionResponse(nextQFinal));
+                answerResponse.setNextQuestionAudioUrl(nextQuestionAudioUrl);
+            }
+        }
+        return answerResponse;
     }
 
     @Override

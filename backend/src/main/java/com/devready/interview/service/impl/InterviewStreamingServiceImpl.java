@@ -111,6 +111,15 @@ public class InterviewStreamingServiceImpl implements InterviewStreamingService 
     }
 
     @Override
+    public void broadcastTransition(UUID sessionId, String transitionText, String transitionAudioUrl, UUID questionId) {
+        sendEvent(sessionId, "TRANSITION_START", Map.of(
+                "transitionText", transitionText != null ? transitionText : "",
+                "transitionAudioUrl", transitionAudioUrl != null ? transitionAudioUrl : "",
+                "questionId", questionId != null ? questionId.toString() : ""
+        ));
+    }
+
+    @Override
     public void completeStream(UUID sessionId) {
         SseEmitter emitter = emitters.remove(sessionId);
         if (emitter != null) {

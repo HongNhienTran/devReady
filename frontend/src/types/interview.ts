@@ -40,6 +40,8 @@ export interface SubmitAnswerRequest {
   questionId: string;
   answerText?: string;
   durationSeconds?: number;
+  triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK';
+  voice?: string;
 }
 
 export interface FinishInterviewRequest {
@@ -56,6 +58,10 @@ export interface InterviewAnswer {
   feedback?: string;
   suggestedAnswer?: string;
   answeredAt: string;
+  transitionText?: string;
+  transitionAudioUrl?: string;
+  nextQuestion?: InterviewQuestion;
+  nextQuestionAudioUrl?: string;
 }
 
 export interface InterviewQuestion {

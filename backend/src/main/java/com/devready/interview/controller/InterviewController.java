@@ -118,6 +118,17 @@ public class InterviewController {
         return ResponseEntity.ok(ApiResponse.ok(response, "Đã lưu câu trả lời và hoàn tất đánh giá"));
     }
 
+    @PostMapping("/{id}/turns/finish")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Tiếp nhận kết thúc lượt nói (Turn-Taking) từ VAD hoặc nút bấm, kích hoạt phản xạ đàm thoại tức thì")
+    public ResponseEntity<ApiResponse<InterviewAnswerResponse>> finishTurn(
+            @PathVariable("id") UUID sessionId,
+            @Valid @RequestBody SubmitAnswerRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewAnswerResponse response = interviewService.submitAnswer(currentUserId, sessionId, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Đã tiếp nhận lượt nói và kích hoạt phản hồi đàm thoại"));
+    }
+
     @PostMapping("/{id}/finish")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Kết thúc phiên phỏng vấn, nộp chỉ số Proctoring (Focus/Attire) và tạo báo cáo chuẩn STAR")

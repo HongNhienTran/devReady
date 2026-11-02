@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
-import { requestStudyFullscreen, exitStudyFullscreen, isStudyFullscreen } from '@/utils/fullscreen';
+import { requestStudyFullscreen, exitStudyFullscreen } from '@/utils/fullscreen';
 import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
 import { flashcardService, FlashcardId, FlashcardItemApiResponse } from '@/services/flashcardService';
 

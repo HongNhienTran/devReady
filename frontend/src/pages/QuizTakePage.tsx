@@ -22,7 +22,7 @@ import {
   LogOut,
   RefreshCw,
 } from 'lucide-react';
-import { requestStudyFullscreen, exitStudyFullscreen, isStudyFullscreen } from '@/utils/fullscreen';
+import { requestStudyFullscreen, exitStudyFullscreen } from '@/utils/fullscreen';
 import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 export const QuizTakePage: React.FC = () => {

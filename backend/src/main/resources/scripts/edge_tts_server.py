@@ -326,9 +326,10 @@ async def gen_segment_audio(text: str, voice: str, rate: str = "+0%", pitch: str
     except Exception as e:
         sys.stderr.write(f"Segment Error [{voice}] '{t}': {str(e)}\n")
 
-    # Fallback to vi-VN-HoaiMyNeural so no word is ever skipped or lost
+    # Fallback preserves requested voice so voice never changes unexpectedly
     try:
-        comm = edge_tts.Communicate(t, "vi-VN-HoaiMyNeural", rate=rate, pitch=pitch)
+        fallback_voice = voice if voice else "vi-VN-HoaiMyNeural"
+        comm = edge_tts.Communicate(t, fallback_voice, rate=rate, pitch=pitch)
         buf = io.BytesIO()
         async for chunk in comm.stream():
             if chunk["type"] == "audio":

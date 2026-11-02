@@ -22,6 +22,7 @@ export const InterviewRoomPage: React.FC = () => {
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
   const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
+  const [transitionData, setTransitionData] = useState<{ transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null>(null);
 
   // SSE Realtime Streaming State (Typewriter effect)
   const [streamingText, setStreamingText] = useState<string>('');
@@ -161,6 +162,16 @@ export const InterviewRoomPage: React.FC = () => {
             console.info('>>> [SSE] Phòng phỏng vấn kết nối thành công');
             break;
 
+          case 'TRANSITION_START':
+            if (data?.transitionText) {
+              setTransitionData({
+                transitionText: data.transitionText,
+                transitionAudioUrl: data.transitionAudioUrl,
+                timestamp: Date.now(),
+              });
+            }
+            break;
+
           case 'STAGE_CHANGED':
             if (session) {
               setSession((prev) =>
@@ -234,7 +245,12 @@ export const InterviewRoomPage: React.FC = () => {
   }, [id]);
 
   // 3. Submit Answer - Xử lý gửi câu trả lời và đối thoại liên tục không gián đoạn
-  const handleSubmitAnswer = async (answerText: string, durationSeconds: number) => {
+  const handleSubmitAnswer = async (
+    answerText: string,
+    durationSeconds: number,
+    triggerType: 'VAD_SILENCE' | 'MANUAL_CLICK' = 'VAD_SILENCE',
+    voice?: string
+  ) => {
     if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
 
     // Kiểm tra trước nếu đây là câu hỏi chưa trả lời cuối cùng trong danh sách
@@ -252,11 +268,21 @@ export const InterviewRoomPage: React.FC = () => {
 
     try {
       // Gửi câu trả lời để hệ thống lưu và chấm điểm ngầm
-      await interviewService.submitAnswer(id, {
+      const answerRes = await interviewService.submitAnswer(id, {
         questionId: currentQuestion.id,
         answerText,
         durationSeconds,
+        triggerType,
+        voice,
       });
+
+      if (answerRes?.transitionText) {
+        setTransitionData({
+          transitionText: answerRes.transitionText,
+          transitionAudioUrl: answerRes.transitionAudioUrl,
+          timestamp: Date.now(),
+        });
+      }
 
       // Cập nhật session tức thì
       const updated = await interviewService.getInterviewSession(id);
@@ -471,6 +497,7 @@ export const InterviewRoomPage: React.FC = () => {
             focusScore={focusScore}
             isFullscreen={isFullscreen}
             isTerminated={isTerminated}
+            transitionData={transitionData}
           />
         ) : (
           <VideoInterviewRoom
@@ -486,6 +513,7 @@ export const InterviewRoomPage: React.FC = () => {
             isFullscreen={isFullscreen}
             onVisionMetricsUpdate={handleVisionMetricsUpdate}
             isTerminated={isTerminated}
+            transitionData={transitionData}
           />
         )}
       </div>
