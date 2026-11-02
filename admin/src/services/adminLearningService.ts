@@ -18,7 +18,7 @@ const mapBackendQuizToQuizSetItem = (item: any): QuizSetItem => {
     level: item.level || 'ALL',
     targetPosition: item.targetPosition || 'ALL',
     durationMinutes: item.durationMinutes ?? 20,
-    passingScore: 70,
+    passingScore: item.passingScore ?? 70,
     totalQuestions: item.totalQuestions ?? item.questions?.length ?? 0,
     total: item.totalQuestions ?? item.questions?.length ?? 0,
     questionsCount: item.totalQuestions ?? item.questions?.length ?? 0,
@@ -235,6 +235,7 @@ export const adminLearningService = {
       level: payload.level || 'INTERN',
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
+      passingScore: payload.passingScore ?? 70,
       questions: payload.questions?.map((q, idx) => ({
         id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,
         content: q.questionText || '',
@@ -280,6 +281,7 @@ export const adminLearningService = {
       level: payload.level || 'INTERN',
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
+      passingScore: payload.passingScore ?? 70,
       isActive: true,
       questions: payload.questions?.map((q, idx) => ({
         id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,

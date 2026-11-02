@@ -50,6 +50,10 @@ public class Quiz {
     @Builder.Default
     private Integer totalQuestions = 0;
 
+    @Column(name = "passing_score", nullable = false)
+    @Builder.Default
+    private Integer passingScore = 70;
+
     @Column(name = "is_active", nullable = false)
     @Builder.Default
     private Boolean isActive = true;
@@ -72,5 +76,12 @@ public class Quiz {
         this.durationMinutes = durationMinutes != null ? durationMinutes : 15;
         this.totalQuestions = totalQuestions != null ? totalQuestions : 0;
         this.isActive = isActive != null ? isActive : true;
+        this.passingScore = 70;
+    }
+
+    public Quiz(Long id, String title, String topic, String level, com.devready.common.enums.Position targetPosition,
+                Integer durationMinutes, Integer totalQuestions, Boolean isActive, Integer passingScore) {
+        this(id, title, topic, level, targetPosition, durationMinutes, totalQuestions, isActive);
+        this.passingScore = passingScore != null ? passingScore : 70;
     }
 }

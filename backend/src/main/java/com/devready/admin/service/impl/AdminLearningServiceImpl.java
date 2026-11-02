@@ -530,6 +530,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                     .targetPosition(pos)
                     .totalQuestions(0)
                     .durationMinutes(15)
+                    .passingScore(70)
                     .isActive(true)
                     .build();
             targetQuiz = quizRepository.save(targetQuiz);

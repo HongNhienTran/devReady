@@ -75,7 +75,9 @@ export const QuizSidebar: React.FC<QuizSidebarProps> = ({ onRetake }) => {
           {history.slice(0, 5).map((item) => {
             const score = item.score !== undefined && item.score !== null ? Math.round(item.score) : 0;
             const percentage = score;
-            const isPassed = percentage >= 70;
+            const isPassed = item.isPassed !== undefined
+              ? item.isPassed
+              : percentage >= (item.passingScore || 70);
             const correct = item.totalCorrect !== undefined ? item.totalCorrect : 0;
 
             return (

@@ -60,9 +60,12 @@ export const QuizResultPage: React.FC = () => {
     return `${m} phút ${s > 0 ? `${s} giây` : ''}`;
   };
 
-  // Đánh giá từ Devie
-  const getDevieAssessment = (val: number) => {
-    if (val >= 85) {
+  const passingScore = result?.passingScore || 70;
+
+  // Đánh giá từ Devie dựa trên mốc điểm đạt thực tế
+  const getDevieAssessment = (val: number, passScore: number) => {
+    const excellentThreshold = Math.min(100, Math.max(passScore + 10, 85));
+    if (val >= excellentThreshold) {
       return {
         badge: 'Xuất sắc',
         badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
@@ -70,23 +73,23 @@ export const QuizResultPage: React.FC = () => {
         desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và tiến tới các chủ đề chuyên sâu tiếp theo!',
       };
     }
-    if (val >= 70) {
+    if (val >= passScore) {
       return {
-        badge: 'Đạt yêu cầu',
+        badge: `Đạt yêu cầu (≥ ${passScore}%)`,
         badgeColor: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300',
-        title: 'Khá tốt! Bạn đã nắm chắc phần lớn kiến thức trọng tâm.',
+        title: 'Khá tốt! Bạn đã vượt qua điểm đạt yêu cầu của bài thi.',
         desc: 'Một số câu hỏi nâng cao hoặc trường hợp biên cần được rà soát lại. Hãy xem kỹ phần giải thích chi tiết bên dưới để bổ sung lỗ hổng nhé!',
       };
     }
     return {
-      badge: 'Cần củng cố',
+      badge: `Chưa đạt (< ${passScore}%)`,
       badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
       title: 'Hãy dành thêm thời gian ôn luyện lý thuyết.',
-      desc: 'Chủ đề này có nhiều khái niệm cốt lõi cần nhớ. Bạn có thể chuyển sang chế độ "Luyện tập từng câu" để đọc kỹ giải thích sau mỗi đáp án nhé!',
+      desc: `Điểm đạt yêu cầu của bài thi này là ${passScore}%. Bạn có thể chuyển sang chế độ "Luyện tập từng câu" để đọc kỹ giải thích sau mỗi đáp án nhé!`,
     };
   };
 
-  const assessment = getDevieAssessment(score);
+  const assessment = getDevieAssessment(score, passingScore);
 
   // Lọc câu hỏi theo tab
   const filteredQuestions = useMemo(() => {

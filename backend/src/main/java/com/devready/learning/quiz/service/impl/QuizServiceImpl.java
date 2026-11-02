@@ -87,7 +87,8 @@ public class QuizServiceImpl implements QuizService {
                 request.getTargetPosition(),
                 request.getDurationMinutes(),
                 request.getQuestions() != null ? request.getQuestions().size() : 0,
-                true
+                true,
+                request.getPassingScore() != null ? request.getPassingScore() : 70
         );
         Quiz savedQuiz = quizRepository.save(quiz);
         if (request.getQuestions() != null && !request.getQuestions().isEmpty()) {
@@ -106,6 +107,9 @@ public class QuizServiceImpl implements QuizService {
         quiz.setLevel(request.getLevel());
         quiz.setTargetPosition(request.getTargetPosition());
         quiz.setDurationMinutes(request.getDurationMinutes());
+        if (request.getPassingScore() != null) {
+            quiz.setPassingScore(request.getPassingScore());
+        }
         if (request.getIsActive() != null) {
             quiz.setIsActive(request.getIsActive());
         }
@@ -348,6 +352,7 @@ public class QuizServiceImpl implements QuizService {
                 .targetPosition(quiz.getTargetPosition())
                 .durationMinutes(quiz.getDurationMinutes())
                 .totalQuestions(quiz.getTotalQuestions() != null && quiz.getTotalQuestions() > 0 ? quiz.getTotalQuestions() : questions.size())
+                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : 70)
                 .isActive(quiz.getIsActive())
                 .createdAt(quiz.getCreatedAt())
                 .updatedAt(quiz.getUpdatedAt())
@@ -364,6 +369,7 @@ public class QuizServiceImpl implements QuizService {
                 .targetPosition(quiz.getTargetPosition())
                 .durationMinutes(quiz.getDurationMinutes())
                 .totalQuestions(quiz.getTotalQuestions())
+                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : 70)
                 .isActive(quiz.getIsActive())
                 .createdAt(quiz.getCreatedAt())
                 .updatedAt(quiz.getUpdatedAt())

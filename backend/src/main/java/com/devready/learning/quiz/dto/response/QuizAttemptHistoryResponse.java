@@ -22,6 +22,8 @@ public class QuizAttemptHistoryResponse {
     private String topic;
     private QuizMode mode;
     private Float score;
+    private Integer passingScore;
+    private Boolean isPassed;
     private Integer totalQuestions;
     private Integer totalCorrect;
     private Integer durationMinutes;
