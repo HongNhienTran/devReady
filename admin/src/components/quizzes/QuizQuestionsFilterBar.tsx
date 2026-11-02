@@ -161,19 +161,6 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
             <RefreshCw className="h-4 w-4" />
           </button>
         )}
-
-        {/* Add Question Button */}
-        {onAddNewQuestion && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onAddNewQuestion}
-            className="flex items-center gap-1.5 text-xs h-9 cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Thêm câu hỏi mới</span>
-          </Button>
-        )}
       </div>
     </div>
   );

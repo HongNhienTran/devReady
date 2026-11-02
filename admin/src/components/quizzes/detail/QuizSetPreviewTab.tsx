@@ -14,7 +14,7 @@ import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
 interface QuizSetPreviewTabProps {
   title?: string;
   topic?: string;
-  durationMinutes: number;
+  durationMinutes?: number | '';
   questions: QuizQuestionDetailItem[];
 }
 
@@ -116,7 +116,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
               Câu {currentIndex + 1}
             </span>
             <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> Thời lượng đề: {durationMinutes} phút
+              <Clock className="w-3.5 h-3.5" /> Thời lượng đề: {durationMinutes ? `${durationMinutes} phút` : '--'}
             </span>
           </div>
 

@@ -11,7 +11,12 @@ import { QuizSetSettingsTab } from '@/components/quizzes/detail/QuizSetSettingsT
 import { QuizPoolPickerModal } from '@/components/quizzes/detail/QuizPoolPickerModal';
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
-import { validateQuizQuestion, QuestionValidationResult } from '@/utils/quizValidationUtils';
+import {
+  validateQuizQuestion,
+  validateFullQuizSet,
+  QuestionValidationResult,
+  SettingsValidationResult,
+} from '@/utils/quizValidationUtils';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -100,11 +105,11 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Set Info
   const [title, setTitle] = useState('');
-  const [topic, setTopic] = useState('TypeScript');
-  const [targetPosition, setTargetPosition] = useState('FRONTEND_DEVELOPER');
-  const [level, setLevel] = useState('INTERN');
-  const [durationMinutes, setDurationMinutes] = useState(45);
-  const [passingScore, setPassingScore] = useState(70);
+  const [topic, setTopic] = useState('');
+  const [targetPosition, setTargetPosition] = useState('');
+  const [level, setLevel] = useState('');
+  const [durationMinutes, setDurationMinutes] = useState<number | ''>('');
+  const [passingScore, setPassingScore] = useState<number | ''>('');
   const [questions, setQuestions] = useState<QuizQuestionDetailItem[]>([]);
 
   // Active View Tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS'
@@ -113,6 +118,7 @@ const QuizSetDetailContent: React.FC = () => {
   );
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [editorValidationError, setEditorValidationError] = useState<QuestionValidationResult | null>(null);
+  const [settingsValidationError, setSettingsValidationError] = useState<SettingsValidationResult | null>(null);
 
   // Modals
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -160,31 +166,18 @@ const QuizSetDetailContent: React.FC = () => {
   // Load Current Set Detail
   const loadSetDetail = useCallback(async () => {
     if (isCreatingNewSet) {
-      setTitle('Bộ đề trắc nghiệm mới');
-      setTopic('TypeScript');
-      setTargetPosition('FRONTEND_DEVELOPER');
-      setLevel('INTERN');
-      setDurationMinutes(45);
-      setPassingScore(70);
-      setQuestions([
-        {
-          questionText: '',
-          codeSnippet: '',
-          explanation: '',
-          questionType: 'SINGLE_CHOICE',
-          orderIndex: 1,
-          options: [
-            { content: '', isCorrect: false, orderIndex: 1 },
-            { content: '', isCorrect: false, orderIndex: 2 },
-            { content: '', isCorrect: false, orderIndex: 3 },
-            { content: '', isCorrect: false, orderIndex: 4 },
-          ],
-        },
-      ]);
+      setTitle('');
+      setTopic('');
+      setTargetPosition('');
+      setLevel('');
+      setDurationMinutes('');
+      setPassingScore('');
+      setQuestions([]);
       setActiveQuestionIndex(0);
       setActiveTab('SETTINGS');
       setErrorMessage(null);
       setEditorValidationError(null);
+      setSettingsValidationError(null);
       setIsLoading(false);
       return;
     }
@@ -193,15 +186,24 @@ const QuizSetDetailContent: React.FC = () => {
     setIsLoading(true);
     setErrorMessage(null);
     setEditorValidationError(null);
+    setSettingsValidationError(null);
     try {
       const res = await adminLearningService.getQuizSetDetail(id);
       if (res.data) {
         setTitle(res.data.title || '');
-        setTopic(res.data.topic || 'TypeScript');
-        setTargetPosition(res.data.targetPosition || 'FRONTEND_DEVELOPER');
-        setLevel(res.data.level || 'INTERN');
-        setDurationMinutes(res.data.durationMinutes || 45);
-        setPassingScore(res.data.passingScore || 70);
+        setTopic(res.data.topic || '');
+        setTargetPosition(res.data.targetPosition || '');
+        setLevel(res.data.level || '');
+        setDurationMinutes(
+          res.data.durationMinutes !== undefined && res.data.durationMinutes !== null
+            ? res.data.durationMinutes
+            : ''
+        );
+        setPassingScore(
+          res.data.passingScore !== undefined && res.data.passingScore !== null
+            ? res.data.passingScore
+            : ''
+        );
         setQuestions(res.data.questions || []);
       }
     } catch (err: any) {
@@ -262,6 +264,7 @@ const QuizSetDetailContent: React.FC = () => {
     }
     setErrorMessage(null);
     setEditorValidationError(null);
+    setSettingsValidationError(null);
     setActiveTab(newTab);
   };
 
@@ -275,34 +278,41 @@ const QuizSetDetailContent: React.FC = () => {
 
   // Save changes
   const handleSave = async () => {
-    if (!title.trim()) {
-      setErrorMessage('Vui lòng nhập tiêu đề cho bộ đề thi trước khi lưu.');
-      setActiveTab('SETTINGS');
-      return;
-    }
+    // Kiểm tra tính hợp lệ toàn diện của cấu hình và các câu hỏi
+    const valResult = validateFullQuizSet(
+      {
+        title,
+        durationMinutes,
+        passingScore,
+        topic,
+        level,
+        targetPosition,
+      },
+      questions
+    );
 
-    if (questions.length === 0) {
-      setErrorMessage('Bộ đề thi phải có ít nhất 1 câu hỏi.');
-      return;
-    }
-
-    // Kiểm tra tất cả câu hỏi: nội dung không được trống, 4 câu trả lời không được trống, buộc phải chọn 1 câu đúng
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      const validation = validateQuizQuestion(q, i + 1);
-      if (!validation.isValid) {
-        setErrorMessage(validation.message || `Câu #${i + 1} chưa hợp lệ! Vui lòng kiểm tra lại.`);
-        setEditorValidationError(validation);
-        setActiveQuestionIndex(i);
+    if (!valResult.isValid) {
+      setErrorMessage(valResult.message);
+      if (valResult.targetTab === 'SETTINGS') {
+        setSettingsValidationError(valResult.settingsError || null);
+        setEditorValidationError(null);
+        setActiveTab('SETTINGS');
+      } else {
+        setSettingsValidationError(null);
+        setEditorValidationError(valResult.questionError || null);
+        if (valResult.questionError) {
+          setActiveQuestionIndex(valResult.questionError.questionIndex);
+        }
         setActiveTab('EDITOR');
-        return;
       }
+      return;
     }
 
     setIsSaving(true);
     setSaveSuccess(false);
     setErrorMessage(null);
     setEditorValidationError(null);
+    setSettingsValidationError(null);
 
     try {
       const payload = {
@@ -359,8 +369,8 @@ const QuizSetDetailContent: React.FC = () => {
     topic,
     level,
     targetPosition,
-    durationMinutes,
-    passingScore,
+    durationMinutes: Number(durationMinutes) || 0,
+    passingScore: Number(passingScore) || 0,
     totalQuestions: questions.length,
     questions,
   };
@@ -457,17 +467,68 @@ const QuizSetDetailContent: React.FC = () => {
                 <div className="w-full">
                   <QuizSetSettingsTab
                     title={title}
-                    onTitleChange={setTitle}
+                    onTitleChange={(newTitle) => {
+                      setTitle(newTitle);
+                      if (settingsValidationError?.field === 'title' && newTitle.trim()) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
                     topic={topic}
-                    onTopicChange={setTopic}
+                    onTopicChange={(newTopic) => {
+                      setTopic(newTopic);
+                      if (settingsValidationError?.field === 'topic' && newTopic) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
                     targetPosition={targetPosition}
-                    onTargetPositionChange={setTargetPosition}
+                    onTargetPositionChange={(newPos) => {
+                      setTargetPosition(newPos);
+                      if (settingsValidationError?.field === 'targetPosition' && newPos) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
                     level={level}
-                    onLevelChange={setLevel}
+                    onLevelChange={(newLevel) => {
+                      setLevel(newLevel);
+                      if (settingsValidationError?.field === 'level' && newLevel) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
                     durationMinutes={durationMinutes}
-                    onDurationMinutesChange={setDurationMinutes}
+                    onDurationMinutesChange={(newDuration) => {
+                      setDurationMinutes(newDuration);
+                      if (
+                        settingsValidationError?.field === 'durationMinutes' &&
+                        typeof newDuration === 'number' &&
+                        newDuration >= 1 &&
+                        newDuration <= 180
+                      ) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
                     passingScore={passingScore}
-                    onPassingScoreChange={setPassingScore}
+                    onPassingScoreChange={(newScore) => {
+                      setPassingScore(newScore);
+                      if (
+                        settingsValidationError?.field === 'passingScore' &&
+                        typeof newScore === 'number' &&
+                        newScore >= 1 &&
+                        newScore <= 100
+                      ) {
+                        setSettingsValidationError(null);
+                        setErrorMessage(null);
+                      }
+                    }}
+                    settingsError={settingsValidationError}
+                    onClearSettingsError={() => {
+                      setSettingsValidationError(null);
+                      setErrorMessage(null);
+                    }}
                     onDeleteSet={() => {
                       if (isCreatingNewSet) {
                         navigate('/quizzes');

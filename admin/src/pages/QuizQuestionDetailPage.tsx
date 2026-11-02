@@ -252,11 +252,9 @@ export const QuizQuestionDetailPage: React.FC = () => {
             <div className="p-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 shadow-2xs">
               <HelpCircle className="w-5 h-5" />
             </div>
-            <span>{isNew ? 'Soạn Câu Hỏi Trắc Nghiệm Mới' : 'Chi Tiết & Chỉnh Sửa Câu Hỏi'}</span>
+            <span>{isNew ? 'Soạn câu hỏi trắc nghiệm mới' : 'Chỉnh sửa câu hỏi trắc nghiệm'}</span>
           </h1>
-          <p className="text-xs text-slate-500">
-            Màn hình soạn thảo chuyên sâu cho câu hỏi phỏng vấn trắc nghiệm IT
-          </p>
+
         </div>
 
         {/* Top Actions */}
@@ -265,7 +263,7 @@ export const QuizQuestionDetailPage: React.FC = () => {
             type="button"
             variant="secondary"
             onClick={() => navigate('/quizzes')}
-            className="border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer"
+            className="border-slate-200 bg-red-600 hover:bg-slate-100 text-xs text-white font-bold cursor-pointer"
           >
             Hủy bỏ
           </Button>
@@ -278,7 +276,7 @@ export const QuizQuestionDetailPage: React.FC = () => {
             className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Đang lưu...' : isNew ? 'Tạo Câu Hỏi' : 'Cập Nhật Câu Hỏi'}</span>
+            <span>{isSaving ? 'Đang lưu...' : ''}</span>
           </Button>
         </div>
       </div>
@@ -373,21 +371,6 @@ export const QuizQuestionDetailPage: React.FC = () => {
 
           {/* 3. Main Question Editor Box (Styled like QuizSetEditorTab) */}
           <div className="bg-white rounded-2xl border-2 border-blue-200/90 shadow-2xs overflow-hidden">
-            {/* Top Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-              <div className="inline-flex items-center px-3.5 py-1 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs border border-blue-100 shadow-2xs">
-                Soạn Thảo Chi Tiết
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200">
-                  {technology}
-                </span>
-                <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200">
-                  {level}
-                </span>
-              </div>
-            </div>
 
             {/* Form inputs */}
             <div className="p-5 sm:p-6 space-y-5">
@@ -492,7 +475,7 @@ export const QuizQuestionDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <label className="text-sm font-bold text-slate-800">
-                      4 Phương án lựa chọn <span className="text-rose-500">*</span>
+                      Phương án lựa chọn <span className="text-rose-500">*</span>
                     </label>
                     <span className="text-xs text-blue-600 font-semibold">
                       (Click chọn nút tròn của đáp án ĐÚNG)
@@ -507,11 +490,10 @@ export const QuizQuestionDetailPage: React.FC = () => {
                       <div
                         key={optIdx}
                         onClick={() => handleSelectCorrectOption(optIdx)}
-                        className={`flex items-start gap-3 p-3.5 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${
-                          isCorrect
-                            ? 'border-blue-500 bg-blue-50/50 shadow-2xs'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${isCorrect
+                          ? 'border-blue-500 bg-blue-50/50 shadow-2xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
                       >
                         {/* Radio indicator */}
                         <div className="pt-0.5">
@@ -527,9 +509,8 @@ export const QuizQuestionDetailPage: React.FC = () => {
 
                         {/* Option Letter (A., B., C., D.) */}
                         <span
-                          className={`text-xs font-bold pt-0.5 shrink-0 ${
-                            isCorrect ? 'text-blue-700' : 'text-slate-700'
-                          }`}
+                          className={`text-xs font-bold pt-0.5 shrink-0 ${isCorrect ? 'text-blue-700' : 'text-slate-700'
+                            }`}
                         >
                           {OPTION_LABELS[optIdx]}.
                         </span>
@@ -559,40 +540,18 @@ export const QuizQuestionDetailPage: React.FC = () => {
               {/* 4. Collapsible Explanation Section */}
               <div className="rounded-xl border-2 border-orange-200 bg-orange-50/70 p-4 space-y-2">
                 <span className="block text-xs font-bold text-orange-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Giải thích chi tiết đáp án
+                  Giải thích chi tiết đáp án
                 </span>
                 <textarea
                   rows={3}
                   value={explanation}
                   onChange={(e) => setExplanation(e.target.value)}
-                  placeholder="Giải thích lý do vì sao đáp án trên là chính xác (giúp ứng viên học tập hiệu quả)..."
+                  placeholder="Giải thích lý đáp án trên"
                   className="w-full p-3 rounded-xl border border-orange-200 bg-white text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-orange-400/20"
                 />
               </div>
             </div>
 
-            {/* Bottom Actions Footer */}
-            <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => navigate('/quizzes')}
-                className="border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer"
-              >
-                Hủy bỏ
-              </Button>
-
-              <Button
-                type="button"
-                variant="primary"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>{isSaving ? 'Đang lưu...' : isNew ? 'Tạo Câu Hỏi' : 'Lưu Thay Đổi'}</span>
-              </Button>
-            </div>
           </div>
         </div>
       )}

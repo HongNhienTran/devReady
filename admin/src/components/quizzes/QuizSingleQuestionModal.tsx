@@ -174,7 +174,7 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
             </div>
             <div>
               <h2 className="text-lg font-black text-slate-900">
-                {isEditing ? 'Chi Tiết & Chỉnh Sửa Câu Hỏi' : 'Thêm Câu Hỏi Trắc Nghiệm Mới'}
+                {isEditing ? 'Chỉnh sửa câu hỏi' : 'Thêm câu hỏi trắc nghiệm mới'}
               </h2>
               <p className="text-xs text-slate-500 font-medium">
                 Ngân hàng câu hỏi đơn lẻ để tái sử dụng và luyện tập phỏng vấn IT
@@ -322,11 +322,10 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
               {options.map((opt, i) => (
                 <div
                   key={i}
-                  className={`flex items-center gap-2.5 p-3 rounded-xl border transition-all ${
-                    opt.isCorrect
-                      ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-500/20'
-                      : 'bg-slate-50/60 border-slate-200'
-                  }`}
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border transition-all ${opt.isCorrect
+                    ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-500/20'
+                    : 'bg-slate-50/60 border-slate-200'
+                    }`}
                 >
                   <input
                     type="radio"

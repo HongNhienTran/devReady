@@ -39,9 +39,6 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
               {formatPositionToVietnamese(quiz.targetPositions)}
             </span>
           )}
-          <span className="text-xs text-slate-400 font-medium">
-            Câu #{index + 1}
-          </span>
         </div>
 
         <div className="flex items-center gap-1.5 self-end sm:self-auto">
