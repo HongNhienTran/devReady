@@ -25,6 +25,9 @@ export const QuizSingleQuestionItem: React.FC<QuizSingleQuestionItemProps> = ({
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex flex-wrap items-center gap-2">
+          <span className="w-6 h-6 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200 shrink-0">
+            #{index + 1}
+          </span>
           <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
             {quiz.technology || 'Chung'}
           </span>

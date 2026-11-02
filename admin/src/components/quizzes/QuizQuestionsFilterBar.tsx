@@ -1,6 +1,5 @@
 import React from 'react';
 import { Search, RefreshCw, Plus, X } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { formatPositionToVietnamese, FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 import { LEVEL_FILTER_OPTIONS, LevelOption } from '@/utils/levelUtils';
 
@@ -159,6 +158,18 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
             title="Tải lại và xóa bộ lọc"
           >
             <RefreshCw className="h-4 w-4" />
+          </button>
+        )}
+
+        {/* Add Question Button */}
+        {onAddNewQuestion && (
+          <button
+            type="button"
+            onClick={onAddNewQuestion}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Thêm câu hỏi</span>
           </button>
         )}
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adminLearningService } from '@/services/adminLearningService';
@@ -21,9 +21,23 @@ import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 
 export const QuizzesManagePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Tab State: 'SETS' (Quản lý theo Bộ Đề) vs 'QUESTIONS' (Kho Câu Hỏi Lẻ)
-  const [activeTab, setActiveTab] = useState<'SETS' | 'QUESTIONS'>('SETS');
+  const [activeTab, setActiveTab] = useState<'SETS' | 'QUESTIONS'>(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (location.state?.tab === 'QUESTIONS' || searchParams.get('tab') === 'questions') {
+      return 'QUESTIONS';
+    }
+    return 'SETS';
+  });
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (location.state?.tab === 'QUESTIONS' || searchParams.get('tab') === 'questions') {
+      setActiveTab('QUESTIONS');
+    }
+  }, [location.state, location.search]);
 
   // Shared Filter Options loaded from Backend Database
   const [topicOptions, setTopicOptions] = useState<string[]>([]);

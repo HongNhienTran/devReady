@@ -22,7 +22,7 @@ public class QuizQuestion {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @Column(name = "quiz_id", nullable = false)
+    @Column(name = "quiz_id")
     private Long quizId;
 
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")

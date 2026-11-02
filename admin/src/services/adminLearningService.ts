@@ -327,10 +327,7 @@ export const adminLearningService = {
   },
 
   async getQuizQuestionById(id: string): Promise<ApiResponse<QuizQuestionItem>> {
-    if (/^\d+$/.test(id)) {
-      return apiClient.get('/quizzes/questions/' + id);
-    }
-    return apiClient.get('/admin/learning/quizzes/' + id);
+    return apiClient.get(`/admin/learning/quizzes/${id}`);
   },
 
   async createQuizQuestion(payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
@@ -338,16 +335,10 @@ export const adminLearningService = {
   },
 
   async updateQuizQuestion(id: string, payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
-    if (/^\d+$/.test(id)) {
-      return apiClient.put(`/quizzes/questions/${id}`, payload);
-    }
     return apiClient.put(`/admin/learning/quizzes/${id}`, payload);
   },
 
   async deleteQuizQuestion(id: string): Promise<ApiResponse<void>> {
-    if (/^\d+$/.test(id)) {
-      return apiClient.delete(`/quizzes/questions/${id}`);
-    }
     return apiClient.delete(`/admin/learning/quizzes/${id}`);
   },
 };

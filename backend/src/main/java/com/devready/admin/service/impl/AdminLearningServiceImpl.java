@@ -10,7 +10,6 @@ import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
-import com.devready.common.enums.Position;
 import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.entity.QuizOption;
 import com.devready.learning.quiz.entity.QuizQuestion;
@@ -487,7 +486,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
         List<AdminQuizQuestionResponse> responses = questions.stream()
                 .map(q -> mapQuizQuestionToResponse(q, optionsByQuestionId.getOrDefault(q.getId(), List.of()),
-                        quizMap.get(q.getQuizId())))
+                        q.getQuizId() != null ? quizMap.get(q.getQuizId()) : null))
                 .collect(Collectors.toList());
 
         return new PageImpl<>(responses, pageable, questionPage.getTotalElements());
@@ -512,38 +511,21 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         String targetPos = request.getTargetPositions() != null ? request.getTargetPositions().trim()
                 : "FRONTEND_DEVELOPER";
 
-        List<Quiz> existingQuizzes = quizRepository.findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(tech);
-        Quiz targetQuiz;
-        if (!existingQuizzes.isEmpty()) {
-            targetQuiz = existingQuizzes.get(0);
-        } else {
-            Position pos = Position.FRONTEND_DEVELOPER;
-            try {
-                pos = Position.valueOf(targetPos);
-            } catch (Exception ignored) {
-            }
+        String answerSummary = request.getAnswerSummary() != null && !request.getAnswerSummary().isBlank()
+                ? request.getAnswerSummary().trim()
+                : (request.getExplanation() != null && !request.getExplanation().isBlank()
+                        ? request.getExplanation().trim()
+                        : null);
 
-            targetQuiz = Quiz.builder()
-                    .title("Bộ đề " + tech)
-                    .topic(tech)
-                    .level(level)
-                    .targetPosition(pos)
-                    .totalQuestions(0)
-                    .durationMinutes(15)
-                    .passingScore(70)
-                    .isActive(true)
-                    .build();
-            targetQuiz = quizRepository.save(targetQuiz);
-        }
-
-        long nextOrder = quizQuestionRepository.countByQuizId(targetQuiz.getId()) + 1;
-
+        // Tạo câu hỏi lẻ không gán quiz_id (quiz_id = null)
         QuizQuestion q = QuizQuestion.builder()
-                .quizId(targetQuiz.getId())
+                .quizId(null)
                 .content(request.getQuestionText().trim())
-                .codeSnippet(request.getCodeSnippet())
-                .answerSummary(request.getAnswerSummary() != null ? request.getAnswerSummary().trim() : null)
-                .orderIndex((int) nextOrder)
+                .codeSnippet(request.getCodeSnippet() != null && !request.getCodeSnippet().isBlank()
+                        ? request.getCodeSnippet()
+                        : null)
+                .answerSummary(answerSummary)
+                .orderIndex(1)
                 .build();
         QuizQuestion savedQ = quizQuestionRepository.save(q);
 
@@ -557,10 +539,7 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             }
         }
 
-        targetQuiz.setTotalQuestions((int) quizQuestionRepository.countByQuizId(targetQuiz.getId()));
-        quizRepository.save(targetQuiz);
-
-        return mapQuizQuestionToResponse(savedQ, savedOptions, targetQuiz);
+        return mapQuizQuestionToResponse(savedQ, savedOptions, null, tech, level, targetPos);
     }
 
     @Override
@@ -574,27 +553,16 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             q.setContent(request.getQuestionText().trim());
         if (request.getCodeSnippet() != null)
             q.setCodeSnippet(request.getCodeSnippet());
-        if (request.getAnswerSummary() != null)
+        if (request.getAnswerSummary() != null && !request.getAnswerSummary().isBlank()) {
             q.setAnswerSummary(request.getAnswerSummary().trim());
+        } else if (request.getExplanation() != null && !request.getExplanation().isBlank()) {
+            q.setAnswerSummary(request.getExplanation().trim());
+        }
         quizQuestionRepository.save(q);
 
         Quiz parentQuiz = null;
         if (q.getQuizId() != null) {
             parentQuiz = quizRepository.findById(q.getQuizId()).orElse(null);
-            if (parentQuiz != null && (request.getTechnology() != null || request.getLevel() != null
-                    || request.getTargetPositions() != null)) {
-                if (request.getTechnology() != null)
-                    parentQuiz.setTopic(request.getTechnology());
-                if (request.getLevel() != null)
-                    parentQuiz.setLevel(request.getLevel());
-                if (request.getTargetPositions() != null) {
-                    try {
-                        parentQuiz.setTargetPosition(Position.valueOf(request.getTargetPositions()));
-                    } catch (Exception ignored) {
-                    }
-                }
-                parentQuiz = quizRepository.save(parentQuiz);
-            }
         }
 
         List<QuizOption> existingOpts = quizOptionRepository.findByQuestionIdOrderByOrderIndexAsc(id);
@@ -609,7 +577,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             }
         }
 
-        return mapQuizQuestionToResponse(q, existingOpts, parentQuiz);
+        return mapQuizQuestionToResponse(q, existingOpts, parentQuiz, request.getTechnology(), request.getLevel(),
+                request.getTargetPositions());
     }
 
     @Override
@@ -680,6 +649,11 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     }
 
     private AdminQuizQuestionResponse mapQuizQuestionToResponse(QuizQuestion q, List<QuizOption> options, Quiz quiz) {
+        return mapQuizQuestionToResponse(q, options, quiz, null, null, null);
+    }
+
+    private AdminQuizQuestionResponse mapQuizQuestionToResponse(QuizQuestion q, List<QuizOption> options, Quiz quiz,
+            String fallbackTech, String fallbackLevel, String fallbackPos) {
         if (quiz == null && q.getQuizId() != null) {
             quiz = quizRepository.findById(q.getQuizId()).orElse(null);
         }
@@ -701,10 +675,12 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             }
         }
 
-        String technology = quiz != null && quiz.getTopic() != null ? quiz.getTopic() : "General";
-        String level = quiz != null && quiz.getLevel() != null ? quiz.getLevel() : "INTERN";
+        String technology = quiz != null && quiz.getTopic() != null ? quiz.getTopic()
+                : (fallbackTech != null && !fallbackTech.isBlank() ? fallbackTech : "Chung");
+        String level = quiz != null && quiz.getLevel() != null ? quiz.getLevel()
+                : (fallbackLevel != null && !fallbackLevel.isBlank() ? fallbackLevel : "INTERN");
         String targetPos = quiz != null && quiz.getTargetPosition() != null ? quiz.getTargetPosition().name()
-                : "FRONTEND_DEVELOPER";
+                : (fallbackPos != null && !fallbackPos.isBlank() ? fallbackPos : "FRONTEND_DEVELOPER");
 
         return AdminQuizQuestionResponse.builder()
                 .id(q.getId())
