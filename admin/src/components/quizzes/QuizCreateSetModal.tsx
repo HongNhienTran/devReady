@@ -15,7 +15,7 @@ import { QuizQuestionDetailItem, QuizSetItem } from '@/types';
 import {
   parseCodeSnippet,
   serializeCodeSnippet,
-} from '@/utils/codeSnippet';
+} from '@/utils/codeSnippetUtils';
 
 interface QuizCreateSetModalProps {
   isOpen: boolean;

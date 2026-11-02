@@ -16,8 +16,8 @@ import {
   parseCodeSnippet,
   serializeCodeSnippet,
   SUPPORTED_CODE_LANGUAGES,
-} from '@/utils/codeSnippet';
-import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidation';
+} from '@/utils/codeSnippetUtils';
+import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidationUtils';
 
 interface QuizSetEditorTabProps {
   questions: QuizQuestionDetailItem[];
@@ -25,8 +25,8 @@ interface QuizSetEditorTabProps {
   onAddNewQuestion: () => void;
   onOpenPoolPicker: () => void;
   onOpenImport: () => void;
-  durationMinutes: number;
-  passingScore: number;
+  durationMinutes?: number | '';
+  passingScore?: number | '';
   topic?: string;
   activeQuestionIndex?: number;
   onActiveQuestionIndexChange?: (index: number) => void;
@@ -38,7 +38,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
   questions = [],
   onQuestionsChange,
   onAddNewQuestion,
-  durationMinutes: _durationMinutes = 45,
+  durationMinutes: _durationMinutes = '',
   topic = 'TypeScript',
   activeQuestionIndex: externalActiveIndex,
   onActiveQuestionIndexChange,
@@ -91,7 +91,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
   useEffect(() => {
     setSelectedLanguage(null);
-    setValidationError(null);
   }, [safeIndex]);
 
   const currentQuestion = (questions && questions.length > 0) ? questions[safeIndex] : null;
@@ -325,7 +324,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       } catch {
         // Ignored
       }
-    }, 80);
+    }, 100);
 
     return () => clearTimeout(timer);
   }, [validationError, safeIndex]);
@@ -654,22 +653,29 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
           ) : (
             filteredQuestions.map(({ question, originalIndex }) => {
               const isActive = originalIndex === safeIndex;
+              const isCurrentInvalid = isActive && Boolean(validationError);
               return (
                 <div
                   key={originalIndex}
                   ref={isActive ? activeItemRef : null}
                   onClick={() => handleSelectQuestion(originalIndex)}
-                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${isActive
-                    ? 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
-                    }`}
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${
+                    isActive
+                      ? isCurrentInvalid
+                        ? 'bg-rose-50/90 border border-rose-300 text-rose-900 font-semibold shadow-2xs'
+                        : 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
+                      : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
+                  }`}
                 >
                   {/* Number badge */}
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${isActive
-                      ? 'bg-blue-100 text-blue-600'
-                      : 'text-slate-500'
-                      }`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                      isActive
+                        ? isCurrentInvalid
+                          ? 'bg-rose-100 text-rose-600'
+                          : 'bg-blue-100 text-blue-600'
+                        : 'text-slate-500'
+                    }`}
                   >
                     {originalIndex + 1}
                   </span>
@@ -678,6 +684,10 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   <span className="flex-1 min-w-0 truncate text-slate-800">
                     {question.questionText?.trim() || '(Chưa có nội dung câu hỏi)'}
                   </span>
+
+                  {isCurrentInvalid && (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  )}
                 </div>
               );
             })

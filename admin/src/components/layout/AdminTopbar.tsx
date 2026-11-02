@@ -71,9 +71,11 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 
     if (pathname.startsWith('/quizzes')) {
       const isSetDetail = pathname.includes('/quizzes/sets/');
+      const isQuestionDetail = pathname.includes('/quizzes/questions/');
       return [
-        { label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: !isSetDetail },
+        { label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: !isSetDetail && !isQuestionDetail },
         ...(isSetDetail ? [{ label: 'Chi tiết bộ câu hỏi Quiz', to: pathname, isCurrent: true }] : []),
+        ...(isQuestionDetail ? [{ label: 'Soạn thảo câu hỏi Quiz', to: pathname, isCurrent: true }] : []),
       ];
     }
 

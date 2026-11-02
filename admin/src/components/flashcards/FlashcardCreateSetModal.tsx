@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FlashcardCardItem } from '@/types';
-import { FLASHCARD_POSITION_OPTIONS } from '@/utils/flashcardPositionUtils';
+import { FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 
 interface FlashcardCreateSetModalProps {
   isOpen: boolean;

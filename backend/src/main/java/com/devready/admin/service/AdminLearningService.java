@@ -12,14 +12,13 @@ import org.springframework.web.multipart.MultipartFile;
 import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
 
-import java.util.UUID;
-
 public interface AdminLearningService {
 
     FlashcardImportResponse importFlashcards(MultipartFile file);
 
     // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
-    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable);
+    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort,
+            Pageable pageable);
 
     FlashcardFilterOptionsResponse getFlashcardFilterOptions();
 
@@ -40,12 +39,14 @@ public interface AdminLearningService {
 
     void deleteFlashcard(Long id);
 
-    // Quizzes & Question Bank
+    // Quản lý câu hỏi trắc nghiệm QuizQuestion & QuizOption
     Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable);
+
+    AdminQuizQuestionResponse getQuizQuestion(Long id);
 
     AdminQuizQuestionResponse createQuizQuestion(AdminQuizQuestionRequest request);
 
-    AdminQuizQuestionResponse updateQuizQuestion(UUID id, AdminQuizQuestionRequest request);
+    AdminQuizQuestionResponse updateQuizQuestion(Long id, AdminQuizQuestionRequest request);
 
-    void deleteQuizQuestion(UUID id);
+    void deleteQuizQuestion(Long id);
 }

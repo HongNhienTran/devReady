@@ -18,7 +18,7 @@ const mapBackendQuizToQuizSetItem = (item: any): QuizSetItem => {
     level: item.level || 'ALL',
     targetPosition: item.targetPosition || 'ALL',
     durationMinutes: item.durationMinutes ?? 20,
-    passingScore: 70,
+    passingScore: item.passingScore ?? 70,
     totalQuestions: item.totalQuestions ?? item.questions?.length ?? 0,
     total: item.totalQuestions ?? item.questions?.length ?? 0,
     questionsCount: item.totalQuestions ?? item.questions?.length ?? 0,
@@ -126,6 +126,46 @@ export const adminLearningService = {
   // ==========================================
   // Quiz Sets (Quản lý theo Bộ đề thi từ CSDL)
   // ==========================================
+  async getQuizTopics(): Promise<ApiResponse<string[]>> {
+    return apiClient.get('/quizzes/topics');
+  },
+
+  async getQuizFilterOptions(): Promise<
+    ApiResponse<{ technologies: string[]; positions: string[] }>
+  > {
+    try {
+      const [flashcardOpts, quizTopics] = await Promise.all([
+        this.getFlashcardFilterOptions().catch(() => ({ data: { technologies: [], positions: [] } } as any)),
+        this.getQuizTopics().catch(() => ({ data: [] } as any)),
+      ]);
+      const topicSet = new Set<string>();
+      (quizTopics.data || []).forEach((t: string) => t && topicSet.add(t));
+      (flashcardOpts.data?.technologies || []).forEach((t: string) => t && topicSet.add(t));
+
+      return {
+        success: true,
+        status: 200,
+        message: 'OK',
+        timestamp: new Date().toISOString(),
+        data: {
+          technologies: Array.from(topicSet),
+          positions: flashcardOpts.data?.positions || [],
+        },
+      };
+    } catch {
+      return {
+        success: true,
+        status: 200,
+        message: 'OK',
+        timestamp: new Date().toISOString(),
+        data: {
+          technologies: [],
+          positions: [],
+        },
+      };
+    }
+  },
+
   async getQuizSets(params?: {
     page?: number;
     size?: number;
@@ -195,6 +235,7 @@ export const adminLearningService = {
       level: payload.level || 'INTERN',
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
+      passingScore: payload.passingScore ?? 70,
       questions: payload.questions?.map((q, idx) => ({
         id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,
         content: q.questionText || '',
@@ -240,6 +281,7 @@ export const adminLearningService = {
       level: payload.level || 'INTERN',
       targetPosition: payload.targetPosition || 'FRONTEND_DEVELOPER',
       durationMinutes: payload.durationMinutes || 20,
+      passingScore: payload.passingScore ?? 70,
       isActive: true,
       questions: payload.questions?.map((q, idx) => ({
         id: q.id && !isNaN(Number(q.id)) ? Number(q.id) : undefined,
@@ -284,21 +326,19 @@ export const adminLearningService = {
     return apiClient.get('/admin/learning/quizzes', { params });
   },
 
+  async getQuizQuestionById(id: string): Promise<ApiResponse<QuizQuestionItem>> {
+    return apiClient.get(`/admin/learning/quizzes/${id}`);
+  },
+
   async createQuizQuestion(payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
     return apiClient.post('/admin/learning/quizzes', payload);
   },
 
   async updateQuizQuestion(id: string, payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
-    if (/^\d+$/.test(id)) {
-      return apiClient.put(`/quizzes/questions/${id}`, payload);
-    }
     return apiClient.put(`/admin/learning/quizzes/${id}`, payload);
   },
 
   async deleteQuizQuestion(id: string): Promise<ApiResponse<void>> {
-    if (/^\d+$/.test(id)) {
-      return apiClient.delete(`/quizzes/questions/${id}`);
-    }
     return apiClient.delete(`/admin/learning/quizzes/${id}`);
   },
 };

@@ -7,3 +7,17 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module 'lenis' {
+  export default class Lenis {
+    progress: number;
+    scroll: number;
+    limit: number;
+    constructor(options?: any);
+    raf(time: number): void;
+    destroy(): void;
+    scrollTo(target: any, options?: any): void;
+    on(event: string, callback: (...args: any[]) => void): void;
+    off(event: string, callback: (...args: any[]) => void): void;
+  }
+}

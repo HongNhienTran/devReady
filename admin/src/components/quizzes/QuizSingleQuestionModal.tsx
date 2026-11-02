@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Code, HelpCircle, AlertCircle } from 'lucide-react';
+import { X, Sparkles, Code, HelpCircle, AlertCircle, Edit3 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { QuizOptionItem, QuizQuestionItem } from '@/types';
 import {
@@ -7,7 +7,7 @@ import {
   serializeCodeSnippet,
   SUPPORTED_CODE_LANGUAGES,
   detectLanguageFromTopic,
-} from '@/utils/codeSnippet';
+} from '@/utils/codeSnippetUtils';
 
 interface QuizSingleQuestionModalProps {
   isOpen: boolean;
@@ -170,11 +170,11 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
         <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-2xs">
-              <HelpCircle className="w-5 h-5" />
+              {isEditing ? <Edit3 className="w-5 h-5" /> : <HelpCircle className="w-5 h-5" />}
             </div>
             <div>
               <h2 className="text-lg font-black text-slate-900">
-                {isEditing ? 'Chỉnh Sửa Câu Hỏi Trắc Nghiệm' : 'Thêm Câu Hỏi Trắc Nghiệm Mới'}
+                {isEditing ? 'Chỉnh sửa câu hỏi' : 'Thêm câu hỏi trắc nghiệm mới'}
               </h2>
               <p className="text-xs text-slate-500 font-medium">
                 Ngân hàng câu hỏi đơn lẻ để tái sử dụng và luyện tập phỏng vấn IT
@@ -269,7 +269,7 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition leading-relaxed"
               required
             />
           </div>
@@ -316,17 +316,16 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
           {/* 4 Options */}
           <div className="space-y-2 pt-1">
             <label className="block text-xs font-bold text-slate-700">
-              4 Phương án lựa chọn (Click chọn radio của đáp án ĐÚNG):
+              4 Phương án lựa chọn (Click chọn nút tròn của đáp án ĐÚNG):
             </label>
             <div className="space-y-2">
               {options.map((opt, i) => (
                 <div
                   key={i}
-                  className={`flex items-center gap-2.5 p-3 rounded-xl border transition-all ${
-                    opt.isCorrect
-                      ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-500/20'
-                      : 'bg-slate-50/60 border-slate-200'
-                  }`}
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border transition-all ${opt.isCorrect
+                    ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-500/20'
+                    : 'bg-slate-50/60 border-slate-200'
+                    }`}
                 >
                   <input
                     type="radio"
@@ -373,7 +372,7 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
             type="button"
             variant="secondary"
             onClick={onClose}
-            className="border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold"
+            className="border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer"
           >
             Hủy bỏ
           </Button>
@@ -383,7 +382,7 @@ export const QuizSingleQuestionModal: React.FC<QuizSingleQuestionModalProps> = (
             variant="primary"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20"
+            className="bg-blue-600 hover:bg-blue-700 text-xs font-bold shadow-md shadow-blue-500/20 cursor-pointer"
           >
             {isSubmitting ? 'Đang lưu...' : isEditing ? 'Cập Nhật Câu Hỏi' : 'Lưu Câu Hỏi'}
           </Button>

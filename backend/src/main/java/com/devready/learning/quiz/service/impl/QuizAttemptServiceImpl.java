@@ -148,13 +148,10 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         }
 
         QuizAttemptAnswer answer = answerRepository.findByAttemptIdAndQuestionId(attemptId, request.getQuestionId())
-                .orElse(new QuizAttemptAnswer(null, attemptId, request.getQuestionId(), null, null, null, false));
+                .orElse(new QuizAttemptAnswer(null, attemptId, request.getQuestionId(), null, null, null));
 
         answer.setSelectedOptionId(request.getSelectedOptionId());
         answer.setIsCorrect(isCorrect);
-        if (request.getIsMarkedForReview() != null) {
-            answer.setIsMarkedForReview(request.getIsMarkedForReview());
-        }
         answer.setAnsweredAt(Instant.now());
         answerRepository.save(answer);
 
@@ -167,7 +164,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         return QuizAttemptResponse.SavedAnswerItem.builder()
                 .questionId(request.getQuestionId())
                 .selectedOptionId(request.getSelectedOptionId())
-                .isMarkedForReview(answer.getIsMarkedForReview())
+                .isMarkedForReview(request.getIsMarkedForReview())
                 .isCorrect(attempt.getMode() == QuizMode.PRACTICE ? isCorrect : null)
                 .build();
     }
@@ -217,7 +214,6 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
             QuizAttemptAnswer ans = answerByQuestionId.get(q.getId());
 
             Long selectedOptionId = (ans != null) ? ans.getSelectedOptionId() : null;
-            Boolean isMarked = (ans != null) && Boolean.TRUE.equals(ans.getIsMarkedForReview());
 
             QuizOption correctOption = options.stream().filter(QuizOption::getIsCorrect).findFirst().orElse(null);
             Long correctOptionId = (correctOption != null) ? correctOption.getId() : null;
@@ -252,7 +248,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                     .selectedOptionId(selectedOptionId)
                     .correctOptionId(correctOptionId)
                     .isCorrect(isQuestionCorrect)
-                    .isMarkedForReview(isMarked)
+                    .isMarkedForReview(null)
                     .options(optionResponses)
                     .build());
         }
@@ -278,6 +274,9 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         // Cập nhật tiến độ học tập (LearningProgress) và tăng số bài quiz đã làm
         updateLearningProgress(candidateId);
 
+        int passScore = quiz.getPassingScore() != null ? quiz.getPassingScore() : 70;
+        boolean isPassed = score >= passScore;
+
         return QuizResultResponse.builder()
                 .attemptId(attempt.getId())
                 .quizId(quiz.getId())
@@ -285,6 +284,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .topic(quiz.getTopic())
                 .mode(attempt.getMode())
                 .score(score)
+                .passingScore(passScore)
+                .isPassed(isPassed)
                 .totalQuestions(totalQuestions)
                 .totalCorrect(totalCorrect)
                 .durationSeconds(timeSpent)
@@ -324,7 +325,6 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
             QuizAttemptAnswer ans = answerByQuestionId.get(q.getId());
 
             Long selectedOptionId = (ans != null) ? ans.getSelectedOptionId() : null;
-            Boolean isMarked = (ans != null) && Boolean.TRUE.equals(ans.getIsMarkedForReview());
             QuizOption correctOption = options.stream().filter(QuizOption::getIsCorrect).findFirst().orElse(null);
             Long correctOptionId = (correctOption != null) ? correctOption.getId() : null;
             boolean isQuestionCorrect = selectedOptionId != null && Objects.equals(selectedOptionId, correctOptionId);
@@ -349,10 +349,13 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                     .selectedOptionId(selectedOptionId)
                     .correctOptionId(correctOptionId)
                     .isCorrect(isQuestionCorrect)
-                    .isMarkedForReview(isMarked)
+                    .isMarkedForReview(null)
                     .options(optionResponses)
                     .build());
         }
+
+        int passScore = quiz.getPassingScore() != null ? quiz.getPassingScore() : 70;
+        boolean isPassed = attempt.getScore() != null && attempt.getScore() >= passScore;
 
         return QuizResultResponse.builder()
                 .attemptId(attempt.getId())
@@ -361,6 +364,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .topic(quiz.getTopic())
                 .mode(attempt.getMode())
                 .score(attempt.getScore())
+                .passingScore(passScore)
+                .isPassed(isPassed)
                 .totalQuestions(attempt.getTotalQuestions())
                 .totalCorrect(attempt.getTotalCorrect())
                 .durationSeconds(attempt.getDurationSeconds())
@@ -385,6 +390,9 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         return attempts.stream()
                 .map(a -> {
                     Quiz quiz = quizMap.get(a.getQuizId());
+                    int passScore = (quiz != null && quiz.getPassingScore() != null) ? quiz.getPassingScore() : 70;
+                    boolean isPassed = a.getScore() != null && a.getScore() >= passScore;
+
                     return QuizAttemptHistoryResponse.builder()
                             .id(a.getId())
                             .quizId(a.getQuizId())
@@ -392,6 +400,8 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                             .topic(quiz != null ? quiz.getTopic() : null)
                             .mode(a.getMode())
                             .score(a.getScore())
+                            .passingScore(passScore)
+                            .isPassed(isPassed)
                             .totalQuestions(a.getTotalQuestions())
                             .totalCorrect(a.getTotalCorrect())
                             .durationMinutes(quiz != null ? quiz.getDurationMinutes() : null)

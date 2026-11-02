@@ -23,6 +23,7 @@ public class QuizResponse {
     private Position targetPosition;
     private Integer durationMinutes;
     private Integer totalQuestions;
+    private Integer passingScore;
     private Boolean isActive;
     private Instant createdAt;
     private Instant updatedAt;

@@ -71,6 +71,7 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardSearchQuery, setCardSearchQuery] = useState('');
   const [cardSelectedTech, setCardSelectedTech] = useState('ALL');
   const [cardSelectedPosition, setCardSelectedPosition] = useState('ALL');
+  const [cardSelectedLevel, setCardSelectedLevel] = useState('ALL');
   const [cardSortBy, setCardSortBy] = useState<CardSortOption>('NEWEST');
   const [cardsRefreshKey, setCardsRefreshKey] = useState(0);
   const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
@@ -146,6 +147,7 @@ export const FlashcardsManagePage: React.FC = () => {
         page: cardsCurrentPage,
         size: cardsPageSize,
         tech: cardSelectedTech === 'ALL' ? undefined : cardSelectedTech,
+        level: cardSelectedLevel === 'ALL' ? undefined : cardSelectedLevel,
       });
 
       if (res.data) {
@@ -160,7 +162,7 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingCards(false);
     }
-  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardsRefreshKey]);
+  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardSelectedLevel, cardsRefreshKey]);
 
   useEffect(() => {
     loadIndividualCards();
@@ -508,6 +510,11 @@ export const FlashcardsManagePage: React.FC = () => {
             selectedPosition={cardSelectedPosition}
             onPositionChange={(val) => {
               setCardSelectedPosition(val);
+              setCardsCurrentPage(0);
+            }}
+            selectedLevel={cardSelectedLevel}
+            onLevelChange={(val) => {
+              setCardSelectedLevel(val);
               setCardsCurrentPage(0);
             }}
             sortBy={cardSortBy}

@@ -20,8 +20,8 @@ interface QuizSetDetailHeaderProps {
   title: string;
   topic?: string;
   totalQuestions: number;
-  durationMinutes: number;
-  passingScore: number;
+  durationMinutes: number | '';
+  passingScore: number | '';
   activeTab: 'EDITOR' | 'PREVIEW' | 'SETTINGS';
   onTabChange: (tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS') => void;
   onAddNewQuestion: () => void;
@@ -33,10 +33,10 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
   onOpenSidebar,
   onNavigateBack,
   title = '',
-  topic: _topic = 'TypeScript',
+  topic: _topic = '',
   totalQuestions = 0,
-  durationMinutes = 45,
-  passingScore = 70,
+  durationMinutes = '',
+  passingScore = '',
   activeTab,
   onTabChange,
   onAddNewQuestion,
@@ -139,7 +139,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
               <span>Thời lượng</span>
             </div>
             <div className="text-xl font-bold text-slate-900">
-              {durationMinutes} phút
+              {durationMinutes ? `${durationMinutes} phút` : '--'}
             </div>
           </div>
 
@@ -150,7 +150,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
               <span>Điểm đạt yêu cầu</span>
             </div>
             <div className="text-xl font-bold text-slate-900">
-              {passingScore}%
+              {passingScore !== '' ? `${passingScore}%` : '--'}
             </div>
           </div>
 

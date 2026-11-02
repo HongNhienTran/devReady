@@ -18,7 +18,7 @@ export function initSmoothScroll(): Lenis {
 
   lenisInstance = new Lenis({
     duration: 1.15, // Thời lượng chuyển động quán tính
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Exponential deceleration curve
+    easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Exponential deceleration curve
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
