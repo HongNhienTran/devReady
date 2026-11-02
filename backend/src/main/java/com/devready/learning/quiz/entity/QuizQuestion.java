@@ -41,7 +41,6 @@ public class QuizQuestion {
     @Builder.Default
     private Integer orderIndex = 1;
 
-
     public String getShortAnswer() {
         return answerSummary;
     }

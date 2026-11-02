@@ -10,8 +10,17 @@ import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
-import com.devready.interview.entity.InterviewQuestionBank;
-import com.devready.interview.repository.InterviewQuestionBankRepository;
+import com.devready.common.enums.Position;
+import com.devready.learning.quiz.entity.Quiz;
+import com.devready.learning.quiz.entity.QuizOption;
+import com.devready.learning.quiz.entity.QuizQuestion;
+import com.devready.learning.quiz.repository.QuizOptionRepository;
+import com.devready.learning.quiz.repository.QuizQuestionRepository;
+import com.devready.learning.quiz.repository.QuizRepository;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import com.devready.learning.flashcard.entity.Flashcard;
 import com.devready.learning.flashcard.entity.FlashcardSet;
 import com.devready.learning.flashcard.enums.FlashcardSetSort;
@@ -19,8 +28,6 @@ import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsRespon
 import com.devready.learning.flashcard.repository.FlashcardRepository;
 import com.devready.learning.flashcard.repository.FlashcardAttemptRepository;
 import com.devready.learning.flashcard.repository.FlashcardSetRepository;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,12 +51,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AdminLearningServiceImpl implements AdminLearningService {
 
-    private static final List<String> IMPORT_HEADERS = List.of("Tên bộ flashcard", "Chủ đề", "Vị trí mục tiêu", "Thuật ngữ", "Định nghĩa");
+    private static final List<String> IMPORT_HEADERS = List.of("Tên bộ flashcard", "Chủ đề", "Vị trí mục tiêu",
+            "Thuật ngữ", "Định nghĩa");
 
     private final FlashcardRepository flashcardRepository;
     private final FlashcardAttemptRepository flashcardAttemptRepository;
     private final FlashcardSetRepository flashcardSetRepository;
-    private final InterviewQuestionBankRepository interviewQuestionBankRepository;
+    private final QuizQuestionRepository quizQuestionRepository;
+    private final QuizOptionRepository quizOptionRepository;
+    private final QuizRepository quizRepository;
 
     @Override
     @Transactional
@@ -75,14 +85,17 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 for (int i = 0; i < IMPORT_HEADERS.size(); i++) {
                     String actual = cellText(header, i);
                     if (!IMPORT_HEADERS.get(i).equals(actual)) {
-                        errors.add(error(1, IMPORT_HEADERS.get(i), "Header phải đúng là '" + IMPORT_HEADERS.get(i) + "'"));
+                        errors.add(
+                                error(1, IMPORT_HEADERS.get(i), "Header phải đúng là '" + IMPORT_HEADERS.get(i) + "'"));
                     }
                 }
                 if (errors.isEmpty()) {
                     for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                         Row row = sheet.getRow(i);
-                        if (row == null || isBlankRow(row)) continue;
-                        ImportRow item = new ImportRow(i + 1, cellText(row, 0), cellText(row, 1), cellText(row, 2), cellText(row, 3), cellText(row, 4));
+                        if (row == null || isBlankRow(row))
+                            continue;
+                        ImportRow item = new ImportRow(i + 1, cellText(row, 0), cellText(row, 1), cellText(row, 2),
+                                cellText(row, 3), cellText(row, 4));
                         validateRow(item, errors);
                         rows.add(item);
                     }
@@ -91,10 +104,13 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         } catch (Exception ex) {
             errors.add(error(0, "File", "Không thể đọc file Excel: " + ex.getMessage()));
         }
-        if (rows.isEmpty() && errors.isEmpty()) errors.add(error(0, "File", "Không tìm thấy dòng dữ liệu hợp lệ"));
+        if (rows.isEmpty() && errors.isEmpty())
+            errors.add(error(0, "File", "Không tìm thấy dòng dữ liệu hợp lệ"));
 
         Map<SetKey, List<ImportRow>> grouped = new LinkedHashMap<>();
-        for (ImportRow row : rows) grouped.computeIfAbsent(new SetKey(row.title, row.topic, row.position), ignored -> new ArrayList<>()).add(row);
+        for (ImportRow row : rows)
+            grouped.computeIfAbsent(new SetKey(row.title, row.topic, row.position), ignored -> new ArrayList<>())
+                    .add(row);
         for (Map.Entry<SetKey, List<ImportRow>> entry : grouped.entrySet()) {
             Set<String> terms = new HashSet<>();
             for (ImportRow row : entry.getValue()) {
@@ -103,10 +119,12 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 }
             }
             if (flashcardSetRepository.existsByTitleIgnoreCase(entry.getKey().title)) {
-                errors.add(error(entry.getValue().get(0).row, "Tên bộ flashcard", "Bộ flashcard đã tồn tại trong hệ thống"));
+                errors.add(error(entry.getValue().get(0).row, "Tên bộ flashcard",
+                        "Bộ flashcard đã tồn tại trong hệ thống"));
             }
         }
-        if (!errors.isEmpty()) throw new FlashcardImportValidationException(errors);
+        if (!errors.isEmpty())
+            throw new FlashcardImportValidationException(errors);
 
         int cardCount = 0;
         for (Map.Entry<SetKey, List<ImportRow>> entry : grouped.entrySet()) {
@@ -116,21 +134,29 @@ public class AdminLearningServiceImpl implements AdminLearningService {
             List<Flashcard> cards = new ArrayList<>();
             for (int i = 0; i < entry.getValue().size(); i++) {
                 ImportRow row = entry.getValue().get(i);
-                cards.add(Flashcard.builder().setId(set.getId()).flashcardSet(set).term(row.term).definition(row.definition).sortOrder(i + 1).build());
+                cards.add(Flashcard.builder().setId(set.getId()).flashcardSet(set).term(row.term)
+                        .definition(row.definition).sortOrder(i + 1).build());
             }
             flashcardRepository.saveAll(cards);
             cardCount += cards.size();
         }
-        return FlashcardImportResponse.builder().setsCreated(grouped.size()).flashcardsCreated(cardCount).errors(List.of()).build();
+        return FlashcardImportResponse.builder().setsCreated(grouped.size()).flashcardsCreated(cardCount)
+                .errors(List.of()).build();
     }
 
     private void validateRow(ImportRow row, List<FlashcardImportResponse.ValidationError> errors) {
-        if (row.title.isBlank()) errors.add(error(row.row, "Tên bộ flashcard", "Tên bộ flashcard không được để trống"));
-        if (row.title.length() > 255) errors.add(error(row.row, "Tên bộ flashcard", "Tên bộ flashcard không được vượt quá 255 ký tự"));
-        if (row.topic.length() > 255) errors.add(error(row.row, "Chủ đề", "Chủ đề không được vượt quá 255 ký tự"));
-        if (row.position.length() > 255) errors.add(error(row.row, "Vị trí mục tiêu", "Vị trí mục tiêu không được vượt quá 255 ký tự"));
-        if (row.term.isBlank()) errors.add(error(row.row, "Thuật ngữ", "Thuật ngữ không được để trống"));
-        if (row.definition.isBlank()) errors.add(error(row.row, "Định nghĩa", "Định nghĩa không được để trống"));
+        if (row.title.isBlank())
+            errors.add(error(row.row, "Tên bộ flashcard", "Tên bộ flashcard không được để trống"));
+        if (row.title.length() > 255)
+            errors.add(error(row.row, "Tên bộ flashcard", "Tên bộ flashcard không được vượt quá 255 ký tự"));
+        if (row.topic.length() > 255)
+            errors.add(error(row.row, "Chủ đề", "Chủ đề không được vượt quá 255 ký tự"));
+        if (row.position.length() > 255)
+            errors.add(error(row.row, "Vị trí mục tiêu", "Vị trí mục tiêu không được vượt quá 255 ký tự"));
+        if (row.term.isBlank())
+            errors.add(error(row.row, "Thuật ngữ", "Thuật ngữ không được để trống"));
+        if (row.definition.isBlank())
+            errors.add(error(row.row, "Định nghĩa", "Định nghĩa không được để trống"));
     }
 
     private FlashcardImportResponse.ValidationError error(int row, String column, String message) {
@@ -138,17 +164,23 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     }
 
     private String cellText(Row row, int index) {
-        if (row == null || row.getCell(index) == null) return "";
+        if (row == null || row.getCell(index) == null)
+            return "";
         return new DataFormatter().formatCellValue(row.getCell(index)).trim();
     }
 
     private boolean isBlankRow(Row row) {
-        for (int i = 0; i < IMPORT_HEADERS.size(); i++) if (!cellText(row, i).isBlank()) return false;
+        for (int i = 0; i < IMPORT_HEADERS.size(); i++)
+            if (!cellText(row, i).isBlank())
+                return false;
         return true;
     }
 
-    private record ImportRow(int row, String title, String topic, String position, String term, String definition) {}
-    private record SetKey(String title, String topic, String position) {}
+    private record ImportRow(int row, String title, String topic, String position, String term, String definition) {
+    }
+
+    private record SetKey(String title, String topic, String position) {
+    }
 
     // ==========================================
     // FLASHCARD SETS (QUẢN LÝ THEO BỘ - TỐI THIỂU 5 THẺ)
@@ -156,10 +188,12 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable) {
+    public Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort,
+            Pageable pageable) {
         // Parse sort parameter and create proper Pageable with Sort
         FlashcardSetSort sortOption = FlashcardSetSort.fromString(sort != null ? sort : "NEWEST");
-        Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sortOption.toSpringSort());
+        Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                sortOption.toSpringSort());
 
         Specification<FlashcardSet> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -202,7 +236,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     @Transactional(readOnly = true)
     public AdminFlashcardSetResponse getFlashcardSetDetail(Long id) {
         FlashcardSet set = flashcardSetRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND,
+                        "Không tìm thấy bộ flashcard với ID: " + id));
 
         return mapToFlashcardSetResponse(set, true);
     }
@@ -216,7 +251,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         }
 
         if (flashcardSetRepository.existsByTitleIgnoreCase(request.getTitle().trim())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
         }
 
         FlashcardSet set = FlashcardSet.builder()
@@ -249,7 +285,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     @Transactional
     public AdminFlashcardSetResponse updateFlashcardSet(Long id, AdminFlashcardSetRequest request) {
         FlashcardSet set = flashcardSetRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ flashcard với ID: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND,
+                        "Không tìm thấy bộ flashcard với ID: " + id));
 
         if (request.getCards() == null || request.getCards().size() < 5) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Mỗi bộ flashcard phải có tối thiểu 5 thẻ (hiện có: " +
@@ -257,7 +294,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         }
 
         if (flashcardSetRepository.existsByTitleIgnoreCaseAndIdNot(request.getTitle().trim(), id)) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Tên bộ flashcard '" + request.getTitle().trim() + "' đã tồn tại trong hệ thống");
         }
 
         set.setTitle(request.getTitle().trim());
@@ -337,7 +375,8 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         FlashcardSet set;
         if (request.getSetId() != null) {
             set = flashcardSetRepository.findById(request.getSetId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ"));
+                    .orElseThrow(
+                            () -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ"));
         } else {
             String topic = request.getTechnology() != null ? request.getTechnology() : "Chung";
             String title = request.getSetTitle() != null ? request.getSetTitle() : "Bộ Flashcard " + topic;
@@ -400,82 +439,195 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     }
 
     // ==========================================
-    // QUIZZES & QUESTION BANK
+    // QUIZZES & QUESTION BANK (QuizQuestion & QuizOption)
     // ==========================================
 
     @Override
     @Transactional(readOnly = true)
     public Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable) {
-        Specification<InterviewQuestionBank> spec = (root, query, cb) -> {
+        Specification<QuizQuestion> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            boolean hasTech = tech != null && !tech.isBlank() && !"ALL".equalsIgnoreCase(tech);
+            boolean hasLevel = level != null && !level.isBlank() && !"ALL".equalsIgnoreCase(level);
 
-            if (tech != null && !tech.isBlank() && !"ALL".equalsIgnoreCase(tech)) {
-                predicates.add(cb.equal(cb.lower(root.get("category")), tech.toLowerCase().trim()));
+            if (hasTech || hasLevel) {
+                Subquery<Long> subquery = query.subquery(Long.class);
+                Root<Quiz> quizRoot = subquery.from(Quiz.class);
+                subquery.select(quizRoot.get("id"));
+
+                List<Predicate> quizPredicates = new ArrayList<>();
+                if (hasTech) {
+                    quizPredicates.add(cb.equal(cb.lower(quizRoot.get("topic")), tech.toLowerCase().trim()));
+                }
+                if (hasLevel) {
+                    quizPredicates.add(cb.equal(cb.lower(quizRoot.get("level")), level.toLowerCase().trim()));
+                }
+                subquery.where(quizPredicates.toArray(new Predicate[0]));
+                predicates.add(root.get("quizId").in(subquery));
             }
 
-            if (level != null && !level.isBlank() && !"ALL".equalsIgnoreCase(level)) {
-                predicates.add(cb.equal(cb.lower(root.get("targetLevel")), level.toLowerCase().trim()));
-            }
-
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        Page<InterviewQuestionBank> quizPage = interviewQuestionBankRepository.findAll(spec, pageable);
+        Page<QuizQuestion> questionPage = quizQuestionRepository.findAll(spec, pageable);
+        List<QuizQuestion> questions = questionPage.getContent();
+        if (questions.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, 0);
+        }
 
-        List<AdminQuizQuestionResponse> responses = quizPage.getContent().stream()
-                .map(this::mapToQuizResponse)
+        List<Long> questionIds = questions.stream().map(QuizQuestion::getId).toList();
+        List<QuizOption> allOptions = quizOptionRepository.findByQuestionIdInOrderByOrderIndexAsc(questionIds);
+        Map<Long, List<QuizOption>> optionsByQuestionId = allOptions.stream()
+                .collect(Collectors.groupingBy(QuizOption::getQuestionId));
+
+        List<Long> quizIds = questions.stream().map(QuizQuestion::getQuizId).filter(Objects::nonNull).distinct()
+                .toList();
+        Map<Long, Quiz> quizMap = quizRepository.findAllById(quizIds).stream()
+                .collect(Collectors.toMap(Quiz::getId, java.util.function.Function.identity(), (a, b) -> a));
+
+        List<AdminQuizQuestionResponse> responses = questions.stream()
+                .map(q -> mapQuizQuestionToResponse(q, optionsByQuestionId.getOrDefault(q.getId(), List.of()),
+                        quizMap.get(q.getQuizId())))
                 .collect(Collectors.toList());
 
-        return new PageImpl<>(responses, pageable, quizPage.getTotalElements());
+        return new PageImpl<>(responses, pageable, questionPage.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminQuizQuestionResponse getQuizQuestion(Long id) {
+        QuizQuestion q = quizQuestionRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy câu hỏi với ID: " + id));
+        List<QuizOption> opts = quizOptionRepository.findByQuestionIdOrderByOrderIndexAsc(id);
+        Quiz quiz = q.getQuizId() != null ? quizRepository.findById(q.getQuizId()).orElse(null) : null;
+        return mapQuizQuestionToResponse(q, opts, quiz);
     }
 
     @Override
     @Transactional
     public AdminQuizQuestionResponse createQuizQuestion(AdminQuizQuestionRequest request) {
-        InterviewQuestionBank q = InterviewQuestionBank.builder()
-                .externalId("ADMIN-Q-" + UUID.randomUUID().toString().substring(0, 8))
-                .category(request.getTechnology() != null ? request.getTechnology() : "General")
-                .targetLevel(request.getLevel() != null ? request.getLevel() : "JUNIOR")
-                .question(request.getQuestionText())
-                .answerDetail(request.getAnswerDetail() != null ? request.getAnswerDetail() : request.getAnswerSummary())
-                .codeExamples(request.getCodeSnippet())
-                .targetPositions(request.getTargetPositions())
-                .tags(request.getTags() != null ? String.join(",", request.getTags()) : "")
-                .createdAt(Instant.now())
+        String tech = request.getTechnology() != null ? request.getTechnology().trim() : "JavaScript";
+        String level = request.getLevel() != null ? request.getLevel().trim() : "INTERN";
+        String targetPos = request.getTargetPositions() != null ? request.getTargetPositions().trim()
+                : "FRONTEND_DEVELOPER";
+
+        List<Quiz> existingQuizzes = quizRepository.findTop3ByIsActiveTrueAndTopicContainingIgnoreCase(tech);
+        Quiz targetQuiz;
+        if (!existingQuizzes.isEmpty()) {
+            targetQuiz = existingQuizzes.get(0);
+        } else {
+            Position pos = Position.FRONTEND_DEVELOPER;
+            try {
+                pos = Position.valueOf(targetPos);
+            } catch (Exception ignored) {
+            }
+
+            targetQuiz = Quiz.builder()
+                    .title("Bộ đề " + tech)
+                    .topic(tech)
+                    .level(level)
+                    .targetPosition(pos)
+                    .totalQuestions(0)
+                    .durationMinutes(15)
+                    .isActive(true)
+                    .build();
+            targetQuiz = quizRepository.save(targetQuiz);
+        }
+
+        long nextOrder = quizQuestionRepository.countByQuizId(targetQuiz.getId()) + 1;
+
+        QuizQuestion q = QuizQuestion.builder()
+                .quizId(targetQuiz.getId())
+                .content(request.getQuestionText().trim())
+                .codeSnippet(request.getCodeSnippet())
+                .answerSummary(request.getAnswerSummary() != null ? request.getAnswerSummary().trim() : null)
+                .orderIndex((int) nextOrder)
                 .build();
+        QuizQuestion savedQ = quizQuestionRepository.save(q);
 
-        InterviewQuestionBank saved = interviewQuestionBankRepository.save(q);
-        return mapToQuizResponse(saved);
+        List<QuizOption> savedOptions = new ArrayList<>();
+        if (request.getOptions() != null && !request.getOptions().isEmpty()) {
+            for (int i = 0; i < request.getOptions().size(); i++) {
+                String optContent = request.getOptions().get(i);
+                boolean isCorrect = request.getCorrectOptionIndex() != null && request.getCorrectOptionIndex() == i;
+                QuizOption opt = new QuizOption(null, savedQ.getId(), optContent, isCorrect, i + 1, null);
+                savedOptions.add(quizOptionRepository.save(opt));
+            }
+        }
+
+        targetQuiz.setTotalQuestions((int) quizQuestionRepository.countByQuizId(targetQuiz.getId()));
+        quizRepository.save(targetQuiz);
+
+        return mapQuizQuestionToResponse(savedQ, savedOptions, targetQuiz);
     }
 
     @Override
     @Transactional
-    public AdminQuizQuestionResponse updateQuizQuestion(UUID id, AdminQuizQuestionRequest request) {
-        InterviewQuestionBank q = interviewQuestionBankRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi"));
+    public AdminQuizQuestionResponse updateQuizQuestion(Long id, AdminQuizQuestionRequest request) {
+        QuizQuestion q = quizQuestionRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy câu hỏi với ID: " + id));
 
-        if (request.getTechnology() != null) q.setCategory(request.getTechnology());
-        if (request.getLevel() != null) q.setTargetLevel(request.getLevel());
-        if (request.getQuestionText() != null) q.setQuestion(request.getQuestionText());
-        if (request.getAnswerDetail() != null) q.setAnswerDetail(request.getAnswerDetail());
-        else if (request.getAnswerSummary() != null) q.setAnswerDetail(request.getAnswerSummary());
-        if (request.getCodeSnippet() != null) q.setCodeExamples(request.getCodeSnippet());
-        if (request.getTargetPositions() != null) q.setTargetPositions(request.getTargetPositions());
-        if (request.getTags() != null) {
-            q.setTags(String.join(",", request.getTags()));
+        if (request.getQuestionText() != null)
+            q.setContent(request.getQuestionText().trim());
+        if (request.getCodeSnippet() != null)
+            q.setCodeSnippet(request.getCodeSnippet());
+        if (request.getAnswerSummary() != null)
+            q.setAnswerSummary(request.getAnswerSummary().trim());
+        quizQuestionRepository.save(q);
+
+        Quiz parentQuiz = null;
+        if (q.getQuizId() != null) {
+            parentQuiz = quizRepository.findById(q.getQuizId()).orElse(null);
+            if (parentQuiz != null && (request.getTechnology() != null || request.getLevel() != null
+                    || request.getTargetPositions() != null)) {
+                if (request.getTechnology() != null)
+                    parentQuiz.setTopic(request.getTechnology());
+                if (request.getLevel() != null)
+                    parentQuiz.setLevel(request.getLevel());
+                if (request.getTargetPositions() != null) {
+                    try {
+                        parentQuiz.setTargetPosition(Position.valueOf(request.getTargetPositions()));
+                    } catch (Exception ignored) {
+                    }
+                }
+                parentQuiz = quizRepository.save(parentQuiz);
+            }
         }
 
-        InterviewQuestionBank updated = interviewQuestionBankRepository.save(q);
-        return mapToQuizResponse(updated);
+        List<QuizOption> existingOpts = quizOptionRepository.findByQuestionIdOrderByOrderIndexAsc(id);
+        if (request.getOptions() != null && !request.getOptions().isEmpty()) {
+            quizOptionRepository.deleteAll(existingOpts);
+            existingOpts.clear();
+            for (int i = 0; i < request.getOptions().size(); i++) {
+                String optContent = request.getOptions().get(i);
+                boolean isCorrect = request.getCorrectOptionIndex() != null && request.getCorrectOptionIndex() == i;
+                QuizOption opt = new QuizOption(null, id, optContent, isCorrect, i + 1, null);
+                existingOpts.add(quizOptionRepository.save(opt));
+            }
+        }
+
+        return mapQuizQuestionToResponse(q, existingOpts, parentQuiz);
     }
 
     @Override
     @Transactional
-    public void deleteQuizQuestion(UUID id) {
-        if (!interviewQuestionBankRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi");
+    public void deleteQuizQuestion(Long id) {
+        QuizQuestion q = quizQuestionRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy câu hỏi với ID: " + id));
+        Long quizId = q.getQuizId();
+        List<QuizOption> opts = quizOptionRepository.findByQuestionIdOrderByOrderIndexAsc(id);
+        quizOptionRepository.deleteAll(opts);
+        quizQuestionRepository.delete(q);
+
+        if (quizId != null) {
+            quizRepository.findById(quizId).ifPresent(quiz -> {
+                quiz.setTotalQuestions((int) quizQuestionRepository.countByQuizId(quizId));
+                quizRepository.save(quiz);
+            });
         }
-        interviewQuestionBankRepository.deleteById(id);
     }
 
     // ==========================================
@@ -526,23 +678,45 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 .build();
     }
 
-    private AdminQuizQuestionResponse mapToQuizResponse(InterviewQuestionBank q) {
-        List<String> tagList = (q.getTags() != null && !q.getTags().isBlank())
-                ? Arrays.stream(q.getTags().split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toList())
-                : List.of();
+    private AdminQuizQuestionResponse mapQuizQuestionToResponse(QuizQuestion q, List<QuizOption> options, Quiz quiz) {
+        if (quiz == null && q.getQuizId() != null) {
+            quiz = quizRepository.findById(q.getQuizId()).orElse(null);
+        }
+
+        List<AdminQuizQuestionResponse.QuizOptionItemDto> optionDtos = options.stream()
+                .map(opt -> AdminQuizQuestionResponse.QuizOptionItemDto.builder()
+                        .id(opt.getId())
+                        .content(opt.getContent())
+                        .isCorrect(opt.getIsCorrect())
+                        .orderIndex(opt.getOrderIndex())
+                        .build())
+                .collect(Collectors.toList());
+
+        Integer correctIndex = null;
+        for (int i = 0; i < options.size(); i++) {
+            if (Boolean.TRUE.equals(options.get(i).getIsCorrect())) {
+                correctIndex = i;
+                break;
+            }
+        }
+
+        String technology = quiz != null && quiz.getTopic() != null ? quiz.getTopic() : "General";
+        String level = quiz != null && quiz.getLevel() != null ? quiz.getLevel() : "INTERN";
+        String targetPos = quiz != null && quiz.getTargetPosition() != null ? quiz.getTargetPosition().name()
+                : "FRONTEND_DEVELOPER";
 
         return AdminQuizQuestionResponse.builder()
                 .id(q.getId())
-                .externalId(q.getExternalId())
-                .technology(q.getCategory())
-                .level(q.getTargetLevel())
-                .questionText(q.getQuestion())
-                .answerSummary(q.getAnswerDetail())
-                .answerDetail(q.getAnswerDetail())
-                .codeSnippet(q.getCodeExamples())
-                .targetPositions(q.getTargetPositions())
-                .tags(tagList)
-                .createdAt(q.getCreatedAt())
+                .quizId(q.getQuizId())
+                .technology(technology)
+                .level(level)
+                .questionText(q.getContent())
+                .answerSummary(q.getAnswerSummary())
+                .codeSnippet(q.getCodeSnippet())
+                .targetPositions(targetPos)
+                .options(optionDtos)
+                .correctOptionIndex(correctIndex)
+                .createdAt(quiz != null ? quiz.getCreatedAt() : Instant.now())
                 .build();
     }
 }

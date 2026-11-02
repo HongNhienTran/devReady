@@ -16,7 +16,6 @@ import java.util.List;
 @AllArgsConstructor
 public class AdminQuizQuestionRequest {
 
-    @NotBlank(message = "Công nghệ không được để trống")
     private String technology;
 
     private String level;
@@ -29,4 +28,7 @@ public class AdminQuizQuestionRequest {
     private String codeSnippet;
     private String targetPositions;
     private List<String> tags;
+    private List<String> options;
+    private Integer correctOptionIndex;
+    private String explanation;
 }
