@@ -25,6 +25,8 @@ import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
+import com.devready.interview.service.ContextualTransitionService;
+import com.devready.interview.service.impl.ContextualTransitionServiceImpl;
 import com.devready.interview.service.impl.InterviewServiceImpl;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.resume.repository.CvAnalysisRepository;
@@ -95,6 +97,8 @@ class InterviewServiceTest {
     private InterviewQuestionPlanner questionPlanner = new InterviewQuestionPlanner(new PositionCompetencyRegistry());
     @Spy
     private QuestionDeduplicator questionDeduplicator = new QuestionDeduplicator();
+    @Spy
+    private ContextualTransitionService contextualTransitionService = new ContextualTransitionServiceImpl();
 
     @InjectMocks
     private InterviewServiceImpl interviewService;

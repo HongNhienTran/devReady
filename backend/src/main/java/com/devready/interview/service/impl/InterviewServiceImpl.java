@@ -529,13 +529,15 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElse(null);
 
         boolean isSessionEndingEarly = (nextCandidateEarly == null);
-        String transitionText = contextualTransitionService.generateTransition(
-                question,
-                nextCandidateEarly,
-                request.getAnswerText(),
-                session.getCurrentStage(),
-                isSessionEndingEarly
-        );
+        String transitionText = (contextualTransitionService != null)
+                ? contextualTransitionService.generateTransition(
+                        question,
+                        nextCandidateEarly,
+                        request.getAnswerText(),
+                        session.getCurrentStage(),
+                        isSessionEndingEarly
+                )
+                : "Cảm ơn bạn. Chúng ta tiếp tục câu hỏi tiếp theo nhé.";
 
         String requestedVoice = (request.getVoice() != null && !request.getVoice().isBlank())
                 ? request.getVoice().trim()

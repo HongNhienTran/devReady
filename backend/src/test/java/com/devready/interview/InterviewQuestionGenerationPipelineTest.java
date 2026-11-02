@@ -24,6 +24,8 @@ import com.devready.interview.service.InterviewQuestionBankService;
 import com.devready.interview.service.InterviewQuestionPlanner;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
+import com.devready.interview.service.ContextualTransitionService;
+import com.devready.interview.service.impl.ContextualTransitionServiceImpl;
 import com.devready.interview.service.PositionCompetencyRegistry;
 import com.devready.interview.service.QuestionDeduplicator;
 import com.devready.interview.service.impl.InterviewServiceImpl;
@@ -84,6 +86,8 @@ class InterviewQuestionGenerationPipelineTest {
     private PositionCompetencyRegistry competencyRegistry = new PositionCompetencyRegistry();
     @Spy
     private QuestionDeduplicator questionDeduplicator = new QuestionDeduplicator();
+    @Spy
+    private ContextualTransitionService contextualTransitionService = new ContextualTransitionServiceImpl();
     @Spy
     private InterviewQuestionPlanner questionPlanner = new InterviewQuestionPlanner(new PositionCompetencyRegistry());
 
