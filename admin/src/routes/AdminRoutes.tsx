@@ -13,6 +13,7 @@ import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
 import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
 import { QuizSetDetailPage } from '@/pages/QuizSetDetailPage';
+import { QuizQuestionDetailPage } from '@/pages/QuizQuestionDetailPage';
 import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
 import { LearningActivitiesPage } from '@/pages/LearningActivitiesPage';
 import { RagKnowledgeHubPage } from '@/pages/RagKnowledgeHubPage';
@@ -40,6 +41,8 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/quizzes" element={<QuizzesManagePage />} />
           <Route path="/quizzes/sets/new" element={<QuizSetDetailPage />} />
           <Route path="/quizzes/sets/:id" element={<QuizSetDetailPage />} />
+          <Route path="/quizzes/questions/new" element={<QuizQuestionDetailPage />} />
+          <Route path="/quizzes/questions/:id" element={<QuizQuestionDetailPage />} />
           <Route path="/settings" element={<SystemSettingsPage />} />
           
           {/* Default redirect to /dashboard */}

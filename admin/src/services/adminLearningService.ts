@@ -324,6 +324,13 @@ export const adminLearningService = {
     return apiClient.get('/admin/learning/quizzes', { params });
   },
 
+  async getQuizQuestionById(id: string): Promise<ApiResponse<QuizQuestionItem>> {
+    if (/^\d+$/.test(id)) {
+      return apiClient.get('/quizzes/questions/' + id);
+    }
+    return apiClient.get('/admin/learning/quizzes/' + id);
+  },
+
   async createQuizQuestion(payload: Partial<QuizQuestionItem>): Promise<ApiResponse<QuizQuestionItem>> {
     return apiClient.post('/admin/learning/quizzes', payload);
   },

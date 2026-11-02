@@ -16,7 +16,6 @@ import {
   QuestionSortOption,
 } from '@/components/quizzes/QuizQuestionsFilterBar';
 import { QuizSingleQuestionItem } from '@/components/quizzes/QuizSingleQuestionItem';
-import { QuizSingleQuestionModal } from '@/components/quizzes/QuizSingleQuestionModal';
 import { QuizDeleteModal } from '@/components/quizzes/QuizDeleteModal';
 import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
 
@@ -64,11 +63,6 @@ export const QuizzesManagePage: React.FC = () => {
   const [qTotalPages, setQTotalPages] = useState(1);
   const [qTotalElements, setQTotalElements] = useState(0);
   const [questionsRefreshKey, setQuestionsRefreshKey] = useState(0);
-  const [expandedQuestionIds, setExpandedQuestionIds] = useState<Record<string, boolean>>({});
-
-  // Single Question Create / Edit Modal
-  const [isSingleQuestionModalOpen, setIsSingleQuestionModalOpen] = useState(false);
-  const [editingQuestion, setEditingQuestion] = useState<Partial<QuizQuestionItem> | null>(null);
   const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
 
   // Import Modal
@@ -335,21 +329,6 @@ export const QuizzesManagePage: React.FC = () => {
   // ==========================================
   // INDIVIDUAL QUESTION ACTIONS
   // ==========================================
-  const handleToggleExpandQuestion = (id: string) => {
-    setExpandedQuestionIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
-  const handleSaveQuestion = async (payload: Partial<QuizQuestionItem>) => {
-    if (payload.id) {
-      await adminLearningService.updateQuizQuestion(payload.id, payload);
-    } else {
-      await adminLearningService.createQuizQuestion(payload);
-    }
-    loadIndividualQuestions();
-  };
 
   const handleConfirmDeleteQuestion = async () => {
     if (!deletingQuestionId) return;
@@ -390,10 +369,7 @@ export const QuizzesManagePage: React.FC = () => {
         totalQuestions={qTotalElements}
         onRefresh={handleRefresh}
         onCreateSet={() => navigate('/quizzes/sets/new')}
-        onCreateQuestion={() => {
-          setEditingQuestion(null);
-          setIsSingleQuestionModalOpen(true);
-        }}
+        onCreateQuestion={() => navigate('/quizzes/questions/new')}
         onOpenImport={() => setIsImportModalOpen(true)}
       />
 
@@ -505,10 +481,7 @@ export const QuizzesManagePage: React.FC = () => {
             sortBy={qSortBy}
             onSortChange={setQSortBy}
             onRefresh={handleRefreshQuestions}
-            onAddNewQuestion={() => {
-              setEditingQuestion(null);
-              setIsSingleQuestionModalOpen(true);
-            }}
+            onAddNewQuestion={() => navigate('/quizzes/questions/new')}
           />
 
           {/* Questions List */}
@@ -532,12 +505,8 @@ export const QuizzesManagePage: React.FC = () => {
                   key={q.id}
                   quiz={q}
                   index={qCurrentPage * qPageSize + idx}
-                  isExpanded={!!expandedQuestionIds[q.id]}
-                  onToggleExpand={() => handleToggleExpandQuestion(q.id)}
-                  onEdit={() => {
-                    setEditingQuestion(q);
-                    setIsSingleQuestionModalOpen(true);
-                  }}
+                  onView={() => navigate(`/quizzes/questions/${q.id}`, { state: { question: q } })}
+                  onEdit={() => navigate(`/quizzes/questions/${q.id}`, { state: { question: q } })}
                   onDelete={() => setDeletingQuestionId(q.id)}
                 />
               ))}
@@ -590,13 +559,6 @@ export const QuizzesManagePage: React.FC = () => {
         onConfirm={handleConfirmDeleteSet}
         isDeleting={false}
         quizSet={deletingSet}
-      />
-
-      <QuizSingleQuestionModal
-        isOpen={isSingleQuestionModalOpen}
-        onClose={() => setIsSingleQuestionModalOpen(false)}
-        onSave={handleSaveQuestion}
-        initialData={editingQuestion}
       />
 
       <QuizDeleteModal
