@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, Pencil, Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
@@ -402,7 +402,7 @@ const QuizSetDetailContent: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex flex-1 flex-col h-full overflow-hidden bg-slate-50/70">
         {/* Scrollable Center Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-4 w-full">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-5 lg:px-6 space-y-1  w-full">
           {/* Header & Overview Section */}
           <QuizSetDetailHeader
             onOpenSidebar={() => setIsSidebarOpen(true)}
@@ -601,8 +601,8 @@ const QuizSetDetailContent: React.FC = () => {
               onClick={handleSave}
               disabled={isSaving}
               className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-xl text-xs font-bold text-white transition cursor-pointer shadow-xs disabled:opacity-50 ${saveSuccess
-                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
-                  : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
+                ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
+                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
                 }`}
             >
               {saveSuccess ? (

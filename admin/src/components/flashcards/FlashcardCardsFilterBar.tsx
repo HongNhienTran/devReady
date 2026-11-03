@@ -1,7 +1,7 @@
 import React from 'react';
 import { Search, RefreshCw, X } from 'lucide-react';
 import { formatPositionToVietnamese } from '@/utils/positionUtils';
-import { LEVEL_FILTER_OPTIONS, LevelOption } from '@/utils/levelUtils';
+import { LevelOption } from '@/utils/levelUtils';
 
 export type CardSortOption = 'NEWEST' | 'OLDEST' | 'TERM_AZ' | 'TERM_ZA';
 
@@ -29,18 +29,17 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
   onClear,
   topics,
   positions,
-  levels,
+  levels: _levels,
   selectedTech,
   onTechChange,
-  selectedLevel,
-  onLevelChange,
+  selectedLevel: _selectedLevel,
+  onLevelChange: _onLevelChange,
   selectedPosition,
   onPositionChange,
   sortBy,
   onSortChange,
   onRefresh,
 }) => {
-  const availableLevels = levels && levels.length > 0 ? levels : LEVEL_FILTER_OPTIONS;
 
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -84,21 +83,6 @@ export const FlashcardCardsFilterBar: React.FC<FlashcardCardsFilterBarProps> = (
             </option>
           ))}
         </select>
-
-        {/* 2. Cấp bậc (nếu có) */}
-        {onLevelChange && (
-          <select
-            value={selectedLevel || 'ALL'}
-            onChange={(e) => onLevelChange(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
-          >
-            {availableLevels.map((lvl) => (
-              <option key={lvl.value} value={lvl.value}>
-                {lvl.label}
-              </option>
-            ))}
-          </select>
-        )}
 
         {/* 3. Vị trí */}
         <select

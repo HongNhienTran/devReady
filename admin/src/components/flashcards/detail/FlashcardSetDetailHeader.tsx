@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ArrowLeft,
-  ChevronRight,
   Library,
   Save,
   Upload,

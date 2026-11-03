@@ -64,7 +64,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+    <div className="w-full max-w-6xl mx-auto p-2 sm:p-4 space-y-2">
 
       {/* 2-Column Grid: Left (Question list) & Right (Question Card) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
@@ -77,9 +77,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
                 Danh sách câu hỏi
               </h4>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {questions.length} câu
-            </span>
+
           </div>
 
           {/* Grid các ô vuông nhỏ hiển thị số thứ tự câu */}

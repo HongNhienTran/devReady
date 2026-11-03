@@ -19,7 +19,7 @@ export const QuizDeleteModal: React.FC<QuizDeleteModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Xóa Câu Hỏi Khỏi Ngân Hàng"
+      title="Xóa Khỏi Ngân Hàng"
       maxWidth="sm"
     >
       <div className="space-y-4">

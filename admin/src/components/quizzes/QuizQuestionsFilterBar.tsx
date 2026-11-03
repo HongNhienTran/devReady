@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, RefreshCw, Plus, X } from 'lucide-react';
+import { Search, RefreshCw, X } from 'lucide-react';
 import { formatPositionToVietnamese, FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 import { LEVEL_FILTER_OPTIONS, LevelOption } from '@/utils/levelUtils';
 
@@ -52,7 +52,7 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
   sortBy,
   onSortChange,
   onRefresh,
-  onAddNewQuestion,
+  onAddNewQuestion: _onAddNewQuestion,
 }) => {
   const availableTopics = topics && topics.length > 0 ? topics : DEFAULT_TOPICS;
   const availableLevels = levels && levels.length > 0 ? levels : LEVEL_FILTER_OPTIONS;
@@ -92,7 +92,7 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
           onChange={(e) => onTechChange(e.target.value)}
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
-          <option value="ALL">Tất cả công nghệ</option>
+          <option value="ALL">Tất cả chủ đề</option>
           {availableTopics.map((t) => (
             <option key={t} value={t}>
               {t === 'OTHER' ? 'Khác' : t}
@@ -161,17 +161,6 @@ export const QuizQuestionsFilterBar: React.FC<QuizQuestionsFilterBarProps> = ({
           </button>
         )}
 
-        {/* Add Question Button */}
-        {onAddNewQuestion && (
-          <button
-            type="button"
-            onClick={onAddNewQuestion}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Thêm câu hỏi</span>
-          </button>
-        )}
       </div>
     </div>
   );

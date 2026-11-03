@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  BookOpen,
   FileText,
   Clock,
   Award,
@@ -67,54 +66,45 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
 
 
       {/* 2. Hero Set Overview Card */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         {/* Left: Icon, Title, Subtitle, Topic */}
         <div className="flex items-start gap-4">
-          <div className="w-13 h-13 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100/80 shadow-2xs">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
-              {displayTitle}
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Quản lý nội dung và cấu hình bộ đề trắc nghiệm
-            </p>
-
-          </div>
+          <h1 className="px-4 text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+            {displayTitle}
+          </h1>
         </div>
 
         {/* Right: 3 Metric Stat Boxes + More Options button */}
         <div className="flex items-center gap-3 flex-wrap">
           {/* Metric 1: Câu hỏi */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-3 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
+          <div className="rounded-2xl border-2 border-slate-200 bg-white p-2 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
               <FileText className="w-4 h-4 text-blue-600" />
               <span>Câu hỏi</span>
             </div>
-            <div className="text-xl font-bold text-slate-900">
+            <div className="text-md font-bold text-slate-900">
               {totalQuestions}
             </div>
           </div>
 
           {/* Metric 2: Thời lượng */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-3 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
+          <div className="rounded-2xl border-2 border-slate-200 bg-white p-2 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
               <Clock className="w-4 h-4 text-blue-600" />
               <span>Thời lượng</span>
             </div>
-            <div className="text-xl font-bold text-slate-900">
+            <div className="text-md font-bold text-slate-900">
               {durationMinutes ? `${durationMinutes} phút` : '--'}
             </div>
           </div>
 
           {/* Metric 3: Điểm đạt yêu cầu */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-3 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
+          <div className="rounded-2xl border-2 border-slate-200 bg-white p-2 px-4 min-w-[115px] sm:min-w-[125px] shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1">
               <Award className="w-4 h-4 text-emerald-600" />
               <span>Điểm đạt yêu cầu</span>
             </div>
-            <div className="text-xl font-bold text-slate-900">
+            <div className="text-md font-bold text-slate-900">
               {passingScore !== '' ? `${passingScore}%` : '--'}
             </div>
           </div>

@@ -30,10 +30,14 @@ export const QuizSetDeleteModal: React.FC<QuizSetDeleteModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
       <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-scaleUp">
-        <div className="flex items-start justify-between">
+        <div className="flex items-center justify-between">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 shadow-2xs">
             <AlertTriangle className="w-6 h-6" />
+
           </div>
+          <h3 className="text-base font-black text-slate-900">
+            Xác nhận xóa bộ đề thi?
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -44,9 +48,7 @@ export const QuizSetDeleteModal: React.FC<QuizSetDeleteModalProps> = ({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-base font-black text-slate-900">
-            Xác nhận xóa bộ đề thi?
-          </h3>
+
           <p className="text-xs text-slate-600 leading-relaxed">
             Bạn có chắc chắn muốn xóa bộ đề{' '}
             <strong className="text-slate-900 font-bold">"{quizSet.title}"</strong>{' '}
