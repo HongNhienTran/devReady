@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   BookOpen,
   FileText,
   Clock,
@@ -30,8 +28,8 @@ interface QuizSetDetailHeaderProps {
 }
 
 export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
-  onOpenSidebar,
-  onNavigateBack,
+  onOpenSidebar: _onOpenSidebar,
+  onNavigateBack: _onNavigateBack,
   title = '',
   topic: _topic = '',
   totalQuestions = 0,
@@ -66,40 +64,7 @@ export const QuizSetDetailHeader: React.FC<QuizSetDetailHeaderProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Top Breadcrumb Bar */}
-      <div className="flex items-center gap-2 text-xs">
-        <button
-          type="button"
-          onClick={onOpenSidebar}
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold shadow-2xs transition cursor-pointer"
-          title="Mở kho đề"
-        >
-          <ChevronLeft className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-          <BookOpen className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-        </button>
 
-        <button
-          type="button"
-          onClick={onOpenSidebar}
-          className="font-medium text-slate-500 hover:text-blue-600 transition cursor-pointer"
-        >
-          Kho đề
-        </button>
-        <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />
-
-        <button
-          type="button"
-          onClick={onNavigateBack}
-          className="font-medium text-slate-500 hover:text-blue-600 transition cursor-pointer"
-        >
-          Ngân hàng đề Quiz
-        </button>
-        <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />
-
-        <span className="font-bold text-slate-900 truncate max-w-sm sm:max-w-lg">
-          {displayTitle}
-        </span>
-      </div>
 
       {/* 2. Hero Set Overview Card */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">

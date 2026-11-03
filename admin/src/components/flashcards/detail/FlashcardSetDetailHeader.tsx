@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  PanelLeftOpen,
+  ArrowLeft,
   ChevronRight,
   Library,
   Save,
@@ -27,8 +27,8 @@ interface FlashcardSetDetailHeaderProps {
 }
 
 export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> = ({
-  isSidebarOpen,
-  onOpenSidebar,
+  isSidebarOpen: _isSidebarOpen,
+  onOpenSidebar: _onOpenSidebar,
   onNavigateBack,
   title,
   topic: _topic,
@@ -41,36 +41,23 @@ export const FlashcardSetDetailHeader: React.FC<FlashcardSetDetailHeaderProps> =
 }) => {
   return (
     <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-      {/* Left: Sidebar Toggle & Breadcrumb */}
+      {/* Left: Nút quay lại & Breadcrumb */}
       <div className="flex items-center gap-2 flex-wrap">
         <button
-          onClick={onOpenSidebar}
-          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border transition shadow-2xs cursor-pointer ${isSidebarOpen
-            ? 'border-blue-500 bg-blue-50 text-blue-700 font-bold'
-            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600'
-            }`}
-          title={isSidebarOpen ? 'Đang mở danh sách kho bộ thẻ' : 'Mở danh sách kho bộ thẻ'}
+          type="button"
+          onClick={onNavigateBack}
+          className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition shadow-2xs cursor-pointer font-bold text-xs"
+          title="Quay lại danh sách bộ thẻ"
         >
-          <PanelLeftOpen className="h-4 w-4 text-blue-600 shrink-0" />
-          <span className="text-xs font-bold hidden sm:inline">Kho thẻ</span>
+          <ArrowLeft className="h-4 w-4 text-slate-600 shrink-0" />
         </button>
 
         {/* Breadcrumb link */}
         <div className="flex items-center gap-1.5 text-xs">
-          <button
-            onClick={onNavigateBack}
-            className="font-medium text-slate-500 hover:text-blue-600 transition cursor-pointer"
-          >
-            Kho Flashcard
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-
           {/* Title */}
           <h3 className="text-sm font-bold text-slate-800">
             {title.trim() ? title : (isCreatingNewSet ? 'Tạo bộ Flashcard mới' : 'Chưa đặt tên')}
           </h3>
-
-
         </div>
       </div>
 

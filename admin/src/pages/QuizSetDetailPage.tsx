@@ -113,9 +113,7 @@ const QuizSetDetailContent: React.FC = () => {
   const [questions, setQuestions] = useState<QuizQuestionDetailItem[]>([]);
 
   // Active View Tab: 'EDITOR' | 'PREVIEW' | 'SETTINGS'
-  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>(
-    isCreatingNewSet ? 'SETTINGS' : 'EDITOR'
-  );
+  const [activeTab, setActiveTab] = useState<'EDITOR' | 'PREVIEW' | 'SETTINGS'>('SETTINGS');
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [editorValidationError, setEditorValidationError] = useState<QuestionValidationResult | null>(null);
   const [settingsValidationError, setSettingsValidationError] = useState<SettingsValidationResult | null>(null);
@@ -205,6 +203,8 @@ const QuizSetDetailContent: React.FC = () => {
             : ''
         );
         setQuestions(res.data.questions || []);
+        setActiveQuestionIndex(0);
+        setActiveTab('SETTINGS');
       }
     } catch (err: any) {
       console.error('Failed to load quiz set detail:', err);
@@ -339,9 +339,9 @@ const QuizSetDetailContent: React.FC = () => {
     } catch (err: any) {
       setErrorMessage(
         err.message ||
-          (isCreatingNewSet
-            ? 'Không thể tạo mới bộ đề thi.'
-            : 'Không thể lưu thay đổi bộ đề thi.')
+        (isCreatingNewSet
+          ? 'Không thể tạo mới bộ đề thi.'
+          : 'Không thể lưu thay đổi bộ đề thi.')
       );
     } finally {
       setIsSaving(false);
@@ -386,7 +386,10 @@ const QuizSetDetailContent: React.FC = () => {
         currentSetId={id}
         searchQuery={sidebarSearch}
         onSearchChange={setSidebarSearch}
-        onSelectSet={(selectedId) => navigate(`/quizzes/sets/${selectedId}`)}
+        onSelectSet={(selectedId) => {
+          navigate(`/quizzes/sets/${selectedId}`);
+          setActiveTab('SETTINGS');
+        }}
         onCreateNew={() => {
           if (isCreatingNewSet) {
             loadSetDetail();
@@ -550,9 +553,8 @@ const QuizSetDetailContent: React.FC = () => {
           {/* Status Indicator */}
           <div className="flex items-center gap-2 text-xs">
             <span
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                saveSuccess ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-amber-500'
-              }`}
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${saveSuccess ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-amber-500'
+                }`}
             />
             <span className="font-bold text-slate-900">
               {saveSuccess
@@ -563,8 +565,8 @@ const QuizSetDetailContent: React.FC = () => {
               {saveSuccess
                 ? 'Mọi thay đổi đã được cập nhật thành công.'
                 : (isCreatingNewSet
-                    ? 'Hoàn thiện câu hỏi và cấu hình rồi nhấn Tạo bộ đề thi.'
-                    : 'Hãy lưu để cập nhật nội dung bộ đề.')}
+                  ? 'Hoàn thiện câu hỏi và cấu hình rồi nhấn Tạo bộ đề thi.'
+                  : 'Hãy lưu để cập nhật nội dung bộ đề.')}
             </span>
           </div>
 
@@ -598,11 +600,10 @@ const QuizSetDetailContent: React.FC = () => {
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-xl text-xs font-bold text-white transition cursor-pointer shadow-xs disabled:opacity-50 ${
-                saveSuccess
+              className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-xl text-xs font-bold text-white transition cursor-pointer shadow-xs disabled:opacity-50 ${saveSuccess
                   ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
                   : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
-              }`}
+                }`}
             >
               {saveSuccess ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-200" />
@@ -613,10 +614,10 @@ const QuizSetDetailContent: React.FC = () => {
                 {isSaving
                   ? 'Đang lưu...'
                   : saveSuccess
-                  ? 'Đã lưu'
-                  : isCreatingNewSet
-                  ? 'Tạo bộ đề thi'
-                  : 'Lưu thay đổi'}
+                    ? 'Đã lưu'
+                    : isCreatingNewSet
+                      ? 'Tạo bộ đề thi'
+                      : 'Lưu thay đổi'}
               </span>
             </button>
           </div>

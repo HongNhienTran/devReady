@@ -33,6 +33,8 @@ public interface AdminLearningService {
     // Individual Flashcards (Tương thích)
     Page<AdminFlashcardResponse> getFlashcards(String tech, String level, Pageable pageable);
 
+    AdminFlashcardResponse getFlashcard(Long id);
+
     AdminFlashcardResponse createFlashcard(AdminFlashcardRequest request);
 
     AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request);

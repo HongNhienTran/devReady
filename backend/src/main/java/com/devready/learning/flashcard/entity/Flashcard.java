@@ -17,11 +17,11 @@ public class Flashcard {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @Column(name = "set_id", nullable = false)
+    @Column(name = "set_id")
     private Long setId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "set_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "set_id", insertable = false, updatable = false)
     private FlashcardSet flashcardSet;
 
     @Column(name = "term", nullable = false, columnDefinition = "TEXT")
