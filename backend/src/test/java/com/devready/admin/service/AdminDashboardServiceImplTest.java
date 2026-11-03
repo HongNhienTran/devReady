@@ -206,7 +206,7 @@ class AdminDashboardServiceImplTest {
     @DisplayName("Quét và tạo cảnh báo ActionTodo khi có vị trí có điểm ATS trung bình dưới ngưỡng")
     void testActionAlerts_LowAtsScorePositions_GeneratesTodoAlert() {
         // Mock 1 vị trí AI_ENGINEER có điểm trung bình 18% từ 14 hồ sơ
-        when(cvAnalysisRepository.findPositionsWithLowAverageScore(30.0)).thenReturn(List.of(
+        when(cvAnalysisRepository.findPositionsWithLowAverageScore(30.0)).thenReturn(Collections.singletonList(
                 new Object[]{"AI_ENGINEER", 18.2, 14L}
         ));
 

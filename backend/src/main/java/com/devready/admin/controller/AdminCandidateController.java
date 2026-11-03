@@ -1,6 +1,7 @@
 package com.devready.admin.controller;
 
 import com.devready.admin.dto.request.UpdateCandidateStatusRequest;
+import com.devready.admin.dto.request.SendReengageEmailRequest;
 import com.devready.admin.dto.response.AdminCandidateDetailResponse;
 import com.devready.admin.dto.response.AdminCandidateResponse;
 import com.devready.admin.service.AdminCandidateService;
@@ -55,6 +56,14 @@ public class AdminCandidateController {
             @Valid @RequestBody UpdateCandidateStatusRequest request) {
         AdminCandidateResponse response = adminCandidateService.updateCandidateStatus(id, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật trạng thái ứng viên thành công"));
+    }
+
+
+    @PostMapping("/send-reengage-email")
+    @Operation(summary = "Gửi email kích cầu/mời sử dụng ứng dụng tới ứng viên")
+    public ResponseEntity<ApiResponse<Void>> sendReengageEmail(@Valid @RequestBody SendReengageEmailRequest request) {
+        adminCandidateService.sendReengageEmail(request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Gửi email kích cầu thành công"));
     }
 
     @DeleteMapping("/{id}")

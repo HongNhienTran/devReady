@@ -45,6 +45,7 @@ export interface CandidateMetrics {
   activated: Candidate[];
   active7d: Candidate[];
   inactiveOver7d: Candidate[];
+  pendingReengage: Candidate[];
   activationRate: number;
   active7dRate: number;
   unsetCount: number;

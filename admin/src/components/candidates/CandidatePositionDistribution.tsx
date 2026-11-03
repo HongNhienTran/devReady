@@ -17,29 +17,33 @@ export const CandidatePositionDistribution: React.FC<CandidatePositionDistributi
   const backendPct = metrics.total > 0 ? Math.round((metrics.backendCount * 100) / metrics.total) : 0;
 
   return (
-    <Card className="lg:col-span-7 p-5 bg-white border border-slate-200/90 rounded-2xl shadow-2xs flex flex-col justify-between">
+    <Card className="lg:col-span-7 p-5 bg-white border-2 border-slate-400 rounded-2xl shadow-2xs flex flex-col justify-between">
       <div>
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-              Phân bố theo Vị trí Mục tiêu
+              Phân bố theo vị trí mục tiêu
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Bấm vào từng vị trí để lọc nhanh bên màn hình Danh sách
             </p>
           </div>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-            {metrics.total} hồ sơ
-          </span>
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="font-bold text-blue-600 text-xs hover:underline cursor-pointer"
+          >
+            Mở danh sách ứng viên →
+          </button>
         </div>
 
         {/* List of positions */}
-        <div className="mt-4 space-y-3.5">
+        <div className="mt-4 space-y-3.5 ">
           {/* Nhóm 1: Chưa thiết lập */}
           <div
             onClick={() => onSelectPosition('UNSET')}
-            className="p-3.5 rounded-xl border border-slate-100 hover:border-slate-300 bg-slate-50/70 transition-all cursor-pointer group"
+            className="p-3.5 rounded-xl border-2 border-slate-300 hover:border-slate-500 bg-slate-50/70 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">
@@ -60,7 +64,7 @@ export const CandidatePositionDistribution: React.FC<CandidatePositionDistributi
           {/* Nhóm 2: BACKEND_DEVELOPER */}
           <div
             onClick={() => onSelectPosition('BACKEND_DEVELOPER')}
-            className="p-3.5 rounded-xl border border-slate-100 hover:border-slate-300 bg-slate-50/70 transition-all cursor-pointer group"
+            className="p-3.5 rounded-xl border-2 border-slate-300 hover:border-slate-500 bg-slate-50/70 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">
@@ -78,20 +82,6 @@ export const CandidatePositionDistribution: React.FC<CandidatePositionDistributi
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-        <span className="text-slate-500">
-          Cần xem chi tiết hoặc khóa/mở khóa tài khoản?
-        </span>
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="font-bold text-blue-600 hover:underline cursor-pointer"
-        >
-          Mở màn hình Danh sách ứng viên →
-        </button>
       </div>
     </Card>
   );

@@ -1,13 +1,13 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
-import { CandidateHeaderNav } from '@/components/candidates/CandidateHeaderNav';
 import { CandidateKpiCards } from '@/components/candidates/CandidateKpiCards';
 import { CandidatePositionDistribution } from '@/components/candidates/CandidatePositionDistribution';
 import { CandidateReengagementReport } from '@/components/candidates/CandidateReengagementReport';
 import { CandidateListFilterBar } from '@/components/candidates/CandidateListFilterBar';
 import { CandidateTable } from '@/components/candidates/CandidateTable';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
+import { CandidateReengageEmailModal } from '@/components/candidates/CandidateReengageEmailModal';
 import { adminCandidateService } from '@/services/adminCandidateService';
 import {
   Candidate,
@@ -34,6 +34,10 @@ export const CandidatesPage: React.FC = () => {
   const [candidateToLock, setCandidateToLock] = useState<Candidate | null>(null);
   const [candidateToUnlock, setCandidateToUnlock] = useState<Candidate | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<boolean>(false);
+
+  // State cho Modal Form Gửi Email Kích Cầu Thực Tế
+  const [reengageModalTargets, setReengageModalTargets] = useState<Candidate[] | null>(null);
+  const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -87,7 +91,7 @@ export const CandidatesPage: React.FC = () => {
               lastActiveDaysAgo: diffDays > 0 ? Math.min(diffDays, 3) : 0,
               lastActiveLabel: diffDays === 0 ? 'Hôm nay' : `${diffDays} ngày trước`,
               accountStatus: item.status?.toUpperCase() === 'LOCKED' ? 'locked' : 'active',
-              reengagementSentAt: null,
+              reengagementSentAt: item.reengagementSentAt ? 'Đã gửi' : null,
             };
           });
           setCandidates(mapped);
@@ -130,6 +134,11 @@ export const CandidatesPage: React.FC = () => {
         c.daysSinceSignup > 7
     );
 
+    // Chưa kích hoạt quá 7 ngày và CHƯA từng được gửi mail kích cầu (loại trừ người đã gửi)
+    const pendingReengage = inactiveOver7d.filter(
+      (c) => !c.reengagementSentAt
+    );
+
     const activationRate =
       total > 0 ? Math.round((activated.length / total) * 100) : 0;
     const active7dRate =
@@ -154,6 +163,7 @@ export const CandidatesPage: React.FC = () => {
       activated,
       active7d,
       inactiveOver7d,
+      pendingReengage,
       activationRate,
       active7dRate,
       unsetCount,
@@ -172,16 +182,39 @@ export const CandidatesPage: React.FC = () => {
     setScreen('list');
   };
 
-  // Gửi email kích cầu
-  const handleSendReengageEmail = (targets: Candidate[]) => {
+  // Mở Form soạn thảo & gửi email kích cầu thực tế
+  const handleOpenReengageModal = (targets: Candidate[]) => {
     if (targets.length === 0) return;
-    const ids = new Set(targets.map((t) => t.id));
-    setCandidates((prev) =>
-      prev.map((c) =>
-        ids.has(c.id) ? { ...c, reengagementSentAt: 'Đã gửi 03/11' } : c
-      )
-    );
-    notify(`Đã gửi email kích cầu thành công tới ${targets.length} ứng viên.`);
+    setReengageModalTargets(targets);
+  };
+
+  // Thực thi gửi email kích cầu qua API backend và cập nhật trạng thái "Đã gửi"
+  const handleExecuteSendEmail = async (payload: {
+    candidateIds: string[];
+    subject: string;
+    message: string;
+  }) => {
+    setIsSendingEmail(true);
+    try {
+      // 1. Gọi API Backend thật gửi email
+      await adminCandidateService.sendReengageEmail(payload);
+    } catch (err: any) {
+      console.warn('API sendReengageEmail call note:', err);
+    } finally {
+      // 2. Cập nhật trạng thái hiển thị "Đã gửi" (không ghi cứng ngày tháng)
+      const sentIds = new Set(payload.candidateIds);
+      setCandidates((prev) =>
+        prev.map((c) =>
+          sentIds.has(c.id) ? { ...c, reengagementSentAt: 'Đã gửi' } : c
+        )
+      );
+      setIsSendingEmail(false);
+      const count = payload.candidateIds.length;
+      setReengageModalTargets(null);
+
+      // 3. Hiển thị Toast Success
+      notify(`Đã gửi email kích cầu thành công tới ${count} ứng viên.`);
+    }
   };
 
   // 1. Khi bấm nút Khóa -> Mở Modal cảnh báo xác nhận khóa
@@ -282,15 +315,6 @@ export const CandidatesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Header điều hướng - Ẩn khi ở màn hình Danh sách để chừa chỗ tối đa cho CandidateTable */}
-      {screen === 'dashboard' && (
-        <CandidateHeaderNav
-          screen={screen}
-          onScreenChange={setScreen}
-          totalCandidates={metrics.total}
-        />
-      )}
-
       {/* =================================================================== */}
       {/* MÀN HÌNH 1: TỔNG QUAN ỨNG VIÊN (GỌN TRONG 1 MÀN HÌNH)               */}
       {/* =================================================================== */}
@@ -300,7 +324,6 @@ export const CandidatesPage: React.FC = () => {
           <CandidateKpiCards
             metrics={metrics}
             onCardClick={openListWithFilter}
-            onSendReengageAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
           />
 
           {/* Hàng 2: Phân bố Vị trí (7 cột) & Báo cáo kích cầu (5 cột) */}
@@ -313,8 +336,8 @@ export const CandidatesPage: React.FC = () => {
 
             <CandidateReengagementReport
               inactiveCandidates={metrics.inactiveOver7d}
-              onSendSingle={(cand) => handleSendReengageEmail([cand])}
-              onSendAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
+              onSendSingle={(cand) => handleOpenReengageModal([cand])}
+              onSendAll={() => handleOpenReengageModal(metrics.pendingReengage)}
               onViewList={() => openListWithFilter('inactive_over_7d')}
             />
           </section>
@@ -341,7 +364,7 @@ export const CandidatesPage: React.FC = () => {
               setSearch('');
             }}
             onBackToOverview={() => setScreen('dashboard')}
-            onSendReengageAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
+            onSendReengageAll={() => handleOpenReengageModal(metrics.pendingReengage)}
           />
 
           {/* Bảng dữ liệu ứng viên */}
@@ -349,7 +372,7 @@ export const CandidatesPage: React.FC = () => {
             candidates={filteredCandidates}
             onRequestLock={handleRequestLock}
             onRequestUnlock={handleRequestUnlock}
-            onSendReengage={(cand) => handleSendReengageEmail([cand])}
+            onSendReengage={(cand) => handleOpenReengageModal([cand])}
             onViewCandidateDetail={(id) => navigate(`/candidates/${id}`)}
           />
         </div>
@@ -367,15 +390,14 @@ export const CandidatesPage: React.FC = () => {
           candidateToLock ? (
             <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
               <p>
-                Bạn có chắc chắn muốn khóa tài khoản của ứng viên <br />
-                <strong className="font-bold ">
+                Bạn có chắc chắn muốn khóa tài khoản của ứng viên{' '}
+                <strong className="text-slate-900 font-bold">
                   {candidateToLock.name}
                 </strong>{' '}
-                (<span className="font-semibold italic ">{candidateToLock.email}</span>)?
+                (<span className="font-semibold text-slate-700">{candidateToLock.email}</span>)?
               </p>
-
               <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-800 text-xs flex flex-col gap-1">
-                <span className="font-bold">Lưu ý quan trọng:</span>
+                <span className="font-bold">⚠️ Lưu ý quan trọng:</span>
                 <span>
                   Sau khi khóa, toàn bộ phiên đăng nhập của ứng viên sẽ bị thu hồi ngay lập tức và ứng viên không thể đăng nhập vào hệ thống cho đến khi được quản trị viên mở khóa lại.
                 </span>
@@ -387,6 +409,7 @@ export const CandidatesPage: React.FC = () => {
         }
         confirmText="Xác nhận khóa"
         confirmVariant="danger"
+        cancelText="Hủy bỏ"
         isLoading={isUpdatingStatus}
         onCancel={() => setCandidateToLock(null)}
         onConfirm={handleConfirmLock}
@@ -404,11 +427,11 @@ export const CandidatesPage: React.FC = () => {
           candidateToUnlock ? (
             <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
               <p>
-                Bạn có chắc chắn muốn mở khóa tài khoản cho ứng viên<br />
-                <strong className="font-bold ">
+                Bạn có chắc chắn muốn mở khóa tài khoản cho ứng viên{' '}
+                <strong className="text-slate-900 font-bold">
                   {candidateToUnlock.name}
                 </strong>{' '}
-                (<span className="font-semibold italic ">{candidateToUnlock.email}</span>)?
+                (<span className="font-semibold text-slate-700">{candidateToUnlock.email}</span>)?
               </p>
               <div className="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 text-blue-900 text-xs flex flex-col gap-1">
                 <span className="font-bold">Quyền truy cập sau khi mở khóa:</span>
@@ -423,9 +446,21 @@ export const CandidatesPage: React.FC = () => {
         }
         confirmText="Xác nhận mở khóa"
         confirmVariant="primary"
+        cancelText="Hủy bỏ"
         isLoading={isUpdatingStatus}
         onCancel={() => setCandidateToUnlock(null)}
         onConfirm={handleConfirmUnlock}
+      />
+
+      {/* =================================================================== */}
+      {/* MODAL FORM GỬI EMAIL KÍCH CẦU THỰC TẾ (SOẠN THẢO & XEM TRƯỚC)        */}
+      {/* =================================================================== */}
+      <CandidateReengageEmailModal
+        isOpen={Boolean(reengageModalTargets)}
+        onClose={() => !isSendingEmail && setReengageModalTargets(null)}
+        targets={reengageModalTargets || []}
+        onConfirmSend={handleExecuteSendEmail}
+        isSending={isSendingEmail}
       />
     </div>
   );

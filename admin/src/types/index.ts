@@ -48,6 +48,7 @@ export interface CandidateItem {
   totalInterviews: number;
   totalCvEvaluations: number;
   createdAt: string;
+  reengagementSentAt?: string;
 }
 
 export interface CandidateDetailItem extends CandidateItem {

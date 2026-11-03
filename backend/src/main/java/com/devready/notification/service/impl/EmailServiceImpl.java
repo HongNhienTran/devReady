@@ -76,6 +76,48 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(toEmail, subject, htmlContent);
     }
 
+    @Async
+    @Override
+    public void sendReengagementEmail(String toEmail, String fullName, String subject, String messageContent) {
+        String greetingName = (fullName != null && !fullName.isBlank()) ? fullName : "bạn";
+        String actionUrl = frontendUrl + "/dashboard";
+
+        String formattedBody = messageContent != null
+                ? messageContent.replace("\n", "<br/>")
+                : "";
+
+        String htmlContent = """
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+                    <div style="text-align: center; margin-bottom: 24px;">
+                        <h1 style="color: #111827; font-size: 24px; margin: 0;">dev<span style="color: #1D4ED8;">Ready</span></h1>
+                        <p style="color: #64748B; font-size: 13px; margin-top: 4px;">Nền tảng Luyện Phỏng Vấn AI & Đánh Giá CV ATS Công Nghệ</p>
+                    </div>
+                    
+                    <h2 style="color: #0f172a; font-size: 18px; margin-bottom: 12px;">Xin chào %s! 👋</h2>
+                    
+                    <div style="color: #334155; font-size: 14px; line-height: 1.7; background-color: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #f1f5f9; margin-bottom: 24px;">
+                        %s
+                    </div>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="%s" style="background-color: #2563EB; color: #ffffff; padding: 13px 28px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
+                            Bắt đầu trải nghiệm ngay →
+                        </a>
+                    </div>
+                    
+                    <hr style="border: none; border-top: 1px solid #f1f5f9; margin: 24px 0;" />
+                    <p style="color: #94a3b8; font-size: 12px; text-align: center; margin: 0;">
+                        Bạn nhận được email này vì đã đăng ký tài khoản trên nền tảng devReady.<br/>
+                        Nếu bạn không có nhu cầu nhận email này, vui lòng bỏ qua.
+                    </p>
+                </div>
+                """.formatted(greetingName, formattedBody, actionUrl);
+
+        log.info("\n================ [RE-ENGAGEMENT EMAIL] ================\nTo: {}\nSubject: {}\n=======================================================", toEmail, subject);
+
+        sendHtmlEmail(toEmail, subject, htmlContent);
+    }
+
     private void sendHtmlEmail(String toEmail, String subject, String htmlContent) {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null) {
@@ -86,7 +128,7 @@ public class EmailServiceImpl implements EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            
+
             String senderAddress = (fromEmail != null && !fromEmail.isBlank()) ? fromEmail : "devready.contact@gmail.com";
             helper.setFrom(senderAddress, "devReady Platform");
             helper.setTo(toEmail);

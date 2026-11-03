@@ -1,6 +1,8 @@
 package com.devready.admin.service.impl;
 
 import com.devready.admin.dto.request.UpdateCandidateStatusRequest;
+import com.devready.admin.dto.request.SendReengageEmailRequest;
+import com.devready.notification.service.EmailService;
 import com.devready.admin.dto.response.AdminCandidateDetailResponse;
 import com.devready.admin.dto.response.AdminCandidateResponse;
 import com.devready.admin.service.AdminCandidateService;
@@ -19,7 +21,6 @@ import com.devready.interview.entity.InterviewSession;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
 import com.devready.resume.entity.Cv;
-import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvRepository;
 import com.devready.common.security.TokenBlacklistService;
@@ -33,6 +34,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -49,6 +51,7 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
     private final CvRepository cvRepository;
     private final CvAnalysisRepository cvAnalysisRepository;
     private final TokenBlacklistService tokenBlacklistService;
+    private final EmailService emailService;
 
     @Override
     @Transactional(readOnly = true)
@@ -69,8 +72,7 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 String pattern = "%" + search.trim().toLowerCase() + "%";
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("fullName")), pattern),
-                        cb.like(cb.lower(root.get("email")), pattern)
-                ));
+                        cb.like(cb.lower(root.get("email")), pattern)));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -95,7 +97,8 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
     @Transactional(readOnly = true)
     public AdminCandidateDetailResponse getCandidateDetail(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,
+                        "Không tìm thấy người dùng với ID: " + id));
 
         Candidate candidate = candidateRepository.findById(id).orElse(null);
         CandidateProfile profile = candidateProfileRepository.findById(id).orElse(null);
@@ -143,7 +146,9 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(candidate != null ? candidate.getAvatar() : null)
                 .status(user.getStatus().name())
-                .positionGoal(candidate != null && candidate.getPositionGoal() != null ? candidate.getPositionGoal().name() : null)
+                .positionGoal(
+                        candidate != null && candidate.getPositionGoal() != null ? candidate.getPositionGoal().name()
+                                : null)
                 .education(profile != null ? profile.getEducation() : null)
                 .experience(profile != null ? profile.getExperience() : null)
                 .createdAt(user.getCreatedAt())
@@ -184,6 +189,41 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
         tokenBlacklistService.blacklistUser(user.getId());
     }
 
+    @Override
+    @Transactional
+    public void sendReengageEmail(SendReengageEmailRequest request) {
+        List<User> targetUsers;
+        if (request.getCandidateIds() != null && !request.getCandidateIds().isEmpty()) {
+            targetUsers = userRepository.findAllById(request.getCandidateIds());
+        } else {
+            targetUsers = userRepository.findAll().stream()
+                    .filter(u -> u.getRole() == Role.CANDIDATE && u.getStatus() == AccountStatus.ACTIVE)
+                    .filter(u -> {
+                        Candidate c = candidateRepository.findById(u.getId()).orElse(null);
+                        return c == null || c.getReengagementSentAt() == null;
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        Instant now = Instant.now();
+        for (User user : targetUsers) {
+            try {
+                emailService.sendReengagementEmail(
+                        user.getEmail(),
+                        user.getFullName(),
+                        request.getSubject(),
+                        request.getMessage());
+
+                Candidate candidate = candidateRepository.findById(user.getId())
+                        .orElseGet(() -> Candidate.builder().id(user.getId()).build());
+                candidate.setReengagementSentAt(now);
+                candidateRepository.save(candidate);
+            } catch (Exception ex) {
+                log.warn("Lỗi khi gửi email kích cầu tới {}: {}", user.getEmail(), ex.getMessage());
+            }
+        }
+    }
+
     private AdminCandidateResponse mapToCandidateResponse(User user) {
         Candidate c = candidateRepository.findById(user.getId()).orElse(null);
         CandidateProfile p = candidateProfileRepository.findById(user.getId()).orElse(null);
@@ -204,6 +244,7 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .totalInterviews(interviewsCount)
                 .totalCvEvaluations(cvsCount)
                 .createdAt(user.getCreatedAt())
+                .reengagementSentAt(c != null ? c.getReengagementSentAt() : null)
                 .build();
     }
 }

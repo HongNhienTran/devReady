@@ -116,11 +116,14 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
                     {isInactiveOver7d && (
                       <button
                         type="button"
+                        title="Gửi email giới thiệu đến ứng viên này"
                         onClick={() => onSendReengage(cand)}
-                        className="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px] transition-colors cursor-pointer shadow-2xs inline-flex items-center gap-1"
+                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer shadow-2xs inline-flex items-center gap-1 border ${cand.reengagementSentAt
+                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
+                          : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                          }`}
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{cand.reengagementSentAt ? 'Đã gửi' : 'Gửi kích cầu'}</span>
                       </button>
                     )}
 

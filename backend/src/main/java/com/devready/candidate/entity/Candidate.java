@@ -4,6 +4,7 @@ import com.devready.common.enums.Position;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -28,4 +29,7 @@ public class Candidate {
     @Enumerated(EnumType.STRING)
     @Column(name = "position_goal")
     private Position positionGoal;
+
+    @Column(name = "reengagement_sent_at")
+    private Instant reengagementSentAt;
 }
