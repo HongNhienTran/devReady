@@ -23,46 +23,17 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
   // 1. Ứng viên Đăng ký
   const totalUsers = stats?.totalUsers ?? 0;
   const totalCandidates = stats?.totalCandidates ?? 0;
-  const candidateRate = totalUsers > 0 ? (totalCandidates * 100.0) / totalUsers : 0;
 
   // 2. Tổng Phiên Phỏng vấn
   const totalInterviews = stats?.totalInterviews ?? 0;
   const completedInterviews = stats?.completedInterviews ?? 0;
-  const completionRate = stats?.interviewCompletionRate ?? 0;
 
   // 3. Lượt Phân tích CV (ATS)
   const totalCvEvals = stats?.totalCvEvaluations ?? 0;
   const totalUploadedCvs = stats?.totalUploadedCvs ?? 0;
-  const avgCvPerDoc = totalUploadedCvs > 0 ? (totalCvEvals / totalUploadedCvs).toFixed(1) : '0';
-  const cvCoverageRate = totalUploadedCvs > 0 ? Math.min(100, Math.round((totalCvEvals * 100) / totalUploadedCvs)) : 100;
 
   // 4. Điểm Đánh giá Trung bình
   const avgScore = stats && stats.totalAssessedSessions > 0 ? stats.averageScore : 0;
-  const getScoreTier = (score: number) => {
-    if (score >= 85) {
-      return {
-        label: 'Xuất sắc',
-        className: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-      };
-    }
-    if (score >= 70) {
-      return {
-        label: 'Khá tốt',
-        className: 'bg-blue-50 text-blue-700 border border-blue-200/80',
-      };
-    }
-    if (score >= 50) {
-      return {
-        label: 'Đạt chuẩn',
-        className: 'bg-slate-100 text-slate-700 border border-slate-200/80',
-      };
-    }
-    return {
-      label: 'Cần cải thiện',
-      className: 'bg-amber-50 text-amber-700 border border-amber-200/80',
-    };
-  };
-  const scoreTier = getScoreTier(avgScore);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

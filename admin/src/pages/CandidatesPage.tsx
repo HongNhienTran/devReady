@@ -1,199 +1,240 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminCandidateService } from '@/services/adminCandidateService';
-import { CandidateItem } from '@/types';
-import { CandidateStatCards } from '@/components/candidates/CandidateStatCards';
-import { CandidateDistributionChart } from '@/components/candidates/CandidateDistributionChart';
-import { CandidateFilterBar } from '@/components/candidates/CandidateFilterBar';
+import { CandidateHeaderNav } from '@/components/candidates/CandidateHeaderNav';
+import { CandidateKpiCards } from '@/components/candidates/CandidateKpiCards';
+import { CandidatePositionDistribution } from '@/components/candidates/CandidatePositionDistribution';
+import { CandidateReengagementReport } from '@/components/candidates/CandidateReengagementReport';
+import { CandidateListFilterBar } from '@/components/candidates/CandidateListFilterBar';
 import { CandidateTable } from '@/components/candidates/CandidateTable';
-import { CandidateStatusModal } from '@/components/candidates/CandidateStatusModal';
-import { exportUtils, ExportColumn } from '@/utils/exportUtils';
+import {
+  Candidate,
+  CandidateFilterSegment,
+  CandidateMetrics,
+  INITIAL_CANDIDATES,
+  SYSTEM_TOTAL_ACCOUNTS,
+} from '@/types/candidateManagement';
 
 export const CandidatesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [candidates, setCandidates] = useState<CandidateItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isUpdating, setIsUpdating] = useState(false);
 
-  // Search & Filter
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [careerFilter, setCareerFilter] = useState<string>('ALL');
+  // Chuyển đổi giữa 2 màn hình: 'dashboard' (Tổng quan 1 màn hình) | 'list' (Danh sách & Thao tác)
+  const [screen, setScreen] = useState<'dashboard' | 'list'>('dashboard');
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalElements, setTotalElements] = useState(0);
+  const [candidates, setCandidates] = useState<Candidate[]>(INITIAL_CANDIDATES);
+  const [segment, setSegment] = useState<CandidateFilterSegment>('all');
+  const [positionFilter, setPositionFilter] = useState<string>('ALL');
+  const [search, setSearch] = useState<string>('');
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Lock/Unlock Modal
-  const [selectedCandidate, setSelectedCandidate] = useState<CandidateItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  };
 
-  const loadCandidates = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminCandidateService.getCandidates({
-        page: currentPage,
-        size: pageSize,
-        search: searchQuery.trim() || undefined,
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-        career: careerFilter === 'ALL' ? undefined : careerFilter,
-      });
+  // Tính toán các chỉ số cốt lõi (Metrics)
+  const metrics = useMemo<CandidateMetrics>(() => {
+    const total = candidates.length;
 
-      if (res.data) {
-        const list = res.data.content || res.data.items || [];
-        setCandidates(list);
-        setTotalElements(res.data.totalElements ?? list.length);
-        setTotalPages(res.data.totalPages ?? 1);
+    // Đã kích hoạt: có nộp CV ATS hoặc tham gia phỏng vấn AI
+    const activated = candidates.filter(
+      (c) => c.interviewsCount > 0 || c.cvAtsCount > 0
+    );
+
+    // Hoạt động 7 ngày qua (Active thực chất)
+    const active7d = candidates.filter(
+      (c) =>
+        c.lastActiveDaysAgo !== null &&
+        c.lastActiveDaysAgo <= 7 &&
+        (c.interviewsCount > 0 || c.cvAtsCount > 0)
+    );
+
+    // Chưa kích hoạt quá 7 ngày (Cần gửi email kích cầu)
+    const inactiveOver7d = candidates.filter(
+      (c) =>
+        c.interviewsCount === 0 &&
+        c.cvAtsCount === 0 &&
+        c.daysSinceSignup > 7
+    );
+
+    const activationRate =
+      total > 0 ? Math.round((activated.length / total) * 100) : 0;
+    const active7dRate =
+      total > 0 ? Math.round((active7d.length / total) * 100) : 0;
+
+    const unsetCount = candidates.filter(
+      (c) => c.targetPosition === 'UNSET'
+    ).length;
+    const backendCount = candidates.filter(
+      (c) => c.targetPosition === 'BACKEND_DEVELOPER'
+    ).length;
+
+    const positionsCountMap: Record<string, number> = {};
+    for (const c of candidates) {
+      const pos = c.targetPosition || 'UNSET';
+      positionsCountMap[pos] = (positionsCountMap[pos] || 0) + 1;
+    }
+
+    return {
+      total,
+      totalAccounts: SYSTEM_TOTAL_ACCOUNTS,
+      activated,
+      active7d,
+      inactiveOver7d,
+      activationRate,
+      active7dRate,
+      unsetCount,
+      backendCount,
+      positionsCountMap,
+    };
+  }, [candidates]);
+
+  // Chuyển sang màn hình Danh sách kèm bộ lọc tương ứng
+  const openListWithFilter = (
+    targetSegment: CandidateFilterSegment,
+    targetPos: string = 'ALL'
+  ) => {
+    setSegment(targetSegment);
+    setPositionFilter(targetPos);
+    setScreen('list');
+  };
+
+  // Gửi email kích cầu
+  const handleSendReengageEmail = (targets: Candidate[]) => {
+    if (targets.length === 0) return;
+    const ids = new Set(targets.map((t) => t.id));
+    setCandidates((prev) =>
+      prev.map((c) =>
+        ids.has(c.id) ? { ...c, reengagementSentAt: 'Đã gửi 03/11' } : c
+      )
+    );
+    notify(`Đã gửi email kích cầu thành công tới ${targets.length} ứng viên.`);
+  };
+
+  // Khóa / Mở khóa tài khoản
+  const handleToggleLock = (id: string) => {
+    setCandidates((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? {
+            ...c,
+            accountStatus: c.accountStatus === 'active' ? 'locked' : 'active',
+          }
+          : c
+      )
+    );
+    notify('Đã cập nhật trạng thái tài khoản ứng viên.');
+  };
+
+  // Lọc danh sách ứng viên ở màn hình 2
+  const filteredCandidates = useMemo(() => {
+    return candidates.filter((c) => {
+      const isActivated = c.interviewsCount > 0 || c.cvAtsCount > 0;
+      const isActive7d =
+        c.lastActiveDaysAgo !== null &&
+        c.lastActiveDaysAgo <= 7 &&
+        isActivated;
+      const isInactiveOver7d = !isActivated && c.daysSinceSignup > 7;
+
+      if (segment === 'activated' && !isActivated) return false;
+      if (segment === 'active_7d' && !isActive7d) return false;
+      if (segment === 'inactive_over_7d' && !isInactiveOver7d) return false;
+
+      if (positionFilter !== 'ALL' && c.targetPosition !== positionFilter) {
+        return false;
       }
-    } catch (err) {
-      console.error('Failed to load candidates:', err);
-      setCandidates([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, pageSize, searchQuery, statusFilter, careerFilter]);
 
-  useEffect(() => {
-    loadCandidates();
-  }, [loadCandidates]);
-
-  const handleToggleLockStatus = async () => {
-    if (!selectedCandidate) return;
-    const nextStatus = selectedCandidate.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
-    setIsUpdating(true);
-
-    try {
-      await adminCandidateService.updateCandidateStatus(selectedCandidate.id, nextStatus);
-      setCandidates((prev) =>
-        prev.map((c) => (c.id === selectedCandidate.id ? { ...c, status: nextStatus } : c))
-      );
-      setIsModalOpen(false);
-    } catch (e) {
-      console.error('Failed to toggle status:', e);
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  // Export Columns definition
-  const candidateExportColumns: ExportColumn<CandidateItem>[] = [
-    { header: 'ID', key: 'id' },
-    { header: 'Họ và tên', key: 'fullName' },
-    { header: 'Email', key: 'email' },
-    { header: 'Số điện thoại', key: 'phone', formatter: (r) => r.phone || 'N/A' },
-    { header: 'Trạng thái', key: 'status', formatter: (r) => (r.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa') },
-    { header: 'Vị trí mục tiêu', key: 'positionGoal', formatter: (r) => r.positionGoal || 'N/A' },
-    {
-      header: 'Học vấn',
-      key: 'education',
-      formatter: (r) => {
-        if (!r.education) return 'N/A';
-        try {
-          const p = JSON.parse(r.education);
-          if (p && typeof p === 'object') {
-            return [p.degree, p.school, p.major ? `(${p.major})` : ''].filter(Boolean).join(' - ') || 'N/A';
-          }
-        } catch {}
-        return r.education;
-      },
-    },
-    {
-      header: 'Kinh nghiệm',
-      key: 'experience',
-      formatter: (r) => {
-        if (!r.experience) return 'N/A';
-        try {
-          const p = JSON.parse(r.experience);
-          if (Array.isArray(p)) {
-            if (p.length === 0) return 'Chưa có';
-            return p.map((i: any) => `${i.position?.replace(/_/g, ' ') || 'Vị trí'} (${i.level || 'Kinh nghiệm'}) - ${i.durationNumber || 1} ${i.durationUnit === 'YEAR' ? 'năm' : 'tháng'}`).join('; ') || 'N/A';
-          }
-        } catch {}
-        return r.experience;
-      },
-    },
-    { header: 'Số phiên phỏng vấn AI', key: 'totalInterviews', formatter: (r) => r.totalInterviews ?? 0 },
-    { header: 'Số lượt chấm CV ATS', key: 'totalCvEvaluations', formatter: (r) => r.totalCvEvaluations ?? 0 },
-    {
-      header: 'Ngày đăng ký',
-      key: 'createdAt',
-      formatter: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'N/A'),
-    },
-  ];
-
-  const handleExportExcel = () => {
-    exportUtils.exportToExcel(
-      candidates,
-      candidateExportColumns,
-      'Bao_cao_danh_sach_ung_vien_DevReady',
-      'Ứng viên'
-    );
-  };
-
-  const handleExportCsv = () => {
-    exportUtils.exportToCsv(
-      candidates,
-      candidateExportColumns,
-      'Bao_cao_danh_sach_ung_vien_DevReady'
-    );
-  };
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const matchName = c.name.toLowerCase().includes(q);
+        const matchEmail = c.email.toLowerCase().includes(q);
+        if (!matchName && !matchEmail) return false;
+      }
+      return true;
+    });
+  }, [candidates, segment, positionFilter, search]);
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* 1. Stat Summary Cards */}
-      <CandidateStatCards candidates={candidates} totalElements={totalElements} />
+    <div className="space-y-6 animate-fadeIn pb-10">
+      {/* Toast thông báo hành động */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 border border-slate-700 animate-slideUp">
+          <span>{toast}</span>
+        </div>
+      )}
 
-      {/* 2. Candidate Distribution Charts */}
-      <CandidateDistributionChart candidates={candidates} />
+      {/* Header điều hướng - Ẩn khi ở màn hình Danh sách để chừa chỗ tối đa cho CandidateTable */}
+      {screen === 'dashboard' && (
+        <CandidateHeaderNav
+          screen={screen}
+          onScreenChange={setScreen}
+          totalCandidates={metrics.total}
+        />
+      )}
 
-      {/* 3. Top Filter & Control Bar */}
-      <CandidateFilterBar
-        totalElements={totalElements}
-        onRefresh={loadCandidates}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          setCurrentPage(0);
-        }}
-        statusFilter={statusFilter}
-        onStatusChange={(val) => {
-          setStatusFilter(val);
-          setCurrentPage(0);
-        }}
-        careerFilter={careerFilter}
-        onCareerChange={(val) => {
-          setCareerFilter(val);
-          setCurrentPage(0);
-        }}
-        onExportExcel={handleExportExcel}
-        onExportCsv={handleExportCsv}
-      />
+      {/* =================================================================== */}
+      {/* MÀN HÌNH 1: TỔNG QUAN ỨNG VIÊN (GỌN TRONG 1 MÀN HÌNH)               */}
+      {/* =================================================================== */}
+      {screen === 'dashboard' && (
+        <div className="space-y-5 animate-fadeIn">
+          {/* Hàng 1: 4 Thẻ KPI Trọng tâm */}
+          <CandidateKpiCards
+            metrics={metrics}
+            onCardClick={openListWithFilter}
+            onSendReengageAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
+          />
 
-      {/* 4. Candidates Data Table */}
-      <CandidateTable
-        candidates={candidates}
-        isLoading={isLoading}
-        onViewCandidate={(id) => navigate(`/candidates/${id}`)}
-        onToggleStatusClick={(cand) => {
-          setSelectedCandidate(cand);
-          setIsModalOpen(true);
-        }}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        onPageChange={setCurrentPage}
-      />
+          {/* Hàng 2: Phân bố Vị trí (7 cột) & Báo cáo kích cầu (5 cột) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <CandidatePositionDistribution
+              metrics={metrics}
+              onSelectPosition={(pos) => openListWithFilter('all', pos)}
+              onViewAll={() => openListWithFilter('all')}
+            />
 
-      {/* 5. Confirmation Modal */}
-      <CandidateStatusModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        candidate={selectedCandidate}
-        onConfirm={handleToggleLockStatus}
-        isUpdating={isUpdating}
-      />
+            <CandidateReengagementReport
+              inactiveCandidates={metrics.inactiveOver7d}
+              onSendSingle={(cand) => handleSendReengageEmail([cand])}
+              onSendAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
+              onViewList={() => openListWithFilter('inactive_over_7d')}
+            />
+          </section>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* MÀN HÌNH 2: DANH SÁCH ỨNG VIÊN & THAO TÁC (TÁCH BIỆT)               */}
+      {/* =================================================================== */}
+      {screen === 'list' && (
+        <div className="space-y-4 animate-fadeIn">
+          {/* Bộ lọc phân khúc & Ô tìm kiếm */}
+          <CandidateListFilterBar
+            metrics={metrics}
+            segment={segment}
+            onSegmentChange={setSegment}
+            search={search}
+            onSearchChange={setSearch}
+            positionFilter={positionFilter}
+            onPositionChange={setPositionFilter}
+            onResetFilters={() => {
+              setSegment('all');
+              setPositionFilter('ALL');
+              setSearch('');
+            }}
+            onBackToOverview={() => setScreen('dashboard')}
+            onSendReengageAll={() => handleSendReengageEmail(metrics.inactiveOver7d)}
+          />
+
+          {/* Bảng dữ liệu ứng viên */}
+          <CandidateTable
+            candidates={filteredCandidates}
+            onToggleLock={handleToggleLock}
+            onSendReengage={(cand) => handleSendReengageEmail([cand])}
+            onViewCandidateDetail={(id) => navigate(`/candidates/${id}`)}
+          />
+        </div>
+      )}
     </div>
   );
 };

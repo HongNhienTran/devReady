@@ -9,7 +9,6 @@ import {
   User,
   Video,
   MessageSquare,
-  Clock,
   Timer,
   AlertCircle,
 } from 'lucide-react';
