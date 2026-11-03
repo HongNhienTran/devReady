@@ -19,6 +19,10 @@ public class AuthEventListener {
     @Async
     @EventListener
     public void handleUserRegistered(UserRegisteredEvent event) {
+        if (event.verificationToken() == null || event.verificationToken().isBlank()) {
+            log.info("Bỏ qua gửi email xác thực do tài khoản không yêu cầu OTP (VD: OAuth/Google): {}", event.email());
+            return;
+        }
         log.info("Handling UserRegisteredEvent for email: {}", event.email());
         emailService.sendVerificationEmail(event.email(), event.fullName(), event.verificationToken());
     }
