@@ -22,6 +22,7 @@ import com.devready.resume.entity.Cv;
 import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvRepository;
+import com.devready.common.security.TokenBlacklistService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +48,7 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
     private final InterviewReportRepository interviewReportRepository;
     private final CvRepository cvRepository;
     private final CvAnalysisRepository cvAnalysisRepository;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     @Transactional(readOnly = true)
@@ -160,6 +162,13 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
         user.setStatus(newStatus);
         userRepository.save(user);
 
+        if (newStatus == AccountStatus.LOCKED) {
+            tokenBlacklistService.deleteRefreshToken(user.getId());
+            tokenBlacklistService.blacklistUser(user.getId());
+        } else if (newStatus == AccountStatus.ACTIVE) {
+            tokenBlacklistService.unblacklistUser(user.getId());
+        }
+
         return mapToCandidateResponse(user);
     }
 
@@ -170,6 +179,9 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng"));
         user.setStatus(AccountStatus.LOCKED);
         userRepository.save(user);
+
+        tokenBlacklistService.deleteRefreshToken(user.getId());
+        tokenBlacklistService.blacklistUser(user.getId());
     }
 
     private AdminCandidateResponse mapToCandidateResponse(User user) {

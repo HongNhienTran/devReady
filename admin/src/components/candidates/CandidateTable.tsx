@@ -5,7 +5,10 @@ import { Candidate } from '@/types/candidateManagement';
 
 interface CandidateTableProps {
   candidates: Candidate[];
-  onToggleLock: (id: string) => void;
+  onToggleLock?: (id: string) => void;
+  onRequestLock?: (candidate: Candidate) => void;
+  onRequestUnlock?: (candidate: Candidate) => void;
+  onUnlock?: (candidate: Candidate) => void;
   onSendReengage: (candidate: Candidate) => void;
   onViewCandidateDetail?: (id: string) => void;
 }
@@ -13,6 +16,9 @@ interface CandidateTableProps {
 export const CandidateTable: React.FC<CandidateTableProps> = ({
   candidates,
   onToggleLock,
+  onRequestLock,
+  onRequestUnlock,
+  onUnlock,
   onSendReengage,
   onViewCandidateDetail,
 }) => {
@@ -32,8 +38,8 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
             <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <th className="py-3.5 px-5">Ứng viên</th>
               <th className="py-3.5 px-4">Vị trí mục tiêu</th>
-              <th className="py-3.5 px-4">Hoạt động</th>
-              <th className="py-3.5 px-4">Tương tác gần nhất</th>
+              <th className="py-3.5 px-4">Phỏng vấn</th>
+              <th className="py-3.5 px-4">Phân tích CV</th>
               <th className="py-3.5 px-4">Trạng thái</th>
               <th className="py-3.5 px-5 text-right">Thao tác</th>
             </tr>
@@ -80,17 +86,14 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
                   {/* Cột 3: Hoạt động */}
                   <td className="py-3.5 px-4">
                     <div className="text-slate-800 font-semibold">
-                      {cand.interviewsCount} phỏng vấn · {cand.cvAtsCount} CV ATS
+                      {cand.interviewsCount} lượt
                     </div>
                   </td>
 
                   {/* Cột 4: Tương tác gần nhất */}
                   <td className="py-3.5 px-4">
                     <div className="text-slate-700 font-medium">
-                      {cand.lastActiveLabel}
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Đăng ký {cand.daysSinceSignup} ngày trước ({cand.registeredAt})
+                      {cand.cvAtsCount} lượt
                     </div>
                   </td>
 
@@ -124,22 +127,28 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
                     {/* Khóa / Mở khóa tài khoản */}
                     <button
                       type="button"
-                      onClick={() => onToggleLock(cand.id)}
-                      className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] transition-colors cursor-pointer shadow-2xs inline-flex items-center gap-1 ${
-                        cand.accountStatus === 'active'
-                          ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                          : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                      }`}
+                      onClick={() => {
+                        if (cand.accountStatus === 'active') {
+                          if (onRequestLock) onRequestLock(cand);
+                          else onToggleLock?.(cand.id);
+                        } else {
+                          if (onRequestUnlock) onRequestUnlock(cand);
+                          else if (onUnlock) onUnlock(cand);
+                          else onToggleLock?.(cand.id);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] transition-colors cursor-pointer shadow-2xs inline-flex items-center gap-1 ${cand.accountStatus === 'active'
+                        ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                        : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                        }`}
                     >
                       {cand.accountStatus === 'active' ? (
                         <>
                           <Lock className="w-3 h-3 text-slate-500" />
-                          <span>Khóa</span>
                         </>
                       ) : (
                         <>
                           <Unlock className="w-3 h-3 text-emerald-600" />
-                          <span>Mở khóa</span>
                         </>
                       )}
                     </button>

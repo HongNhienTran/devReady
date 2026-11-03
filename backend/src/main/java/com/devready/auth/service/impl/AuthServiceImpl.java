@@ -191,6 +191,10 @@ public class AuthServiceImpl implements AuthService {
                     return created;
                 });
 
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
+
         String accessToken = tokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
         String refreshToken = tokenProvider.generateRefreshToken(user.getId());
         tokenBlacklistService.saveRefreshToken(user.getId(), refreshToken, 7 * 24 * 60 * 60 * 1000L);
@@ -341,6 +345,11 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            tokenBlacklistService.deleteRefreshToken(user.getId());
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
 
         String newAccessToken = tokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
         String newRefreshToken = tokenProvider.generateRefreshToken(user.getId());

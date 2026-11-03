@@ -5,13 +5,12 @@ import { CandidateFilterSegment, CandidateMetrics } from '@/types/candidateManag
 interface CandidateKpiCardsProps {
   metrics: CandidateMetrics;
   onCardClick: (segment: CandidateFilterSegment) => void;
-  onSendReengageAll: () => void;
+  onSendReengageAll?: () => void;
 }
 
 export const CandidateKpiCards: React.FC<CandidateKpiCardsProps> = ({
   metrics,
   onCardClick,
-  onSendReengageAll,
 }) => {
   return (
     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

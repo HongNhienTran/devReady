@@ -42,6 +42,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 UUID userId = tokenProvider.getUserIdFromToken(jwt);
+                if (tokenBlacklistService.isUserBlacklisted(userId)) {
+                    log.warn("Attempted use of token by blacklisted/locked user: {}", userId);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 String email = tokenProvider.getEmailFromToken(jwt);
                 Role role = tokenProvider.getRoleFromToken(jwt);
 
