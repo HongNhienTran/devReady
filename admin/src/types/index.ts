@@ -371,6 +371,8 @@ export interface DashboardStats {
   overdueInProgressCount?: number;
   totalZombieSessions?: number;
   zombieSessions?: ZombieSessionItem[];
+  actionTodos?: ActionTodoItem[];
+  todos?: ActionTodoItem[];
 }
 
 export interface ApiResponse<T> {
@@ -412,4 +414,19 @@ export interface ZombieSessionItem {
   startedAt?: string;
   durationMinutes: number;
   stuckDurationMinutes: number;
+}
+
+// ==============================================================================
+// Dashboard Action Center / Todos & Alerts Types
+// ==============================================================================
+
+export interface ActionTodoItem {
+  id: string;
+  severity: 'WARNING' | 'INFO' | 'DANGER' | 'CRITICAL';
+  category: string;
+  title: string;
+  description: string;
+  count: number;
+  actionLabel?: string;
+  actionUrl?: string;
 }

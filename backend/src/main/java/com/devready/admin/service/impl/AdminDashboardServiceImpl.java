@@ -321,6 +321,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                     .build());
         }
 
+        List<AdminDashboardStatsResponse.ActionTodoItem> actionTodos = buildActionAlertsAndTodos();
+
         return AdminDashboardStatsResponse.builder()
                 .totalUsers(totalUsers)
                 .totalCandidates(totalCandidates)
@@ -351,6 +353,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 .overdueInProgressCount(overdueCount)
                 .totalZombieSessions(totalZombies)
                 .zombieSessions(zombieList)
+                .actionTodos(actionTodos)
                 .build();
     }
 
@@ -459,6 +462,57 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         }
 
         return activities.stream().limit(8).collect(Collectors.toList());
+    }
+
+    private List<AdminDashboardStatsResponse.ActionTodoItem> buildActionAlertsAndTodos() {
+        List<AdminDashboardStatsResponse.ActionTodoItem> todos = new ArrayList<>();
+
+        try {
+            // Quét các vị trí có điểm ATS trung bình dưới 30% (ngưỡng 30.0f)
+            List<Object[]> lowScorePositions = cvAnalysisRepository.findPositionsWithLowAverageScore(30.0);
+            if (lowScorePositions != null && !lowScorePositions.isEmpty()) {
+                List<String> positionsNeedingKeywordReview = new ArrayList<>();
+                String firstPosition = null;
+
+                for (Object[] row : lowScorePositions) {
+                    String pos = row[0] != null ? row[0].toString() : "UNKNOWN";
+                    double avgScore = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+                    long count = row[2] != null ? ((Number) row[2]).longValue() : 0;
+
+                    if (firstPosition == null && !"UNKNOWN".equalsIgnoreCase(pos)) {
+                        firstPosition = pos;
+                    }
+                    positionsNeedingKeywordReview.add(pos + " (TB: " + Math.round(avgScore) + "% từ " + count + " hồ sơ)");
+                }
+
+                if (!positionsNeedingKeywordReview.isEmpty()) {
+                    String targetUrl = "/admin/rag-knowledge-hub?tab=sample-jds";
+                    if (lowScorePositions.size() == 1 && firstPosition != null) {
+                        targetUrl += "&position=" + firstPosition;
+                    }
+
+                    String title = positionsNeedingKeywordReview.size() == 1
+                            ? "1 vị trí có điểm khớp ATS trung bình quá thấp (< 30%) - " + positionsNeedingKeywordReview.get(0)
+                            : positionsNeedingKeywordReview.size() + " vị trí có điểm khớp ATS trung bình quá thấp (< 30%)";
+
+                    todos.add(AdminDashboardStatsResponse.ActionTodoItem.builder()
+                            .id("low-ats-score-positions")
+                            .severity("WARNING")
+                            .category("AI_PIPELINE")
+                            .title(title)
+                            .description("Bộ từ khóa core_skills trong sample_jds có thể đang quá khắt khe hoặc xa thực tế đối với: "
+                                    + String.join(", ", positionsNeedingKeywordReview))
+                            .count(positionsNeedingKeywordReview.size())
+                            .actionLabel("Cập nhật JD mẫu")
+                            .actionUrl(targetUrl)
+                            .build());
+                }
+            }
+        } catch (Exception e) {
+            log.error("Lỗi khi quét các vị trí có điểm ATS trung bình thấp: {}", e.getMessage(), e);
+        }
+
+        return todos;
     }
 
     private LocalDate parseLocalDate(Object obj) {

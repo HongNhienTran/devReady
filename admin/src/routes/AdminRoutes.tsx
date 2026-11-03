@@ -36,6 +36,9 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
           <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
           <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
+          <Route path="/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/knowledge" element={<RagKnowledgeHubPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
           <Route path="/flashcards/sets/new" element={<FlashcardSetDetailPage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />

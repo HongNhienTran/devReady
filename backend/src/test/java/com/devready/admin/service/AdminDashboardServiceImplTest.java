@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -60,6 +61,7 @@ class AdminDashboardServiceImplTest {
         lenient().when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
         lenient().when(interviewSessionRepository.findInitializedZombies()).thenReturn(Collections.emptyList());
         lenient().when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(Collections.emptyList());
+        lenient().when(cvAnalysisRepository.findPositionsWithLowAverageScore(anyDouble())).thenReturn(Collections.emptyList());
     }
 
     @Test
@@ -198,6 +200,31 @@ class AdminDashboardServiceImplTest {
         assertEquals(2, cleaned);
         assertEquals(InterviewStatus.CANCELLED, s1.getStatus());
         assertEquals(InterviewStatus.CANCELLED, s2.getStatus());
+    }
+
+    @Test
+    @DisplayName("Quét và tạo cảnh báo ActionTodo khi có vị trí có điểm ATS trung bình dưới ngưỡng")
+    void testActionAlerts_LowAtsScorePositions_GeneratesTodoAlert() {
+        // Mock 1 vị trí AI_ENGINEER có điểm trung bình 18% từ 14 hồ sơ
+        when(cvAnalysisRepository.findPositionsWithLowAverageScore(30.0)).thenReturn(List.of(
+                new Object[]{"AI_ENGINEER", 18.2, 14L}
+        ));
+
+        AdminDashboardStatsResponse response = adminDashboardService.getDashboardStats();
+
+        assertNotNull(response.getActionTodos());
+        assertEquals(1, response.getActionTodos().size());
+
+        AdminDashboardStatsResponse.ActionTodoItem todo = response.getActionTodos().get(0);
+        assertEquals("low-ats-score-positions", todo.getId());
+        assertEquals("WARNING", todo.getSeverity());
+        assertEquals("AI_PIPELINE", todo.getCategory());
+        assertTrue(todo.getTitle().contains("AI_ENGINEER"));
+        assertTrue(todo.getTitle().contains("18%"));
+        assertTrue(todo.getDescription().contains("core_skills"));
+        assertEquals(1, todo.getCount());
+        assertEquals("Cập nhật JD mẫu", todo.getActionLabel());
+        assertEquals("/admin/rag-knowledge-hub?tab=sample-jds&position=AI_ENGINEER", todo.getActionUrl());
     }
 
 }

@@ -63,6 +63,17 @@ public class AdminDashboardStatsResponse {
     private long totalZombieSessions;
     private List<ZombieSessionItem> zombieSessions;
 
+    // 9. Action Center / Todos & Alerts
+    private List<ActionTodoItem> actionTodos;
+
+    public List<ActionTodoItem> getTodos() {
+        return actionTodos;
+    }
+
+    public void setTodos(List<ActionTodoItem> todos) {
+        this.actionTodos = todos;
+    }
+
     @Getter
     @Setter
     @Builder
@@ -144,5 +155,21 @@ public class AdminDashboardStatsResponse {
         private Instant startedAt;
         private Integer durationMinutes;
         private long stuckDurationMinutes;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ActionTodoItem {
+        private String id;
+        private String severity; // WARNING, INFO, DANGER
+        private String category; // AI_PIPELINE, INTERVIEW, etc.
+        private String title;
+        private String description;
+        private int count;
+        private String actionLabel;
+        private String actionUrl;
     }
 }
