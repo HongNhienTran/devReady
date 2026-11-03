@@ -312,14 +312,24 @@ export const FlashcardsManagePage: React.FC = () => {
         tech: techVal,
       };
 
-      if (editingSingleCard?.id) {
-        await adminLearningService.updateFlashcard(editingSingleCard.id, payload);
+      const isEdit = Boolean(editingSingleCard?.id);
+
+      if (isEdit) {
+        await adminLearningService.updateFlashcard(editingSingleCard!.id!, payload);
       } else {
         await adminLearningService.createFlashcard(payload);
       }
       setIsSingleCardModalOpen(false);
       setEditingSingleCard(null);
-      loadIndividualCards();
+      await loadIndividualCards();
+
+      setFeedbackModal({
+        type: 'success',
+        title: isEdit ? 'Cập nhật thẻ thành công' : 'Thêm thẻ thành công',
+        message: '',
+        confirmText: 'Đóng',
+        onConfirm: () => setFeedbackModal(null),
+      });
     } catch (err) {
       console.error('Failed to save flashcard:', err);
       setFeedbackModal({
