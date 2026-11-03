@@ -3,7 +3,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { adminDashboardService } from '@/services/adminDashboardService';
 import { ZombieSessionItem } from '@/types';
-import { CheckCircle2, Clock, Paintbrush, User, Video, MessageSquare } from 'lucide-react';
+import { CheckCircle2, Paintbrush, User, Video, MessageSquare } from 'lucide-react';
 
 interface ZombieCleanupModalProps {
   isOpen: boolean;
