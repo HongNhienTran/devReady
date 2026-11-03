@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,11 +55,11 @@ class AdminDashboardServiceImplTest {
     @BeforeEach
     void setUp() {
         // Common default mock behavior for activities
-        when(interviewSessionRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
-        when(cvAnalysisRepository.findTop5ByOrderByAnalyzedAtDesc()).thenReturn(Collections.emptyList());
-        when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
-        when(interviewSessionRepository.findInitializedZombies()).thenReturn(Collections.emptyList());
-        when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(cvAnalysisRepository.findTop5ByOrderByAnalyzedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findInitializedZombies()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(Collections.emptyList());
     }
 
     @Test
