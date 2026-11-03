@@ -6,6 +6,7 @@ import com.devready.auth.entity.User;
 import com.devready.auth.repository.UserRepository;
 import com.devready.common.enums.Role;
 import com.devready.interview.entity.InterviewSession;
+import com.devready.interview.enums.InterviewStatus;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
@@ -77,7 +78,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 ? round1(completedInterviews * 100.0 / totalInterviews)
                 : 0.0;
 
-        // 2. Điểm trung bình tổng quan & 5 khía cạnh kỹ năng cốt lõi (1 SQL query duy nhất)
+        // 2. Điểm trung bình tổng quan & 5 khía cạnh kỹ năng cốt lõi (1 SQL query duy
+        // nhất)
         List<Object[]> pillarStatsList = interviewReportRepository.getPillarAveragesAndCount();
         double avgOverall = 0.0;
         double avgTechnical = 0.0;
@@ -119,7 +121,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                         .label("Xuất sắc (85 - 100)")
                         .range("85 - 100")
                         .count(excellentCount)
-                        .percentage(totalAssessedSessions > 0 ? round1(excellentCount * 100.0 / totalAssessedSessions) : 0.0)
+                        .percentage(totalAssessedSessions > 0 ? round1(excellentCount * 100.0 / totalAssessedSessions)
+                                : 0.0)
                         .color("bg-blue-600")
                         .build(),
                 AdminDashboardStatsResponse.ScoreTierItem.builder()
@@ -135,7 +138,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                         .label("Đạt chuẩn (50 - 69)")
                         .range("50 - 69")
                         .count(passingCount)
-                        .percentage(totalAssessedSessions > 0 ? round1(passingCount * 100.0 / totalAssessedSessions) : 0.0)
+                        .percentage(
+                                totalAssessedSessions > 0 ? round1(passingCount * 100.0 / totalAssessedSessions) : 0.0)
                         .color("bg-slate-400")
                         .build(),
                 AdminDashboardStatsResponse.ScoreTierItem.builder()
@@ -145,8 +149,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                         .count(poorCount)
                         .percentage(totalAssessedSessions > 0 ? round1(poorCount * 100.0 / totalAssessedSessions) : 0.0)
                         .color("bg-rose-500")
-                        .build()
-        );
+                        .build());
 
         // 4. 5 Trụ cột Kỹ năng Cốt lõi
         List<AdminDashboardStatsResponse.CompetencyScoreItem> competencyScores = List.of(
@@ -179,8 +182,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                         .name("Tác phong & Trang phục Phù hợp")
                         .score(avgAttire)
                         .assessedCount(totalAssessedSessions)
-                        .build()
-        );
+                        .build());
 
         String lowestCompetencyName = null;
         double lowestCompetencyScore = 0.0;
@@ -221,7 +223,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
             if (row[0] != null) {
                 LocalDate date = parseLocalDate(row[0]);
                 long cnt = ((Number) row[1]).longValue();
-                if (date != null) interviewDailyMap.put(date, cnt);
+                if (date != null)
+                    interviewDailyMap.put(date, cnt);
             }
         }
 
@@ -231,7 +234,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
             if (row[0] != null) {
                 LocalDate date = parseLocalDate(row[0]);
                 long cnt = ((Number) row[1]).longValue();
-                if (date != null) cvDailyMap.put(date, cnt);
+                if (date != null)
+                    cvDailyMap.put(date, cnt);
             }
         }
 
@@ -246,6 +250,76 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
 
         // 8. Hoạt động gần đây (Tối ưu hóa tránh N+1 query)
         List<AdminDashboardStatsResponse.RecentActivityItem> activities = buildRecentActivities();
+
+        // 9. Giam sat & Quan ly phien bi treo (Zombie Sessions)
+        List<InterviewSession> initializedZombies = interviewSessionRepository.findInitializedZombies();
+        if (initializedZombies == null)
+            initializedZombies = Collections.emptyList();
+        List<InterviewSession> overdueInProgress = interviewSessionRepository.findOverdueInProgressSessions();
+        if (overdueInProgress == null)
+            overdueInProgress = Collections.emptyList();
+
+        long initCount = initializedZombies.size();
+        long overdueCount = overdueInProgress.size();
+        long totalZombies = initCount + overdueCount;
+
+        List<AdminDashboardStatsResponse.ZombieSessionItem> zombieList = new ArrayList<>();
+        Instant now = Instant.now();
+
+        Set<UUID> zombieCandIds = new HashSet<>();
+        for (InterviewSession s : initializedZombies) {
+            if (s.getCandidateId() != null)
+                zombieCandIds.add(s.getCandidateId());
+        }
+        for (InterviewSession s : overdueInProgress) {
+            if (s.getCandidateId() != null)
+                zombieCandIds.add(s.getCandidateId());
+        }
+        Map<UUID, User> zombieUserMap = zombieCandIds.isEmpty() ? Collections.emptyMap()
+                : userRepository.findAllById(zombieCandIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+
+        for (InterviewSession s : initializedZombies) {
+            User u = zombieUserMap.get(s.getCandidateId());
+            long stuckMinutes = s.getCreatedAt() != null ? Duration.between(s.getCreatedAt(), now).toMinutes() : 0;
+            String typeName = s.getMode() != null ? s.getMode().name() : "VIDEO_CALL";
+            zombieList.add(AdminDashboardStatsResponse.ZombieSessionItem.builder()
+                    .id(s.getId())
+                    .candidateName(u != null ? u.getFullName() : "Ứng viên")
+                    .candidateEmail(u != null ? u.getEmail() : "N/A")
+                    .position(s.getPosition())
+                    .level(s.getLevel())
+                    .status("INITIALIZED")
+                    .interviewType(typeName)
+                    .stuckReason("Treo ở sảnh chờ > 15 phút (chưa bắt đầu)")
+                    .createdAt(s.getCreatedAt())
+                    .startedAt(s.getStartedAt())
+                    .durationMinutes(s.getDurationMinutes())
+                    .stuckDurationMinutes(stuckMinutes)
+                    .build());
+        }
+
+        for (InterviewSession s : overdueInProgress) {
+            User u = zombieUserMap.get(s.getCandidateId());
+            Instant refTime = s.getStartedAt() != null ? s.getStartedAt() : s.getCreatedAt();
+            long stuckMinutes = refTime != null ? Duration.between(refTime, now).toMinutes() : 0;
+            int dur = s.getDurationMinutes() != null ? s.getDurationMinutes() : 30;
+            String typeName = s.getMode() != null ? s.getMode().name() : "VIDEO_CALL";
+            zombieList.add(AdminDashboardStatsResponse.ZombieSessionItem.builder()
+                    .id(s.getId())
+                    .candidateName(u != null ? u.getFullName() : "Ứng viên")
+                    .candidateEmail(u != null ? u.getEmail() : "N/A")
+                    .position(s.getPosition())
+                    .level(s.getLevel())
+                    .status("IN_PROGRESS")
+                    .interviewType(typeName)
+                    .stuckReason("Vượt quá thời lượng tối đa cho phép")
+                    .createdAt(s.getCreatedAt())
+                    .startedAt(s.getStartedAt())
+                    .durationMinutes(dur)
+                    .stuckDurationMinutes(stuckMinutes)
+                    .build());
+        }
 
         return AdminDashboardStatsResponse.builder()
                 .totalUsers(totalUsers)
@@ -273,6 +347,10 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 .trend30d(trend30d)
                 .trend90d(trend90d)
                 .recentActivities(activities)
+                .initializedZombiesCount(initCount)
+                .overdueInProgressCount(overdueCount)
+                .totalZombieSessions(totalZombies)
+                .zombieSessions(zombieList)
                 .build();
     }
 
@@ -309,7 +387,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         // Batch pre-fetch all needed users
         Set<UUID> userIds = new HashSet<>();
         for (InterviewSession s : recentSessions) {
-            if (s.getCandidateId() != null) userIds.add(s.getCandidateId());
+            if (s.getCandidateId() != null)
+                userIds.add(s.getCandidateId());
         }
         for (CvAnalysis a : recentAnalyses) {
             if (a.getCv() != null && a.getCv().getCandidateId() != null) {
@@ -329,11 +408,19 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
             String email = u != null ? u.getEmail() : "Ứng viên";
             String candidateName = u != null ? u.getFullName() : "Ứng viên";
 
+            String statusLabel = switch (session.getStatus()) {
+                case COMPLETED -> "hoàn thành";
+                case IN_PROGRESS -> "đang diễn ra";
+                case INITIALIZED -> "chờ bắt đầu";
+                case CANCELLED -> "đã hủy";
+            };
+
             activities.add(AdminDashboardStatsResponse.RecentActivityItem.builder()
                     .id("int-" + session.getId())
                     .type("INTERVIEW")
-                    .title("Phiên phỏng vấn " + session.getStatus().name())
-                    .description("Ứng viên " + candidateName + " • Vị trí " + session.getPosition() + " (" + session.getLevel() + ")")
+                    .title("Phiên phỏng vấn " + statusLabel)
+                    .description("Ứng viên " + candidateName + " • Vị trí " + session.getPosition() + " ("
+                            + session.getLevel() + ")")
                     .timestamp(formatTimeAgo(session.getCreatedAt()))
                     .userEmail(email)
                     .build());
@@ -363,7 +450,9 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                     .id("usr-" + u.getId())
                     .type("USER_REGISTRATION")
                     .title("Tài khoản mới tạo")
-                    .description(u.getFullName() + " (" + u.getRole().name() + ") đã đăng ký tài khoản")
+                    .description(u.getFullName() + " ("
+                            + ("ADMIN".equalsIgnoreCase(u.getRole().name()) ? "Quản trị viên" : "Ứng viên")
+                            + ") đã đăng ký tài khoản")
                     .timestamp(formatTimeAgo(u.getCreatedAt()))
                     .userEmail(u.getEmail())
                     .build());
@@ -390,11 +479,43 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     }
 
     private String formatTimeAgo(Instant instant) {
-        if (instant == null) return "Vừa xong";
+        if (instant == null)
+            return "Vừa xong";
         Duration diff = Duration.between(instant, Instant.now());
-        if (diff.isNegative() || diff.toMinutes() < 1) return "Vừa xong";
-        if (diff.toMinutes() < 60) return diff.toMinutes() + " phút trước";
-        if (diff.toHours() < 24) return diff.toHours() + " giờ trước";
+        if (diff.isNegative() || diff.toMinutes() < 1)
+            return "Vừa xong";
+        if (diff.toMinutes() < 60)
+            return diff.toMinutes() + " phút trước";
+        if (diff.toHours() < 24)
+            return diff.toHours() + " giờ trước";
         return diff.toDays() + " ngày trước";
     }
+
+    @Override
+    @Transactional
+    public int cleanupZombieSessions() {
+        List<InterviewSession> initializedZombies = interviewSessionRepository.findInitializedZombies();
+        if (initializedZombies == null)
+            initializedZombies = Collections.emptyList();
+        List<InterviewSession> overdueInProgress = interviewSessionRepository.findOverdueInProgressSessions();
+        if (overdueInProgress == null)
+            overdueInProgress = Collections.emptyList();
+
+        List<InterviewSession> toCancel = new ArrayList<>();
+        toCancel.addAll(initializedZombies);
+        toCancel.addAll(overdueInProgress);
+
+        if (toCancel.isEmpty()) {
+            return 0;
+        }
+
+        for (InterviewSession session : toCancel) {
+            session.setStatus(InterviewStatus.CANCELLED);
+        }
+
+        interviewSessionRepository.saveAll(toCancel);
+        log.info(">>> [AdminDashboard] Đã dọn dẹp và hủy {} phiên phỏng vấn bị kẹt/treo (zombie).", toCancel.size());
+        return toCancel.size();
+    }
+
 }

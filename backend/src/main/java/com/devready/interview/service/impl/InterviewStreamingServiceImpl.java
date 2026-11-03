@@ -55,7 +55,7 @@ public class InterviewStreamingServiceImpl implements InterviewStreamingService 
     public void sendEvent(UUID sessionId, String eventType, Object data) {
         SseEmitter emitter = emitters.get(sessionId);
         if (emitter == null) {
-            log.debug(">>> [SSE] Không tìm thấy active emitter cho session: {}", sessionId);
+            log.trace(">>> [SSE] Không tìm thấy active emitter cho session: {}", sessionId);
             return;
         }
 
@@ -75,10 +75,22 @@ public class InterviewStreamingServiceImpl implements InterviewStreamingService 
     public void streamTypewriter(UUID sessionId, String eventType, String fullText) {
         if (fullText == null || fullText.isBlank()) return;
 
+        // Nếu client chưa từng kết nối hoặc đã ngắt kết nối SSE, không giả lập typewriter để tiết kiệm tài nguyên
+        if (!emitters.containsKey(sessionId)) {
+            log.debug(">>> [SSE] Session {} không có active emitter, bỏ qua hiệu ứng typewriter.", sessionId);
+            return;
+        }
+
         String[] words = fullText.split(" ");
         StringBuilder buffer = new StringBuilder();
 
         for (int i = 0; i < words.length; i++) {
+            // Kiểm tra giữa chừng: nếu client ngắt kết nối thì dừng ngay vòng lặp
+            if (!emitters.containsKey(sessionId)) {
+                log.debug(">>> [SSE] Client đã ngắt kết nối trong lúc stream typewriter cho session: {}, dừng tiến trình.", sessionId);
+                break;
+            }
+
             buffer.append(words[i]);
             if (i < words.length - 1) buffer.append(" ");
 
@@ -96,9 +108,11 @@ public class InterviewStreamingServiceImpl implements InterviewStreamingService 
             }
         }
 
-        sendEvent(sessionId, eventType + "_END", Map.of(
-                "fullText", fullText
-        ));
+        if (emitters.containsKey(sessionId)) {
+            sendEvent(sessionId, eventType + "_END", Map.of(
+                    "fullText", fullText
+            ));
+        }
     }
 
     @Override

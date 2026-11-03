@@ -264,9 +264,16 @@ export const CandidateDetailPage: React.FC = () => {
                       {int.overallScore !== undefined && int.overallScore !== null ? `${Math.round(int.overallScore)}/100` : 'Chưa có'}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={int.status === 'COMPLETED' ? 'success' : 'warning'}>
-                        {int.status}
-                      </Badge>
+                      {(() => {
+                        const map: Record<string, { label: string; variant: 'success' | 'warning' | 'info' | 'danger' | 'neutral' }> = {
+                          COMPLETED: { label: 'Hoàn thành', variant: 'success' },
+                          IN_PROGRESS: { label: 'Đang diễn ra', variant: 'info' },
+                          INITIALIZED: { label: 'Chờ bắt đầu', variant: 'warning' },
+                          CANCELLED: { label: 'Đã hủy', variant: 'danger' },
+                        };
+                        const conf = map[int.status] || { label: int.status, variant: 'neutral' };
+                        return <Badge variant={conf.variant}>{conf.label}</Badge>;
+                      })()}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-400">
                       {int.createdAt ? new Date(int.createdAt).toLocaleDateString('vi-VN') : 'N/A'}

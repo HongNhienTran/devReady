@@ -4,6 +4,8 @@ import com.devready.admin.dto.response.AdminDashboardStatsResponse;
 import com.devready.admin.service.impl.AdminDashboardServiceImpl;
 import com.devready.auth.repository.UserRepository;
 import com.devready.common.enums.Role;
+import com.devready.interview.entity.InterviewSession;
+import com.devready.interview.enums.InterviewStatus;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
@@ -55,6 +57,8 @@ class AdminDashboardServiceImplTest {
         when(interviewSessionRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
         when(cvAnalysisRepository.findTop5ByOrderByAnalyzedAtDesc()).thenReturn(Collections.emptyList());
         when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        when(interviewSessionRepository.findInitializedZombies()).thenReturn(Collections.emptyList());
+        when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(Collections.emptyList());
     }
 
     @Test
@@ -174,4 +178,25 @@ class AdminDashboardServiceImplTest {
         assertNull(response.getLowestCompetencyName());
         assertEquals(0.0, response.getLowestCompetencyScore());
     }
+
+    @Test
+    @DisplayName("cleanupZombieSessions cancels all zombie sessions and returns count")
+    void testCleanupZombieSessions() {
+        InterviewSession s1 = InterviewSession.builder()
+                .status(InterviewStatus.INITIALIZED)
+                .build();
+        InterviewSession s2 = InterviewSession.builder()
+                .status(InterviewStatus.IN_PROGRESS)
+                .build();
+
+        when(interviewSessionRepository.findInitializedZombies()).thenReturn(List.of(s1));
+        when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(List.of(s2));
+
+        int cleaned = adminDashboardService.cleanupZombieSessions();
+
+        assertEquals(2, cleaned);
+        assertEquals(InterviewStatus.CANCELLED, s1.getStatus());
+        assertEquals(InterviewStatus.CANCELLED, s2.getStatus());
+    }
+
 }

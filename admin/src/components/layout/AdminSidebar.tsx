@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -31,6 +31,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onToggleCollapse,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { logout } = useAdminAuthStore();
 
   const handleLogout = () => {
@@ -86,7 +87,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       ],
     },
     {
-      title: 'HỌC TẬP ',
+      title: 'HỌC TẬP',
       items: [
         {
           to: '/flashcards',
@@ -190,42 +191,38 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <div className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = item.icon;
+                    const isItemActive = location.pathname === item.to;
+
                     return (
                       <NavLink
                         key={item.to}
                         to={item.to}
                         onClick={onCloseMobile}
                         title={item.label}
-                        className={({ isActive }) =>
-                          clsx(
-                            'flex items-center rounded-xl font-semibold transition-all duration-150 group',
-                            isCollapsed
-                              ? 'lg:justify-center lg:px-0 lg:py-2.5 lg:w-11 lg:h-11 lg:mx-auto px-3.5 py-2.5 gap-3 text-[13.5px]'
-                              : 'gap-3 px-3.5 py-2.5 text-[13.5px]',
-                            isActive
-                              ? 'bg-[#2563eb] text-white font-bold shadow-md shadow-blue-950/40 border border-blue-400/30'
-                              : 'text-blue-100/80 hover:text-white hover:bg-white/10'
-                          )
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            <Icon
-                              className={clsx(
-                                'w-4.5 h-4.5 shrink-0 transition-colors',
-                                isActive ? 'text-white' : 'text-blue-300/70 group-hover:text-white'
-                              )}
-                            />
-                            <span
-                              className={clsx(
-                                'truncate transition-opacity duration-200',
-                                isCollapsed && 'lg:hidden'
-                              )}
-                            >
-                              {item.label}
-                            </span>
-                          </>
+                        className={clsx(
+                          'flex items-center rounded-xl font-semibold transition-all duration-150 group',
+                          isCollapsed
+                            ? 'lg:justify-center lg:px-0 lg:py-2.5 lg:w-11 lg:h-11 lg:mx-auto px-3.5 py-2.5 gap-3 text-[13.5px]'
+                            : 'gap-3 px-3.5 py-2.5 text-[13.5px]',
+                          isItemActive
+                            ? 'bg-[#2563eb] text-white font-bold shadow-md shadow-blue-950/40 border border-blue-400/30'
+                            : 'text-blue-100/80 hover:text-white hover:bg-white/10'
                         )}
+                      >
+                        <Icon
+                          className={clsx(
+                            'w-4.5 h-4.5 shrink-0 transition-colors',
+                            isItemActive ? 'text-white' : 'text-blue-300/70 group-hover:text-white'
+                          )}
+                        />
+                        <span
+                          className={clsx(
+                            'truncate transition-opacity duration-200',
+                            isCollapsed && 'lg:hidden'
+                          )}
+                        >
+                          {item.label}
+                        </span>
                       </NavLink>
                     );
                   })}
@@ -306,5 +303,3 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     </>
   );
 };
-
-

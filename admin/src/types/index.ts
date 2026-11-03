@@ -367,6 +367,10 @@ export interface DashboardStats {
     timestamp: string;
     userEmail: string;
   }[];
+  initializedZombiesCount?: number;
+  overdueInProgressCount?: number;
+  totalZombieSessions?: number;
+  zombieSessions?: ZombieSessionItem[];
 }
 
 export interface ApiResponse<T> {
@@ -389,4 +393,23 @@ export interface PageResponse<T> {
   last?: boolean;
   hasNext?: boolean;
   hasPrevious?: boolean;
+}
+
+// ==============================================================================
+// Zombie Sessions Management Types
+// ==============================================================================
+
+export interface ZombieSessionItem {
+  id: string;
+  candidateName: string;
+  candidateEmail: string;
+  position: string;
+  level: string;
+  status: string;
+  interviewType?: string;
+  stuckReason: string;
+  createdAt: string;
+  startedAt?: string;
+  durationMinutes: number;
+  stuckDurationMinutes: number;
 }

@@ -100,9 +100,16 @@ export const InterviewDetailPage: React.FC = () => {
           <span>Quay lại danh sách phiên phỏng vấn</span>
         </button>
 
-        <Badge variant={session.status === 'COMPLETED' ? 'success' : 'warning'}>
-          {session.status === 'COMPLETED' ? 'Hoàn thành đánh giá' : session.status}
-        </Badge>
+        {(() => {
+          const map: Record<string, { label: string; variant: 'success' | 'warning' | 'info' | 'danger' | 'neutral' }> = {
+            COMPLETED: { label: 'Hoàn thành đánh giá', variant: 'success' },
+            IN_PROGRESS: { label: 'Đang diễn ra', variant: 'info' },
+            INITIALIZED: { label: 'Chờ bắt đầu', variant: 'warning' },
+            CANCELLED: { label: 'Đã hủy', variant: 'danger' },
+          };
+          const conf = map[session.status] || { label: session.status, variant: 'neutral' };
+          return <Badge variant={conf.variant}>{conf.label}</Badge>;
+        })()}
       </div>
 
       {/* Main Header Summary Card */}
