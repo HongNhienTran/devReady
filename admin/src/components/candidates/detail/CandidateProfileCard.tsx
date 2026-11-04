@@ -107,126 +107,136 @@ export const CandidateProfileCard: React.FC<CandidateProfileCardProps> = ({
         </div>
       </div>
 
-      {/* Profile Body: Completion Bar & Candidate Profile Details (With generous padding) */}
-      <div className="p-6 sm:p-8">
-        {/* Khung tổng: Mức độ hoàn thiện hồ sơ */}
-        <div className="border-t-2 border-b-2 border-blue-400 bg-white sm:p-6 ">
-          <h3 className="font-bold uppercase ">
-            Mức độ hoàn thiện hồ sơ
-          </h3>
-          <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed pb-2">
-            {completion.missingLabels.length > 0
-              && `Các trường còn thiếu: ${completion.missingLabels.join(', ')}.`
-            }
-          </p>
-          {/* Profile Information */}
-          <div className="space-y-3">
-
-            {/* Hàng 1: Position Goal, Address, Education */}
-            <div className="pt-4 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
-
-              {/* Item 1: Position Goal */}
-              <div className="bg-white flex flex-col gap-2 shadow-2xs ">
-                <div className="flex items-center gap-2.5 text-slate-700 ">
-                  <Briefcase className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    Mục tiêu vị trí & nghề nghiệp
-                  </span>
-                </div>
-                {candidate.positionGoal ? (
-                  <div className="rounded-xl bg-slate-50/70 border border-slate-500 text-sm font-semibold text-slate-900 min-h-[50px] flex items-center">
-                    {candidate.positionGoal}
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50/70 border border-slate-500 text-xs sm:text-sm font-medium text-slate-500  min-h-[50px] flex items-center">
-                    Chưa thiết lập vị trí mục tiêu
-                  </div>
-                )}
-              </div>
-
-              {/* Item 2: Current Address */}
-              <div className="bg-white flex flex-col gap-2 shadow-2xs ">
-                <div className="flex items-center gap-2.5 text-slate-700 ">
-                  <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    Địa chỉ hiện tại
-                  </span>
-                </div>
-                {candidate.address ? (
-                  <div className="rounded-xl bg-slate-50/70 border border-slate-500 text-sm font-semibold text-slate-900 min-h-[50px] flex items-center">
-                    {candidate.address}
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50/70 border border-slate-500 text-xs sm:text-sm font-medium text-slate-500  min-h-[50px] flex items-center">
-                    Chưa cập nhật địa chỉ
-                  </div>
-                )}
-              </div>
-
-              {/* Item 3: Education */}
-              <div className="bg-white flex flex-col gap-2 shadow-2xs ">
-                <div className="flex items-center gap-2.5 text-slate-700 ">
-                  <GraduationCap className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    Học vấn & Bằng cấp
-                  </span>
-                </div>
-                {candidate.education ? (
-                  <div className="rounded-xl bg-slate-50/70 border border-slate-500 text-sm font-semibold text-slate-900 min-h-[50px] flex items-center">
-                    {candidate.education}
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50/70 border border-slate-500 text-xs sm:text-sm font-medium text-slate-500  min-h-[50px] flex items-center">
-                    Chưa cập nhật thông tin học vấn
-                  </div>
-                )}
-              </div>
-
+      {/* Profile Body: Completion Bar & Candidate Profile Details */}
+      <div className="p-6 sm:p-8 space-y-6">
+        {/* Header: Mức độ hoàn thiện hồ sơ + Badge + Progress bar */}
+        <div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-1.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900">
+                Mức độ hoàn thiện hồ sơ (candidate_profiles)
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                {completion.percentage}% ({completion.filledCount}/{completion.totalFields})
+              </span>
             </div>
 
-            {/* Hàng 2: Bio & Experience */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+            {/* Progress bar on right */}
+            <div className="w-40 sm:w-56 h-2.5 bg-slate-200/80 rounded-full overflow-hidden shrink-0">
+              <div
+                className="bg-blue-600 h-full rounded-full transition-all duration-300"
+                style={{ width: `${completion.percentage}%` }}
+              />
+            </div>
+          </div>
 
-              {/* Item 4: Bio */}
-              <div className="bg-white flex flex-col gap-2 shadow-2xs ">
-                <div className="flex items-center gap-2.5 text-slate-700 ">
-                  <User className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    Giới thiệu bản thân
-                  </span>
-                </div>
-                {candidate.bio ? (
-                  <div className="rounded-xl bg-slate-50/70 border border-slate-500 text-sm font-semibold text-slate-900 min-h-[100px] flex items-center">
-                    {candidate.bio}
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50/70 border border-slate-500 text-xs sm:text-sm font-medium text-slate-500  min-h-[100px] flex items-center">
-                    Chưa viết phần giới thiệu bản thân.
-                  </div>
-                )}
+          <p className="text-xs sm:text-[13px] text-slate-500">
+            {completion.missingLabels.length > 0
+              ? `Các trường còn thiếu: ${completion.missingLabels.join(', ')}.`
+              : 'Hồ sơ đã được điền đầy đủ các thông tin cá nhân.'}
+          </p>
+        </div>
+
+        {/* 5 Cards Grid */}
+        <div className="space-y-4">
+          {/* Hàng 1: 3 cột (Mục tiêu vị trí, Địa chỉ hiện tại, Học vấn & Bằng cấp) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Card 1: Mục tiêu vị trí & nghề nghiệp */}
+            <div className="rounded-2xl border border-blue-200 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-blue-600 mb-3">
+                <Briefcase className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Mục tiêu vị trí & nghề nghiệp
+                </span>
               </div>
-
-
-              {/* Item 5: Experience */}
-              <div className="bg-white flex flex-col gap-2 shadow-2xs ">
-                <div className="flex items-center gap-2.5 text-slate-700 ">
-                  <FileText className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    Kinh nghiệm làm việc & Dự án
-                  </span>
+              {candidate.positionGoal ? (
+                <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 text-xs sm:text-[13px] font-semibold text-slate-900 min-h-[46px] flex items-center">
+                  {candidate.positionGoal}
                 </div>
-                {candidate.experience ? (
-                  <div className="rounded-xl bg-slate-50/70 border border-slate-500 text-sm font-semibold text-slate-900 min-h-[100px] flex items-center">
-                    {formatExperience(candidate.experience)}
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50/70 border border-slate-500 text-xs sm:text-sm font-medium text-slate-500  min-h-[100px] flex items-center">
-                    Chưa có thông tin kinh nghiệm làm việc chi tiết nào được ghi nhận.
-                  </div>
-                )}
+              ) : (
+                <div className="p-3.5 rounded-xl border border-dashed border-blue-200/90 bg-white text-xs sm:text-[13px] font-normal text-slate-500 min-h-[46px] flex items-center">
+                  Chưa thiết lập vị trí mục tiêu
+                </div>
+              )}
+            </div>
+
+            {/* Card 2: Địa chỉ hiện tại */}
+            <div className="rounded-2xl border border-blue-200 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-blue-600 mb-3">
+                <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Địa chỉ hiện tại
+                </span>
               </div>
+              {candidate.address ? (
+                <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 text-xs sm:text-[13px] font-semibold text-slate-900 min-h-[46px] flex items-center">
+                  {candidate.address}
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-dashed border-blue-200/90 bg-white text-xs sm:text-[13px] font-normal text-slate-500 min-h-[46px] flex items-center">
+                  Chưa cập nhật địa chỉ
+                </div>
+              )}
+            </div>
 
+            {/* Card 3: Học vấn & Bằng cấp */}
+            <div className="rounded-2xl border border-blue-200 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-blue-600 mb-3">
+                <GraduationCap className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Học vấn & Bằng cấp
+                </span>
+              </div>
+              {candidate.education ? (
+                <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 text-xs sm:text-[13px] font-semibold text-slate-900 min-h-[46px] flex items-center">
+                  {formatEducation(candidate.education)}
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-dashed border-blue-200/90 bg-white text-xs sm:text-[13px] font-normal text-slate-500 min-h-[46px] flex items-center">
+                  Chưa cập nhật thông tin học vấn
+                </div>
+              )}
+            </div>
+          </div>
 
+          {/* Hàng 2: 2 cột (Giới thiệu bản thân Bio, Kinh nghiệm làm việc & Dự án) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Card 4: Giới thiệu bản thân (Bio) */}
+            <div className="rounded-2xl border border-blue-200 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-blue-600 mb-3">
+                <User className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Giới thiệu bản thân (Bio)
+                </span>
+              </div>
+              {candidate.bio ? (
+                <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 text-xs sm:text-[13px] font-medium text-slate-900 min-h-[72px] flex items-start leading-relaxed whitespace-pre-line">
+                  {candidate.bio}
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-dashed border-blue-200/90 bg-white text-xs sm:text-[13px] font-normal text-slate-500 min-h-[72px] flex items-start">
+                  Ứng viên chưa viết phần giới thiệu bản thân (Bio).
+                </div>
+              )}
+            </div>
+
+            {/* Card 5: Kinh nghiệm làm việc & Dự án */}
+            <div className="rounded-2xl border border-blue-200 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-blue-600 mb-3">
+                <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Kinh nghiệm làm việc & Dự án
+                </span>
+              </div>
+              {candidate.experience ? (
+                <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 text-xs sm:text-[13px] font-medium text-slate-900 min-h-[72px] flex items-start leading-relaxed whitespace-pre-line">
+                  {formatExperience(candidate.experience)}
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-dashed border-blue-200/90 bg-white text-xs sm:text-[13px] font-normal text-slate-500 min-h-[72px] flex items-start">
+                  Chưa có thông tin kinh nghiệm làm việc chi tiết nào được ghi nhận.
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -125,6 +125,7 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {interviews.map((item) => (
                     <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
+
                       <td className="py-3.5 px-4">
                         <span className="font-bold text-slate-900">
                           {item.position || 'Software Engineer'}
@@ -159,7 +160,15 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
                       <td className="py-3.5 px-6 text-right">
                         <button
                           type="button"
-                          onClick={() => navigate(`/interviews/${item.id}`)}
+                          onClick={() =>
+                            navigate(`/interviews/${item.id}`, {
+                              state: {
+                                from: 'candidate',
+                                candidateId: candidate.id,
+                                candidateName: candidate.fullName,
+                              },
+                            })
+                          }
                           className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
                           title="Xem chi tiết phiên phỏng vấn"
                         >
@@ -245,4 +254,3 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
     </section>
   );
 };
-
