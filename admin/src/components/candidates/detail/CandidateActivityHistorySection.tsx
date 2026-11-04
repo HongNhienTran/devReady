@@ -64,7 +64,7 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
           <h2 className="text-base font-bold text-slate-900">
             Lịch sử hoạt động
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs text-slate-600 my-1">
             Theo dõi chi tiết các phiên phỏng vấn AI và lượt chấm điểm CV  trên hệ thống
           </p>
         </div>
@@ -110,10 +110,10 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <th className="py-3.5 px-6">Mã phiên</th>
-                    <th className="py-3.5 px-4">Vị trí & Cấp bậc</th>
+                <thead className=" mt-3">
+                  <tr className="bg-blue-500 text-white  border-b border-t border-slate-500 text-[13px] font-bold uppercase tracking-wider ">
+
+                    <th className="py-3.5 px-4">Vị trí</th>
                     <th className="py-3.5 px-4">Hình thức</th>
                     <th className="py-3.5 px-4">Điểm AI đánh giá</th>
                     <th className="py-3.5 px-4">Thời lượng</th>
@@ -125,9 +125,6 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {interviews.map((item) => (
                     <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
-                      <td className="py-3.5 px-6 font-mono font-bold text-slate-900">
-                        {item.id ? item.id.slice(0, 8) + '...' : 'N/A'}
-                      </td>
                       <td className="py-3.5 px-4">
                         <span className="font-bold text-slate-900">
                           {item.position || 'Software Engineer'}
@@ -194,8 +191,8 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <th className="py-3.5 px-6">Mã lượt chấm</th>
+                  <tr className="bg-blue-500 text-white border-t border-slate-500 text-[13px] font-bold uppercase tracking-wider ">
+
                     <th className="py-3.5 px-4">Tên tệp CV</th>
                     <th className="py-3.5 px-4">Vị trí JD đối chiếu</th>
                     <th className="py-3.5 px-4">Điểm khớp </th>
@@ -206,9 +203,7 @@ export const CandidateActivityHistorySection: React.FC<CandidateActivityHistoryS
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {cvs.map((cv) => (
                     <tr key={cv.id} className="hover:bg-blue-50/30 transition-colors">
-                      <td className="py-3.5 px-6 font-mono font-bold text-slate-900">
-                        {cv.id ? cv.id.slice(0, 8) + '...' : 'N/A'}
-                      </td>
+
                       <td className="py-3.5 px-4 font-bold text-slate-900 max-w-[200px] truncate" title={cv.originalFileName}>
                         {cv.originalFileName || 'CV_UngVien.pdf'}
                       </td>

@@ -45,11 +45,10 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
             </div>
           </div>
           <div className="mt-3.5 flex items-baseline justify-between">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
-              {stats.totalInterviews}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
-              {stats.completedInterviews} hoàn thành
+            <span className="text-3xl font-black text-slate-900 ">
+              {stats.totalInterviews}<span className="px-1 space-x-2  text-xs ">
+                /{stats.completedInterviews} {' '} hoàn thành
+              </span>
             </span>
           </div>
         </div>
@@ -111,13 +110,13 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
 
           <div className="mt-3.5 space-y-3">
             {/* Quiz Attempt Summary */}
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between border-b border-slate-500" >
+              <div  >
                 <p className="text-xs font-semibold text-slate-700">Bộ đề Quiz đã làm</p>
                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                   {stats.avgQuizScore !== null && stats.avgQuizScore !== undefined
-                    ? `Điểm TB: ${Math.round(stats.avgQuizScore * 10) / 10}%`
-                    : 'Chưa làm bài'}
+                    && `Điểm TB: ${Math.round(stats.avgQuizScore * 10) / 10}%`
+                  }
                 </p>
               </div>
               <span className="text-2xl font-black text-slate-900 tracking-tight">
@@ -128,7 +127,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
             <div className="border-t border-slate-100" />
 
             {/* Flashcard Mastered Summary */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between border-b border-slate-500">
               <p className="text-xs font-semibold text-slate-700">Flashcard đã thành thạo</p>
               <span className="text-2xl font-black text-slate-900 tracking-tight">
                 {stats.masteredFlashcards}
