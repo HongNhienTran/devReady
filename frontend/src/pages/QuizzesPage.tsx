@@ -9,6 +9,7 @@ import { requestStudyFullscreen } from '@/utils/fullscreen';
 import { flashcardService } from '@/services/flashcardService';
 import { ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -122,13 +123,27 @@ export const QuizzesPage: React.FC = () => {
     }
 
     // 3. Lọc theo nghề nghiệp
-    if (selectedCareers.length > 0) {
+    if (selectedCareers.length > 0 && selectedCareers[0] && selectedCareers[0] !== 'ALL') {
       result = result.filter((quiz) =>
         selectedCareers.some(
-          (career) =>
-            (quiz.targetPosition && quiz.targetPosition.toLowerCase() === career.toLowerCase()) ||
-            quiz.title.toLowerCase().includes(career.toLowerCase()) ||
-            (quiz.topic || '').toLowerCase().includes(career.toLowerCase())
+          (career) => {
+            if (!career || career === 'ALL') return true;
+            const cLower = career.toLowerCase();
+            const targetPos = (quiz.targetPosition || '').toLowerCase();
+            const titleLower = quiz.title.toLowerCase();
+            const topicLower = (quiz.topic || '').toLowerCase();
+            const viLabel = formatPositionToVietnamese(career).toLowerCase();
+            const keyword = career.replace(/_DEVELOPER|_ENGINEER/i, '').toLowerCase();
+            return (
+              targetPos === cLower ||
+              targetPos.includes(cLower) ||
+              titleLower.includes(cLower) ||
+              topicLower.includes(cLower) ||
+              titleLower.includes(viLabel) ||
+              topicLower.includes(viLabel) ||
+              (keyword ? titleLower.includes(keyword) || topicLower.includes(keyword) : false)
+            );
+          }
         )
       );
     }
