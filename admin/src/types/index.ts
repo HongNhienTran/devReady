@@ -51,21 +51,44 @@ export interface CandidateItem {
   reengagementSentAt?: string;
 }
 
+export interface CandidateDetailStats {
+  totalInterviews: number;
+  completedInterviews: number;
+  avgInterviewScore: number | null;
+  totalCvEvaluations: number;
+  bestAtsScore: number | null;
+  completedQuizzes: number;
+  avgQuizScore: number | null;
+  masteredFlashcards: number;
+}
+
+export interface CandidateDetailInterview {
+  id: string;
+  position: string;
+  level: string;
+  mode?: string;
+  status: string;
+  overallScore?: number | null;
+  duration?: string;
+  createdAt: string;
+}
+
+export interface CandidateDetailCv {
+  id: string;
+  originalFileName: string;
+  targetRole?: string;
+  matchScore?: number | null;
+  missingKeywordsCount?: number;
+  uploadedAt: string;
+}
+
 export interface CandidateDetailItem extends CandidateItem {
-  interviews?: {
-    id: string;
-    position: string;
-    level: string;
-    status: string;
-    overallScore?: number;
-    createdAt: string;
-  }[];
-  cvs?: {
-    id: string;
-    originalFileName: string;
-    matchScore?: number;
-    uploadedAt: string;
-  }[];
+  address?: string | null;
+  bio?: string | null;
+  emailVerified?: boolean;
+  stats?: CandidateDetailStats;
+  interviews?: CandidateDetailInterview[];
+  cvs?: CandidateDetailCv[];
 }
 
 export interface AdminSampleJd {
