@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Home, BookOpen } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 {this.props.fallbackMessage ||
-                  'Đã xảy ra sự cố không mong muốn trong quá trình kết xuất dữ liệu. Vui lòng tải lại trang hoặc quay về trang chủ.'}
+                  'Đã xảy ra sự cố không mong muốn trong quá trình kết xuất dữ liệu. Vui lòng tải lại trang hoặc quay về trang danh sách.'}
               </p>
               {this.state.error?.message && (
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-500 dark:text-slate-400 font-mono text-left overflow-x-auto max-h-24">
@@ -70,11 +70,18 @@ export class ErrorBoundary extends Component<Props, State> {
                 <span>Thử tải lại</span>
               </button>
               <a
-                href="/resume"
+                href="/quizzes"
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
               >
+                <BookOpen className="w-4 h-4" />
+                <span>Về danh sách Quiz</span>
+              </a>
+              <a
+                href="/"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
                 <Home className="w-4 h-4" />
-                <span>Quay về trang CV</span>
+                <span>Trang chủ</span>
               </a>
             </div>
           </div>

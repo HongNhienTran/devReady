@@ -9,14 +9,12 @@ import {
 import {
   Clock,
   Flag,
-  ChevronLeft,
-  ChevronRight,
   Send,
   AlertTriangle,
   CheckCircle2,
-  ArrowRight,
   ExternalLink,
   ArrowLeft,
+  LogOut,
   RefreshCw,
 } from 'lucide-react';
 import { requestStudyFullscreen, exitStudyFullscreen } from '@/utils/fullscreen';
@@ -56,7 +54,6 @@ export const QuizTakePage: React.FC = () => {
     void requestStudyFullscreen();
 
     const handleFsChange = () => {
-      // Khi thoát toàn màn hình (bấm Esc hoặc F11) mà không phải do nộp bài/xác nhận thoát
       if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
         if (!isIntentionalExit.current) {
           setShowExitModal(true);
@@ -64,9 +61,21 @@ export const QuizTakePage: React.FC = () => {
       }
     };
 
+    window.history.pushState(null, '', window.location.href);
+
+    const handlePopState = () => {
+      if (!isIntentionalExit.current) {
+        window.history.pushState(null, '', window.location.href);
+        setShowExitModal(true);
+      }
+    };
+
     document.addEventListener('fullscreenchange', handleFsChange);
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
+      window.removeEventListener('popstate', handlePopState);
       void exitStudyFullscreen();
     };
   }, []);
