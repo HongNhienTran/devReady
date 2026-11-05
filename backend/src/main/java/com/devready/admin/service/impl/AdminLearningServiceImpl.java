@@ -350,13 +350,13 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     public Page<AdminFlashcardResponse> getFlashcards(String tech, String level, Pageable pageable) {
         Specification<Flashcard> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            Join<Flashcard, FlashcardSet> setJoin = root.join("flashcardSet", JoinType.INNER);
+            Join<Flashcard, FlashcardSet> setJoin = root.join("flashcardSet", JoinType.LEFT);
 
             if (tech != null && !tech.isBlank() && !"ALL".equalsIgnoreCase(tech)) {
                 predicates.add(cb.equal(cb.lower(setJoin.get("topic")), tech.toLowerCase().trim()));
             }
 
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(new Predicate[0]));
         };
 
         Page<Flashcard> cardPage = flashcardRepository.findAll(spec, pageable);
@@ -369,57 +369,63 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public AdminFlashcardResponse getFlashcard(Long id) {
+        Flashcard card = flashcardRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy thẻ Flashcard với ID: " + id));
+        return mapToFlashcardResponse(card);
+    }
+
+    @Override
     @Transactional
     public AdminFlashcardResponse createFlashcard(AdminFlashcardRequest request) {
-        FlashcardSet set;
+        FlashcardSet set = null;
         if (request.getSetId() != null) {
             set = flashcardSetRepository.findById(request.getSetId())
                     .orElseThrow(
                             () -> new BusinessException(ErrorCode.FLASHCARD_SET_NOT_FOUND, "Không tìm thấy bộ thẻ"));
-        } else {
-            String topic = request.getTechnology() != null ? request.getTechnology() : "Chung";
-            String title = request.getSetTitle() != null ? request.getSetTitle() : "Bộ Flashcard " + topic;
-            set = flashcardSetRepository.save(FlashcardSet.builder()
-                    .title(title)
-                    .topic(topic)
-                    .targetPosition(request.getTargetPosition() != null ? request.getTargetPosition() : "All")
-                    .total(1)
-                    .build());
         }
 
+        String front = request.getFrontQuestion() != null ? request.getFrontQuestion().trim() : "";
+        String back = request.getBackAnswer() != null ? request.getBackAnswer().trim() : "";
+
+        // Tạo thẻ flashcard lẻ: nếu không truyền setId thì setId = null, không gán tùy tiện
         Flashcard card = Flashcard.builder()
-                .setId(set.getId())
+                .setId(set != null ? set.getId() : null)
                 .flashcardSet(set)
-                .term(request.getFrontQuestion())
-                .definition(request.getBackAnswer())
+                .term(front)
+                .definition(back)
                 .sortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0)
                 .build();
 
         Flashcard saved = flashcardRepository.save(card);
-        set.setTotal((int) flashcardRepository.countBySetId(set.getId()));
-        flashcardSetRepository.save(set);
 
-        return mapToFlashcardResponse(saved);
+        if (set != null) {
+            set.setTotal((int) flashcardRepository.countBySetId(set.getId()));
+            flashcardSetRepository.save(set);
+        }
+
+        return mapToFlashcardResponse(saved, request.getTechnology(), request.getTargetPosition());
     }
 
     @Override
     @Transactional
     public AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request) {
         Flashcard card = flashcardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy thẻ Flashcard"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy thẻ Flashcard với ID: " + id));
 
         if (request.getFrontQuestion() != null) {
-            card.setTerm(request.getFrontQuestion());
+            card.setTerm(request.getFrontQuestion().trim());
         }
         if (request.getBackAnswer() != null) {
-            card.setDefinition(request.getBackAnswer());
+            card.setDefinition(request.getBackAnswer().trim());
         }
         if (request.getSortOrder() != null) {
             card.setSortOrder(request.getSortOrder());
         }
 
         Flashcard updated = flashcardRepository.save(card);
-        return mapToFlashcardResponse(updated);
+        return mapToFlashcardResponse(updated, request.getTechnology(), request.getTargetPosition());
     }
 
     @Override
@@ -431,10 +437,12 @@ public class AdminLearningServiceImpl implements AdminLearningService {
         Long setId = card.getSetId();
         flashcardRepository.delete(card);
 
-        flashcardSetRepository.findById(setId).ifPresent(s -> {
-            s.setTotal((int) flashcardRepository.countBySetId(setId));
-            flashcardSetRepository.save(s);
-        });
+        if (setId != null) {
+            flashcardSetRepository.findById(setId).ifPresent(s -> {
+                s.setTotal((int) flashcardRepository.countBySetId(setId));
+                flashcardSetRepository.save(s);
+            });
+        }
     }
 
     // ==========================================
@@ -633,13 +641,26 @@ public class AdminLearningServiceImpl implements AdminLearningService {
     }
 
     private AdminFlashcardResponse mapToFlashcardResponse(Flashcard card) {
+        return mapToFlashcardResponse(card, null, null);
+    }
+
+    private AdminFlashcardResponse mapToFlashcardResponse(Flashcard card, String fallbackTech, String fallbackPos) {
         FlashcardSet set = card.getFlashcardSet();
+        if (set == null && card.getSetId() != null) {
+            set = flashcardSetRepository.findById(card.getSetId()).orElse(null);
+        }
+
+        String technology = set != null && set.getTopic() != null ? set.getTopic()
+                : (fallbackTech != null && !fallbackTech.isBlank() ? fallbackTech : "Chung");
+        String targetPos = set != null && set.getTargetPosition() != null ? set.getTargetPosition()
+                : (fallbackPos != null && !fallbackPos.isBlank() ? fallbackPos : "ALL");
+
         return AdminFlashcardResponse.builder()
                 .id(card.getId())
                 .setId(card.getSetId())
                 .setTitle(set != null ? set.getTitle() : "")
-                .technology(set != null ? set.getTopic() : "")
-                .targetPosition(set != null ? set.getTargetPosition() : "")
+                .technology(technology)
+                .targetPosition(targetPos)
                 .level("ALL")
                 .frontQuestion(card.getTerm())
                 .backAnswer(card.getDefinition())

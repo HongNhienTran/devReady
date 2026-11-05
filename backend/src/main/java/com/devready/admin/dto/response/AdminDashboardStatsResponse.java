@@ -6,8 +6,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -54,6 +56,23 @@ public class AdminDashboardStatsResponse {
 
     // 7. Recent Activities
     private List<RecentActivityItem> recentActivities;
+
+    // 8. Zombie Sessions Management
+    private long initializedZombiesCount;
+    private long overdueInProgressCount;
+    private long totalZombieSessions;
+    private List<ZombieSessionItem> zombieSessions;
+
+    // 9. Action Center / Todos & Alerts
+    private List<ActionTodoItem> actionTodos;
+
+    public List<ActionTodoItem> getTodos() {
+        return actionTodos;
+    }
+
+    public void setTodos(List<ActionTodoItem> todos) {
+        this.actionTodos = todos;
+    }
 
     @Getter
     @Setter
@@ -116,5 +135,41 @@ public class AdminDashboardStatsResponse {
         private String description;
         private String timestamp;
         private String userEmail;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ZombieSessionItem {
+        private UUID id;
+        private String candidateName;
+        private String candidateEmail;
+        private String position;
+        private String level;
+        private String status;
+        private String interviewType;
+        private String stuckReason;
+        private Instant createdAt;
+        private Instant startedAt;
+        private Integer durationMinutes;
+        private long stuckDurationMinutes;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ActionTodoItem {
+        private String id;
+        private String severity; // WARNING, INFO, DANGER
+        private String category; // AI_PIPELINE, INTERVIEW, etc.
+        private String title;
+        private String description;
+        private int count;
+        private String actionLabel;
+        private String actionUrl;
     }
 }

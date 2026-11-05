@@ -5,4 +5,4 @@ export * from './flashcardTemplateUtils';
 export * from './levelUtils';
 export * from './positionUtils';
 export * from './quizValidationUtils';
-
+export * from './topicUtils';

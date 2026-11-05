@@ -1,11 +1,14 @@
 package com.devready.admin.service.impl;
 
 import com.devready.admin.dto.request.UpdateCandidateStatusRequest;
+import com.devready.admin.dto.request.SendReengageEmailRequest;
+import com.devready.notification.service.EmailService;
 import com.devready.admin.dto.response.AdminCandidateDetailResponse;
 import com.devready.admin.dto.response.AdminCandidateResponse;
 import com.devready.admin.service.AdminCandidateService;
 import com.devready.auth.entity.User;
 import com.devready.auth.repository.UserRepository;
+import com.devready.auth.repository.AuthAccountRepository;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
@@ -18,10 +21,12 @@ import com.devready.interview.entity.InterviewReport;
 import com.devready.interview.entity.InterviewSession;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.learning.flashcard.repository.FlashcardAttemptItemRepository;
+import com.devready.learning.quiz.repository.QuizAttemptRepository;
 import com.devready.resume.entity.Cv;
-import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvRepository;
+import com.devready.common.security.TokenBlacklistService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +37,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -41,12 +47,17 @@ import java.util.stream.Collectors;
 public class AdminCandidateServiceImpl implements AdminCandidateService {
 
     private final UserRepository userRepository;
+    private final AuthAccountRepository authAccountRepository;
     private final CandidateRepository candidateRepository;
     private final CandidateProfileRepository candidateProfileRepository;
     private final InterviewSessionRepository interviewSessionRepository;
     private final InterviewReportRepository interviewReportRepository;
     private final CvRepository cvRepository;
     private final CvAnalysisRepository cvAnalysisRepository;
+    private final TokenBlacklistService tokenBlacklistService;
+    private final EmailService emailService;
+    private final QuizAttemptRepository quizAttemptRepository;
+    private final FlashcardAttemptItemRepository flashcardAttemptItemRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,11 +75,10 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
             }
 
             if (search != null && !search.isBlank()) {
-                String pattern = "%" + search.trim().toLowerCase() + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("fullName")), pattern),
-                        cb.like(cb.lower(root.get("email")), pattern)
-                ));
+                String searchPattern = "%" + search.toLowerCase().trim() + "%";
+                Predicate fullNamePredicate = cb.like(cb.lower(root.get("fullName")), searchPattern);
+                Predicate emailPredicate = cb.like(cb.lower(root.get("email")), searchPattern);
+                predicates.add(cb.or(fullNamePredicate, emailPredicate));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -77,12 +87,24 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
         Page<User> userPage = userRepository.findAll(spec, pageable);
 
         List<AdminCandidateResponse> candidateResponses = userPage.getContent().stream()
-                .map(this::mapToCandidateResponse)
-                .filter(res -> {
-                    if (career != null && !career.isBlank() && !"ALL".equalsIgnoreCase(career)) {
-                        return career.equalsIgnoreCase(res.getPositionGoal());
-                    }
-                    return true;
+                .map(u -> {
+                    Candidate c = candidateRepository.findById(u.getId()).orElse(null);
+                    long interviewsCount = interviewSessionRepository.countByCandidateId(u.getId());
+                    long cvsCount = cvRepository.countByCandidateId(u.getId());
+
+                    return AdminCandidateResponse.builder()
+                            .id(u.getId())
+                            .email(u.getEmail())
+                            .fullName(u.getFullName())
+                            .phone(c != null ? c.getPhone() : null)
+                            .avatar(c != null ? c.getAvatar() : null)
+                            .status(u.getStatus().name())
+                            .positionGoal(c != null && c.getPositionGoal() != null ? c.getPositionGoal().name() : null)
+                            .totalInterviews((int) interviewsCount)
+                            .totalCvEvaluations((int) cvsCount)
+                            .createdAt(u.getCreatedAt())
+                            .reengagementSentAt(c != null ? c.getReengagementSentAt() : null)
+                            .build();
                 })
                 .collect(Collectors.toList());
 
@@ -93,58 +115,136 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
     @Transactional(readOnly = true)
     public AdminCandidateDetailResponse getCandidateDetail(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,
+                        "Không tìm thấy người dùng với ID: " + id));
 
         Candidate candidate = candidateRepository.findById(id).orElse(null);
         CandidateProfile profile = candidateProfileRepository.findById(id).orElse(null);
 
-        // Lịch sử phỏng vấn
+        // 1. Phỏng vấn
         List<InterviewSession> sessions = interviewSessionRepository.findByCandidateIdOrderByCreatedAtDesc(id);
-        List<AdminCandidateDetailResponse.CandidateInterviewSummary> interviewSummaries = sessions.stream()
-                .map(s -> {
-                    Float score = interviewReportRepository.findBySessionId(s.getId())
-                            .map(InterviewReport::getOverallScore)
-                            .orElse(null);
+        int totalInterviews = sessions.size();
+        int completedInterviews = 0;
+        double sumInterviewScore = 0;
+        int scoredInterviewsCount = 0;
 
-                    return AdminCandidateDetailResponse.CandidateInterviewSummary.builder()
-                            .id(s.getId())
-                            .position(s.getPosition())
-                            .level(s.getLevel())
-                            .status(s.getStatus().name())
-                            .overallScore(score)
-                            .createdAt(s.getCreatedAt())
-                            .build();
-                })
-                .collect(Collectors.toList());
+        List<AdminCandidateDetailResponse.CandidateInterviewSummary> interviewSummaries = new ArrayList<>();
+        for (InterviewSession s : sessions) {
+            Float score = interviewReportRepository.findBySessionId(s.getId())
+                    .map(InterviewReport::getOverallScore)
+                    .orElse(null);
 
-        // Lịch sử CVs
+            if (score != null) {
+                sumInterviewScore += score;
+                scoredInterviewsCount++;
+            }
+            if ("COMPLETED".equalsIgnoreCase(s.getStatus().name())) {
+                completedInterviews++;
+            }
+
+            // Duration format
+            String duration = "N/A";
+            if (s.getStartedAt() != null && s.getEndedAt() != null) {
+                long seconds = java.time.Duration.between(s.getStartedAt(), s.getEndedAt()).getSeconds();
+                long m = seconds / 60;
+                long sec = seconds % 60;
+                duration = m + "m " + sec + "s";
+            } else if (s.getDurationMinutes() != null) {
+                duration = s.getDurationMinutes() + "m 00s";
+            }
+
+            String modeDisplay = s.getMode() != null && s.getMode().name().contains("VIDEO") ? "Video Call" : "Text Chat";
+
+            interviewSummaries.add(AdminCandidateDetailResponse.CandidateInterviewSummary.builder()
+                    .id(s.getId())
+                    .position(s.getPosition())
+                    .level(s.getLevel())
+                    .mode(modeDisplay)
+                    .status(s.getStatus().name())
+                    .overallScore(score != null ? Math.round(score * 10.0f) / 10.0f : null)
+                    .duration(duration)
+                    .createdAt(s.getCreatedAt())
+                    .build());
+        }
+
+        Float avgInterviewScore = scoredInterviewsCount > 0
+                ? Math.round((float) (sumInterviewScore / scoredInterviewsCount) * 10.0f) / 10.0f
+                : null;
+
+        // 2. CV ATS
         List<Cv> cvs = cvRepository.findByCandidateIdOrderByUploadedAtDesc(id);
-        List<AdminCandidateDetailResponse.CandidateCvSummary> cvSummaries = cvs.stream()
-                .map(c -> {
-                    Integer score = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(c.getId())
-                            .map(a -> a.getScore() != null ? Math.round(a.getScore()) : null)
-                            .orElse(null);
+        int totalCvs = cvs.size();
+        Integer bestAtsScore = null;
 
-                    return AdminCandidateDetailResponse.CandidateCvSummary.builder()
-                            .id(c.getId())
-                            .originalFileName(c.getFileName())
-                            .matchScore(score)
-                            .uploadedAt(c.getUploadedAt())
-                            .build();
-                })
-                .collect(Collectors.toList());
+        List<AdminCandidateDetailResponse.CandidateCvSummary> cvSummaries = new ArrayList<>();
+        for (Cv c : cvs) {
+            var analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(c.getId());
+            Integer score = analysisOpt.map(a -> a.getScore() != null ? Math.round(a.getScore()) : null).orElse(null);
+            String targetRole = analysisOpt.map(a -> a.getTargetPosition() != null && !a.getTargetPosition().isBlank() ? a.getTargetPosition() : "Software Engineer").orElse("Software Engineer");
+
+            int missingCount = 0;
+            if (analysisOpt.isPresent()) {
+                String missingSkills = analysisOpt.get().getMissingSkills();
+                if (missingSkills != null && !missingSkills.isBlank()) {
+                    missingCount = missingSkills.split(",").length;
+                }
+            }
+
+            if (score != null) {
+                if (bestAtsScore == null || score > bestAtsScore) {
+                    bestAtsScore = score;
+                }
+            }
+
+            cvSummaries.add(AdminCandidateDetailResponse.CandidateCvSummary.builder()
+                    .id(c.getId())
+                    .originalFileName(c.getFileName())
+                    .targetRole(targetRole)
+                    .matchScore(score)
+                    .missingKeywordsCount(missingCount)
+                    .uploadedAt(c.getUploadedAt())
+                    .build());
+        }
+
+        // 3. Quiz & Flashcards
+        int completedQuizzes = (int) quizAttemptRepository.countByCandidateId(id);
+        Double avgQuizDb = quizAttemptRepository.getAverageScoreByCandidateId(id);
+        Float avgQuizScore = avgQuizDb != null ? Math.round(avgQuizDb.floatValue() * 10.0f) / 10.0f : null;
+
+        int masteredFlashcards = (int) flashcardAttemptItemRepository.countMasteredCardsByCandidate(id);
+
+        AdminCandidateDetailResponse.CandidateStatsSummary statsSummary = AdminCandidateDetailResponse.CandidateStatsSummary.builder()
+                .totalInterviews(totalInterviews)
+                .completedInterviews(completedInterviews)
+                .avgInterviewScore(avgInterviewScore)
+                .totalCvEvaluations(totalCvs)
+                .bestAtsScore(bestAtsScore)
+                .completedQuizzes(completedQuizzes)
+                .avgQuizScore(avgQuizScore)
+                .masteredFlashcards(masteredFlashcards)
+                .build();
+
+                boolean hasAuthAccount = authAccountRepository.existsByUserId(user.getId());
+        boolean isEmailVerified = (user.getStatus() != AccountStatus.INACTIVE) || hasAuthAccount;
 
         return AdminCandidateDetailResponse.builder()
+                .emailVerified(isEmailVerified)
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(candidate != null ? candidate.getAvatar() : null)
                 .status(user.getStatus().name())
-                .positionGoal(candidate != null && candidate.getPositionGoal() != null ? candidate.getPositionGoal().name() : null)
+                .positionGoal(
+                        candidate != null && candidate.getPositionGoal() != null ? candidate.getPositionGoal().name()
+                                : null)
+                .address(profile != null ? profile.getAddress() : null)
+                .bio(profile != null ? profile.getBio() : null)
                 .education(profile != null ? profile.getEducation() : null)
                 .experience(profile != null ? profile.getExperience() : null)
                 .createdAt(user.getCreatedAt())
+                .reengagementSentAt(candidate != null ? candidate.getReengagementSentAt() : null)
+                .stats(statsSummary)
                 .interviews(interviewSummaries)
                 .cvs(cvSummaries)
                 .build();
@@ -160,24 +260,18 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
         user.setStatus(newStatus);
         userRepository.save(user);
 
-        return mapToCandidateResponse(user);
-    }
+        if (newStatus == AccountStatus.LOCKED) {
+            tokenBlacklistService.deleteRefreshToken(id);
+            tokenBlacklistService.blacklistUser(id);
+            log.info("Admin locked user ID: {} and revoked all active tokens", id);
+        } else {
+            tokenBlacklistService.unblacklistUser(id);
+            log.info("Admin unlocked user ID: {}", id);
+        }
 
-    @Override
-    @Transactional
-    public void deleteCandidate(UUID id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng"));
-        user.setStatus(AccountStatus.LOCKED);
-        userRepository.save(user);
-    }
-
-    private AdminCandidateResponse mapToCandidateResponse(User user) {
-        Candidate c = candidateRepository.findById(user.getId()).orElse(null);
-        CandidateProfile p = candidateProfileRepository.findById(user.getId()).orElse(null);
-
-        long interviewsCount = interviewSessionRepository.countByCandidateId(user.getId());
-        long cvsCount = cvAnalysisRepository.countByCvCandidateId(user.getId());
+        Candidate c = candidateRepository.findById(id).orElse(null);
+        long interviewsCount = interviewSessionRepository.countByCandidateId(id);
+        long cvsCount = cvRepository.countByCandidateId(id);
 
         return AdminCandidateResponse.builder()
                 .id(user.getId())
@@ -187,11 +281,53 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                 .avatar(c != null ? c.getAvatar() : null)
                 .status(user.getStatus().name())
                 .positionGoal(c != null && c.getPositionGoal() != null ? c.getPositionGoal().name() : null)
-                .education(p != null ? p.getEducation() : null)
-                .experience(p != null ? p.getExperience() : null)
-                .totalInterviews(interviewsCount)
-                .totalCvEvaluations(cvsCount)
+                .totalInterviews((int) interviewsCount)
+                .totalCvEvaluations((int) cvsCount)
                 .createdAt(user.getCreatedAt())
+                .reengagementSentAt(c != null ? c.getReengagementSentAt() : null)
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteCandidate(UUID id) {
+        if (!userRepository.existsById(id)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + id);
+        }
+        tokenBlacklistService.deleteRefreshToken(id);
+        tokenBlacklistService.blacklistUser(id);
+        userRepository.deleteById(id);
+        log.info("Admin deleted user ID: {}", id);
+    }
+
+    @Override
+    @Transactional
+    public void sendReengageEmail(SendReengageEmailRequest request) {
+        List<UUID> candidateIds = request.getCandidateIds();
+        if (candidateIds == null || candidateIds.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Danh sách ứng viên không được để trống");
+        }
+
+        List<Candidate> candidates = candidateRepository.findAllById(candidateIds);
+        Instant now = Instant.now();
+
+        for (Candidate candidate : candidates) {
+            User user = userRepository.findById(candidate.getId()).orElse(null);
+            if (user != null && user.getEmail() != null && !user.getEmail().isBlank()) {
+                try {
+                    emailService.sendReengagementEmail(
+                            user.getEmail(),
+                            user.getFullName(),
+                            request.getSubject(),
+                            request.getMessage()
+                    );
+                    candidate.setReengagementSentAt(now);
+                    candidateRepository.save(candidate);
+                    log.info("Sent re-engagement email to candidate ID: {}, email: {}", candidate.getId(), user.getEmail());
+                } catch (Exception e) {
+                    log.error("Failed to send re-engagement email to candidate ID: {}", candidate.getId(), e);
+                }
+            }
+        }
     }
 }

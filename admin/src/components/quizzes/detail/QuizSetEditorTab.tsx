@@ -398,7 +398,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
         </div>
 
         {/* Scrollable Question Body: Contains all textareas */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-2 sm:p-3 space-y-2">
           {/* 1. Question Text */}
           <div>
             <label className="block text-sm font-bold text-slate-800 mb-1.5">
@@ -418,11 +418,10 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                 }}
                 maxLength={500}
                 placeholder="Nhập nội dung câu hỏi trắc nghiệm (Bắt buộc)..."
-                className={`w-full p-3.5 pb-6 rounded-xl border-2 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition resize-none overflow-hidden min-h-[72px] ${
-                  validationError?.field === 'questionText'
-                    ? 'border-rose-400 focus:border-rose-500 focus:ring-1 focus:ring-rose-500/20'
-                    : 'border-blue-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
-                }`}
+                className={`w-full p-3.5 pb-2 rounded-xl border-2 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition resize-none overflow-hidden min-h-[72px] ${validationError?.field === 'questionText'
+                  ? 'border-rose-400 focus:border-rose-500 focus:ring-1 focus:ring-rose-500/20'
+                  : 'border-blue-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
+                  }`}
               />
               <div className="absolute right-3.5 bottom-2 text-[10px] text-slate-400 font-mono select-none">
                 {(currentQuestion.questionText || '').length}/500
@@ -525,24 +524,22 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   <div key={optIdx} className="space-y-1">
                     <div
                       onClick={() => handleOptionCorrectChange(safeIndex, optIdx)}
-                      className={`flex items-start gap-3 p-3 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${
-                        isCorrect
-                          ? 'border-2 border-blue-500 bg-blue-50/50 shadow-2xs'
-                          : isOptError
+                      className={`flex items-start gap-3 p-3 rounded-xl border-2 transition cursor-pointer hover:border-blue-500/50 ${isCorrect
+                        ? 'border-2 border-blue-500 bg-blue-50/50 shadow-2xs'
+                        : isOptError
                           ? 'border-2 border-rose-400 bg-rose-50/10'
                           : 'border border-slate-200 bg-white hover:border-slate-300'
-                      }`}
+                        }`}
                     >
                       {/* Radio indicator */}
                       <div className="pt-0.5">
                         <div
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition ${
-                            isCorrect
-                              ? 'border-blue-600 bg-blue-600 text-white'
-                              : isOptError
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition ${isCorrect
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : isOptError
                               ? 'border-rose-400 bg-white'
                               : 'border-slate-300 bg-white'
-                          }`}
+                            }`}
                         >
                           {isCorrect && (
                             <div className="w-1.5 h-1.5 rounded-full bg-white" />
@@ -552,13 +549,12 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
                       {/* Option Letter (A., B., C., D.) */}
                       <span
-                        className={`text-xs font-bold pt-0.5 shrink-0 ${
-                          isCorrect
-                            ? 'text-blue-700'
-                            : isOptError
+                        className={`text-xs font-bold pt-0.5 shrink-0 ${isCorrect
+                          ? 'text-blue-700'
+                          : isOptError
                             ? 'text-rose-600'
                             : 'text-slate-700'
-                        }`}
+                          }`}
                       >
                         {OPTION_LABELS[optIdx] || `${optIdx + 1}`}.
                       </span>
@@ -576,9 +572,8 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                           handleOptionContentChange(safeIndex, optIdx, e.target.value)
                         }
                         maxLength={500}
-                        placeholder={`Phương án ${
-                          OPTION_LABELS[optIdx] || optIdx + 1
-                        }...`}
+                        placeholder={`Phương án ${OPTION_LABELS[optIdx] || optIdx + 1
+                          }...`}
                         className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 outline-none overflow-y-auto placeholder:text-slate-400"
                       />
                     </div>
@@ -600,7 +595,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
               Giải thích đáp án
             </span>
 
-            <div className="px-4 pb-3.5 pt-1">
+            <div className="px-4 ">
               <textarea
                 rows={3}
                 value={currentQuestion.explanation || ''}
@@ -618,12 +613,12 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       {/* ========================================================= */}
       {/* RIGHT COLUMN: QUESTION LIST (Danh sách câu hỏi)          */}
       {/* ========================================================= */}
-      <div className="w-full lg:w-80 xl:w-96 shrink-0 h-full flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="w-full lg:w-64 xl:w-72 shrink-0 h-full flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
         {/* Header & Search */}
         <div className="shrink-0 p-4 pb-3 border-b border-slate-100 bg-white">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-slate-900 text-sm">
-              Danh sách câu hỏi ({questions.length})
+              Danh sách câu hỏi
             </h3>
             {searchQuery && (
               <span className="text-[11px] text-slate-400">
@@ -659,23 +654,21 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   key={originalIndex}
                   ref={isActive ? activeItemRef : null}
                   onClick={() => handleSelectQuestion(originalIndex)}
-                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${
-                    isActive
-                      ? isCurrentInvalid
-                        ? 'bg-rose-50/90 border border-rose-300 text-rose-900 font-semibold shadow-2xs'
-                        : 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
-                      : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
-                  }`}
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs transition cursor-pointer ${isActive
+                    ? isCurrentInvalid
+                      ? 'bg-rose-50/90 border border-rose-300 text-rose-900 font-semibold shadow-2xs'
+                      : 'bg-blue-50/90 border border-blue-200 text-blue-900 font-semibold shadow-2xs'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border border-transparent'
+                    }`}
                 >
                   {/* Number badge */}
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                      isActive
-                        ? isCurrentInvalid
-                          ? 'bg-rose-100 text-rose-600'
-                          : 'bg-blue-100 text-blue-600'
-                        : 'text-slate-500'
-                    }`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${isActive
+                      ? isCurrentInvalid
+                        ? 'bg-rose-100 text-rose-600'
+                        : 'bg-blue-100 text-blue-600'
+                      : 'text-slate-500'
+                      }`}
                   >
                     {originalIndex + 1}
                   </span>

@@ -32,4 +32,10 @@ public interface InterviewQuestionRepository extends JpaRepository<InterviewQues
 
     @Query("SELECT q.session.id, COUNT(q) FROM InterviewQuestion q WHERE q.session.id IN :sessionIds GROUP BY q.session.id")
     List<Object[]> countQuestionsBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);
+
+    @Query("SELECT COUNT(DISTINCT q.category) FROM InterviewQuestion q WHERE q.category IS NOT NULL AND q.category != ''")
+    long countDistinctCategories();
+
+    @Query("SELECT COUNT(DISTINCT q.module) FROM InterviewQuestion q WHERE q.module IS NOT NULL AND q.module != ''")
+    long countDistinctModules();
 }

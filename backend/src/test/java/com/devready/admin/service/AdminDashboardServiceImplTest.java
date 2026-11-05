@@ -4,6 +4,8 @@ import com.devready.admin.dto.response.AdminDashboardStatsResponse;
 import com.devready.admin.service.impl.AdminDashboardServiceImpl;
 import com.devready.auth.repository.UserRepository;
 import com.devready.common.enums.Role;
+import com.devready.interview.entity.InterviewSession;
+import com.devready.interview.enums.InterviewStatus;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
@@ -24,6 +26,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,9 +56,12 @@ class AdminDashboardServiceImplTest {
     @BeforeEach
     void setUp() {
         // Common default mock behavior for activities
-        when(interviewSessionRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
-        when(cvAnalysisRepository.findTop5ByOrderByAnalyzedAtDesc()).thenReturn(Collections.emptyList());
-        when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(cvAnalysisRepository.findTop5ByOrderByAnalyzedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(userRepository.findTop5ByOrderByCreatedAtDesc()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findInitializedZombies()).thenReturn(Collections.emptyList());
+        lenient().when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(Collections.emptyList());
+        lenient().when(cvAnalysisRepository.findPositionsWithLowAverageScore(anyDouble())).thenReturn(Collections.emptyList());
     }
 
     @Test
@@ -174,4 +181,50 @@ class AdminDashboardServiceImplTest {
         assertNull(response.getLowestCompetencyName());
         assertEquals(0.0, response.getLowestCompetencyScore());
     }
+
+    @Test
+    @DisplayName("cleanupZombieSessions cancels all zombie sessions and returns count")
+    void testCleanupZombieSessions() {
+        InterviewSession s1 = InterviewSession.builder()
+                .status(InterviewStatus.INITIALIZED)
+                .build();
+        InterviewSession s2 = InterviewSession.builder()
+                .status(InterviewStatus.IN_PROGRESS)
+                .build();
+
+        when(interviewSessionRepository.findInitializedZombies()).thenReturn(List.of(s1));
+        when(interviewSessionRepository.findOverdueInProgressSessions()).thenReturn(List.of(s2));
+
+        int cleaned = adminDashboardService.cleanupZombieSessions();
+
+        assertEquals(2, cleaned);
+        assertEquals(InterviewStatus.CANCELLED, s1.getStatus());
+        assertEquals(InterviewStatus.CANCELLED, s2.getStatus());
+    }
+
+    @Test
+    @DisplayName("Quét và tạo cảnh báo ActionTodo khi có vị trí có điểm ATS trung bình dưới ngưỡng")
+    void testActionAlerts_LowAtsScorePositions_GeneratesTodoAlert() {
+        // Mock 1 vị trí AI_ENGINEER có điểm trung bình 18% từ 14 hồ sơ
+        when(cvAnalysisRepository.findPositionsWithLowAverageScore(30.0)).thenReturn(Collections.singletonList(
+                new Object[]{"AI_ENGINEER", 18.2, 14L}
+        ));
+
+        AdminDashboardStatsResponse response = adminDashboardService.getDashboardStats();
+
+        assertNotNull(response.getActionTodos());
+        assertEquals(1, response.getActionTodos().size());
+
+        AdminDashboardStatsResponse.ActionTodoItem todo = response.getActionTodos().get(0);
+        assertEquals("low-ats-score-positions", todo.getId());
+        assertEquals("WARNING", todo.getSeverity());
+        assertEquals("AI_PIPELINE", todo.getCategory());
+        assertTrue(todo.getTitle().contains("AI_ENGINEER"));
+        assertTrue(todo.getTitle().contains("18%"));
+        assertTrue(todo.getDescription().contains("core_skills"));
+        assertEquals(1, todo.getCount());
+        assertEquals("Cập nhật JD mẫu", todo.getActionLabel());
+        assertEquals("/admin/rag-knowledge-hub?tab=sample-jds&position=AI_ENGINEER", todo.getActionUrl());
+    }
+
 }

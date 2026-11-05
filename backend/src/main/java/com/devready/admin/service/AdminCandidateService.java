@@ -1,5 +1,6 @@
 package com.devready.admin.service;
 
+import com.devready.admin.dto.request.SendReengageEmailRequest;
 import com.devready.admin.dto.request.UpdateCandidateStatusRequest;
 import com.devready.admin.dto.response.AdminCandidateDetailResponse;
 import com.devready.admin.dto.response.AdminCandidateResponse;
@@ -17,4 +18,6 @@ public interface AdminCandidateService {
     AdminCandidateResponse updateCandidateStatus(UUID id, UpdateCandidateStatusRequest request);
 
     void deleteCandidate(UUID id);
+
+    void sendReengageEmail(SendReengageEmailRequest request);
 }

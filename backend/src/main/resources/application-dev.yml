@@ -46,6 +46,11 @@ spring:
           starttls:
             enable: true
             required: true
+          ssl:
+            trust: smtp.gmail.com
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
   ai:
     ollama:
@@ -71,4 +76,3 @@ logging:
     com.devready: DEBUG
     org.springframework.security: INFO
     org.springframework.modulith: INFO
-

@@ -48,23 +48,47 @@ export interface CandidateItem {
   totalInterviews: number;
   totalCvEvaluations: number;
   createdAt: string;
+  reengagementSentAt?: string;
+}
+
+export interface CandidateDetailStats {
+  totalInterviews: number;
+  completedInterviews: number;
+  avgInterviewScore: number | null;
+  totalCvEvaluations: number;
+  bestAtsScore: number | null;
+  completedQuizzes: number;
+  avgQuizScore: number | null;
+  masteredFlashcards: number;
+}
+
+export interface CandidateDetailInterview {
+  id: string;
+  position: string;
+  level: string;
+  mode?: string;
+  status: string;
+  overallScore?: number | null;
+  duration?: string;
+  createdAt: string;
+}
+
+export interface CandidateDetailCv {
+  id: string;
+  originalFileName: string;
+  targetRole?: string;
+  matchScore?: number | null;
+  missingKeywordsCount?: number;
+  uploadedAt: string;
 }
 
 export interface CandidateDetailItem extends CandidateItem {
-  interviews?: {
-    id: string;
-    position: string;
-    level: string;
-    status: string;
-    overallScore?: number;
-    createdAt: string;
-  }[];
-  cvs?: {
-    id: string;
-    originalFileName: string;
-    matchScore?: number;
-    uploadedAt: string;
-  }[];
+  address?: string | null;
+  bio?: string | null;
+  emailVerified?: boolean;
+  stats?: CandidateDetailStats;
+  interviews?: CandidateDetailInterview[];
+  cvs?: CandidateDetailCv[];
 }
 
 export interface AdminSampleJd {
@@ -367,6 +391,12 @@ export interface DashboardStats {
     timestamp: string;
     userEmail: string;
   }[];
+  initializedZombiesCount?: number;
+  overdueInProgressCount?: number;
+  totalZombieSessions?: number;
+  zombieSessions?: ZombieSessionItem[];
+  actionTodos?: ActionTodoItem[];
+  todos?: ActionTodoItem[];
 }
 
 export interface ApiResponse<T> {
@@ -389,4 +419,38 @@ export interface PageResponse<T> {
   last?: boolean;
   hasNext?: boolean;
   hasPrevious?: boolean;
+}
+
+// ==============================================================================
+// Zombie Sessions Management Types
+// ==============================================================================
+
+export interface ZombieSessionItem {
+  id: string;
+  candidateName: string;
+  candidateEmail: string;
+  position: string;
+  level: string;
+  status: string;
+  interviewType?: string;
+  stuckReason: string;
+  createdAt: string;
+  startedAt?: string;
+  durationMinutes: number;
+  stuckDurationMinutes: number;
+}
+
+// ==============================================================================
+// Dashboard Action Center / Todos & Alerts Types
+// ==============================================================================
+
+export interface ActionTodoItem {
+  id: string;
+  severity: 'WARNING' | 'INFO' | 'DANGER' | 'CRITICAL';
+  category: string;
+  title: string;
+  description: string;
+  count: number;
+  actionLabel?: string;
+  actionUrl?: string;
 }

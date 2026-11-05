@@ -54,6 +54,7 @@ interface JobDescriptionsTabProps {
   jds: AdminSampleJd[];
   isLoading?: boolean;
   togglingId?: string | null;
+  initialPosition?: string;
   onAddNew: () => void;
   onEdit: (jd: AdminSampleJd) => void;
   onToggleActive: (id: string) => void;
@@ -64,13 +65,20 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
   jds,
   isLoading = false,
   togglingId = null,
+  initialPosition,
   onAddNew,
   onEdit,
   onToggleActive,
   onDelete,
 }) => {
   const [search, setSearch] = useState('');
-  const [positionFilter, setPositionFilter] = useState('ALL');
+  const [positionFilter, setPositionFilter] = useState(initialPosition || 'ALL');
+
+  React.useEffect(() => {
+    if (initialPosition) {
+      setPositionFilter(initialPosition);
+    }
+  }, [initialPosition]);
   const [levelFilter, setLevelFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -126,6 +134,22 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Cảnh báo lọc vị trí từ Action Center */}
+      {positionFilter !== 'ALL' && initialPosition === positionFilter && (
+        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-center justify-between gap-2">
+          <span>
+            Đang lọc JD mẫu cho vị trí: <strong className="font-semibold">{getPositionLabel(positionFilter)}</strong> (theo cảnh báo ATS)
+          </span>
+          <button
+            type="button"
+            onClick={() => setPositionFilter('ALL')}
+            className="text-amber-700 underline font-semibold hover:text-amber-900 cursor-pointer"
+          >
+            Xem tất cả
+          </button>
+        </div>
+      )}
+
       {/* Filter and Actions Bar */}
       <Card className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-2xs">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">

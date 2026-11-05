@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 import { LEVEL_OPTIONS } from '@/utils/levelUtils';
+import { TOPIC_OPTIONS } from '@/utils/topicUtils';
 import { SettingsValidationResult } from '@/utils/quizValidationUtils';
 
 interface QuizSetSettingsTabProps {
@@ -29,18 +30,6 @@ interface QuizSetSettingsTabProps {
   settingsError?: SettingsValidationResult | null;
   onClearSettingsError?: (field: 'title' | 'durationMinutes' | 'passingScore' | 'topic' | 'level' | 'targetPosition') => void;
 }
-
-const TOPIC_OPTIONS = [
-  { value: 'TypeScript', label: 'TypeScript' },
-  { value: 'JavaScript', label: 'JavaScript' },
-  { value: 'React', label: 'React' },
-  { value: 'Java', label: 'Java' },
-  { value: 'Spring', label: 'Spring / Spring Boot' },
-  { value: 'Python', label: 'Python' },
-  { value: 'DevOps', label: 'DevOps / Docker' },
-  { value: 'SQL', label: 'SQL & Database' },
-  { value: 'Architecture', label: 'Architecture' },
-];
 
 export const QuizSetSettingsTab: React.FC<QuizSetSettingsTabProps> = ({
   title,
