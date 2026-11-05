@@ -198,12 +198,12 @@ public final class InterviewPromptTemplates {
             %s
 
             QUY TẮC TÍNH ĐIỂM CHI TIẾT TỪNG PHẦN (WEIGHTED CALCULATION):
-            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn (TECHNICAL / WARM_UP). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
-            2. problemSolvingScore (0-100): Đánh giá năng lực xử lý sự cố thực tế từ câu hỏi tình huống (SITUATIONAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
-            3. communicationScore (0-100): Đánh giá kỹ năng lập luận, cấu trúc diễn đạt STAR từ câu hỏi hành vi (BEHAVIORAL). Nếu bỏ qua hoặc chưa trả lời -> điểm = 0.
+            1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn & kinh nghiệm dự án kỹ thuật (TECHNICAL, FOLLOW_UP; các module FUNDAMENTALS, CODE_READING, CODING, TESTING, PROJECT_EXPERIENCE). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
+            2. problemSolvingScore (0-100): Đánh giá năng lực phân tích tình huống & khắc phục sự cố thực tế (SITUATIONAL; các module PROBLEM_SOLVING, DEBUGGING). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
+            3. communicationScore (0-100): Đánh giá khả năng diễn đạt rõ ràng, có cấu trúc, giới thiệu bản thân và lập luận STAR từ các câu hỏi khởi động & hành vi (WARM_UP, BEHAVIORAL; module LEARNING_OWNERSHIP). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
             4. NẾU ỨNG VIÊN CHƯA TRẢ LỜI CÂU NÀO TRONG PHIÊN: BẮT BUỘC toàn bộ điểm = 0.0 và recommendation = "NO_HIRE". Tuyệt đối không tự bịa điểm.
-            5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số, KHÔNG được lấy trực tiếp 100%% từ technicalScore:
-               - Nếu có giám sát Video (Focus/Attire > 0): overallScore = technicalScore * 0.40 + problemSolvingScore * 0.25 + communicationScore * 0.20 + ((focusScore + attireScore) / 2) * 0.15
+            5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số chuẩn:
+               - Nếu phỏng vấn Video (Focus/Attire > 0): overallScore = technicalScore * 0.45 + problemSolvingScore * 0.25 + communicationScore * 0.15 + focusScore * 0.075 + attireScore * 0.075
                - Nếu phỏng vấn Chat (Focus/Attire == 0): overallScore = technicalScore * 0.50 + problemSolvingScore * 0.30 + communicationScore * 0.20
             6. LƯU Ý ĐẶC BIỆT VỀ ĐỘ DÀI VĂN BẢN (BẮT BUỘC):
                - TẤT CẢ CÁC MỤC NHẬN ĐỊNH VÀ ĐIỂM MẠNH / ĐIỂM YẾU CHỈ ĐƯỢC PHÉP CÓ TỐI ĐA 2 ĐẦU DÒNG (bullets), NGẮN GỌN, SÚC TÍCH, ĐI THẲNG VÀO NĂNG LỰC THỰC TẾ TRONG BUỔI PHỎNG VẤN, KHÔNG VIẾT LAN MAN DÀI DÒNG.
@@ -215,7 +215,6 @@ public final class InterviewPromptTemplates {
               "technicalScore": 0.0,
               "problemSolvingScore": 0.0,
               "communicationScore": 0.0,
-              "confidenceScore": 0.0,
               "recommendation": "STRONG_HIRE | HIRE | TRAIN_MORE | NO_HIRE",
               "strengths": [
                 "Điểm mạnh thứ nhất (dựa trên câu trả lời thực tế)...",

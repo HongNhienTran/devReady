@@ -79,7 +79,7 @@ export const InterviewPage: React.FC = () => {
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(() => navState?.cvId || undefined);
 
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
-  const [includeCoding, setIncludeCoding] = useState<boolean>(false);
+
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
 
@@ -268,7 +268,7 @@ export const InterviewPage: React.FC = () => {
         TESTING: true,
         PROJECT_EXPERIENCE: true,
         LEARNING_OWNERSHIP: true,
-        CODING: Boolean(includeCoding),
+        CODING: false,
       };
 
       const payload: any = {
@@ -278,7 +278,7 @@ export const InterviewPage: React.FC = () => {
         mode: interviewType === 'TEXT_CHAT' ? 'TEXT_CHAT' : 'VIDEO_CALL',
         type: 'FULL',
         durationMinutes: 30,
-        includeCoding: includeCoding,
+
         modules: moduleMap,
       };
 
@@ -440,8 +440,8 @@ export const InterviewPage: React.FC = () => {
                 <Step3ModeConfig
                   interviewType={interviewType}
                   onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}
-                  includeCoding={includeCoding}
-                  onIncludeCodingChange={setIncludeCoding}
+
+
                 />
               </div>
             </div>
@@ -486,7 +486,7 @@ export const InterviewPage: React.FC = () => {
         onConfirm={handleConfirmStart}
         isLoading={isStarting}
         mode={interviewType || 'VIDEO_CALL'}
-        includeCoding={includeCoding}
+
       />
 
       {/* Missing Information Validation Pop-up Modal */}

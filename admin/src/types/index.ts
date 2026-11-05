@@ -178,7 +178,6 @@ export interface AdminInterviewDetail extends AdminInterviewSession {
     technicalScore?: number;
     problemSolvingScore?: number;
     communicationScore?: number;
-    confidenceScore?: number;
     focusScore?: number;
     attireScore?: number;
     recommendation?: string;
@@ -383,14 +382,6 @@ export interface DashboardStats {
   trend7d?: TrendDataPoint[];
   trend30d?: TrendDataPoint[];
   trend90d?: TrendDataPoint[];
-  recentActivities: {
-    id: string;
-    type: 'INTERVIEW' | 'CV_EVALUATION' | 'USER_REGISTRATION';
-    title: string;
-    description: string;
-    timestamp: string;
-    userEmail: string;
-  }[];
   initializedZombiesCount?: number;
   overdueInProgressCount?: number;
   totalZombieSessions?: number;

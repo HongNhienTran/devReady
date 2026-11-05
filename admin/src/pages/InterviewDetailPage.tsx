@@ -105,9 +105,8 @@ export const InterviewDetailPage: React.FC = () => {
   const scoreMetrics = [
     { label: 'Kỹ thuật chuyên môn', score: evalReport?.technicalScore },
     { label: 'Giải quyết vấn đề', score: evalReport?.problemSolvingScore },
-    { label: 'Kỹ năng giao tiếp', score: evalReport?.communicationScore },
-    { label: 'Sự tự tin', score: evalReport?.confidenceScore },
-    { label: 'Tập trung chú ý', score: evalReport?.focusScore },
+    { label: 'Giao tiếp & lập luận', score: evalReport?.communicationScore },
+    { label: 'Độ tập trung', score: evalReport?.focusScore },
     { label: 'Tác phong phỏng vấn', score: evalReport?.attireScore },
   ].filter((m) => m.score !== undefined && m.score !== null);
 

@@ -113,10 +113,8 @@ public class InterviewServiceImpl implements InterviewService {
                 : request.getTopic();
 
         Map<String, Boolean> effectiveModules = request.getModules() != null ? new java.util.HashMap<>(request.getModules()) : new java.util.HashMap<>();
-        if (request.getIncludeCoding() != null) {
-            effectiveModules.put("CODING", request.getIncludeCoding());
-            effectiveModules.put("coding", request.getIncludeCoding());
-        }
+        effectiveModules.putIfAbsent("CODING", false);
+        effectiveModules.putIfAbsent("coding", false);
 
         // 1. Xác định số lượng câu hỏi và phân bổ theo module (Mục 1 & 3)
         InterviewQuestionPlanner.InterviewPlan plan = questionPlanner.planInterview(
@@ -307,7 +305,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .orderIndex(1)
                 .content(warmUpContent)
                 .questionType("WARM_UP")
-                .module("FUNDAMENTALS")
+                .module("LEARNING_OWNERSHIP")
                 .competency("Giao tiếp, phong thái và giới thiệu tổng quan bản thân")
                 .category("Khởi động & Giới thiệu")
                 .difficulty("CƠ BẢN")
@@ -936,26 +934,8 @@ public class InterviewServiceImpl implements InterviewService {
                         cvAnalysis.getFormatScore() != null ? cvAnalysis.getFormatScore() : 0.0f,
                         skillsStr,
                         cvAnalysis.getExperienceScore() != null ? cvAnalysis.getExperienceScore() : 0.0f);
-            } else {
-                cvScore = 80.0f; // Mặc định điểm CV hợp lệ khi nộp
             }
         }
-
-        // Gọi AI Engine tổng hợp báo cáo STAR Report
-        InterviewReportResult reportResult = aiEngine.generateFinalReport(
-                session.getPosition(),
-                session.getLevel(),
-                logs,
-                focusScore,
-                attireScore
-        );
-
-        InterviewReport report = reportRepository.findBySessionId(sessionId)
-                .orElseGet(() -> InterviewReport.builder().session(session).build());
-
-        float techScore = reportResult.getTechnicalScore() != null ? reportResult.getTechnicalScore() : 0.0f;
-        float probScore = reportResult.getProblemSolvingScore() != null ? reportResult.getProblemSolvingScore() : 0.0f;
-        float commScore = reportResult.getCommunicationScore() != null ? reportResult.getCommunicationScore() : 0.0f;
 
         // Đếm số câu hỏi thực sự đã được ứng viên trả lời
         long actualAnsweredCount = logs.stream()
@@ -965,15 +945,56 @@ public class InterviewServiceImpl implements InterviewService {
                         && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên."))
                 .count();
 
+        InterviewReport report = reportRepository.findBySessionId(sessionId)
+                .orElseGet(() -> InterviewReport.builder().session(session).build());
+
+        if (actualAnsweredCount == 0) {
+            report.setOverallScore(0.0f);
+            report.setTechnicalScore(0.0f);
+            report.setProblemSolvingScore(0.0f);
+            report.setCommunicationScore(0.0f);
+            report.setFocusScore(isTextChat ? 0.0f : focusScore);
+            report.setAttireScore(isTextChat ? 0.0f : attireScore);
+            report.setCvScore(cvScore);
+            report.setCvMatchDetails(cvMatchDetails);
+            report.setRecommendation(HireRecommendation.NO_HIRE);
+            report.setOverallSummary("Ứng viên chưa hoàn thành câu trả lời nào trong phiên phỏng vấn này nên chưa có dữ liệu thực tế để đánh giá năng lực.");
+            report.setStrengths("[]");
+            report.setWeaknesses("[]");
+            report.setTechnicalDetails(writeJsonString(List.of("Chưa có câu trả lời thực tế cho nhóm câu hỏi chuyên môn.")));
+            report.setTechnicalTip("Hãy hoàn thành các câu hỏi chuyên môn trong buổi phỏng vấn tiếp theo để nhận đánh giá chính xác.");
+            report.setProblemSolvingDetails(writeJsonString(List.of("Chưa có câu trả lời thực tế cho nhóm câu hỏi giải quyết vấn đề.")));
+            report.setProblemSolvingTip("Hãy trình bày hướng phân tích từng bước khi gặp câu hỏi tình huống.");
+            report.setCommunicationDetails(writeJsonString(List.of("Chưa có câu trả lời thực tế để đánh giá khả năng diễn đạt.")));
+            report.setCommunicationTip("Trả lời đầy đủ các câu hỏi theo cấu trúc rõ ràng (STAR) để hệ thống ghi nhận điểm giao tiếp.");
+            report.setFocusDetails("[]");
+            report.setFocusTip(null);
+            report.setAttireDetails("[]");
+            report.setAttireTip(null);
+            report.setUnassessedCompetencies(session.getUnassessedCompetencies());
+
+            report = reportRepository.save(report);
+            streamingService.completeStream(sessionId);
+            return mapToReportResponse(report);
+        }
+
+        // Gọi AI Engine tổng hợp báo cáo STAR Report khi có dữ liệu câu trả lời thật
+        InterviewReportResult reportResult = aiEngine.generateFinalReport(
+                session.getPosition(),
+                session.getLevel(),
+                logs,
+                focusScore,
+                attireScore
+        );
+
+        float techScore = reportResult.getTechnicalScore() != null ? reportResult.getTechnicalScore() : 0.0f;
+        float probScore = reportResult.getProblemSolvingScore() != null ? reportResult.getProblemSolvingScore() : 0.0f;
+        float commScore = reportResult.getCommunicationScore() != null ? reportResult.getCommunicationScore() : 0.0f;
+
         // Tính điểm tổng thể có trọng số tích hợp đầy đủ các trụ cột năng lực trong buổi phỏng vấn (100% năng lực phỏng vấn)
         // Lưu ý: CV được sử dụng làm bối cảnh tham chiếu / sinh câu hỏi cá nhân hóa, không cộng gộp làm sai lệch điểm thể hiện trực tiếp.
         float finalOverallScore;
-        if (actualAnsweredCount == 0) {
-            finalOverallScore = 0.0f;
-            techScore = 0.0f;
-            probScore = 0.0f;
-            commScore = 0.0f;
-        } else if (isTextChat) {
+        if (isTextChat) {
             // Chế độ Chat: Chuyên môn (50%), Giải quyết vấn đề (30%), Giao tiếp & Lập luận STAR (20%)
             finalOverallScore = techScore * 0.50f + probScore * 0.30f + commScore * 0.20f;
             finalOverallScore = Math.round(finalOverallScore * 10.0f) / 10.0f;
@@ -984,7 +1005,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String finalRecommendation;
-        if (actualAnsweredCount == 0 || techScore < 35.0f || finalOverallScore < 45.0f) {
+        if (techScore < 35.0f || finalOverallScore < 45.0f) {
             finalRecommendation = "NO_HIRE";
         } else if (finalOverallScore < 65.0f) {
             finalRecommendation = "TRAIN_MORE";
@@ -998,7 +1019,6 @@ public class InterviewServiceImpl implements InterviewService {
         report.setTechnicalScore(techScore);
         report.setProblemSolvingScore(probScore);
         report.setCommunicationScore(commScore);
-        report.setConfidenceScore(reportResult.getConfidenceScore());
         report.setFocusScore(focusScore);
         report.setAttireScore(attireScore);
         report.setCvScore(cvScore);
@@ -1181,26 +1201,32 @@ public class InterviewServiceImpl implements InterviewService {
                 .sorted()
                 .toList();
 
-        // 2. Lấy tất cả báo cáo của candidate
-        List<UUID> sessionIds = allSessions.stream().map(InterviewSession::getId).toList();
+        // 2. Lọc phiên theo vị trí trước khi truy vấn report để tránh tải dư thừa báo cáo của vị trí khác
+        String normFilterPos = normalizePositionKey(filterPos);
+        List<InterviewSession> positionFilteredSessions = allSessions.stream()
+                .filter(s -> normFilterPos == null || normalizePositionKey(s.getPosition()).equals(normFilterPos))
+                .toList();
+
+        List<UUID> sessionIds = positionFilteredSessions.stream().map(InterviewSession::getId).toList();
         Map<UUID, InterviewReport> reportMap = Collections.emptyMap();
-        try {
-            reportMap = reportRepository.findBySessionIdIn(sessionIds).stream()
-                    .filter(r -> r.getSession() != null)
-                    .collect(Collectors.toMap(
-                            r -> r.getSession().getId(),
-                            r -> r,
-                            (existing, replacement) -> existing
-                    ));
-        } catch (Exception e) {
-            log.warn(">>> [Interview] Lỗi query report cho progression analytics: {}", e.getMessage());
+        if (!sessionIds.isEmpty()) {
+            try {
+                reportMap = reportRepository.findBySessionIdIn(sessionIds).stream()
+                        .filter(r -> r.getSession() != null)
+                        .collect(Collectors.toMap(
+                                r -> r.getSession().getId(),
+                                r -> r,
+                                (existing, replacement) -> existing
+                        ));
+            } catch (Exception e) {
+                log.warn(">>> [Interview] Lỗi query report cho progression analytics: {}", e.getMessage());
+            }
         }
 
         // 3. Sắp xếp theo thứ tự thời gian tăng dần (từ phiên đầu tiên đến phiên mới nhất)
         Map<UUID, InterviewReport> finalReportMap = reportMap;
-        List<InterviewSession> matchedSessions = allSessions.stream()
+        List<InterviewSession> matchedSessions = positionFilteredSessions.stream()
                 .filter(s -> s.getStatus() == InterviewStatus.COMPLETED || finalReportMap.containsKey(s.getId()))
-                .filter(s -> filterPos == null || (s.getPosition() != null && s.getPosition().equalsIgnoreCase(filterPos)))
                 .sorted(Comparator.comparing(InterviewSession::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
 
@@ -1215,6 +1241,16 @@ public class InterviewServiceImpl implements InterviewService {
                     .build();
         }
 
+        // Ưu tiên tính toán trên các phiên có dữ liệu câu trả lời thật (overallScore > 0), tránh phiên trắng (0 câu trả lời) làm sai lệch thống kê
+        List<InterviewSession> realEvaluatedSessions = matchedSessions.stream()
+                .filter(s -> {
+                    InterviewReport r = finalReportMap.get(s.getId());
+                    return r != null && r.getOverallScore() != null && r.getOverallScore() > 0.0f;
+                })
+                .toList();
+
+        List<InterviewSession> sessionsForStats = !realEvaluatedSessions.isEmpty() ? realEvaluatedSessions : matchedSessions;
+
         List<com.devready.interview.dto.response.InterviewProgressionResponse.SessionTimelinePoint> timeline = new ArrayList<>();
         double totalOverall = 0.0;
         double highest = 0.0;
@@ -1223,16 +1259,15 @@ public class InterviewServiceImpl implements InterviewService {
 
         List<InterviewReport> reportsChronological = new ArrayList<>();
 
-        for (int i = 0; i < matchedSessions.size(); i++) {
-            InterviewSession s = matchedSessions.get(i);
+        for (int i = 0; i < sessionsForStats.size(); i++) {
+            InterviewSession s = sessionsForStats.get(i);
             InterviewReport r = finalReportMap.get(s.getId());
 
             Float overall = r != null ? r.getOverallScore() : null;
             Float tech = r != null ? r.getTechnicalScore() : null;
             Float problem = r != null ? r.getProblemSolvingScore() : null;
             Float comm = r != null ? r.getCommunicationScore() : null;
-            Float conf = r != null ? r.getConfidenceScore() : null;
-            String rec = r != null && r.getRecommendation() != null ? r.getRecommendation().name() : "HIRE";
+            String rec = r != null && r.getRecommendation() != null ? r.getRecommendation().name() : "NO_HIRE";
 
             if (overall != null) {
                 totalOverall += overall;
@@ -1255,7 +1290,6 @@ public class InterviewServiceImpl implements InterviewService {
                     .technicalScore(tech)
                     .problemSolvingScore(problem)
                     .communicationScore(comm)
-                    .confidenceScore(conf)
                     .recommendation(rec)
                     .build());
         }
@@ -1265,74 +1299,63 @@ public class InterviewServiceImpl implements InterviewService {
 
         Double firstScore = null;
         Double latestScore = null;
-        Double growthPercentage = 0.0;
 
         if (!reportsChronological.isEmpty()) {
             firstScore = (double) Math.round(reportsChronological.get(0).getOverallScore() * 10.0) / 10.0;
             latestScore = (double) Math.round(reportsChronological.get(reportsChronological.size() - 1).getOverallScore() * 10.0) / 10.0;
-            if (firstScore > 0) {
-                double diff = latestScore - firstScore;
-                growthPercentage = Math.round((diff / firstScore * 100.0) * 10.0) / 10.0;
-            }
         }
 
         Double hireRate = validReportCount > 0 ? Math.round(((double) hireCount / validReportCount * 100.0) * 10.0) / 10.0 : 0.0;
 
-        // Radar: Session đầu tiên vs Session gần nhất
+        // Radar 5 tiêu chí chuẩn: Chuyên môn, Giải quyết vấn đề, Giao tiếp, Độ tập trung, Tác phong
         Map<String, Double> radarFirst = new LinkedHashMap<>();
         Map<String, Double> radarLatest = new LinkedHashMap<>();
 
         if (!reportsChronological.isEmpty()) {
             InterviewReport fRep = reportsChronological.get(0);
-            radarFirst.put("technical", fRep.getTechnicalScore() != null ? (double) fRep.getTechnicalScore() : 6.0);
-            radarFirst.put("problemSolving", fRep.getProblemSolvingScore() != null ? (double) fRep.getProblemSolvingScore() : 6.0);
-            radarFirst.put("communication", fRep.getCommunicationScore() != null ? (double) fRep.getCommunicationScore() : 6.0);
-            radarFirst.put("confidence", fRep.getConfidenceScore() != null ? (double) fRep.getConfidenceScore() : 6.0);
-            radarFirst.put("focus", fRep.getFocusScore() != null ? (double) fRep.getFocusScore() / 10.0 : 8.0);
+            radarFirst.put("technical", fRep.getTechnicalScore() != null ? (double) fRep.getTechnicalScore() : 0.0);
+            radarFirst.put("problemSolving", fRep.getProblemSolvingScore() != null ? (double) fRep.getProblemSolvingScore() : 0.0);
+            radarFirst.put("communication", fRep.getCommunicationScore() != null ? (double) fRep.getCommunicationScore() : 0.0);
+            radarFirst.put("focus", fRep.getFocusScore() != null ? (double) fRep.getFocusScore() : 0.0);
+            radarFirst.put("attire", fRep.getAttireScore() != null ? (double) fRep.getAttireScore() : 0.0);
 
             InterviewReport lRep = reportsChronological.get(reportsChronological.size() - 1);
-            radarLatest.put("technical", lRep.getTechnicalScore() != null ? (double) lRep.getTechnicalScore() : 7.5);
-            radarLatest.put("problemSolving", lRep.getProblemSolvingScore() != null ? (double) lRep.getProblemSolvingScore() : 7.5);
-            radarLatest.put("communication", lRep.getCommunicationScore() != null ? (double) lRep.getCommunicationScore() : 7.5);
-            radarLatest.put("confidence", lRep.getConfidenceScore() != null ? (double) lRep.getConfidenceScore() : 7.5);
-            radarLatest.put("focus", lRep.getFocusScore() != null ? (double) lRep.getFocusScore() / 10.0 : 9.0);
+            radarLatest.put("technical", lRep.getTechnicalScore() != null ? (double) lRep.getTechnicalScore() : 0.0);
+            radarLatest.put("problemSolving", lRep.getProblemSolvingScore() != null ? (double) lRep.getProblemSolvingScore() : 0.0);
+            radarLatest.put("communication", lRep.getCommunicationScore() != null ? (double) lRep.getCommunicationScore() : 0.0);
+            radarLatest.put("focus", lRep.getFocusScore() != null ? (double) lRep.getFocusScore() : 0.0);
+            radarLatest.put("attire", lRep.getAttireScore() != null ? (double) lRep.getAttireScore() : 0.0);
         }
 
-        // Lỗ hổng đã khắc phục: xuất hiện ở phiên quá khứ nhưng không còn ở phiên gần nhất
-        List<String> resolvedWeaknesses = new ArrayList<>();
+        // Tính toán Kỹ năng đã khắc phục chỉ trong phạm vi tối đa 5 buổi hợp lệ gần nhất
+        List<InterviewReport> validEvaluatedReports = reportsChronological.stream()
+                .filter(r -> r.getOverallScore() != null && r.getOverallScore() > 0.0f)
+                .toList();
+
+        int resolvedWindowSize = 5;
+        List<InterviewReport> recentReportsWindow = validEvaluatedReports.size() > resolvedWindowSize
+                ? validEvaluatedReports.subList(validEvaluatedReports.size() - resolvedWindowSize, validEvaluatedReports.size())
+                : validEvaluatedReports;
+
+        List<String> resolvedWeaknesses = computeRealResolvedWeaknesses(recentReportsWindow, highest);
         List<String> persistentStrengths = new ArrayList<>();
 
-        if (reportsChronological.size() >= 2) {
-            InterviewReport lRep = reportsChronological.get(reportsChronological.size() - 1);
-            List<String> latestWeaknesses = readJsonList(lRep.getWeaknesses());
-            List<String> latestStrengths = readJsonList(lRep.getStrengths());
-
-            for (int i = 0; i < reportsChronological.size() - 1; i++) {
-                List<String> pastWeaknesses = readJsonList(reportsChronological.get(i).getWeaknesses());
-                for (String pw : pastWeaknesses) {
-                    if (pw != null && !pw.isBlank()) {
-                        boolean stillPresent = latestWeaknesses.stream()
-                                .anyMatch(lw -> lw.toLowerCase().contains(pw.toLowerCase()) || pw.toLowerCase().contains(lw.toLowerCase()));
-                        if (!stillPresent && !resolvedWeaknesses.contains(pw)) {
-                            resolvedWeaknesses.add(pw);
-                        }
-                    }
-                }
-            }
-            persistentStrengths.addAll(latestStrengths.stream().limit(5).toList());
-        } else if (!reportsChronological.isEmpty()) {
-            persistentStrengths.addAll(readJsonList(reportsChronological.get(0).getStrengths()).stream().limit(5).toList());
+        if (!validEvaluatedReports.isEmpty()) {
+            InterviewReport lRep = validEvaluatedReports.get(validEvaluatedReports.size() - 1);
+            readJsonList(lRep.getStrengths()).stream()
+                    .filter(str -> !isNonSkillOrEmptyDiagnostic(str))
+                    .limit(5)
+                    .forEach(persistentStrengths::add);
         }
 
         return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
                 .selectedPosition(filterPos != null ? filterPos : "ALL")
                 .availablePositions(availablePositions)
-                .totalSessions(matchedSessions.size())
+                .totalSessions(sessionsForStats.size())
                 .averageScore(avgScore)
                 .highestScore(highestScore)
                 .latestScore(latestScore)
                 .firstScore(firstScore)
-                .growthPercentage(growthPercentage)
                 .hireRatePercentage(hireRate)
                 .radarFirstSession(radarFirst)
                 .radarLatestSession(radarLatest)
@@ -1340,6 +1363,260 @@ public class InterviewServiceImpl implements InterviewService {
                 .resolvedWeaknesses(resolvedWeaknesses.stream().limit(4).toList())
                 .persistentStrengths(persistentStrengths)
                 .build();
+    }
+
+    private String normalizePositionKey(String pos) {
+        if (pos == null || pos.isBlank()) return null;
+        return pos.trim().toUpperCase().replaceAll("[\\s\\-/]+", "_");
+    }
+
+    private List<String> computeRealResolvedWeaknesses(List<InterviewReport> validReports, double highestRawScore) {
+        if (validReports == null || validReports.size() < 2) {
+            return Collections.emptyList();
+        }
+
+        double scale = (highestRawScore > 0.0 && highestRawScore <= 10.0) ? 10.0 : 1.0;
+        InterviewReport latestRep = validReports.get(validReports.size() - 1);
+        double latestOverall100 = latestRep.getOverallScore() != null ? latestRep.getOverallScore() * scale : 0.0;
+
+        // Nếu phiên gần nhất chưa đạt mức trung bình khá (>= 50/100) thì không thể coi là đã khắc phục kỹ năng
+        if (latestOverall100 < 50.0) {
+            return Collections.emptyList();
+        }
+
+        List<String> resolved = new ArrayList<>();
+        Set<String> seenNormalized = new HashSet<>();
+
+        // 1. Đối chiếu trực tiếp điểm số từng chủ đề câu hỏi thật (InterviewAnswer + InterviewQuestion) qua các buổi
+        Set<String> latestStrongTopicTokens = new HashSet<>();
+        UUID latestSessionId = latestRep.getSession() != null ? latestRep.getSession().getId() : null;
+        List<UUID> validSessionIds = validReports.stream()
+                .map(InterviewReport::getSession)
+                .filter(Objects::nonNull)
+                .map(InterviewSession::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (answerRepository != null && latestSessionId != null && validSessionIds.size() >= 2) {
+            try {
+                List<InterviewAnswer> allAnswers = answerRepository.findActiveWithQuestionBySessionIds(validSessionIds);
+                Map<String, List<Double>> pastTopicScores = new LinkedHashMap<>();
+                Map<String, List<Double>> latestTopicScores = new LinkedHashMap<>();
+                Map<String, String> topicDisplayNames = new LinkedHashMap<>();
+
+                for (InterviewAnswer ans : allAnswers) {
+                    if (ans.getScore() == null || ans.getQuestion() == null || ans.getQuestion().getSession() == null) continue;
+                    String transcript = ans.getTranscriptText();
+                    if (transcript == null || transcript.isBlank()
+                            || transcript.equalsIgnoreCase("Chưa trả lời")
+                            || transcript.equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.")) {
+                        continue;
+                    }
+                    InterviewQuestion q = ans.getQuestion();
+                    if (q.getQuestionType() == QuestionType.WARM_UP) continue;
+
+                    String rawTopic = extractCleanQuestionTopic(q);
+                    if (rawTopic == null) continue;
+                    String topicKey = rawTopic.toLowerCase();
+                    topicDisplayNames.putIfAbsent(topicKey, rawTopic);
+
+                    double score100 = ans.getScore() <= 10.0f && scale == 10.0 ? ans.getScore() * 10.0 : ans.getScore();
+                    if (latestSessionId.equals(q.getSession().getId())) {
+                        latestTopicScores.computeIfAbsent(topicKey, k -> new ArrayList<>()).add(score100);
+                        if (score100 >= 70.0) {
+                            latestStrongTopicTokens.addAll(extractTechnicalSkillTokens(rawTopic));
+                        }
+                    } else {
+                        pastTopicScores.computeIfAbsent(topicKey, k -> new ArrayList<>()).add(score100);
+                    }
+                }
+
+                for (Map.Entry<String, List<Double>> entry : latestTopicScores.entrySet()) {
+                    String topicKey = entry.getKey();
+                    List<Double> pastScores = pastTopicScores.get(topicKey);
+                    if (pastScores == null || pastScores.isEmpty()) continue;
+
+                    double pastAvg = pastScores.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+                    double latestAvg = entry.getValue().stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+
+                    if (pastAvg < 60.0 && latestAvg >= 70.0 && (latestAvg - pastAvg) >= 15.0) {
+                        String label = String.format("%s (tăng từ %.0f lên %.0f/100)", topicDisplayNames.get(topicKey), pastAvg, latestAvg);
+                        if (seenNormalized.add(topicKey)) {
+                            resolved.add(label);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.debug(">>> [Interview] Bỏ qua đối chiếu chi tiết câu trả lời progression: {}", e.getMessage());
+            }
+        }
+
+        // 2. Đối chiếu có bằng chứng từ Điểm yếu buổi cũ -> Điểm mạnh thật sự ở buổi gần nhất
+        if (latestOverall100 >= 65.0) {
+            List<String> latestWeaknesses = readJsonList(latestRep.getWeaknesses());
+            List<String> latestStrengths = readJsonList(latestRep.getStrengths());
+
+            Set<String> latestWeakTokens = new HashSet<>();
+            for (String lw : latestWeaknesses) {
+                latestWeakTokens.addAll(extractTechnicalSkillTokens(lw));
+            }
+
+            Set<String> latestStrongTokens = new HashSet<>(latestStrongTopicTokens);
+            for (String ls : latestStrengths) {
+                if (!isNonSkillOrEmptyDiagnostic(ls)) {
+                    latestStrongTokens.addAll(extractTechnicalSkillTokens(ls));
+                }
+            }
+
+            for (int i = 0; i < validReports.size() - 1; i++) {
+                InterviewReport pastRep = validReports.get(i);
+                double pastOverall100 = pastRep.getOverallScore() != null ? pastRep.getOverallScore() * scale : 0.0;
+                if (latestOverall100 <= pastOverall100) continue;
+
+                for (String pw : readJsonList(pastRep.getWeaknesses())) {
+                    if (isNonSkillOrEmptyDiagnostic(pw)) continue;
+
+                    Set<String> pwTokens = extractTechnicalSkillTokens(pw);
+                    if (pwTokens.isEmpty()) continue;
+
+                    boolean stillWeak = latestWeaknesses.stream()
+                            .anyMatch(lw -> lw != null && (lw.toLowerCase().contains(pw.toLowerCase()) || pw.toLowerCase().contains(lw.toLowerCase())))
+                            || pwTokens.stream().anyMatch(latestWeakTokens::contains);
+
+                    boolean provenStrongNow = pwTokens.stream().anyMatch(latestStrongTokens::contains);
+
+                    if (!stillWeak && provenStrongNow) {
+                        String formattedSkill = formatResolvedSkillLabel(pw);
+                        String normKey = formattedSkill.toLowerCase();
+                        if (seenNormalized.add(normKey)) {
+                            resolved.add(formattedSkill);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Đối chiếu sự cải thiện thực tế của điểm từng trụ cột năng lực (từ yếu < 60 lên khá giỏi >= 70, tăng tối thiểu 15đ)
+        addResolvedPillarIfImproved(resolved, seenNormalized, "Kiến thức chuyên môn",
+                validReports, latestRep, InterviewReport::getTechnicalScore, scale);
+        addResolvedPillarIfImproved(resolved, seenNormalized, "Giải quyết vấn đề",
+                validReports, latestRep, InterviewReport::getProblemSolvingScore, scale);
+        addResolvedPillarIfImproved(resolved, seenNormalized, "Giao tiếp & Lập luận",
+                validReports, latestRep, InterviewReport::getCommunicationScore, scale);
+
+        return resolved;
+    }
+
+    private void addResolvedPillarIfImproved(
+            List<String> resolved,
+            Set<String> seenNormalized,
+            String pillarName,
+            List<InterviewReport> validReports,
+            InterviewReport latestRep,
+            java.util.function.Function<InterviewReport, Float> getter,
+            double scale
+    ) {
+        Float latestRaw = getter.apply(latestRep);
+        if (latestRaw == null) return;
+        double latest100 = latestRaw * scale;
+        if (latest100 < 70.0) return;
+
+        Double lowestPastWeak100 = null;
+        for (int i = 0; i < validReports.size() - 1; i++) {
+            Float pastRaw = getter.apply(validReports.get(i));
+            if (pastRaw != null && pastRaw > 0.0f) {
+                double p100 = pastRaw * scale;
+                if (p100 < 60.0 && (lowestPastWeak100 == null || p100 < lowestPastWeak100)) {
+                    lowestPastWeak100 = p100;
+                }
+            }
+        }
+
+        if (lowestPastWeak100 != null && (latest100 - lowestPastWeak100) >= 15.0) {
+            String key = pillarName.toLowerCase();
+            if (seenNormalized.add(key)) {
+                resolved.add(String.format("%s (tăng từ %.0f lên %.0f/100)", pillarName, lowestPastWeak100, latest100));
+            }
+        }
+    }
+
+    private String extractCleanQuestionTopic(InterviewQuestion q) {
+        String cat = q.getCategory();
+        if (cat != null && !cat.isBlank()) {
+            String cleaned = cat.replaceAll("\\s*\\((?i)(cơ bản|trung bình|nâng cao|dễ|khó)\\)\\s*", "").trim();
+            String upper = cleaned.toUpperCase();
+            if (!cleaned.isBlank()
+                    && !upper.equals("TECHNICAL")
+                    && !upper.equals("SITUATIONAL")
+                    && !upper.equals("BEHAVIORAL")
+                    && !upper.equals("WARM_UP")
+                    && !upper.equals("CHUYÊN MÔN")
+                    && !upper.equals("GIỚI THIỆU")
+                    && !upper.equals("GIỚI THIỆU BẢN THÂN")
+                    && !upper.equals("FUNDAMENTALS")
+                    && !upper.equals("PROBLEM_SOLVING")) {
+                return cleaned;
+            }
+        }
+        if (q.getCompetency() != null && !q.getCompetency().isBlank() && q.getCompetency().length() <= 60) {
+            return q.getCompetency().trim();
+        }
+        return null;
+    }
+
+    private boolean isNonSkillOrEmptyDiagnostic(String text) {
+        if (text == null || text.isBlank()) return true;
+        String trimmed = text.trim();
+        if (trimmed.length() > 95) return true;
+        String lower = trimmed.toLowerCase();
+        return lower.contains("chưa trả lời")
+                || lower.contains("chưa hoàn thành")
+                || lower.contains("thiếu dữ liệu")
+                || lower.contains("không có dữ liệu")
+                || lower.contains("chưa có dữ liệu")
+                || lower.contains("ở trạng thái")
+                || lower.contains("trong lịch sử")
+                || lower.contains("đình chỉ")
+                || lower.contains("vi phạm")
+                || lower.contains("thiếu hụt kiến thức kỹ thuật trọng tâm")
+                || lower.contains("chưa trả lời được các câu hỏi")
+                || lower.contains("cần đào sâu hơn các trường hợp nâng cao")
+                || lower.contains("cần đào sâu hơn về tối ưu hiệu năng")
+                || lower.contains("nâng cao tốc độ giải quyết bài toán")
+                || lower.contains("thái độ cầu tiến, trung thực")
+                || lower.contains("nắm bắt nhanh yêu cầu phỏng vấn");
+    }
+
+    private static final Set<String> GENERIC_SKILL_STOPWORDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "ứng", "viên", "thiếu", "chưa", "cần", "nắm", "vững", "biết", "hiểu", "rõ", "sâu",
+            "kiến", "thức", "kỹ", "năng", "thuật", "trọng", "tâm", "chuyên", "môn", "nền", "tảng",
+            "câu", "hỏi", "phỏng", "vấn", "giải", "quyết", "đề", "giao", "tiếp", "lập", "luận",
+            "tốt", "hơn", "thêm", "các", "trong", "khi", "với", "của", "cho", "phần", "mềm", "khả",
+            "làm", "việc", "tìm", "thực", "hiện", "trình", "bày", "hạn", "chế", "yếu", "kém", "còn",
+            "một", "những", "được", "không", "hoặc", "nhưng", "tối", "ưu", "xuất", "sắc", "khá", "cao"
+    )));
+
+    private Set<String> extractTechnicalSkillTokens(String text) {
+        if (text == null || text.isBlank()) return Collections.emptySet();
+        String normalized = text.toLowerCase()
+                .replaceAll("[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ#+./\\s-]", " ");
+        Set<String> tokens = new LinkedHashSet<>();
+        for (String raw : normalized.split("\\s+")) {
+            String t = raw.trim();
+            if (t.length() >= 3 && !GENERIC_SKILL_STOPWORDS.contains(t)) {
+                tokens.add(t);
+            }
+        }
+        return tokens;
+    }
+
+    private String formatResolvedSkillLabel(String rawWeakness) {
+        if (rawWeakness == null) return "";
+        String cleaned = rawWeakness.trim()
+                .replaceFirst("(?i)^(thiếu hụt|thiếu|chưa nắm vững|chưa nắm rõ|chưa hiểu rõ|chưa hiểu|chưa biết|hạn chế về|yếu về|cần cải thiện|cần bổ sung)\\s+", "")
+                .trim();
+        if (cleaned.isEmpty()) return rawWeakness.trim();
+        return Character.toUpperCase(cleaned.charAt(0)) + cleaned.substring(1);
     }
 
     private String extractCvSkills(UUID cvId, String position) {
@@ -1623,40 +1900,57 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        boolean isZeroScoreSession = r.getOverallScore() != null && r.getOverallScore() <= 0.0f;
+
         List<String> techDetails = readJsonList(r.getTechnicalDetails());
         String techTip = r.getTechnicalTip();
         if (techDetails.isEmpty() && r.getTechnicalScore() != null) {
-            float s = r.getTechnicalScore();
-            techDetails = s >= 75
-                    ? List.of("Nắm chắc các khái niệm nền tảng và best practices chuyên môn.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
-                    : (s >= 50
-                    ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
-                    : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
-            techTip = s >= 70 ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng." : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+            if (isZeroScoreSession) {
+                techDetails = List.of("Chưa ghi nhận câu trả lời thực tế của ứng viên trong phiên phỏng vấn này.");
+                techTip = techTip != null ? techTip : "Hoàn thành trả lời các câu hỏi chuyên môn trong buổi phỏng vấn tiếp theo để nhận đánh giá chi tiết.";
+            } else {
+                float s = r.getTechnicalScore();
+                techDetails = s >= 75
+                        ? List.of("Nắm chắc các khái niệm nền tảng và best practices chuyên môn.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                        : (s >= 50
+                        ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                        : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+                techTip = s >= 70 ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng." : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+            }
         }
 
         List<String> probDetails = readJsonList(r.getProblemSolvingDetails());
         String probTip = r.getProblemSolvingTip();
         if (probDetails.isEmpty() && r.getProblemSolvingScore() != null) {
-            float s = r.getProblemSolvingScore();
-            probDetails = s >= 75
-                    ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
-                    : (s >= 50
-                    ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
-                    : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
-            probTip = s >= 70 ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao." : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+            if (isZeroScoreSession) {
+                probDetails = List.of("Chưa có dữ liệu xử lý tình huống thực tế từ ứng viên trong phiên phỏng vấn này.");
+                probTip = probTip != null ? probTip : "Tham gia trả lời đầy đủ các câu hỏi tình huống để hệ thống phân tích tư duy giải quyết vấn đề.";
+            } else {
+                float s = r.getProblemSolvingScore();
+                probDetails = s >= 75
+                        ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                        : (s >= 50
+                        ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                        : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+                probTip = s >= 70 ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao." : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+            }
         }
 
         List<String> commDetails = readJsonList(r.getCommunicationDetails());
         String commTip = r.getCommunicationTip();
         if (commDetails.isEmpty() && r.getCommunicationScore() != null) {
-            float s = r.getCommunicationScore();
-            commDetails = s >= 75
-                    ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
-                    : (s >= 50
-                    ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
-                    : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
-            commTip = s >= 70 ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực." : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+            if (isZeroScoreSession) {
+                commDetails = List.of("Chưa có nội dung phản hồi thực tế để đánh giá khả năng diễn đạt và lập luận.");
+                commTip = commTip != null ? commTip : "Trình bày câu trả lời rõ ràng trong buổi phỏng vấn tiếp theo để nhận phản hồi về kỹ năng giao tiếp.";
+            } else {
+                float s = r.getCommunicationScore();
+                commDetails = s >= 75
+                        ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                        : (s >= 50
+                        ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                        : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+                commTip = s >= 70 ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực." : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+            }
         }
 
         List<String> focDetails = readJsonList(r.getFocusDetails());
@@ -1679,6 +1973,23 @@ public class InterviewServiceImpl implements InterviewService {
             attTip = s >= 75 ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng." : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
         }
 
+        Float realCvScore = (cvId == null && r.getCvScore() != null && r.getCvScore() == 80.0f
+                && (r.getCvMatchDetails() == null || r.getCvMatchDetails().isBlank()))
+                ? null
+                : r.getCvScore();
+
+        List<String> cleanStrengths = isZeroScoreSession
+                ? Collections.emptyList()
+                : readJsonList(r.getStrengths()).stream()
+                        .filter(s -> s != null && !s.isBlank())
+                        .toList();
+
+        List<String> cleanWeaknesses = isZeroScoreSession
+                ? Collections.emptyList()
+                : readJsonList(r.getWeaknesses()).stream()
+                        .filter(w -> w != null && !w.isBlank())
+                        .toList();
+
         return InterviewReportResponse.builder()
                 .id(r.getId())
                 .sessionId(r.getSession().getId())
@@ -1688,14 +1999,13 @@ public class InterviewServiceImpl implements InterviewService {
                 .technicalScore(r.getTechnicalScore())
                 .problemSolvingScore(r.getProblemSolvingScore())
                 .communicationScore(r.getCommunicationScore())
-                .confidenceScore(r.getConfidenceScore())
                 .focusScore(r.getFocusScore())
                 .attireScore(r.getAttireScore())
-                .cvScore(r.getCvScore())
+                .cvScore(realCvScore)
                 .cvMatchDetails(r.getCvMatchDetails())
                 .recommendation(r.getRecommendation())
-                .strengths(readJsonList(r.getStrengths()))
-                .weaknesses(readJsonList(r.getWeaknesses()))
+                .strengths(cleanStrengths)
+                .weaknesses(cleanWeaknesses)
                 .overallSummary(r.getOverallSummary())
                 .unassessedCompetencies(readJsonList(r.getUnassessedCompetencies()))
                 .technicalDetails(techDetails)
@@ -1722,11 +2032,11 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private HireRecommendation parseRecommendation(String str) {
-        if (str == null) return HireRecommendation.HIRE;
+        if (str == null) return HireRecommendation.NO_HIRE;
         try {
             return HireRecommendation.valueOf(str.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            return HireRecommendation.HIRE;
+            return HireRecommendation.NO_HIRE;
         }
     }
 

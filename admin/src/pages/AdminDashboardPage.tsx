@@ -7,7 +7,6 @@ import { DashboardStatCards } from '@/components/dashboard/DashboardStatCards';
 import { DashboardActivityTrendChart } from '@/components/dashboard/DashboardActivityTrendChart';
 import { DashboardScoreSpectrumChart } from '@/components/dashboard/DashboardScoreSpectrumChart';
 import { DashboardRoleAndCompetencySection } from '@/components/dashboard/DashboardRoleAndCompetencySection';
-import { DashboardRecentActivitySection } from '@/components/dashboard/DashboardRecentActivitySection';
 import { ZombieCleanupModal } from '@/components/dashboard/ZombieCleanupModal';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -67,10 +66,9 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Row 3: Target Roles & Core Competencies */}
         <DashboardRoleAndCompetencySection stats={stats} />
-
-        {/* Row 4: System Resources & Recent Activity */}
-        <DashboardRecentActivitySection stats={stats} />
       </div>
+
+
 
       {/* Modal dọn dẹp các phiên bị treo */}
       <ZombieCleanupModal

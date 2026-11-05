@@ -215,35 +215,24 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         float probSum = 0; int probCount = 0;
         float commSum = 0; int commCount = 0;
         int answeredCount = 0;
+        int nonWarmUpAnsweredCount = 0;
 
         if (logs != null && !logs.isEmpty()) {
             for (InterviewLogEntry l : logs) {
                 float s = l.getScore() != null ? l.getScore() : 0.0f;
-                boolean isAnswered = l.getAnswerText() != null
-                        && !l.getAnswerText().isBlank()
-                        && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
-                        && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
+                boolean isAnswered = isAnsweredLog(l);
+                String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
                 if (isAnswered) {
                     answeredCount++;
+                    if (!type.contains("WARM_UP") && !type.contains("GREETING")) {
+                        nonWarmUpAnsweredCount++;
+                    }
                 }
-                String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
-                String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
 
-                boolean isProb = type.contains("SITUATIONAL")
-                        || mod.contains("PROBLEM_SOLVING")
-                        || mod.contains("DEBUGGING");
-
-                boolean isComm = type.contains("BEHAVIORAL")
-                        || type.contains("WARM_UP")
-                        || type.contains("GREETING")
-                        || type.contains("WRAP_UP")
-                        || mod.contains("LEARNING_OWNERSHIP")
-                        || mod.contains("PROJECT_EXPERIENCE");
-
-                if (isProb) {
+                if (isProblemSolvingLog(l)) {
                     probSum += s;
                     probCount++;
-                } else if (isComm) {
+                } else if (isCommunicationLog(l)) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -260,7 +249,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     .technicalScore(0.0f)
                     .problemSolvingScore(0.0f)
                     .communicationScore(0.0f)
-                    .confidenceScore(0.0f)
                     .recommendation("NO_HIRE")
                     .overallSummary("Ứng viên chưa hoàn thành các câu hỏi trong phiên phỏng vấn. Bạn cần luyện tập và trả lời đầy đủ các câu hỏi để hệ thống đánh giá năng lực chính xác.")
                     .strengths(List.of("Đã chủ động tham gia phòng phỏng vấn"))
@@ -301,7 +289,12 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         // Điểm thực tế chuẩn xác được tính toán toán học từ logs
         float realTech = techCount > 0 ? Math.round((techSum / techCount) * 10.0f) / 10.0f : 0.0f;
         float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : (techCount > 0 ? realTech : 0.0f);
-        float realComm = commCount > 0 ? Math.round((commSum / commCount) * 10.0f) / 10.0f : (techCount > 0 ? realTech : 0.0f);
+        float rawCommAvg = commCount > 0 ? (commSum / commCount) : (techCount > 0 ? realTech : 0.0f);
+        if (nonWarmUpAnsweredCount == 0 && logs != null && logs.size() > 1) {
+            // Nếu ứng viên chỉ trả lời câu chào hỏi WARM_UP rồi bỏ trống toàn bộ câu hỏi chính, điều chỉnh theo tỷ lệ tham gia thực tế
+            rawCommAvg = rawCommAvg * ((float) answeredCount / logs.size());
+        }
+        float realComm = Math.round(rawCommAvg * 10.0f) / 10.0f;
 
         try {
             String logsJson = objectMapper.writeValueAsString(logs);
@@ -313,7 +306,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 float tech = realTech;
                 float prob = realProb;
                 float comm = realComm;
-                float conf = (float) root.path("confidenceScore").asDouble(realComm);
 
                 // Tính toán trung bình có trọng số cụ thể và minh bạch cho overallScore
                 float weightedOverall;
@@ -428,7 +420,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                         .technicalScore(tech)
                         .problemSolvingScore(prob)
                         .communicationScore(comm)
-                        .confidenceScore(conf)
                         .recommendation(rec)
                         .strengths(strengths)
                         .weaknesses(weaknesses)
@@ -1179,6 +1170,32 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 .build();
     }
 
+    private boolean isAnsweredLog(InterviewLogEntry l) {
+        return l != null
+                && l.getAnswerText() != null
+                && !l.getAnswerText().isBlank()
+                && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
+    }
+
+    private boolean isProblemSolvingLog(InterviewLogEntry l) {
+        String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+        String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+        return type.contains("SITUATIONAL")
+                || mod.contains("PROBLEM_SOLVING")
+                || mod.contains("DEBUGGING");
+    }
+
+    private boolean isCommunicationLog(InterviewLogEntry l) {
+        String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+        String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+        return type.contains("BEHAVIORAL")
+                || type.contains("WARM_UP")
+                || type.contains("GREETING")
+                || type.contains("WRAP_UP")
+                || mod.contains("LEARNING_OWNERSHIP");
+    }
+
     private InterviewReportResult generateFinalReportFallback(String position, String level, List<InterviewLogEntry> logs, float focusScore, float attireScore) {
         float techSum = 0;
         int techCount = 0;
@@ -1190,29 +1207,25 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         int commCount = 0;
 
         float totalScore = 0;
+        int answeredCount = 0;
+        int nonWarmUpAnsweredCount = 0;
 
         if (logs != null && !logs.isEmpty()) {
             for (InterviewLogEntry l : logs) {
                 float s = l.getScore() != null ? l.getScore() : 0.0f;
                 totalScore += s;
                 String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
-                String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+                if (isAnsweredLog(l)) {
+                    answeredCount++;
+                    if (!type.contains("WARM_UP") && !type.contains("GREETING")) {
+                        nonWarmUpAnsweredCount++;
+                    }
+                }
 
-                boolean isProb = type.contains("SITUATIONAL")
-                        || mod.contains("PROBLEM_SOLVING")
-                        || mod.contains("DEBUGGING");
-
-                boolean isComm = type.contains("BEHAVIORAL")
-                        || type.contains("WARM_UP")
-                        || type.contains("GREETING")
-                        || type.contains("WRAP_UP")
-                        || mod.contains("LEARNING_OWNERSHIP")
-                        || mod.contains("PROJECT_EXPERIENCE");
-
-                if (isProb) {
+                if (isProblemSolvingLog(l)) {
                     probSum += s;
                     probCount++;
-                } else if (isComm) {
+                } else if (isCommunicationLog(l)) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -1227,6 +1240,9 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         float technicalScore = techCount > 0 ? (techSum / techCount) : generalAvg;
         float problemSolvingScore = probCount > 0 ? (probSum / probCount) : (techCount > 0 ? technicalScore : generalAvg);
         float communicationScore = commCount > 0 ? (commSum / commCount) : (techCount > 0 ? technicalScore : generalAvg);
+        if (nonWarmUpAnsweredCount == 0 && logs != null && logs.size() > 1) {
+            communicationScore = communicationScore * ((float) answeredCount / logs.size());
+        }
 
         technicalScore = Math.round(technicalScore * 10.0f) / 10.0f;
         problemSolvingScore = Math.round(problemSolvingScore * 10.0f) / 10.0f;
@@ -1303,7 +1319,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 .technicalScore(technicalScore)
                 .problemSolvingScore(problemSolvingScore)
                 .communicationScore(communicationScore)
-                .confidenceScore(communicationScore)
                 .recommendation(rec)
                 .overallSummary(summary)
                 .strengths(overallScore >= 60.0f ? List.of("Nắm được một số khái niệm cơ bản", "Giao tiếp rõ ràng") : List.of("Thái độ cầu tiến, trung thực"))

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock,
   BrainCircuit,
-  Flame,
   AlertTriangle,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
@@ -653,11 +652,6 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 {session.position} ({session.level})
               </span>
-              {currentQuestion?.isFollowUp && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                  <Flame className="w-3 h-3 fill-current" /> Hỏi Xoáy Deep-Dive
-                </span>
-              )}
             </div>
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
               Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
@@ -728,9 +722,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
           {/* Devie Conversational Bridge Floating Speech Bubble */}
           {conversationalBridgeText && (
-            <div className="absolute bottom-16 left-4 right-4 z-20 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-brand-500/40 backdrop-blur-md text-xs sm:text-sm text-brand-200 shadow-xl animate-fadeIn flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5 animate-pulse" />
-              <p className="line-clamp-2 italic font-medium">{conversationalBridgeText}</p>
+            <div className="absolute bottom-16 left-4 right-4 z-20 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-brand-500/40 backdrop-blur-md text-xs sm:text-sm text-brand-200 shadow-xl animate-fadeIn">
+              <p className="line-clamp-2 font-medium">{conversationalBridgeText}</p>
             </div>
           )}
 
@@ -803,11 +796,6 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                   <span className="px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-600 dark:text-brand-400">
                     Câu hỏi #{currentQuestion?.orderIndex || session.currentQuestionIndex + 1}
                   </span>
-                  {currentQuestion?.isFollowUp && (
-                    <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                      Câu hỏi đào sâu
-                    </span>
-                  )}
                 </div>
               </div>
 

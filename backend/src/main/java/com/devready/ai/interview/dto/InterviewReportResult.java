@@ -14,7 +14,6 @@ public class InterviewReportResult {
     private Float technicalScore;
     private Float problemSolvingScore;
     private Float communicationScore;
-    private Float confidenceScore;
     private String recommendation; // STRONG_HIRE, HIRE, TRAIN_MORE, NO_HIRE
     private List<String> strengths;
     private List<String> weaknesses;

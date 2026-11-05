@@ -38,9 +38,6 @@ public class InterviewReport {
     @Column(name = "communication_score", nullable = false)
     private Float communicationScore;
 
-    @Column(name = "confidence_score", nullable = false)
-    private Float confidenceScore;
-
     @Column(name = "focus_score")
     @Builder.Default
     private Float focusScore = 100.0f;

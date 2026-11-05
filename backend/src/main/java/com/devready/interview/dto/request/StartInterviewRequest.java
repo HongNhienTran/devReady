@@ -47,11 +47,7 @@ public class StartInterviewRequest {
     @Builder.Default
     private Integer durationMinutes = 30;
 
-    @Schema(description = "Có bao gồm phần thi viết code thực hành (Live Coding) hay không (mặc định false)", example = "false")
-    @Builder.Default
-    private Boolean includeCoding = false;
-
-    @Schema(description = "Cấu hình bật/tắt các module phỏng vấn (hỗ trợ cả JSON Array ['FUNDAMENTALS', ...] và JSON Object {'CODING': true})")
+    @Schema(description = "Cấu hình bật/tắt các module phỏng vấn (hỗ trợ cả JSON Array ['FUNDAMENTALS', ...] và JSON Object {'CODING': false})")
     private Map<String, Boolean> modules;
 
     @JsonSetter("modules")

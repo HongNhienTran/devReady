@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
   CheckCircle2,
   ChevronDown,
   ArrowUp,
@@ -25,11 +23,33 @@ const formatDateVN = (dateStr?: string): string => {
   return `${day}/${month}/${year}`;
 };
 
+const isDiagnosticNonSkill = (text: string): boolean => {
+  const lower = text.trim().toLowerCase();
+  if (!lower || lower.length > 95) return true;
+  return (
+    lower.includes('chưa trả lời') ||
+    lower.includes('chưa hoàn thành') ||
+    lower.includes('thiếu dữ liệu') ||
+    lower.includes('không có dữ liệu') ||
+    lower.includes('chưa có dữ liệu') ||
+    lower.includes('ở trạng thái') ||
+    lower.includes('trong lịch sử') ||
+    lower.includes('thiếu hụt kiến thức kỹ thuật trọng tâm')
+  );
+};
+
 const getMostImprovedSkill = (
   current?: SessionTimelinePoint | null,
   previous?: SessionTimelinePoint | null
 ): string => {
-  if (!current || !previous) return 'Chưa có dữ liệu';
+  if (
+    !current ||
+    !previous ||
+    (current.overallScore ?? 0) <= 0 ||
+    (previous.overallScore ?? 0) <= 0
+  ) {
+    return 'Chưa có dữ liệu';
+  }
 
   const candidates = [
     {
@@ -128,23 +148,30 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
     );
   }
 
-  const totalSessions = analytics?.totalSessions || 1;
+  const totalSessions = analytics?.totalSessions ?? (session ? 1 : 0);
   const isMultiSession = totalSessions > 1;
-  const growth = analytics?.growthPercentage ?? 0;
-  const isPositiveGrowth = growth >= 0;
-  const avgScore = analytics?.averageScore
-    ? Math.round(analytics.averageScore * 10) / 10
-    : Math.round(currentScore);
-  const highestScore = analytics?.highestScore
-    ? Math.round(analytics.highestScore * 10) / 10
-    : Math.round(currentScore);
-  const resolvedList = analytics?.resolvedWeaknesses || [];
+  const avgScore =
+    analytics?.averageScore != null
+      ? Math.round(analytics.averageScore * 10) / 10
+      : Math.round(currentScore);
+  const highestScore =
+    analytics?.highestScore != null
+      ? Math.round(analytics.highestScore * 10) / 10
+      : Math.round(currentScore);
+  const resolvedList = (analytics?.resolvedWeaknesses || []).filter(
+    (w) => !isDiagnosticNonSkill(w)
+  );
 
-  // Lấy 2 buổi gần nhất từ timeline
+  // Đối chiếu theo đúng phiên đang xem trong timeline (hoặc 2 phiên có dữ liệu gần nhất)
   const timeline = analytics?.timeline || [];
+  const matchedIdx = session?.id
+    ? timeline.findIndex((p) => p.sessionId === session.id)
+    : -1;
+  const effectiveIdx = matchedIdx >= 0 ? matchedIdx : timeline.length - 1;
+
   const latestPoint: SessionTimelinePoint | null =
-    timeline.length > 0
-      ? timeline[timeline.length - 1]
+    effectiveIdx >= 0
+      ? timeline[effectiveIdx]
       : session
         ? {
           sessionId: session.id,
@@ -159,13 +186,16 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
         : null;
 
   const prevPoint: SessionTimelinePoint | null =
-    timeline.length >= 2 ? timeline[timeline.length - 2] : null;
+    effectiveIdx >= 1 ? timeline[effectiveIdx - 1] : null;
   const thirdPoint: SessionTimelinePoint | null =
-    timeline.length >= 3 ? timeline[timeline.length - 3] : null;
+    effectiveIdx >= 2 ? timeline[effectiveIdx - 2] : null;
 
   const latestScoreVal = Math.round(latestPoint?.overallScore ?? currentScore);
   const prevScoreVal = prevPoint?.overallScore != null ? Math.round(prevPoint.overallScore) : null;
-  const latestDiff = prevScoreVal != null ? latestScoreVal - prevScoreVal : null;
+  const latestDiff =
+    prevScoreVal != null && latestScoreVal > 0 && prevScoreVal > 0
+      ? latestScoreVal - prevScoreVal
+      : null;
 
   const latestImprovedSkill = getMostImprovedSkill(latestPoint, prevPoint);
   const prevImprovedSkill = getMostImprovedSkill(prevPoint, thirdPoint);
@@ -250,8 +280,8 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
                         {latestDiff != null && latestDiff !== 0 ? (
                           <span
                             className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-xs font-extrabold border tabular-nums shadow-sm ${latestDiff > 0
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
                               }`}
                           >
                             {latestDiff > 0 ? (
@@ -315,10 +345,10 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
               </div>
             </div>
 
-            {/* RIGHT COLUMN: 4 nội dung hiện tại theo bố cục 2x2 */}
+            {/* RIGHT COLUMN: 3 chỉ số thống kê tổng quan */}
             <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
-              {/* Metric 1: Total Sessions (Teal Accent - Không dùng màu tím) */}
-              <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/85 dark:border-teal-800/60 shadow-sm flex flex-col justify-between space-y-1">
+              {/* Metric 1: Total Sessions (Teal Accent - Full width row) */}
+              <div className="col-span-2 p-3.5 sm:p-4 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/85 dark:border-teal-800/60 shadow-sm flex flex-col justify-between space-y-1">
                 <span className="text-[11px] font-extrabold text-teal-800 dark:text-teal-300 uppercase tracking-wider block">
                   Số buổi đã luyện tập
                 </span>
@@ -333,51 +363,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
                 </p>
               </div>
 
-              {/* Metric 2: Growth Rate (Emerald / Amber / Sky) */}
-              <div
-                className={`p-3.5 sm:p-4 rounded-xl border shadow-sm flex flex-col justify-between space-y-1 ${isMultiSession
-                    ? isPositiveGrowth
-                      ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/85 dark:border-emerald-800/60'
-                      : 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/85 dark:border-amber-800/60'
-                    : 'bg-sky-50/50 dark:bg-sky-950/20 border-sky-200/85 dark:border-sky-800/60'
-                  }`}
-              >
-                <span
-                  className={`text-[11px] font-extrabold uppercase tracking-wider block ${isMultiSession
-                      ? isPositiveGrowth
-                        ? 'text-emerald-800 dark:text-emerald-300'
-                        : 'text-amber-900 dark:text-amber-300'
-                      : 'text-sky-800 dark:text-sky-300'
-                    }`}
-                >
-                  Mức độ tăng trưởng
-                </span>
-                <div className="flex items-baseline gap-1.5 pt-0.5">
-                  <span
-                    className={`text-2xl font-black tabular-nums ${isMultiSession
-                        ? isPositiveGrowth
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-amber-600 dark:text-amber-400'
-                        : 'text-sky-600 dark:text-sky-400'
-                      }`}
-                  >
-                    {isMultiSession ? `${isPositiveGrowth ? '+' : ''}${growth}%` : 'Mới'}
-                  </span>
-                  {isMultiSession &&
-                    (isPositiveGrowth ? (
-                      <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
-                    ) : (
-                      <TrendingDown className="w-4 h-4 text-amber-600 shrink-0" />
-                    ))}
-                </div>
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate">
-                  {isMultiSession
-                    ? `So với buổi đầu (${analytics?.firstScore ?? 0}đ)`
-                    : 'Phiên phỏng vấn đầu tiên'}
-                </p>
-              </div>
-
-              {/* Metric 3: Highest Score (Blue) */}
+              {/* Metric 2: Highest Score (Blue) */}
               <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/85 dark:border-blue-800/60 shadow-sm flex flex-col justify-between space-y-1">
                 <span className="text-[11px] font-extrabold text-blue-800 dark:text-blue-300 uppercase tracking-wider block">
                   Điểm cao nhất
@@ -415,7 +401,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
           </div>
 
           {/* Resolved Weaknesses Section */}
-          {resolvedList.length > 0 && (
+          {isMultiSession && resolvedList.length > 0 && (
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center gap-2 text-xs sm:text-[13px] font-extrabold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />

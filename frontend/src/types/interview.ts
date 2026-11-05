@@ -32,7 +32,6 @@ export interface StartInterviewRequest {
   mode?: InterviewMode;
   type?: InterviewType;
   durationMinutes?: number;
-  includeCoding?: boolean;
   modules?: string[];
 }
 
@@ -114,7 +113,6 @@ export interface InterviewReport {
   technicalScore: number;
   problemSolvingScore: number;
   communicationScore: number;
-  confidenceScore: number;
   focusScore: number;
   attireScore: number;
   cvScore?: number;
@@ -156,7 +154,6 @@ export interface SessionTimelinePoint {
   technicalScore?: number;
   problemSolvingScore?: number;
   communicationScore?: number;
-  confidenceScore?: number;
   recommendation: string;
 }
 
@@ -168,7 +165,6 @@ export interface InterviewProgressionAnalytics {
   highestScore?: number;
   latestScore?: number;
   firstScore?: number;
-  growthPercentage?: number;
   hireRatePercentage?: number;
   radarFirstSession?: Record<string, number>;
   radarLatestSession?: Record<string, number>;

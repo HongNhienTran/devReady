@@ -79,9 +79,6 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
       ];
     }
 
-    if (pathname.startsWith('/settings')) {
-      return [{ label: 'Cài đặt Hệ thống', to: '/settings', isCurrent: true }];
-    }
 
     return [{ label: 'Quản trị Hệ thống', to: pathname, isCurrent: true }];
   }, [location.pathname]);

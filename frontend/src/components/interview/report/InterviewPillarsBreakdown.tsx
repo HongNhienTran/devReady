@@ -106,28 +106,60 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
   const probScore = Math.round(report.problemSolvingScore || 0);
   const commScore = Math.round(report.communicationScore || 0);
 
-  const fallbackTech = getTechnicalDetails(techScore);
-  const fallbackProb = getProblemSolvingDetails(probScore);
-  const fallbackComm = getCommunicationDetails(commScore);
+  const hasRealAnswers = Boolean(
+    session?.questions?.some((q) => {
+      const txt = q.answer?.transcriptText?.trim();
+      return (
+        txt &&
+        txt.toLowerCase() !== 'chưa trả lời' &&
+        txt.toLowerCase() !== 'chưa nhận được câu trả lời từ ứng viên.'
+      );
+    })
+  );
+  const isUnansweredSession = (report.overallScore ?? 0) <= 0 && !hasRealAnswers;
+
+  const fallbackTech = isUnansweredSession
+    ? {
+      details: ['Chưa ghi nhận câu trả lời thực tế của ứng viên cho nhóm tiêu chí này.'],
+      tip: 'Hoàn thành trả lời các câu hỏi chuyên môn trong buổi phỏng vấn tiếp theo để nhận đánh giá chi tiết.',
+    }
+    : getTechnicalDetails(techScore);
+
+  const fallbackProb = isUnansweredSession
+    ? {
+      details: ['Chưa có dữ liệu xử lý tình huống thực tế từ ứng viên trong phiên phỏng vấn này.'],
+      tip: 'Tham gia trả lời đầy đủ các câu hỏi tình huống để hệ thống phân tích tư duy giải quyết vấn đề.',
+    }
+    : getProblemSolvingDetails(probScore);
+
+  const fallbackComm = isUnansweredSession
+    ? {
+      details: ['Chưa có nội dung phản hồi thực tế để đánh giá khả năng diễn đạt và lập luận.'],
+      tip: 'Trình bày câu trả lời rõ ràng trong buổi phỏng vấn tiếp theo để nhận phản hồi về kỹ năng giao tiếp.',
+    }
+    : getCommunicationDetails(commScore);
 
   const techInfo = {
-    details: (report.technicalDetails && report.technicalDetails.length > 0)
-      ? report.technicalDetails.slice(0, 2)
-      : fallbackTech.details.slice(0, 2),
+    details:
+      report.technicalDetails && report.technicalDetails.length > 0
+        ? report.technicalDetails.slice(0, 2)
+        : fallbackTech.details.slice(0, 2),
     tip: report.technicalTip || fallbackTech.tip,
   };
 
   const probInfo = {
-    details: (report.problemSolvingDetails && report.problemSolvingDetails.length > 0)
-      ? report.problemSolvingDetails.slice(0, 2)
-      : fallbackProb.details.slice(0, 2),
+    details:
+      report.problemSolvingDetails && report.problemSolvingDetails.length > 0
+        ? report.problemSolvingDetails.slice(0, 2)
+        : fallbackProb.details.slice(0, 2),
     tip: report.problemSolvingTip || fallbackProb.tip,
   };
 
   const commInfo = {
-    details: (report.communicationDetails && report.communicationDetails.length > 0)
-      ? report.communicationDetails.slice(0, 2)
-      : fallbackComm.details.slice(0, 2),
+    details:
+      report.communicationDetails && report.communicationDetails.length > 0
+        ? report.communicationDetails.slice(0, 2)
+        : fallbackComm.details.slice(0, 2),
     tip: report.communicationTip || fallbackComm.tip,
   };
 

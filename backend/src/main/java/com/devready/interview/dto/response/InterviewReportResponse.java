@@ -31,11 +31,8 @@ public class InterviewReportResponse {
     @Schema(description = "Điểm tư duy giải quyết vấn đề (0 - 100)")
     private Float problemSolvingScore;
 
-    @Schema(description = "Điểm kỹ năng giao tiếp (0 - 100)")
+    @Schema(description = "Điểm kỹ năng giao tiếp & lập luận (0 - 100)")
     private Float communicationScore;
-
-    @Schema(description = "Điểm độ tự tin & tác phong (0 - 100)")
-    private Float confidenceScore;
 
     @Schema(description = "Điểm độ tập trung ánh mắt từ MediaPipe (0 - 100)")
     private Float focusScore;

@@ -7,7 +7,7 @@ interface PreFlightModalProps {
   onConfirm: () => void;
   isLoading?: boolean;
   mode?: 'VIDEO_CALL' | 'TEXT_CHAT';
-  includeCoding?: boolean;
+
 }
 
 export const PreFlightModal: React.FC<PreFlightModalProps> = ({
@@ -16,7 +16,7 @@ export const PreFlightModal: React.FC<PreFlightModalProps> = ({
   onConfirm,
   isLoading = false,
   mode = 'VIDEO_CALL',
-  includeCoding: _includeCoding = false,
+
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);

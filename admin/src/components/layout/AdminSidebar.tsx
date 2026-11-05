@@ -9,7 +9,6 @@ import {
   HelpCircle,
   GraduationCap,
   Database,
-  Settings,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -232,49 +231,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Section: Settings & Logout */}
+        {/* Bottom Section: Logout */}
         <div
           className={clsx(
             'p-3 border-t border-[#1e40af]/30 shrink-0 bg-[#0f172a]/40 flex flex-col gap-1.5',
             isCollapsed && 'lg:px-2'
           )}
         >
-          {/* Cài đặt Hệ thống */}
-          <NavLink
-            to="/settings"
-            onClick={onCloseMobile}
-            title="Cài đặt Hệ thống"
-            className={({ isActive }) =>
-              clsx(
-                'flex items-center rounded-xl font-semibold transition-all duration-150 group',
-                isCollapsed
-                  ? 'lg:justify-center lg:px-0 lg:py-2.5 lg:w-11 lg:h-11 lg:mx-auto px-3.5 py-2.5 gap-3 text-[13.5px]'
-                  : 'gap-3 px-3.5 py-2.5 text-[13.5px]',
-                isActive
-                  ? 'bg-[#2563eb] text-white font-bold shadow-md shadow-blue-950/40 border border-blue-400/30'
-                  : 'text-blue-100/80 hover:text-white hover:bg-white/10'
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Settings
-                  className={clsx(
-                    'w-4.5 h-4.5 shrink-0 transition-colors',
-                    isActive ? 'text-white' : 'text-blue-300/70 group-hover:text-white'
-                  )}
-                />
-                <span
-                  className={clsx(
-                    'truncate transition-opacity duration-200',
-                    isCollapsed && 'lg:hidden'
-                  )}
-                >
-                  Cài đặt Hệ thống
-                </span>
-              </>
-            )}
-          </NavLink>
 
           {/* Đăng xuất Hệ thống */}
           <button

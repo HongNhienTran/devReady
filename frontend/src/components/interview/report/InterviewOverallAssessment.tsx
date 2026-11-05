@@ -13,7 +13,6 @@ interface InterviewOverallAssessmentProps {
 
 export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProps> = ({
   report,
-  session,
 }) => {
   const getScoreVerdict = (score: number) => {
     if (score >= 85) {
@@ -43,15 +42,16 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
     };
   };
 
+  const isZeroScoreSession = (report.overallScore ?? 0) <= 0;
   const verdict = getScoreVerdict(report.overallScore);
 
   const summaryContent =
     report.overallSummary && report.overallSummary.trim().length > 0
       ? report.overallSummary
-      : `Ứng viên có hồ sơ phù hợp với vị trí ${session?.position || 'Kỹ sư phần mềm'} (${session?.level || 'Junior'}) nhưng kiến thức nền tảng và kỹ năng giải quyết vấn đề còn hạn chế. Cần thêm thời gian đào tạo và thực hành để đáp ứng yêu cầu công việc.`;
+      : 'Chưa có dữ liệu câu trả lời thực tế để tổng hợp nhận xét chung cho phiên phỏng vấn này.';
 
-  const strengths = (report.strengths || []).slice(0, 2);
-  const weaknesses = (report.weaknesses || []).slice(0, 2);
+  const strengths = isZeroScoreSession ? [] : (report.strengths || []).slice(0, 2);
+  const weaknesses = isZeroScoreSession ? [] : (report.weaknesses || []).slice(0, 2);
   const maxRows = Math.max(strengths.length, weaknesses.length);
 
   return (

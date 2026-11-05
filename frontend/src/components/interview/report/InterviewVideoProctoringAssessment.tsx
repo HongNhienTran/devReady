@@ -74,20 +74,35 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
     };
   };
 
-  const fallbackFocus = getFocusDetails(focusScore);
-  const fallbackAttire = getAttireDetails(attireScore);
+  const fallbackFocus =
+    focusScore <= 0
+      ? {
+        details: ['Chưa ghi nhận dữ liệu camera về độ tập trung trong phiên phỏng vấn này.'],
+        tip: 'Bật camera ổn định trong suốt phiên phỏng vấn Video Call để hệ thống phân tích ánh nhìn.',
+      }
+      : getFocusDetails(focusScore);
+
+  const fallbackAttire =
+    attireScore <= 0
+      ? {
+        details: ['Chưa ghi nhận dữ liệu hình ảnh về tác phong trong phiên phỏng vấn này.'],
+        tip: 'Đảm bảo khung hình đủ sáng và bật webcam khi tham gia phỏng vấn Video Call.',
+      }
+      : getAttireDetails(attireScore);
 
   const focusInfo = {
-    details: (report.focusDetails && report.focusDetails.length > 0)
-      ? report.focusDetails.slice(0, 2)
-      : fallbackFocus.details.slice(0, 2),
+    details:
+      report.focusDetails && report.focusDetails.length > 0
+        ? report.focusDetails.slice(0, 2)
+        : fallbackFocus.details.slice(0, 2),
     tip: report.focusTip || fallbackFocus.tip,
   };
 
   const attireInfo = {
-    details: (report.attireDetails && report.attireDetails.length > 0)
-      ? report.attireDetails.slice(0, 2)
-      : fallbackAttire.details.slice(0, 2),
+    details:
+      report.attireDetails && report.attireDetails.length > 0
+        ? report.attireDetails.slice(0, 2)
+        : fallbackAttire.details.slice(0, 2),
     tip: report.attireTip || fallbackAttire.tip,
   };
 

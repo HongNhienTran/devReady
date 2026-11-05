@@ -262,7 +262,7 @@ BEGIN
                 v_rep_id := gen_random_uuid();
                 INSERT INTO interview_reports (
                     id, session_id, overall_score, technical_score, problem_solving_score,
-                    communication_score, confidence_score, focus_score, attire_score, cv_score,
+                    communication_score, focus_score, attire_score, cv_score,
                     cv_match_details, recommendation, strengths, weaknesses, overall_summary,
                     technical_details, technical_tip,
                     problem_solving_details, problem_solving_tip, communication_details, communication_tip,
@@ -274,7 +274,6 @@ BEGIN
                     v_tech_score,
                     v_prob_score,
                     v_comm_score,
-                    v_comm_score + 2.0,
                     v_focus_score,
                     v_attire_score,
                     round((random() * 15 + 78)::NUMERIC, 1),

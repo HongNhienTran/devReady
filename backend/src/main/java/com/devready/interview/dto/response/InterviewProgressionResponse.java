@@ -37,22 +37,19 @@ public class InterviewProgressionResponse {
     @Schema(description = "Điểm của phiên phỏng vấn đầu tiên")
     private Double firstScore;
 
-    @Schema(description = "Tỷ lệ tăng trưởng điểm số (%) giữa phiên gần nhất so với phiên đầu tiên")
-    private Double growthPercentage;
-
     @Schema(description = "Tỷ lệ đề xuất tuyển dụng (%) (HIRE / STRONG_HIRE)")
     private Double hireRatePercentage;
 
-    @Schema(description = "Chỉ số Radar năng lực 5 chiều của phiên đầu tiên (Technical, ProblemSolving, Communication, Confidence, Focus)")
+    @Schema(description = "Chỉ số Radar năng lực 5 tiêu chí của phiên đầu tiên (Technical, ProblemSolving, Communication, Focus, Attire)")
     private Map<String, Double> radarFirstSession;
 
-    @Schema(description = "Chỉ số Radar năng lực 5 chiều của phiên gần nhất (Technical, ProblemSolving, Communication, Confidence, Focus)")
+    @Schema(description = "Chỉ số Radar năng lực 5 tiêu chí của phiên gần nhất (Technical, ProblemSolving, Communication, Focus, Attire)")
     private Map<String, Double> radarLatestSession;
 
     @Schema(description = "Dòng thời gian các phiên theo thứ tự thời gian tăng dần để vẽ biểu đồ tiến độ")
     private List<SessionTimelinePoint> timeline;
 
-    @Schema(description = "Danh sách các điểm yếu/lỗ hổng đã được khắc phục qua các phiên")
+    @Schema(description = "Danh sách các điểm yếu/kỹ năng đã được khắc phục trong 5 phiên phỏng vấn gần nhất")
     private List<String> resolvedWeaknesses;
 
     @Schema(description = "Danh sách các thế mạnh bền vững được duy trì qua các phiên")
@@ -75,7 +72,6 @@ public class InterviewProgressionResponse {
         private Float technicalScore;
         private Float problemSolvingScore;
         private Float communicationScore;
-        private Float confidenceScore;
         private String recommendation;
     }
 }

@@ -23,6 +23,26 @@ export const InterviewRoomPage: React.FC = () => {
   const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [transitionData, setTransitionData] = useState<{ transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null>(null);
+  const [isPreparingNextQuestion, setIsPreparingNextQuestion] = useState<boolean>(false);
+  const isPreparingNextQuestionRef = useRef<boolean>(false);
+  const [transitionsMap, setTransitionsMap] = useState<Record<string, string>>(() => {
+    try {
+      const stored = sessionStorage.getItem(`devready_transitions_${id}`);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const recordTransition = (questionId: string, text: string) => {
+    setTransitionsMap((prev) => {
+      const updated = { ...prev, [questionId]: text };
+      try {
+        sessionStorage.setItem(`devready_transitions_${id}`, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
 
   // SSE Realtime Streaming State (Typewriter effect)
   const [streamingText, setStreamingText] = useState<string>('');
@@ -118,8 +138,8 @@ export const InterviewRoomPage: React.FC = () => {
         return;
       }
 
-      // Chọn câu hỏi đầu tiên chưa trả lời để ứng viên thực hiện phỏng vấn
-      if (data.questions && data.questions.length > 0) {
+      // Chọn câu hỏi đầu tiên chưa trả lời để ứng viên thực hiện phỏng vấn (chỉ khi không đang chờ chuyển câu mượt)
+      if (!isPreparingNextQuestionRef.current && data.questions && data.questions.length > 0) {
         const unanswered = data.questions.find((q) => !isQuestionAnswered(q));
         setCurrentQuestion(unanswered || data.questions[0]);
       }
@@ -169,6 +189,11 @@ export const InterviewRoomPage: React.FC = () => {
                 transitionAudioUrl: data.transitionAudioUrl,
                 timestamp: Date.now(),
               });
+              if (data?.questionId) {
+                recordTransition(data.questionId, data.transitionText);
+              } else if (currentQuestion?.id) {
+                recordTransition(currentQuestion.id, data.transitionText);
+              }
             }
             break;
 
@@ -253,6 +278,9 @@ export const InterviewRoomPage: React.FC = () => {
   ) => {
     if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
 
+    const answeredQuestion = currentQuestion;
+    let delayNextQuestion = false;
+
     // Kiểm tra trước nếu đây là câu hỏi chưa trả lời cuối cùng trong danh sách
     const remainingUnanswered = session?.questions?.filter(
       (q) => q.id !== currentQuestion.id && !isQuestionAnswered(q)
@@ -269,7 +297,7 @@ export const InterviewRoomPage: React.FC = () => {
     try {
       // Gửi câu trả lời để hệ thống lưu và chấm điểm ngầm
       const answerRes = await interviewService.submitAnswer(id, {
-        questionId: currentQuestion.id,
+        questionId: answeredQuestion.id,
         answerText,
         durationSeconds,
         triggerType,
@@ -277,6 +305,7 @@ export const InterviewRoomPage: React.FC = () => {
       });
 
       if (answerRes?.transitionText) {
+        recordTransition(answeredQuestion.id, answerRes.transitionText);
         setTransitionData({
           transitionText: answerRes.transitionText,
           transitionAudioUrl: answerRes.transitionAudioUrl,
@@ -332,19 +361,34 @@ export const InterviewRoomPage: React.FC = () => {
 
       // Tìm câu hỏi tiếp theo chưa hoàn thành để chuyển câu mượt mà tại chỗ
       const nextUnanswered = updated.questions?.find((q) => !isQuestionAnswered(q));
-      if (nextUnanswered) {
-        setCurrentQuestion(nextUnanswered);
-        setStreamingText('');
-      } else if (updated.questions && updated.questions.length > 0) {
-        // Fallback theo index
-        const nextIdx = Math.min(updated.currentQuestionIndex, updated.questions.length - 1);
-        setCurrentQuestion(updated.questions[nextIdx]);
+      const nextQuestion = nextUnanswered || (updated.questions && updated.questions[Math.min(updated.currentQuestionIndex, updated.questions.length - 1)]);
+
+      // Trong phỏng vấn Chat: câu chuyển tiếp (transition) PHẢI xuất hiện trước,
+      // sau đó hiển thị hiệu ứng Devie đang soạn câu hỏi trong ~1.5s, rồi mới đưa ra câu hỏi kế tiếp
+      if (updated.mode === 'TEXT_CHAT' && answerRes?.transitionText && nextQuestion && nextQuestion.id !== answeredQuestion.id) {
+        delayNextQuestion = true;
+        setIsPreparingNextQuestion(true);
+        isPreparingNextQuestionRef.current = true;
+        setTimeout(() => {
+          setCurrentQuestion(nextQuestion);
+          setStreamingText('');
+          setIsPreparingNextQuestion(false);
+          isPreparingNextQuestionRef.current = false;
+          setIsSubmitting(false);
+        }, 1500);
+        return;
+      }
+
+      if (nextQuestion) {
+        setCurrentQuestion(nextQuestion);
         setStreamingText('');
       }
     } catch (err: any) {
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
-      setIsSubmitting(false);
+      if (!delayNextQuestion) {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -493,11 +537,13 @@ export const InterviewRoomPage: React.FC = () => {
             onSubmitAnswer={handleSubmitAnswer}
             onFinishInterview={handleFinishInterview}
             isSubmitting={isSubmitting}
+            isPreparingNextQuestion={isPreparingNextQuestion}
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
             isTerminated={isTerminated}
             transitionData={transitionData}
+            transitionsMap={transitionsMap}
           />
         ) : (
           <VideoInterviewRoom

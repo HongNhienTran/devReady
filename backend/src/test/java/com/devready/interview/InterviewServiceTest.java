@@ -264,7 +264,6 @@ class InterviewServiceTest {
                 .technicalScore(90.0f)
                 .problemSolvingScore(85.0f)
                 .communicationScore(88.0f)
-                .confidenceScore(90.0f)
                 .recommendation("STRONG_HIRE")
                 .strengths(List.of("Nắm chắc kiến thức"))
                 .weaknesses(List.of("Cần cải thiện tốc độ"))
@@ -432,7 +431,6 @@ class InterviewServiceTest {
                 .technicalScore(5.5f)
                 .problemSolvingScore(6.0f)
                 .communicationScore(6.5f)
-                .confidenceScore(6.0f)
                 .recommendation(HireRecommendation.TRAIN_MORE)
                 .strengths("[\"Nắm vững OOP\", \"Giao tiếp tự tin\"]")
                 .weaknesses("[\"Thiếu kiến thức Database Indexing\", \"Chưa biết Docker\"]")
@@ -445,7 +443,6 @@ class InterviewServiceTest {
                 .technicalScore(8.5f)
                 .problemSolvingScore(8.0f)
                 .communicationScore(9.0f)
-                .confidenceScore(8.5f)
                 .recommendation(HireRecommendation.STRONG_HIRE)
                 .strengths("[\"Nắm vững OOP\", \"Tối ưu MySQL Indexing xuất sắc\", \"Xử lý concurrency tốt\"]")
                 .weaknesses("[\"Cần tìm hiểu thêm về Kafka\"]")
@@ -463,12 +460,180 @@ class InterviewServiceTest {
         assertEquals(8.5, result.getLatestScore());
         assertEquals(8.5, result.getHighestScore());
         assertEquals(7.3, result.getAverageScore());
-        assertTrue(result.getGrowthPercentage() > 40.0); // (8.5 - 6.0)/6.0 = 41.7%
         assertEquals(50.0, result.getHireRatePercentage()); // 1 TRAIN_MORE + 1 STRONG_HIRE -> 50%
         assertEquals(2, result.getTimeline().size());
         assertEquals(s1Id, result.getTimeline().get(0).getSessionId()); // Sắp xếp từ cũ đến mới
         assertEquals(s2Id, result.getTimeline().get(1).getSessionId());
-        // Kiểm tra resolvedWeaknesses: "Database Indexing" đã được giải quyết
+        // Kiểm tra resolvedWeaknesses: "Database Indexing" đã được giải quyết, còn "Chưa biết Docker" không có bằng chứng cải thiện thì không đưa vào
         assertTrue(result.getResolvedWeaknesses().stream().anyMatch(w -> w.contains("Database Indexing")));
+        assertFalse(result.getResolvedWeaknesses().stream().anyMatch(w -> w.contains("Docker")));
+    }
+
+    @Test
+    @DisplayName("Progression Analytics: Should exclude empty 0-score sessions and diagnostic strings from resolvedWeaknesses")
+    void testProgressionAnalytics_ShouldExcludeZeroScoreAndDiagnostics_AndComputeRealTopicGain() {
+        UUID emptySessionId = UUID.randomUUID();
+        UUID weakSessionId = UUID.randomUUID();
+        UUID strongSessionId = UUID.randomUUID();
+
+        InterviewSession sEmpty = InterviewSession.builder()
+                .id(emptySessionId)
+                .candidateId(candidateId)
+                .position("Frontend Developer")
+                .level("Fresher")
+                .status(InterviewStatus.COMPLETED)
+                .createdAt(Instant.now().minusSeconds(172800))
+                .build();
+
+        InterviewSession sWeak = InterviewSession.builder()
+                .id(weakSessionId)
+                .candidateId(candidateId)
+                .position("Frontend Developer")
+                .level("Fresher")
+                .status(InterviewStatus.COMPLETED)
+                .createdAt(Instant.now().minusSeconds(86400))
+                .build();
+
+        InterviewSession sStrong = InterviewSession.builder()
+                .id(strongSessionId)
+                .candidateId(candidateId)
+                .position("FRONTEND_DEVELOPER")
+                .level("Fresher")
+                .status(InterviewStatus.COMPLETED)
+                .createdAt(Instant.now())
+                .build();
+
+        InterviewReport rEmpty = InterviewReport.builder()
+                .id(UUID.randomUUID())
+                .session(sEmpty)
+                .overallScore(0.0f)
+                .technicalScore(0.0f)
+                .problemSolvingScore(0.0f)
+                .communicationScore(0.0f)
+                .recommendation(HireRecommendation.NO_HIRE)
+                .weaknesses("[\"Thiếu hụt kiến thức kỹ thuật trọng tâm\", \"Chưa trả lời được các câu hỏi chuyên môn\", \"Ứng viên chưa hoàn thành bất kỳ câu hỏi phỏng vấn nào trong lịch sử (tất cả các câu trả lời đều ở trạng thái 'Chưa trả lời').\", \"Thiếu dữ liệu đánh giá kiến thức chuyên môn Frontend, kỹ năng giải quyết vấn đề và kỹ năng giao tiếp.\"]")
+                .build();
+
+        InterviewReport rWeak = InterviewReport.builder()
+                .id(UUID.randomUUID())
+                .session(sWeak)
+                .overallScore(48.0f)
+                .technicalScore(45.0f)
+                .problemSolvingScore(50.0f)
+                .communicationScore(55.0f)
+                .recommendation(HireRecommendation.TRAIN_MORE)
+                .weaknesses("[\"Thiếu hụt kiến thức kỹ thuật trọng tâm\", \"Chưa trả lời được các câu hỏi chuyên môn\", \"Chưa nắm vững React Hooks\"]")
+                .build();
+
+        InterviewReport rStrong = InterviewReport.builder()
+                .id(UUID.randomUUID())
+                .session(sStrong)
+                .overallScore(82.0f)
+                .technicalScore(85.0f)
+                .problemSolvingScore(78.0f)
+                .communicationScore(80.0f)
+                .recommendation(HireRecommendation.HIRE)
+                .strengths("[\"Hiểu sâu cơ chế React Hooks và tối ưu re-render\"]")
+                .weaknesses("[\"Cần bổ sung kinh nghiệm Unit Testing\"]")
+                .build();
+
+        InterviewQuestion qWeak = InterviewQuestion.builder()
+                .id(UUID.randomUUID())
+                .session(sWeak)
+                .questionType(QuestionType.TECHNICAL)
+                .category("React Hooks (Trung bình)")
+                .isReserve(false)
+                .build();
+        InterviewAnswer aWeak = InterviewAnswer.builder()
+                .id(UUID.randomUUID())
+                .question(qWeak)
+                .transcriptText("Em mới dùng useState cơ bản.")
+                .score(45.0f)
+                .build();
+
+        InterviewQuestion qStrong = InterviewQuestion.builder()
+                .id(UUID.randomUUID())
+                .session(sStrong)
+                .questionType(QuestionType.TECHNICAL)
+                .category("React Hooks (Trung bình)")
+                .isReserve(false)
+                .build();
+        InterviewAnswer aStrong = InterviewAnswer.builder()
+                .id(UUID.randomUUID())
+                .question(qStrong)
+                .transcriptText("useEffect chạy sau paint, cần khai báo dependency array đầy đủ và cleanup function.")
+                .score(88.0f)
+                .build();
+
+        when(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId))
+                .thenReturn(List.of(sStrong, sWeak, sEmpty));
+        when(reportRepository.findBySessionIdIn(any()))
+                .thenReturn(List.of(rEmpty, rWeak, rStrong));
+        when(answerRepository.findActiveWithQuestionBySessionIds(any()))
+                .thenReturn(List.of(aWeak, aStrong));
+
+        var result = interviewService.getProgressionAnalytics(candidateId, "Frontend Developer");
+
+        assertEquals(2, result.getTotalSessions()); // Phiên 0 điểm bị loại khỏi thống kê tiến độ thật
+        assertEquals(48.0, result.getFirstScore());
+        assertEquals(82.0, result.getLatestScore());
+
+        List<String> resolved = result.getResolvedWeaknesses();
+        assertFalse(resolved.isEmpty());
+        assertTrue(resolved.stream().anyMatch(w -> w.contains("React Hooks")));
+        assertFalse(resolved.stream().anyMatch(w -> w.contains("Thiếu hụt kiến thức kỹ thuật trọng tâm")));
+        assertFalse(resolved.stream().anyMatch(w -> w.contains("Chưa trả lời được các câu hỏi chuyên môn")));
+        assertFalse(resolved.stream().anyMatch(w -> w.contains("chưa hoàn thành bất kỳ câu hỏi")));
+        assertFalse(resolved.stream().anyMatch(w -> w.contains("Thiếu dữ liệu đánh giá")));
+    }
+
+    @Test
+    @DisplayName("Progression Analytics: Should limit resolvedWeaknesses analysis to 5 most recent valid sessions")
+    void testProgressionAnalytics_ShouldUse5SessionWindow() {
+        // Có 6 buổi hợp lệ -> chỉ phân tích điểm yếu đã khắc phục trong 5 buổi gần nhất (bỏ buổi cũ thứ 6)
+        List<InterviewSession> sixSessionsDesc = new ArrayList<>();
+        List<InterviewReport> sixReports = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            InterviewSession s = InterviewSession.builder()
+                    .id(UUID.randomUUID())
+                    .candidateId(candidateId)
+                    .position("Backend Developer")
+                    .status(InterviewStatus.COMPLETED)
+                    .createdAt(Instant.now().minusSeconds((6 - i) * 3600L))
+                    .build();
+            sixSessionsDesc.add(0, s);
+
+            String weaknesses = (i == 0)
+                    ? "[\"Thiếu kiến thức GraphQL\"]" // Chỉ xuất hiện ở buổi cũ nhất (ngoài cửa sổ 5 buổi gần nhất)
+                    : (i == 2 ? "[\"Chưa nắm vững Redis Caching\"]" : "[]");
+            String strengths = (i == 5)
+                    ? "[\"Triển khai GraphQL tốt\", \"Tối ưu Redis Caching hiệu quả\"]"
+                    : "[]";
+
+            sixReports.add(InterviewReport.builder()
+                    .id(UUID.randomUUID())
+                    .session(s)
+                    .overallScore(i == 5 ? 85.0f : 68.0f)
+                    .technicalScore(i == 5 ? 85.0f : 68.0f)
+                    .strengths(strengths)
+                    .weaknesses(weaknesses)
+                    .build());
+        }
+
+        when(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).thenReturn(sixSessionsDesc);
+        when(reportRepository.findBySessionIdIn(any())).thenReturn(sixReports);
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<java.util.Collection<UUID>> sessionIdsCaptor =
+                org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+        when(answerRepository.findActiveWithQuestionBySessionIds(sessionIdsCaptor.capture()))
+                .thenReturn(Collections.emptyList());
+
+        var windowResult = interviewService.getProgressionAnalytics(candidateId, "Backend Developer");
+
+        assertEquals(6, windowResult.getTotalSessions());
+        assertEquals(5, sessionIdsCaptor.getValue().size()); // Chỉ query câu trả lời của 5 buổi gần nhất
+        assertTrue(windowResult.getResolvedWeaknesses().stream().anyMatch(w -> w.contains("Redis Caching")));
+        assertFalse(windowResult.getResolvedWeaknesses().stream().anyMatch(w -> w.contains("GraphQL")));
     }
 }
