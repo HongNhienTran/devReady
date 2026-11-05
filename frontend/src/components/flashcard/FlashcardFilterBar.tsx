@@ -1,5 +1,11 @@
 import React from 'react';
 import { Search, ArrowUpDown, X, RotateCcw, Plus, Check, Filter } from 'lucide-react';
+import {
+  POSITION_SELECT_OPTIONS,
+  formatPositionToVietnamese,
+} from '@/utils/positionUtils';
+import { DEFAULT_TECH_OPTIONS } from '@/utils/topicUtils';
+import { canonicalizeSkill } from '@/utils/skillCategorizer';
 
 export interface FilterSortOption {
   value: string;
@@ -50,17 +56,6 @@ const DEFAULT_LEVEL_OPTIONS: FilterLevelOption[] = [
   { value: 'INTERMEDIATE', label: 'Nâng cao' },
 ];
 
-const POSITION_OPTIONS = [
-  { value: 'FRONTEND_DEVELOPER', label: 'Frontend Developer' },
-  { value: 'BACKEND_DEVELOPER', label: 'Backend Developer' },
-  { value: 'FULLSTACK_DEVELOPER', label: 'Fullstack Developer' },
-  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer' },
-  { value: 'DEVOPS_ENGINEER', label: 'DevOps / Cloud Engineer' },
-  { value: 'DATA_ENGINEER', label: 'Data Engineer' },
-  { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },
-  { value: 'QA_AUTOMATION', label: 'QA / Automation Tester' },
-];
-
 export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   layout = 'horizontal',
   searchQuery = '',
@@ -82,17 +77,63 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   onReset,
 }) => {
   const activeLevelOptions = levelOptions || DEFAULT_LEVEL_OPTIONS;
-  // Chỉ lấy các tag công nghệ thực tế đang có từ Database
-  const dbTechs = (techOptions ?? []).filter(Boolean);
 
-  // Hợp nhất danh sách vị trí từ backend (nếu có) và POSITION_OPTIONS mặc định
+  // Chuẩn hoá danh sách kỹ năng công nghệ:
+  // - Lấy từ techOptions (nếu có từ DB/API) hoặc DEFAULT_TECH_OPTIONS từ utils
+  // - Ánh xạ qua canonicalizeSkill từ skillCategorizer để hiển thị tên chuẩn (React, Spring Boot, ...)
+  // - Khử trùng lặp không phân biệt hoa thường
+  const availableTechs = React.useMemo(() => {
+    const rawList =
+      techOptions && techOptions.length > 0
+        ? techOptions.filter(Boolean)
+        : DEFAULT_TECH_OPTIONS;
+
+    const seen = new Set<string>();
+    const list: string[] = [];
+
+    for (const raw of rawList) {
+      if (!raw || !raw.trim()) continue;
+      const canonical = canonicalizeSkill(raw).name;
+      const key = canonical.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(canonical);
+      }
+    }
+
+    return list.sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [techOptions]);
+
+  // Hợp nhất danh sách vị trí chuyên môn từ backend (nếu có) và danh mục chuẩn tiếng Việt từ positionUtils
   const availableCareers = React.useMemo(() => {
-    if (!careerOptions || careerOptions.length === 0) return POSITION_OPTIONS;
-    const fromApi = careerOptions.map((c) => ({
-      value: c,
-      label: POSITION_OPTIONS.find((p) => p.value === c)?.label || c.replace(/_/g, ' '),
-    }));
-    return fromApi;
+    if (!careerOptions || careerOptions.length === 0) {
+      return POSITION_SELECT_OPTIONS;
+    }
+
+    const seen = new Set<string>();
+    const list: { value: string; label: string }[] = [];
+
+    // Nạp từ careerOptions (từ database/API) trước, map qua formatPositionToVietnamese
+    careerOptions.forEach((pos) => {
+      if (!pos || pos === 'ALL') return;
+      if (!seen.has(pos)) {
+        seen.add(pos);
+        list.push({
+          value: pos,
+          label: formatPositionToVietnamese(pos),
+        });
+      }
+    });
+
+    // Bổ sung các vị trí chuẩn phổ biến nếu DB chưa có
+    POSITION_SELECT_OPTIONS.forEach((opt) => {
+      if (!seen.has(opt.value)) {
+        seen.add(opt.value);
+        list.push(opt);
+      }
+    });
+
+    return list;
   }, [careerOptions]);
 
   const hasActiveFilters = Boolean(
@@ -103,8 +144,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   );
 
   const toggleTech = (tech: string) => {
-    if (selectedTechs.includes(tech)) {
-      onTechsChange(selectedTechs.filter((t) => t !== tech));
+    const exists = selectedTechs.some((t) => t.toLowerCase() === tech.toLowerCase());
+    if (exists) {
+      onTechsChange(selectedTechs.filter((t) => t.toLowerCase() !== tech.toLowerCase()));
     } else {
       onTechsChange([...selectedTechs, tech]);
     }
@@ -190,7 +232,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           </div>
         )}
 
-        {/* 3. Vị trí ứng tuyển / Nghề nghiệp */}
+        {/* 3. Vị trí chuyên môn */}
         <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Vị trí chuyên môn
@@ -203,7 +245,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
             }}
             className="w-full h-10 px-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-2xs"
           >
-            <option value="">-- Tất cả vị trí --</option>
+            <option value="">-- Tất cả vị trí chuyên môn --</option>
             {availableCareers.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -256,14 +298,14 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               </button>
             )}
           </div>
-          {dbTechs.length === 0 ? (
+          {availableTechs.length === 0 ? (
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
               Chưa có tag công nghệ.
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto pr-1">
-              {dbTechs.map((tech) => {
-                const isSelected = selectedTechs.includes(tech);
+              {availableTechs.map((tech) => {
+                const isSelected = selectedTechs.some((t) => t.toLowerCase() === tech.toLowerCase());
                 return (
                   <button
                     key={tech}
@@ -271,7 +313,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                     onClick={() => toggleTech(tech)}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer border ${
                       isSelected
-                        ? 'bg-brand-600 text-white border-brand-600 font-semibold'
+                        ? 'bg-brand-600 text-white border-brand-600 font-semibold shadow-2xs'
                         : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400'
                     }`}
                   >
@@ -352,12 +394,12 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         )}
       </div>
 
-      {/* 2. Hàng giữa: Vị trí nghề nghiệp & Mức độ thẻ */}
+      {/* 2. Hàng giữa: Vị trí chuyên môn & Mức độ */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-slate-200 dark:border-slate-800">
-        {/* Vị trí ứng tuyển / Nghề nghiệp */}
+        {/* Vị trí chuyên môn */}
         <div className="md:col-span-6 space-y-2">
           <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Vị trí ứng tuyển / Nghề nghiệp
+            Vị trí chuyên môn
           </label>
           <div className="relative">
             <select
@@ -368,7 +410,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               }}
               className="w-full h-11 px-3.5 pr-10 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
             >
-              <option value="">-- Tất cả vị trí ứng tuyển --</option>
+              <option value="">-- Tất cả vị trí chuyên môn --</option>
               {availableCareers.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -422,7 +464,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         )}
       </div>
 
-      {/* 3. Hàng dưới: Kỹ năng công nghệ (Các tag lấy trực tiếp từ Database) */}
+      {/* 3. Hàng dưới: Kỹ năng công nghệ */}
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between">
           <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -439,14 +481,14 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
           )}
         </div>
 
-        {dbTechs.length === 0 ? (
+        {availableTechs.length === 0 ? (
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
             Hiện chưa có thẻ công nghệ nào trong cơ sở dữ liệu.
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {dbTechs.map((tech) => {
-              const isSelected = selectedTechs.includes(tech);
+            {availableTechs.map((tech) => {
+              const isSelected = selectedTechs.some((t) => t.toLowerCase() === tech.toLowerCase());
               return (
                 <button
                   key={tech}
