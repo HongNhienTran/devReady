@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Layers, Library, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adminLearningService } from '@/services/adminLearningService';
@@ -16,6 +16,7 @@ import {
   CardSortOption,
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
+import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
 import {
   FlashcardFeedbackModal,
   FlashcardFeedbackType,
@@ -23,23 +24,9 @@ import {
 
 export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
 
   // Tab Management: 'SETS' (Quản lý Bộ) vs 'CARDS' (Kho Thẻ Lẻ)
-  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab === 'cards' || location.state?.tab === 'CARDS') return 'CARDS';
-    return 'SETS';
-  });
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab === 'cards' || location.state?.tab === 'CARDS') {
-      setActiveTab('CARDS');
-    }
-  }, [location.search, location.state]);
+  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>('SETS');
 
   // ==========================================
   // FLASHCARD SETS STATE
@@ -91,6 +78,10 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardsPageSize] = useState(8);
   const [cardsTotalPages, setCardsTotalPages] = useState(1);
   const [cardsTotalElements, setCardsTotalElements] = useState(0);
+
+  // Single Card Create/Edit Modal
+  const [isSingleCardModalOpen, setIsSingleCardModalOpen] = useState(false);
+  const [editingSingleCard, setEditingSingleCard] = useState<Partial<FlashcardItem> | null>(null);
 
   // ==========================================
   // LOAD DATA
@@ -244,7 +235,15 @@ export const FlashcardsManagePage: React.FC = () => {
   };
 
   const handleOpenAddNewCard = () => {
-    navigate('/flashcards/cards/new');
+    setEditingSingleCard({
+      term: '',
+      frontQuestion: '',
+      definition: '',
+      backAnswer: '',
+      tech: 'Java',
+      technology: 'Java',
+    });
+    setIsSingleCardModalOpen(true);
   };
 
   const handleRequestDeleteSet = (set: FlashcardSetItem) => {
@@ -286,7 +285,51 @@ export const FlashcardsManagePage: React.FC = () => {
     });
   };
 
+  const handleSaveSingleCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const termVal = editingSingleCard?.term || editingSingleCard?.frontQuestion || '';
+    const defVal = editingSingleCard?.definition || editingSingleCard?.backAnswer || '';
+    const techVal = editingSingleCard?.tech || editingSingleCard?.technology || 'Java';
 
+    if (!termVal.trim() || !defVal.trim()) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Thông tin thẻ chưa đầy đủ',
+        message: 'Vui lòng nhập đầy đủ thuật ngữ (mặt trước) và giải thích (mặt sau) trước khi lưu thẻ flashcard.',
+        confirmText: 'Tiếp tục nhập',
+      });
+      return;
+    }
+
+    try {
+      const payload: FlashcardItem = {
+        id: editingSingleCard?.id || '',
+        frontQuestion: termVal,
+        backAnswer: defVal,
+        term: termVal,
+        definition: defVal,
+        technology: techVal,
+        tech: techVal,
+      };
+
+      if (editingSingleCard?.id) {
+        await adminLearningService.updateFlashcard(editingSingleCard.id, payload);
+      } else {
+        await adminLearningService.createFlashcard(payload);
+      }
+      setIsSingleCardModalOpen(false);
+      setEditingSingleCard(null);
+      loadIndividualCards();
+    } catch (err) {
+      console.error('Failed to save flashcard:', err);
+      setFeedbackModal({
+        type: 'danger',
+        title: 'Lưu thẻ flashcard thất bại',
+        message: 'Không thể lưu thẻ flashcard vào hệ thống. Vui lòng kiểm tra lại kết nối hoặc thử lại sau.',
+        confirmText: 'Đóng',
+      });
+    }
+  };
 
   const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
     try {
@@ -500,7 +543,8 @@ export const FlashcardsManagePage: React.FC = () => {
                   key={card.id}
                   card={card}
                   onEdit={(c) => {
-                    navigate(`/flashcards/cards/${c.id}`);
+                    setEditingSingleCard(c);
+                    setIsSingleCardModalOpen(true);
                   }}
                 />
               ))}
@@ -540,6 +584,14 @@ export const FlashcardsManagePage: React.FC = () => {
       </div>
 
       {/* MODALS */}
+      <FlashcardSingleCardModal
+        isOpen={isSingleCardModalOpen}
+        onClose={() => setIsSingleCardModalOpen(false)}
+        onSubmit={handleSaveSingleCard}
+        card={editingSingleCard}
+        onCardChange={setEditingSingleCard}
+      />
+
       <FlashcardImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}

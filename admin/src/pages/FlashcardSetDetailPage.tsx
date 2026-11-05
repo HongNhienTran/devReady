@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Pencil, Eye } from 'lucide-react';
+import { Pencil, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
 import { FlashcardSetCardsImportModal } from '@/components/flashcards/detail/FlashcardSetCardsImportModal';
@@ -35,8 +35,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
   // Current Set State
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-
-
+  const [saveSuccess, setSaveSuccess] = useState(Boolean(draftState?.showSaveSuccess));
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // 1 Modal duy nhất dùng chung cho mọi xác nhận & thông báo giữa màn hình
   const [feedbackModal, setFeedbackModal] = useState<{
@@ -53,17 +53,11 @@ export const FlashcardSetDetailPage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    if (draftState?.showSaveSuccess) {
-      setFeedbackModal({
-        type: 'success',
-        title: 'Tạo bộ thẻ thành công',
-        message: 'Bộ thẻ flashcard mới đã được lưu thành công vào hệ thống.',
-        confirmText: 'Đóng',
-        onConfirm: () => setFeedbackModal(null),
-      });
-      window.history.replaceState({}, document.title);
-    }
-  }, [draftState?.showSaveSuccess]);
+    if (!saveSuccess) return;
+
+    const timeoutId = window.setTimeout(() => setSaveSuccess(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [saveSuccess]);
 
   // Set Info
   const [title, setTitle] = useState('');
@@ -171,20 +165,12 @@ export const FlashcardSetDetailPage: React.FC = () => {
 
     if (!id) {
       setIsLoading(false);
-      setFeedbackModal({
-        type: 'danger',
-        title: 'Không tìm thấy bộ thẻ',
-        message: 'Không xác định được bộ flashcard cần tải.',
-        confirmText: 'Quay lại',
-        onConfirm: () => {
-          setFeedbackModal(null);
-          navigate('/flashcards');
-        },
-      });
+      setErrorMessage('Không xác định được bộ flashcard cần tải.');
       return;
     }
 
     setIsLoading(true);
+    setErrorMessage(null);
     try {
       const res = await adminLearningService.getFlashcardSetDetail(id);
       if (res.data) {
@@ -199,16 +185,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Failed to load flashcard set detail:', err);
-      setFeedbackModal({
-        type: 'danger',
-        title: 'Tải bộ thẻ thất bại',
-        message: err.message || 'Không thể tải thông tin bộ flashcard. Vui lòng thử lại sau.',
-        confirmText: 'Quay lại',
-        onConfirm: () => {
-          setFeedbackModal(null);
-          navigate('/flashcards');
-        },
-      });
+      setErrorMessage(err.message || 'Không thể tải thông tin bộ flashcard.');
     } finally {
       setIsLoading(false);
     }
@@ -454,6 +431,8 @@ export const FlashcardSetDetailPage: React.FC = () => {
     }
 
     setIsSaving(true);
+    setErrorMessage(null);
+    setSaveSuccess(false);
 
     try {
       const payload = {
@@ -472,43 +451,20 @@ export const FlashcardSetDetailPage: React.FC = () => {
         ? await adminLearningService.createFlashcardSet(payload)
         : await adminLearningService.updateFlashcardSet(existingSetId, payload);
 
-      const createdId = response.data?.id;
       setSavedTitle(payload.title);
-      await loadAllSets();
+      setSaveSuccess(true);
 
-      if (isCreatingNewSet && createdId) {
-        setFeedbackModal({
-          type: 'success',
-          title: 'Tạo bộ thẻ thành công',
-          message: `Bộ flashcard "${payload.title}" (${payload.cards.length} thẻ) đã được tạo và lưu thành công vào hệ thống.`,
-          confirmText: 'Đóng',
-          onConfirm: () => {
-            setFeedbackModal(null);
-            navigate(`/flashcards/sets/${createdId}`, { replace: true });
-          },
-          onCancel: () => {
-            setFeedbackModal(null);
-            navigate(`/flashcards/sets/${createdId}`, { replace: true });
-          },
+      if (isCreatingNewSet && response.data?.id) {
+        navigate(`/flashcards/sets/${response.data.id}`, {
+          replace: true,
+          state: { showSaveSuccess: true },
         });
       } else {
-        setFeedbackModal({
-          type: 'success',
-          title: 'Lưu bộ thẻ thành công',
-          message: `Bộ flashcard "${payload.title}" (${payload.cards.length} thẻ) đã được lưu thành công vào hệ thống.`,
-          confirmText: 'Đóng',
-          onConfirm: () => setFeedbackModal(null),
-        });
+        await loadAllSets();
       }
     } catch (err: any) {
       console.error('Failed to update flashcard set:', err);
-      setFeedbackModal({
-        type: 'danger',
-        title: 'Lưu bộ thẻ thất bại',
-        message: err.message || 'Không thể lưu bộ flashcard vào hệ thống. Vui lòng kiểm tra lại kết nối và thử lại.',
-        confirmText: 'Đóng',
-        onConfirm: () => setFeedbackModal(null),
-      });
+      setErrorMessage(err.message || 'Lưu bộ flashcard thất bại.');
     } finally {
       setIsSaving(false);
     }
@@ -549,6 +505,21 @@ export const FlashcardSetDetailPage: React.FC = () => {
           isSaving={isSaving}
           isCreatingNewSet={isCreatingNewSet}
         />
+
+        {/* Notifications */}
+        {saveSuccess && (
+          <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>Đã lưu thành công!</span>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
         {/* Tab Navigation */}
         <div className="bg-white px-4 flex items-center justify-between border-b border-slate-200">
@@ -631,15 +602,7 @@ export const FlashcardSetDetailPage: React.FC = () => {
       {/* 1 Modal duy nhất tái sử dụng cho toàn bộ thông báo, cảnh báo & xác nhận */}
       <FlashcardFeedbackModal
         isOpen={Boolean(feedbackModal)}
-        onClose={() => {
-          if (feedbackModal?.onCancel) {
-            feedbackModal.onCancel();
-          } else if (feedbackModal?.onConfirm) {
-            feedbackModal.onConfirm();
-          } else {
-            setFeedbackModal(null);
-          }
-        }}
+        onClose={() => setFeedbackModal(null)}
         type={feedbackModal?.type || 'info'}
         title={feedbackModal?.title || ''}
         message={feedbackModal?.message}

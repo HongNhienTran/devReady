@@ -1,6 +1,6 @@
 /**
  * Bảng ánh xạ ngữ nghĩa tiếng Việt cho các vị trí ứng tuyển (Position)
- * Dành riêng cho phân hệ quản lý Flashcard & Quiz.
+ * Dành riêng cho phân hệ quản lý Flashcard.
  */
 
 export const FLASHCARD_POSITION_VI_MAP: Record<string, string> = {
@@ -12,7 +12,6 @@ export const FLASHCARD_POSITION_VI_MAP: Record<string, string> = {
   DATA_ENGINEER: 'Kỹ sư Dữ liệu',
   AI_ENGINEER: 'Kỹ sư AI',
   QA_AUTOMATION: 'Kỹ sư QA Tự động',
-  QA_QC_ENGINEER: 'Kỹ sư QA / QC',
   ALL: 'Tất cả vị trí',
   OTHER: 'Khác',
 };
@@ -54,7 +53,7 @@ export function formatPositionToVietnamese(position?: string): string {
     return 'Kỹ sư AI';
   }
   if (cleanKey.includes('QA') || cleanKey.includes('TEST')) {
-    return 'Kỹ sư QA / QC';
+    return 'Kỹ sư QA / Kiểm thử';
   }
 
   // Fallback định dạng chữ hoa đầu từ: 'JAVA_DEV' -> 'Java Dev'
@@ -65,7 +64,7 @@ export function formatPositionToVietnamese(position?: string): string {
 }
 
 /**
- * Danh sách vị trí chuẩn cho dropdown bộ lọc / lựa chọn tại phân hệ Flashcard & Quiz
+ * Danh sách vị trí chuẩn cho dropdown bộ lọc / lựa chọn tại phân hệ Flashcard
  */
 export const FLASHCARD_POSITION_OPTIONS = [
   { value: 'ALL', label: 'Tất cả vị trí' },
@@ -77,10 +76,10 @@ export const FLASHCARD_POSITION_OPTIONS = [
   { value: 'DATA_ENGINEER', label: 'Kỹ sư Dữ liệu' },
   { value: 'AI_ENGINEER', label: 'Kỹ sư AI' },
   { value: 'QA_AUTOMATION', label: 'Kỹ sư QA Tự động' },
-  { value: 'QA_QC_ENGINEER', label: 'Kỹ sư QA / QC' },
   { value: 'OTHER', label: 'Khác' },
 ];
 
 export const POSITION_OPTIONS = FLASHCARD_POSITION_OPTIONS;
 export const POSITION_VI_MAP = FLASHCARD_POSITION_VI_MAP;
-export const POSITION_SELECT_OPTIONS = FLASHCARD_POSITION_OPTIONS.filter((p) => p.value !== 'ALL');
+
+

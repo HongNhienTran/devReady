@@ -19,10 +19,8 @@ public final class DotenvLoader {
     public static void load() {
         File[] candidatePaths = new File[]{
                 new File(".env"),
-                new File("backend/.env"),
                 new File("../.env"),
                 new File(System.getProperty("user.dir"), ".env"),
-                new File(System.getProperty("user.dir"), "backend/.env"),
                 new File(System.getProperty("user.dir"), "../.env")
         };
 

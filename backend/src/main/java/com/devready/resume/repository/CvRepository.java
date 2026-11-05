@@ -20,8 +20,6 @@ public interface CvRepository extends JpaRepository<Cv, UUID> {
 
     Optional<Cv> findByCandidateIdAndIsDefaultTrue(UUID candidateId);
 
-    long countByCandidateId(UUID candidateId);
-
     @Modifying
     @Query("UPDATE Cv c SET c.isDefault = false WHERE c.candidateId = :candidateId")
     void resetDefaultCvForCandidate(@Param("candidateId") UUID candidateId);

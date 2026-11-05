@@ -11,7 +11,6 @@ import { InterviewsPage } from '@/pages/InterviewsPage';
 import { InterviewDetailPage } from '@/pages/InterviewDetailPage';
 import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
 import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
-import { FlashcardCardDetailPage } from '@/pages/FlashcardCardDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
 import { QuizSetDetailPage } from '@/pages/QuizSetDetailPage';
 import { QuizQuestionDetailPage } from '@/pages/QuizQuestionDetailPage';
@@ -36,14 +35,9 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
           <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
           <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
-          <Route path="/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
-          <Route path="/admin/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
-          <Route path="/admin/knowledge" element={<RagKnowledgeHubPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
           <Route path="/flashcards/sets/new" element={<FlashcardSetDetailPage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
-          <Route path="/flashcards/cards/new" element={<FlashcardCardDetailPage />} />
-          <Route path="/flashcards/cards/:id" element={<FlashcardCardDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
           <Route path="/quizzes/sets/new" element={<QuizSetDetailPage />} />
           <Route path="/quizzes/sets/:id" element={<QuizSetDetailPage />} />

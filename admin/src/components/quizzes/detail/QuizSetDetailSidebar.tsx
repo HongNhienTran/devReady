@@ -79,8 +79,9 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
       {/* Floating Drawer Sidebar */}
       <aside
         ref={sidebarRef}
-        className={`absolute top-0 bottom-0 left-0 z-50 w-72 sm:w-80 border-r border-slate-300 bg-white shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
-          }`}
+        className={`absolute top-0 bottom-0 left-0 z-50 w-72 sm:w-80 border-r border-slate-300 bg-white shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
+        }`}
       >
         {/* Sidebar Header */}
         <div className="border-b border-slate-200 p-2.5 px-3 flex items-center justify-between bg-slate-50/70">
@@ -156,17 +157,19 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
                     onSelectSet(s.id);
                     onClose();
                   }}
-                  className={`flex w-full flex-col text-left rounded-xl p-2.5 transition cursor-pointer ${isCurrent
-                    ? 'bg-blue-50/90 border border-blue-200 text-blue-950 font-bold shadow-xs'
-                    : 'hover:bg-slate-50/80 text-slate-700'
-                    }`}
+                  className={`flex w-full flex-col text-left rounded-xl p-2.5 transition cursor-pointer ${
+                    isCurrent
+                      ? 'bg-blue-50/90 border border-blue-200 text-blue-950 font-bold shadow-xs'
+                      : 'hover:bg-slate-50/80 text-slate-700'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-1.5 mb-1">
                     <span
-                      className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${isCurrent
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                        }`}
+                      className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${
+                        isCurrent
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
                     >
                       {s.topic || 'IT'}
                     </span>

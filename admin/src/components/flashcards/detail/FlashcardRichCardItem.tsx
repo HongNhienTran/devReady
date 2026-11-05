@@ -18,7 +18,7 @@ import {
   LANGUAGE_OPTIONS,
 } from '@/utils/flashcardFormatUtils';
 
-export interface FlashcardRichFieldEditorProps {
+interface FlashcardRichFieldEditorProps {
   label: string;
   value: string;
   onChange: (val: string) => void;
@@ -26,7 +26,7 @@ export interface FlashcardRichFieldEditorProps {
   isTerm?: boolean;
 }
 
-export const FlashcardRichFieldEditor: React.FC<FlashcardRichFieldEditorProps> = ({
+const FlashcardRichFieldEditor: React.FC<FlashcardRichFieldEditorProps> = ({
   label,
   value,
   onChange,

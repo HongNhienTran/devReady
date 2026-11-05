@@ -111,10 +111,6 @@ export const adminLearningService = {
     return apiClient.get('/admin/learning/flashcards', { params });
   },
 
-  async getFlashcard(id: string): Promise<ApiResponse<FlashcardItem>> {
-    return apiClient.get(`/admin/learning/flashcards/${id}`);
-  },
-
   async createFlashcard(payload: Partial<FlashcardItem>): Promise<ApiResponse<FlashcardItem>> {
     return apiClient.post('/admin/learning/flashcards', payload);
   },

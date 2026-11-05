@@ -110,13 +110,6 @@ public class AdminLearningController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    @GetMapping("/flashcards/{id}")
-    @Operation(summary = "Lấy chi tiết một thẻ flashcard")
-    public ResponseEntity<ApiResponse<AdminFlashcardResponse>> getFlashcard(@PathVariable Long id) {
-        AdminFlashcardResponse response = adminLearningService.getFlashcard(id);
-        return ResponseEntity.ok(ApiResponse.ok(response));
-    }
-
     @PostMapping("/flashcards")
     @Operation(summary = "Tạo thẻ flashcard mới")
     public ResponseEntity<ApiResponse<AdminFlashcardResponse>> createFlashcard(@Valid @RequestBody AdminFlashcardRequest request) {

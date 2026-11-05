@@ -28,5 +28,4 @@ public class AdminCandidateResponse {
     private long totalInterviews;
     private long totalCvEvaluations;
     private Instant createdAt;
-    private Instant reengagementSentAt;
 }

@@ -13,10 +13,4 @@ public interface TokenBlacklistService {
     String getRefreshToken(UUID userId);
 
     void deleteRefreshToken(UUID userId);
-
-    void blacklistUser(UUID userId);
-
-    boolean isUserBlacklisted(UUID userId);
-
-    void unblacklistUser(UUID userId);
 }

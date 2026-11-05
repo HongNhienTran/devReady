@@ -9,11 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/admin/dashboard")
@@ -29,17 +26,5 @@ public class AdminDashboardController {
     public ResponseEntity<ApiResponse<AdminDashboardStatsResponse>> getDashboardStats() {
         AdminDashboardStatsResponse stats = adminDashboardService.getDashboardStats();
         return ResponseEntity.ok(ApiResponse.ok(stats));
-    }
-
-    @PostMapping("/zombie-sessions/cleanup")
-    @Operation(summary = "Dọn dẹp các phiên phỏng vấn bị treo (chuyển sang CANCELLED)")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> cleanupZombieSessions() {
-        int cleanedCount = adminDashboardService.cleanupZombieSessions();
-        return ResponseEntity.ok(ApiResponse.ok(
-                Map.of(
-                        "cleanedCount", cleanedCount,
-                        "message", "Đã dọn dẹp thành công " + cleanedCount + " phiên phỏng vấn bị treo."
-                )
-        ));
     }
 }

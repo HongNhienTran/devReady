@@ -22,13 +22,6 @@ export const adminCandidateService = {
 
   async deleteCandidate(id: string): Promise<ApiResponse<void>> {
     return apiClient.delete(`/admin/candidates/${id}`);
-  },
-
-  async sendReengageEmail(payload: {
-    candidateIds?: string[];
-    subject: string;
-    message: string;
-  }): Promise<ApiResponse<void>> {
-    return apiClient.post('/admin/candidates/send-reengage-email', payload);
   }
 };
+

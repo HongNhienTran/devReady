@@ -3,6 +3,6 @@
  */
 @org.springframework.modulith.ApplicationModule(
         type = org.springframework.modulith.ApplicationModule.Type.OPEN,
-        allowedDependencies = {"auth", "candidate", "interview", "resume", "learning", "common", "notification"}
+        allowedDependencies = {"auth", "candidate", "interview", "resume", "learning", "common"}
 )
 package com.devready.admin;

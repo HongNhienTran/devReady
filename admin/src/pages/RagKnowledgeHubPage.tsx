@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Plus, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
@@ -13,33 +12,7 @@ import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { AdminSampleJd, AdminSampleJdRequest } from '@/types';
 
 export const RagKnowledgeHubPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const urlPosition = searchParams.get('position');
-
-  const getInitialTab = (): KnowledgeTabType => {
-    if (!urlTab) return 'JDS';
-    const lower = urlTab.toLowerCase();
-    if (lower === 'sample-jds' || lower === 'sample_jds' || lower === 'jds') return 'JDS';
-    if (lower === 'questions') return 'QUESTIONS';
-    if (lower === 'rubrics') return 'RUBRICS';
-    return 'JDS';
-  };
-
-  const [activeTab, setActiveTab] = useState<KnowledgeTabType>(getInitialTab);
-
-  useEffect(() => {
-    if (urlTab) {
-      const lower = urlTab.toLowerCase();
-      if (lower === 'sample-jds' || lower === 'sample_jds' || lower === 'jds') {
-        setActiveTab('JDS');
-      } else if (lower === 'questions') {
-        setActiveTab('QUESTIONS');
-      } else if (lower === 'rubrics') {
-        setActiveTab('RUBRICS');
-      }
-    }
-  }, [urlTab]);
+  const [activeTab, setActiveTab] = useState<KnowledgeTabType>('JDS');
   const [jds, setJds] = useState<AdminSampleJd[]>([]);
   const [isLoadingJds, setIsLoadingJds] = useState(true);
   const [jdError, setJdError] = useState<string | null>(null);
@@ -241,7 +214,6 @@ export const RagKnowledgeHubPage: React.FC = () => {
           jds={jds}
           isLoading={isLoadingJds}
           togglingId={togglingJdId}
-          initialPosition={urlPosition || undefined}
           onAddNew={handleAddNewJd}
           onEdit={handleEditJd}
           onToggleActive={handleToggleJdActive}

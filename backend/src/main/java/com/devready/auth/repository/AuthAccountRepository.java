@@ -12,6 +12,4 @@ import java.util.UUID;
 public interface AuthAccountRepository extends JpaRepository<AuthAccount, UUID> {
 
     Optional<AuthAccount> findByUserIdAndProvider(UUID userId, AuthProvider provider);
-
-    boolean existsByUserId(UUID userId);
 }
