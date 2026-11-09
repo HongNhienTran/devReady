@@ -153,7 +153,6 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
                     .technicalScore(report.getTechnicalScore())
                     .problemSolvingScore(report.getProblemSolvingScore())
                     .communicationScore(report.getCommunicationScore())
-                    .confidenceScore(report.getConfidenceScore())
                     .focusScore(report.getFocusScore())
                     .attireScore(report.getAttireScore())
                     .recommendation(report.getRecommendation() != null ? report.getRecommendation().name() : "")

@@ -1,22 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Flame,
-  Layers,
-  HelpCircle,
-  Clock,
-  Trophy,
-  Video,
-  FileText,
-  Award,
+  ChevronRight,
+  TrendingUp,
+  TrendingDown,
   ArrowUpRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
-import { learningProgressService, LearningProgress } from '@/services/learningProgressService';
 import { interviewService } from '@/services/interviewService';
-import { flashcardService, FlashcardChallengeResponse } from '@/services/flashcardService';
+import { InterviewHistorySidebar } from '@/components/interview/InterviewHistorySidebar';
 import { InterviewSessionItem } from '@/types';
+
+export interface EnrichedInterviewItem extends InterviewSessionItem {
+  timestamp: number;
+  sessionNumber: number;
+}
 
 interface CandidateOverviewSectionProps {
   profile?: CandidateProfile | null;
@@ -26,16 +25,16 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [profile, setProfile] = useState<CandidateProfile | null>(initialProfile || null);
-  const [recentInterviews, setRecentInterviews] = useState<InterviewSessionItem[]>([]);
-  const [isLoadingInterviews, setIsLoadingInterviews] = useState<boolean>(true);
-  const [todayChallenge, setTodayChallenge] = useState<FlashcardChallengeResponse | null>(null);
-  const [isLoadingChallenge, setIsLoadingChallenge] = useState<boolean>(true);
-  const [learningProgress, setLearningProgress] = useState<LearningProgress | null>(null);
+  const [recentInterviews, setRecentInterviews] = useState<EnrichedInterviewItem[]>([]);
+
+  // Filter state
+  const [selectedPosition, setSelectedPosition] = useState<string>('ALL');
+  const [chartTimeRange, setChartTimeRange] = useState<'7D' | '30D' | 'ALL'>('7D');
 
   useEffect(() => {
-    // Fetch profile if not provided
     if (!profile) {
-      candidateService.getProfile()
+      candidateService
+        .getProfile()
         .then((res) => {
           if (res.success && res.data) {
             setProfile(res.data);
@@ -45,309 +44,657 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
     }
   }, []);
 
-  useEffect(() => {
-    if (user?.id) {
-      learningProgressService.get(user.id)
-        .then(setLearningProgress)
-        .catch(() => setLearningProgress(null));
-    }
-  }, [user?.id]);
-
   // Lấy lịch sử phỏng vấn thực tế từ Database
   useEffect(() => {
-    setIsLoadingInterviews(true);
-    interviewService.getCandidateInterviewHistory()
+    interviewService
+      .getCandidateInterviewHistory()
       .then((sessions) => {
-        const items: InterviewSessionItem[] = (sessions || []).map((s) => ({
-          id: s.id,
-          position: s.position,
-          level: s.level as any,
-          type: s.mode as any,
-          score: s.overallScore,
-          date: s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '',
-          status: s.status as any,
-        }));
+        const total = (sessions || []).length;
+        const items: EnrichedInterviewItem[] = (sessions || []).map((s, idx) => {
+          const createdDate = s.createdAt ? new Date(s.createdAt) : new Date();
+          const dateStr = createdDate.toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          });
+          const timeStr = createdDate.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+
+          return {
+            id: s.id,
+            position: s.position || 'Frontend Developer',
+            level: (s.level as any) || 'Intern',
+            type: (s.mode as any) || 'VIDEO_CALL',
+            score: s.overallScore,
+            date: `${dateStr} • ${timeStr}`,
+            status: (s.status as any) || 'COMPLETED',
+            timestamp: createdDate.getTime(),
+            sessionNumber: total - idx,
+          };
+        });
         setRecentInterviews(items);
       })
       .catch((err) => {
         console.warn('>>> Không thể tải lịch sử phỏng vấn:', err);
-      })
-      .finally(() => {
-        setIsLoadingInterviews(false);
       });
   }, []);
 
-  // Lấy thử thách Flashcard hôm nay thực tế từ Database
-  useEffect(() => {
-    setIsLoadingChallenge(true);
-    flashcardService.getOrCreateTodayChallenge()
-      .then((challenge) => {
-        if (challenge && challenge.id) {
-          setTodayChallenge(challenge);
-        }
-      })
-      .catch((err) => {
-        console.warn('>>> Không thể nạp thử thách flashcard hôm nay:', err);
-      })
-      .finally(() => {
-        setIsLoadingChallenge(false);
-      });
-  }, []);
-
-  // Display Name priority: user.fullName -> profile.fullName -> 'Lập trình viên'
-  const candidateName = user?.fullName || 'Lập trình viên';
-
-  // Topic suggestion based on positionGoal
-  const getTopicByPosition = (pos?: string) => {
-    switch (pos) {
-      case 'FRONTEND_DEVELOPER':
-        return 'React 19 Hooks, State Management & Virtual DOM';
-      case 'BACKEND_DEVELOPER':
-        return 'Spring Boot Architecture, Microservices & JPA';
-      case 'FULLSTACK_DEVELOPER':
-        return 'Fullstack System Design, REST APIs & Next.js';
-      case 'MOBILE_DEVELOPER':
-        return 'Flutter & React Native Architecture';
-      case 'DEVOPS_ENGINEER':
-        return 'Docker Containers, Kubernetes & CI/CD Pipelines';
-      case 'AI_ENGINEER':
-        return 'LLM Prompt Engineering, RAG & Vector DB';
-      default:
-        return 'Spring Boot Architecture & Microservices';
+  // Helper lọc thời gian thực tế (hỗ trợ cả CUSTOM khoảng ngày)
+  const filterByTimeRange = (
+    timestamp: number,
+    range: '7D' | '30D' | 'CUSTOM' | 'ALL',
+    refTime: number,
+    startDate?: string,
+    endDate?: string
+  ) => {
+    if (range === 'CUSTOM') {
+      if (startDate) {
+        const startTs = new Date(startDate + 'T00:00:00').getTime();
+        if (timestamp < startTs) return false;
+      }
+      if (endDate) {
+        const endTs = new Date(endDate + 'T23:59:59').getTime();
+        if (timestamp > endTs) return false;
+      }
+      return true;
     }
+    if (range === 'ALL') return true;
+    const days = range === '7D' ? 7 : 30;
+    const cutoff = refTime - days * 24 * 60 * 60 * 1000;
+    return timestamp >= cutoff;
   };
 
-  const currentTopic = getTopicByPosition(profile?.positionGoal);
+  // Mốc thời gian tham chiếu an toàn (ưu tiên Date.now(), nếu dữ liệu lệch nhiều thì dựa theo phiên mới nhất)
+  const referenceTime = useMemo(() => {
+    if (recentInterviews.length === 0) return Date.now();
+    const maxTs = Math.max(...recentInterviews.map((s) => s.timestamp));
+    return Math.abs(Date.now() - maxTs) < 30 * 24 * 60 * 60 * 1000 ? Date.now() : maxTs;
+  }, [recentInterviews]);
 
-  // Dynamic / Real Stats Calculation
-  const totalInterviewsCount = learningProgress?.totalInterviews ?? recentInterviews.length;
-  const streakDays = learningProgress?.streak ?? 0;
-  const masteredFlashcards = learningProgress?.totalFlashcards ?? 0;
-  const completedQuizzes = learningProgress?.totalQuizzes ?? 0;
+  // Candidate Name
+  const candidateName = user?.fullName || profile?.fullName || 'Nhiên Trần';
 
-  const stats = [
-    {
-      title: 'Chuỗi Ngày Học (Streak)',
-      value: `${streakDays} ngày`,
-      icon: Flame,
-      color: 'text-amber-500',
-    },
-    {
-      title: 'Phiên Phỏng Vấn AI',
-      value: `${totalInterviewsCount} phiên`,
-      icon: Video,
-      color: 'text-blue-600',
-    },
-    {
-      title: 'Thẻ Flashcard Đã Thuộc',
-      value: `${masteredFlashcards} thẻ`,
-      icon: Layers,
-      color: 'text-blue-600',
-    },
-    {
-      title: 'Bài Quiz Hoàn Thành',
-      value: `${completedQuizzes} bài`,
-      icon: HelpCircle,
-      color: 'text-emerald-600',
-    },
-  ];
+  // Stats calculation over all data
+  const totalInterviewsCount = recentInterviews.length;
+  const thisWeekSessionsCount = useMemo(() => {
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return recentInterviews.filter((s) => s.timestamp >= sevenDaysAgo).length;
+  }, [recentInterviews]);
+
+  const completedSessions = useMemo(
+    () => recentInterviews.filter((s) => s.status === 'COMPLETED' && typeof s.score === 'number'),
+    [recentInterviews]
+  );
+
+  const avgScore = useMemo(() => {
+    if (completedSessions.length === 0) return 0;
+    return Math.round(
+      completedSessions.reduce((acc, curr) => acc + (curr.score || 0), 0) / completedSessions.length
+    );
+  }, [completedSessions]);
+
+  // Phiên gần nhất có điểm và chênh lệch thật so với điểm trung bình
+  const latestCompletedSession = useMemo(() => {
+    return completedSessions[0];
+  }, [completedSessions]);
+
+  const scoreDiffFromAvg = useMemo(() => {
+    if (!latestCompletedSession || typeof latestCompletedSession.score !== 'number' || completedSessions.length < 2) {
+      return null;
+    }
+    const latest = Math.round(latestCompletedSession.score);
+    return latest - avgScore;
+  }, [latestCompletedSession, avgScore, completedSessions]);
+
+  const maxScore = useMemo(() => {
+    if (completedSessions.length === 0) return 0;
+    return Math.max(...completedSessions.map((s) => Math.round(s.score || 0)));
+  }, [completedSessions]);
+
+  const latestSession = recentInterviews[0];
+  const latestDate = useMemo(() => {
+    if (latestSession && latestSession.date) {
+      return latestSession.date.split('•')[0].trim();
+    }
+    return '—';
+  }, [latestSession]);
+
+  // Positions for filter dropdown
+  const availablePositions = useMemo(() => {
+    const set = new Set<string>();
+    recentInterviews.forEach((i) => {
+      if (i.position && i.position.trim()) set.add(i.position.trim());
+    });
+    return Array.from(set);
+  }, [recentInterviews]);
+
+
+  // Sessions in selected chart time range ('7D' | '30D' | 'ALL') AND selectedPosition
+  const sessionsInChartRange = useMemo(() => {
+    return recentInterviews.filter((item) => {
+      const matchPos =
+        selectedPosition === 'ALL' ||
+        (item.position && item.position.trim() === selectedPosition.trim());
+      const matchTime = filterByTimeRange(item.timestamp, chartTimeRange, referenceTime);
+      return matchPos && matchTime;
+    });
+  }, [recentInterviews, selectedPosition, chartTimeRange, referenceTime]);
+
+  // Thống kê riêng cho bộ lọc biểu đồ
+  const completedInChartRange = useMemo(() => {
+    return sessionsInChartRange.filter(
+      (s) => s.status === 'COMPLETED' && typeof s.score === 'number'
+    );
+  }, [sessionsInChartRange]);
+
+  const chartAvgScore = useMemo(() => {
+    if (completedInChartRange.length === 0) return 0;
+    return Math.round(
+      completedInChartRange.reduce((acc, curr) => acc + (curr.score || 0), 0) /
+      completedInChartRange.length
+    );
+  }, [completedInChartRange]);
+
+  const chartScoreTrend = useMemo(() => {
+    if (completedInChartRange.length === 0) return null;
+    const latestInFilter = completedInChartRange[0];
+    if (!latestInFilter || typeof latestInFilter.score !== 'number') return null;
+    const latest = Math.round(latestInFilter.score);
+    return latest - chartAvgScore;
+  }, [completedInChartRange, chartAvgScore]);
+
+  const chartCompletedCount = completedInChartRange.length;
+  const chartTotalCount = sessionsInChartRange.length;
+  const chartCompletionRatio = chartTotalCount > 0 ? chartCompletedCount / chartTotalCount : 0;
+  const circleRadius = 14;
+  const circleCircumference = 2 * Math.PI * circleRadius;
+  const chartStrokeDashoffset = circleCircumference * (1 - chartCompletionRatio);
+
+  // Chart data calculation (oldest to newest)
+  const chartData = useMemo(() => {
+    if (sessionsInChartRange.length === 0) return [];
+    const sorted = [...sessionsInChartRange].sort((a, b) => a.timestamp - b.timestamp);
+
+    if (sorted.length <= 10) {
+      return sorted.map((s) => ({
+        date: s.date ? s.date.slice(0, 5) : '—',
+        score: typeof s.score === 'number' ? Math.round(s.score) : null,
+        status: s.status,
+        sessionNumber: s.sessionNumber,
+      }));
+    }
+
+    // Sample up to 10 points evenly across time range if > 10 sessions
+    const numPoints = 10;
+    const step = (sorted.length - 1) / (numPoints - 1);
+    return Array.from({ length: numPoints }, (_, idx) => {
+      const s = sorted[Math.round(idx * step)];
+      return {
+        date: s.date ? s.date.slice(0, 5) : '—',
+        score: typeof s.score === 'number' ? Math.round(s.score) : null,
+        status: s.status,
+        sessionNumber: s.sessionNumber,
+      };
+    });
+  }, [sessionsInChartRange]);
+
+  // SVG Chart dimensions (wider canvas for lg:col-span-8)
+  const svgWidth = 720;
+  const svgHeight = 190;
+  const padLeft = 32;
+  const padRight = 20;
+  const padTop = 20;
+  const padBottom = 28;
+  const plotWidth = svgWidth - padLeft - padRight;
+  const plotHeight = svgHeight - padTop - padBottom;
+
+  const points = useMemo(() => {
+    const n = chartData.length;
+    if (n === 0) return [];
+    return chartData.map((d, i) => {
+      const x = n === 1 ? padLeft + plotWidth / 2 : padLeft + (i / (n - 1)) * plotWidth;
+      const val = d.score !== null ? Math.max(0, Math.min(100, d.score)) : 10;
+      const y = padTop + plotHeight - (val / 100) * plotHeight;
+      return { ...d, x, y };
+    });
+  }, [chartData, plotWidth, plotHeight]);
+
+  // SVG Line paths: Solid line for completed points, dashed line for in-progress
+  const completedPoints = points.filter((p) => p.score !== null);
+  const solidLinePath = useMemo(() => {
+    if (completedPoints.length <= 1) return '';
+    return completedPoints
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .join(' ');
+  }, [completedPoints]);
+
+  const dashedLinePath = useMemo(() => {
+    if (completedPoints.length === 0 || points.length === completedPoints.length) return '';
+    const lastCompleted = completedPoints[completedPoints.length - 1];
+    const lastPoint = points[points.length - 1];
+    return `M ${lastCompleted.x.toFixed(1)} ${lastCompleted.y.toFixed(1)} L ${lastPoint.x.toFixed(1)} ${lastPoint.y.toFixed(1)}`;
+  }, [completedPoints, points]);
+
 
   return (
-    <div className="w-full space-y-6 animate-fadeIn">
-      {/* 1. Header: Greeting & Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Xin chào, {candidateName}!
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Theo dõi thống kê hoạt động và điểm số kỹ năng của bạn
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/interview')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md shadow-brand-600/20 active:scale-95 transition cursor-pointer"
-          >
-            <Video className="w-4 h-4" />
-            <span>Vào phòng phỏng vấn</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/resume')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-750 active:scale-95 transition cursor-pointer shadow-xs"
-          >
-            <FileText className="w-4 h-4 text-slate-400" />
-            <span>Tải lên CV</span>
-          </button>
-        </div>
+    <div className="w-full max-w-6xl mx-auto space-y-6 animate-fadeIn">
+      {/* 1. Header: Greeting */}
+      <div>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <span>👋</span>
+          <span>Xin chào, {candidateName}!</span>
+        </h2>
       </div>
 
-      {/* 2. 4 Stat Metric Cards (Tối giản, không viền, không nền quanh icon) */}
+      {/* 2. Top 4 Stat Metric Cards (Thiết kế chuẩn xác theo giao diện mẫu, nổi khối rõ nét) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, idx) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={idx}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 group"
-            >
-              <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  {stat.title}
-                </p>
-                <p className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  {stat.value}
-                </p>
-              </div>
-              <div className="flex items-center justify-center shrink-0 pr-1">
-                <Icon className={`w-7 h-7 ${stat.color} stroke-[1.8] group-hover:scale-110 transition-transform duration-200`} />
-              </div>
+        {/* Card 1: Tổng số phiên */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-blue-500/80 dark:hover:border-blue-500 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3 transition-all duration-200 group">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-300 drop-shadow-xs">
+              <img
+                src="/icons/dashboard/stat_total_sessions.png"
+                alt="Tổng số phiên"
+                className="w-full h-full object-contain"
+              />
             </div>
-          );
-        })}
-      </div>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Tổng số phiên
+            </span>
+          </div>
 
-      {/* 3. Lower 2-Column Grid: Recent Interviews & Daily Challenge */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (8 / 12): Lịch Sử Phỏng Vấn Gần Đây */}
-        <div className="lg:col-span-8">
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 h-full flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-                  <span>Lịch Sử Phỏng Vấn Gần Đây</span>
-                </h3>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                  {totalInterviewsCount} phiên
-                </span>
-              </div>
-
-              <div className="pt-4 space-y-3">
-                {isLoadingInterviews ? (
-                  <div className="text-center py-8 text-xs text-slate-400">
-                    Đang nạp lịch sử phỏng vấn gần đây...
-                  </div>
-                ) : recentInterviews.length > 0 ? (
-                  recentInterviews.slice(0, 3).map((session) => (
-                    <div
-                      key={session.id}
-                      className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 hover:border-brand-400 dark:hover:border-brand-500 transition"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
-                          {session.type === 'VIDEO_CALL' ? <Video className="w-5 h-5" /> : <Award className="w-5 h-5" />}
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            Phỏng vấn {session.position || 'Kỹ thuật'} ({session.level || 'Junior'})
-                          </h4>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {session.status === 'COMPLETED'
-                              ? `Hoàn thành • Điểm đánh giá: ${session.score ? Math.round(session.score) : 85}/100`
-                              : 'Đang thực hiện'}
-                            {session.date ? ` • ${session.date}` : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(session.status === 'COMPLETED' ? `/interview/report/${session.id}` : `/interview/room/${session.id}`)
-                        }
-                        className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition"
-                      >
-                        <span>{session.status === 'COMPLETED' ? 'Xem báo cáo' : 'Tiếp tục'}</span>
-                        <ArrowUpRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 space-y-3">
-                    <p className="text-xs text-slate-400">Bạn chưa thực hiện phiên phỏng vấn nào.</p>
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/interview')}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                      >
-                        Bắt đầu phỏng vấn ngay
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="flex items-baseline gap-2 pt-1">
+            <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              {totalInterviewsCount}
+            </span>
+            {thisWeekSessionsCount > 0 ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/60">
+                <TrendingUp className="w-3 h-3" />
+                <span>{thisWeekSessionsCount} tuần này</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span>0 tuần này</span>
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Right Column (4 / 12): Thử Thách Flashcard Hôm Nay */}
-        <div className="lg:col-span-4">
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 h-full flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-start gap-2">
-                  <Trophy className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                  <span>
-                    Thử Thách Flashcard <br />
-                    Hôm Nay
-                  </span>
-                </h3>
-                {isLoadingChallenge ? (
-                  <span className="text-xs text-slate-400">Đang tải...</span>
-                ) : todayChallenge?.status === 'COMPLETED' ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0 whitespace-nowrap">
-                    Hoàn thành
-                  </span>
-                ) : todayChallenge?.status === 'IN_PROGRESS' ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shrink-0 whitespace-nowrap">
-                    Đang học
-                  </span>
+        {/* Card 2: Điểm trung bình */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-blue-500/80 dark:hover:border-blue-500 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3 transition-all duration-200 group">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-300 drop-shadow-xs">
+              <img
+                src="/icons/dashboard/stat_avg_score.png"
+                alt="Điểm trung bình"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Điểm trung bình
+            </span>
+          </div>
+
+          <div className="flex items-baseline gap-2 pt-1">
+            <div className="flex items-baseline gap-0.5">
+              <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                {avgScore}
+              </span>
+              <span className="text-sm font-bold text-slate-400">/100</span>
+            </div>
+            {scoreDiffFromAvg !== null && scoreDiffFromAvg !== 0 ? (
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${scoreDiffFromAvg > 0
+                  ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60'
+                  : 'text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200/60 dark:border-rose-800/60'
+                }`}>
+                {scoreDiffFromAvg > 0 ? (
+                  <TrendingUp className="w-3 h-3" />
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0 whitespace-nowrap">
-                    Chưa làm
+                  <TrendingDown className="w-3 h-3" />
+                )}
+                <span>{scoreDiffFromAvg > 0 ? `+${scoreDiffFromAvg}` : scoreDiffFromAvg} so với TB</span>
+              </span>
+            ) : scoreDiffFromAvg === 0 ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                Bằng điểm TB
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Card 3: Điểm cao nhất */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-blue-500/80 dark:hover:border-blue-500 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3 transition-all duration-200 group">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-300 drop-shadow-xs">
+              <img
+                src="/icons/dashboard/stat_high_score.png"
+                alt="Điểm cao nhất"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Điểm cao nhất
+            </span>
+          </div>
+
+          <div className="flex items-baseline gap-1 pt-1">
+            <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              {maxScore}
+            </span>
+            <span className="text-sm font-bold text-slate-400">/100</span>
+          </div>
+        </div>
+
+        {/* Card 4: Báo cáo mới nhất */}
+        <div
+          onClick={() => {
+            if (latestSession) {
+              navigate(
+                latestSession.status === 'COMPLETED'
+                  ? `/interview/report/${latestSession.id}`
+                  : `/interview/room/${latestSession.id}`
+              );
+            } else {
+              navigate('/interview');
+            }
+          }}
+          className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-blue-500/80 dark:hover:border-blue-500 shadow-sm hover:shadow-md flex flex-col justify-between space-y-3 cursor-pointer group transition-all duration-200"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-300 drop-shadow-xs">
+                <img
+                  src="/icons/dashboard/stat_latest_report.png"
+                  alt="Báo cáo mới nhất"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                Báo cáo mới nhất
+              </span>
+            </div>
+            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              {latestDate}
+            </span>
+            <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Lower 2-Column Grid: Lịch Sử Phỏng Vấn (4 cols) & Tiến Độ Luyện Tập (8 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left Column (4 cols): Lịch Sử Phỏng Vấn (Đồng bộ theo bộ lọc biểu đồ, cuộn xem tối đa 2 phiên trong tầm nhìn) */}
+        <div className="lg:col-span-4 flex flex-col">
+          <InterviewHistorySidebar
+            title="Lịch sử"
+            historyItems={sessionsInChartRange}
+            totalCount={sessionsInChartRange.length}
+            maxListHeight="max-h-[375px]"
+            emptyMessage="Không có phiên phỏng vấn nào phù hợp với bộ lọc hiện tại."
+            onViewReport={(id) => navigate(`/interview/report/${id}`)}
+            onResumeSession={(id) => navigate(`/interview/room/${id}`)}
+            onViewAll={() => navigate('/interview')}
+            className="h-full shadow-sm hover:shadow-md transition-shadow"
+          />
+        </div>
+
+        {/* Right Column (8 cols): Tiến Độ Luyện Tập */}
+        <div className="lg:col-span-8 h-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-6 shadow-sm hover:shadow-md flex flex-col justify-between space-y-4 transition-shadow">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
+            <div>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <span>Tiến độ luyện tập</span>
+              </h3>
+              {selectedPosition !== 'ALL' && (
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                  Vị trí: {selectedPosition}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {availablePositions.length > 0 && (
+                <select
+                  value={selectedPosition}
+                  onChange={(e) => setSelectedPosition(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 focus:outline-none shadow-2xs cursor-pointer"
+                >
+                  <option value="ALL">Tất cả vị trí</option>
+                  {availablePositions.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Range Pills: 7 ngày, 30 ngày, Tất cả */}
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-[11px] font-bold border border-slate-300 dark:border-slate-700 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setChartTimeRange('7D')}
+                  className={`px-2.5 py-1 rounded-lg transition ${chartTimeRange === '7D'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
+                >
+                  7 ngày
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartTimeRange('30D')}
+                  className={`px-2.5 py-1 rounded-lg transition ${chartTimeRange === '30D'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
+                >
+                  30 ngày
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartTimeRange('ALL')}
+                  className={`px-2.5 py-1 rounded-lg transition ${chartTimeRange === 'ALL'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
+                >
+                  Tất cả
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Line Chart */}
+          <div className="relative w-full pt-1 flex-1 flex flex-col justify-center">
+            {chartData.length === 0 ? (
+              <div className="h-[180px] flex flex-col items-center justify-center text-slate-400 text-xs space-y-1.5 bg-slate-50/60 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                <TrendingUp className="w-6 h-6 text-slate-300 dark:text-slate-600 stroke-1" />
+                <span>Chưa có dữ liệu phỏng vấn cho vị trí và thời gian này</span>
+              </div>
+            ) : (
+              <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-auto overflow-visible select-none">
+                {/* Horizontal Grid lines 0, 20, 40, 60, 80, 100 */}
+                {[100, 80, 60, 40, 20, 0].map((val) => {
+                  const y = padTop + plotHeight - (val / 100) * plotHeight;
+                  return (
+                    <g key={val}>
+                      <line
+                        x1={padLeft}
+                        y1={y}
+                        x2={svgWidth - padRight}
+                        y2={y}
+                        stroke="currentColor"
+                        className="text-slate-200/90 dark:text-slate-700/80"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={padLeft - 6}
+                        y={y + 3}
+                        textAnchor="end"
+                        className="text-[9px] fill-slate-400 font-semibold"
+                      >
+                        {val}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Solid Blue line */}
+                {solidLinePath && (
+                  <path
+                    d={solidLinePath}
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+
+                {/* Dashed line to in-progress point */}
+                {dashedLinePath && (
+                  <path
+                    d={dashedLinePath}
+                    fill="none"
+                    stroke="#60A5FA"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                    strokeLinecap="round"
+                  />
+                )}
+
+                {/* Points */}
+                {points.map((p, idx) => {
+                  const isFinished = p.score !== null;
+
+                  return (
+                    <g key={idx}>
+                      {/* Score Label above point */}
+                      <text
+                        x={p.x}
+                        y={p.y - 7}
+                        textAnchor="middle"
+                        className="text-[10px] font-black fill-slate-800 dark:fill-slate-200"
+                      >
+                        {isFinished ? p.score : '—'}
+                      </text>
+
+                      {/* Point circle */}
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={4}
+                        className={
+                          isFinished
+                            ? 'fill-white stroke-blue-600 stroke-[2.5]'
+                            : 'fill-white stroke-slate-400 stroke-[2] stroke-dasharray-[2,2]'
+                        }
+                      />
+
+                      {/* X-axis date label */}
+                      <text
+                        x={p.x}
+                        y={svgHeight - 10}
+                        textAnchor="middle"
+                        className="text-[9px] font-semibold fill-slate-400 dark:fill-slate-500"
+                      >
+                        {p.date}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
+
+            {/* Legend below chart */}
+            <div className="flex items-center justify-center gap-4 text-[11px] font-medium text-slate-500 pt-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
+                <span>Đã có điểm</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 border-b-2 border-dashed border-blue-400 inline-block" />
+                <span>Chưa có điểm</span>
+              </span>
+            </div>
+          </div>
+
+          {/* 2 Metric Stats Boxes theo bộ lọc biểu đồ */}
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            {/* Box 1: Điểm trung bình */}
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 shadow-xs hover:shadow-sm space-y-1 transition-all">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block leading-tight">
+                Điểm trung bình (các phiên đã chấm)
+              </span>
+              <div className="flex items-baseline gap-2 pt-1">
+                <div className="flex items-baseline gap-0.5">
+                  <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                    {chartAvgScore}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">/100</span>
+                </div>
+                {chartScoreTrend !== null && chartScoreTrend !== 0 && (
+                  <span className={`text-xs font-bold flex items-center gap-0.5 ${chartScoreTrend > 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-500 dark:text-rose-400'
+                    }`}>
+                    {chartScoreTrend > 0 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (
+                      <TrendingDown className="w-3 h-3" />
+                    )}
+                    <span>{chartScoreTrend > 0 ? `+${chartScoreTrend}` : chartScoreTrend}</span>
                   </span>
                 )}
               </div>
-
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {todayChallenge?.status === 'COMPLETED'
-                  ? 'Chúc mừng bạn! Bạn đã hoàn thành các thuật ngữ của thử thách hôm nay và duy trì chuỗi học tập.'
-                  : `Hệ thống đã tổng hợp ${todayChallenge?.itemCount || 5} thuật ngữ Flashcard bám sát vị trí mục tiêu để ôn luyện hôm nay.`}
-              </p>
-
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-                <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                  Chủ đề: {todayChallenge?.title || currentTopic}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Số lượng: {todayChallenge?.itemCount || 5} thẻ • Thời gian ước tính: 5 phút
-                </div>
-              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (todayChallenge?.id) {
-                  navigate(`/flashcards/challenge/${todayChallenge.id}`);
-                } else {
-                  navigate('/flashcards');
-                }
-              }}
-              className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-md shadow-brand-600/20 active:scale-95 transition cursor-pointer"
-            >
-              {todayChallenge?.status === 'COMPLETED'
-                ? 'Xem lại thử thách'
-                : todayChallenge?.status === 'IN_PROGRESS'
-                ? 'Tiếp tục thử thách'
-                : 'Bắt đầu thử thách ngay'}
-            </button>
+            {/* Box 2: Tổng số phiên đã chấm with Circular Progress */}
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 shadow-xs hover:shadow-sm flex items-center justify-between transition-all">
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block leading-tight">
+                  Tổng số phiên đã chấm
+                </span>
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white pt-1 block">
+                  {chartCompletedCount}/{chartTotalCount}
+                </span>
+              </div>
+
+              {/* Circular SVG Donut Progress */}
+              <div className="relative w-10 h-10 shrink-0">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r={circleRadius}
+                    className="stroke-slate-200 dark:stroke-slate-700"
+                    strokeWidth="3.5"
+                    fill="none"
+                  />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r={circleRadius}
+                    className="stroke-blue-600 transition-all duration-500"
+                    strokeWidth="3.5"
+                    strokeDasharray={circleCircumference}
+                    strokeDashoffset={chartStrokeDashoffset}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+              </div>
+            </div>
           </div>
         </div>
       </div>

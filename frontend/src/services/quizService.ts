@@ -27,6 +27,7 @@ export interface QuizItem {
   targetPosition?: string;
   durationMinutes: number;
   totalQuestions: number;
+  passingScore?: number;
   isActive?: boolean;
   createdAt: string;
   updatedAt?: string;
@@ -99,6 +100,8 @@ export interface QuizResultResponse {
   topic?: string;
   mode: 'PRACTICE' | 'EXAM';
   score: number;
+  passingScore?: number;
+  isPassed?: boolean;
   totalQuestions: number;
   totalCorrect: number;
   timeSpentSeconds: number;
@@ -115,6 +118,8 @@ export interface QuizAttemptHistoryItem {
   topic?: string;
   mode: 'PRACTICE' | 'EXAM';
   score?: number | null;
+  passingScore?: number;
+  isPassed?: boolean;
   totalQuestions: number;
   totalCorrect: number;
   durationMinutes?: number;

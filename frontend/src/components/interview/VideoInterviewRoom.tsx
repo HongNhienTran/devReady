@@ -7,31 +7,39 @@ import {
   Sparkles,
   ChevronRight,
   Clock,
-  HelpCircle,
   BrainCircuit,
-  Flame,
-  Maximize,
   AlertTriangle,
-  Sliders,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
-import { prepareITQuestionForSpeech } from '@/utils/itSpeechPhonetics';
+import { useVoiceActivityDetection } from '@/hooks/useVoiceActivityDetection';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
+import { FormattedInterviewContent } from './FormattedInterviewContent';
 
 interface VideoInterviewRoomProps {
   session: InterviewSession;
   currentQuestion: InterviewQuestion | null;
   streamingText: string;
   isStreaming: boolean;
-  onSubmitAnswer: (answerText: string, durationSeconds: number) => Promise<void>;
+  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK', voice?: string) => Promise<void>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
   violationCount?: number;
   focusScore?: number;
   isFullscreen?: boolean;
   onVisionMetricsUpdate?: (focusScore: number, attireScore: number) => void;
+  isTerminated?: boolean;
+  transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
+  voice?: string;
+}
+
+interface SpeechQueueItem {
+  id: string;
+  text: string;
+  audioUrl?: string;
+  isBridge?: boolean;
 }
 
 export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
@@ -46,7 +54,11 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   focusScore = 100,
   isFullscreen = true,
   onVisionMetricsUpdate,
+  isTerminated = false,
+  transitionData,
+  voice,
 }) => {
+  const selectedVoice = voice || 'vi-VN-HoaiMyNeural';
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -69,22 +81,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const finalTranscriptRef = useRef<string>('');
   const isAiSpeakingRef = useRef<boolean>(false);
   const speakCooldownTimerRef = useRef<any>(null);
-  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const lastSpokenQuestionIdRef = useRef<string | null>(null);
-  const [activeVoiceName, setActiveVoiceName] = useState<string>('');
-  const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>(() => {
-    return localStorage.getItem('devie_tts_voice_uri') || '';
-  });
-  const [speechRate, setSpeechRate] = useState<number>(() => {
-    const saved = localStorage.getItem('devie_tts_rate');
-    return saved ? parseFloat(saved) : 0.95;
-  });
-  const [enablePhonetics, setEnablePhonetics] = useState<boolean>(() => {
-    const saved = localStorage.getItem('devie_tts_phonetics');
-    return saved !== null ? saved === 'true' : true;
-  });
-  const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
-
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioBlobUrlRef = useRef<string | null>(null);
+  const audioBlobCacheRef = useRef<Map<string, Blob>>(new Map());
   const [isMicOn, setIsMicOn] = useState<boolean>(true);
   const [micVolume, setMicVolume] = useState<number>(0);
   const [transcriptText, setTranscriptText] = useState<string>('');
@@ -94,6 +94,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const [isRecognizing, setIsRecognizing] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
+  const [conversationalBridgeText, setConversationalBridgeText] = useState<string | null>(null);
+  const speechQueueRef = useRef<SpeechQueueItem[]>([]);
+  const isProcessingQueueRef = useRef<boolean>(false);
+  const lastSpokenBridgeTextRef = useRef<string | null>(null);
 
   useEffect(() => {
     isMicOnRef.current = isMicOn;
@@ -282,212 +286,285 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     return () => clearInterval(timer);
   }, [currentQuestion?.id]);
 
-  // Tự động tải và đồng bộ danh sách giọng nói của hệ thống/trình duyệt
-  useEffect(() => {
-    if (!('speechSynthesis' in window)) return;
-    const syncVoices = () => {
-      const v = window.speechSynthesis.getVoices();
-      if (v && v.length > 0) {
-        voicesRef.current = v;
-        const best = pickOptimalVoice(currentQuestion?.content || 'Xin chào');
-        if (best) {
-          setActiveVoiceName(best.name);
-        }
-      }
-    };
 
-    syncVoices();
-    window.speechSynthesis.onvoiceschanged = syncVoices;
 
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.onvoiceschanged = null;
-      }
-    };
-  }, [currentQuestion?.content]);
-
-  // Lựa chọn giọng đọc AI tối ưu cho câu hỏi CNTT
-  const pickOptimalVoice = (text: string): SpeechSynthesisVoice | null => {
-    if (!('speechSynthesis' in window)) return null;
-    const voices =
-      voicesRef.current.length > 0
-        ? voicesRef.current
-        : window.speechSynthesis.getVoices();
-
-    if (!voices || voices.length === 0) return null;
-
-    // 1. Nếu người dùng đã chỉ định giọng đọc cụ thể trong menu Tùy chỉnh
-    if (selectedVoiceURI) {
-      const userSelected = voices.find(
-        (v) => v.voiceURI === selectedVoiceURI || v.name === selectedVoiceURI
-      );
-      if (userSelected) return userSelected;
-    }
-
-    const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(text);
-
-    // Nếu câu hỏi hoàn toàn bằng tiếng Anh: chọn giọng tiếng Anh chuẩn Natural / Google
-    if (!hasVietnamese) {
-      const enVoice =
-        voices.find(
-          (v) =>
-            v.lang.toLowerCase().startsWith('en') &&
-            (v.name.includes('Natural') || v.name.includes('Online') || v.name.includes('Neural'))
-        ) ||
-        voices.find(
-          (v) =>
-            v.lang.toLowerCase().startsWith('en') &&
-            v.name.toLowerCase().includes('google')
-        ) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-
-      if (enVoice) return enVoice;
-    }
-
-    // Câu hỏi tiếng Việt chứa thuật ngữ tiếng Anh:
-    const viVoices = voices.filter((v) =>
-      v.lang.toLowerCase().replace('_', '-').startsWith('vi')
-    );
-
-    if (viVoices.length > 0) {
-      // 1. Ưu tiên cao nhất: Microsoft HoaiMy Online (Natural) hoặc NamMinh Online (Natural)
-      // Giọng Azure Neural hỗ trợ song ngữ tự nhiên, phát âm từ vựng tiếng Anh CNTT chuẩn xác
-      const naturalVoice = viVoices.find(
-        (v) =>
-          v.name.includes('Natural') ||
-          v.name.includes('Online') ||
-          v.name.includes('Neural') ||
-          v.name.toLowerCase().includes('hoaimy') ||
-          v.name.toLowerCase().includes('namminh')
-      );
-      if (naturalVoice) return naturalVoice;
-
-      // 2. Ưu tiên thứ hai: Google tiếng Việt
-      const googleVoice = viVoices.find((v) =>
-        v.name.toLowerCase().includes('google')
-      );
-      if (googleVoice) return googleVoice;
-
-      // 3. Fallback giọng tiếng Việt có sẵn
-      return viVoices[0];
-    }
-
-    // Fallback nếu không có giọng tiếng Việt
-    return voices.find((v) => v.lang.toLowerCase().startsWith('en')) || voices[0] || null;
-  };
-
-  // Phát câu mẫu thử nghiệm cấu hình giọng đọc
-  const speakSampleTest = () => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const sampleText =
-      'Xin chào! Bạn có thể giải thích sự khác biệt giữa Value type và Reference type trong C# và ASP.NET Core không?';
-    const processed = prepareITQuestionForSpeech(sampleText, enablePhonetics);
-    const utterance = new SpeechSynthesisUtterance(processed);
-    const selectedVoice = pickOptimalVoice(sampleText);
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
-      utterance.lang = selectedVoice.lang;
-    } else {
-      utterance.lang = 'vi-VN';
-    }
-    utterance.rate = speechRate;
-    utterance.pitch = 1.0;
-    window.speechSynthesis.speak(utterance);
-  };
-
-  // 4. AI TTS Pronounce Question - Tự động tắt mic khi bot đọc và chỉ bắt đầu thu sau khi bot đọc xong
-  const speakQuestion = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
+  const handleSpeechFinish = () => {
+    setIsAiSpeaking(false);
     if (speakCooldownTimerRef.current) {
       clearTimeout(speakCooldownTimerRef.current);
     }
-    window.speechSynthesis.cancel();
+    // Đặt độ trễ 450ms để loa tắt hẳn và triệt tiêu âm vang phòng trước khi mở lại mic
+    speakCooldownTimerRef.current = setTimeout(() => {
+      isAiSpeakingRef.current = false;
+      // Bắt đầu thu âm câu trả lời của ứng viên sau khi bot đã đọc xong
+      if (isMicOnRef.current && isComponentMounted.current) {
+        try {
+          recognitionRef.current?.start();
+          setIsRecognizing(true);
+        } catch {}
+      }
+    }, 450);
+  };
 
-    // Khóa mic ngay lập tức trước khi loa phát âm thanh
-    isAiSpeakingRef.current = true;
-    setIsAiSpeaking(true);
+  // Trình phát âm thanh Edge-TTS Neural chuẩn hóa (trả về Promise đợi đọc xong hoàn toàn onended)
+  const playAudioPromise = (text: string, directAudioUrl?: string): Promise<void> => {
+    return new Promise<void>(async (resolve) => {
+      if (speakCooldownTimerRef.current) {
+        clearTimeout(speakCooldownTimerRef.current);
+      }
 
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      setIsRecognizing(false);
-    }
+      if (currentAudioRef.current) {
+        try {
+          currentAudioRef.current.pause();
+          currentAudioRef.current.currentTime = 0;
+        } catch {}
+        currentAudioRef.current = null;
+      }
+      if (audioBlobUrlRef.current) {
+        URL.revokeObjectURL(audioBlobUrlRef.current);
+        audioBlobUrlRef.current = null;
+      }
 
-    // Chuẩn hóa thuật ngữ CNTT bằng từ điển âm vị tự nhiên và lựa chọn giọng đọc AI chuẩn nhất
-    const processedText = prepareITQuestionForSpeech(text, enablePhonetics);
-    const utterance = new SpeechSynthesisUtterance(processedText);
-    const selectedVoice = pickOptimalVoice(text);
-
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
-      utterance.lang = selectedVoice.lang;
-      setActiveVoiceName(selectedVoice.name);
-    } else {
-      utterance.lang = 'vi-VN';
-    }
-
-    utterance.rate = speechRate;
-    utterance.pitch = 1.0;
-
-    utterance.onstart = () => {
+      // Khóa mic ngay lập tức trước khi loa phát âm thanh
       isAiSpeakingRef.current = true;
       setIsAiSpeaking(true);
+
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
         } catch {}
         setIsRecognizing(false);
       }
-    };
 
-    const handleSpeechFinish = () => {
-      setIsAiSpeaking(false);
-      if (speakCooldownTimerRef.current) {
-        clearTimeout(speakCooldownTimerRef.current);
-      }
-      // Đặt độ trễ 450ms để loa tắt hẳn và triệt tiêu âm vang phòng trước khi mở lại mic
-      speakCooldownTimerRef.current = setTimeout(() => {
-        isAiSpeakingRef.current = false;
-        // Bắt đầu thu âm câu trả lời của ứng viên sau khi bot đã đọc xong
-        if (isMicOnRef.current && isComponentMounted.current) {
-          try {
-            recognitionRef.current?.start();
-            setIsRecognizing(true);
-          } catch {}
+      let isResolved = false;
+      const onDone = () => {
+        if (isResolved) return;
+        isResolved = true;
+        if (audioBlobUrlRef.current) {
+          URL.revokeObjectURL(audioBlobUrlRef.current);
+          audioBlobUrlRef.current = null;
         }
-      }, 450);
-    };
+        currentAudioRef.current = null;
+        resolve();
+      };
 
-    utterance.onend = handleSpeechFinish;
-    utterance.onerror = handleSpeechFinish;
+      const cacheKey = `${selectedVoice}|${text}`;
+      let srcUrl = '';
 
-    window.speechSynthesis.speak(utterance);
+      // 1. Kiểm tra cache Blob
+      const cachedBlob = audioBlobCacheRef.current.get(cacheKey);
+      if (cachedBlob && cachedBlob.size > 500) {
+        srcUrl = URL.createObjectURL(cachedBlob);
+        audioBlobUrlRef.current = srcUrl;
+      } else {
+        // 2. Thử tải Blob qua POST
+        try {
+          const audioBlob = await interviewService.getTtsAudioStream(text, selectedVoice);
+          if (audioBlob && audioBlob.size > 500) {
+            audioBlobCacheRef.current.set(cacheKey, audioBlob);
+            srcUrl = URL.createObjectURL(audioBlob);
+            audioBlobUrlRef.current = srcUrl;
+          }
+        } catch (err) {
+          console.warn('>>> Tải TTS blob qua POST gặp sự cố, chuyển sang direct streaming GET:', err);
+        }
+      }
+
+      // 3. Fallback sang streaming URL trực tiếp nếu không lấy được Blob
+      if (!srcUrl) {
+        const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+        if (directAudioUrl) {
+          srcUrl = directAudioUrl.startsWith('http') ? directAudioUrl : `${baseURL}${directAudioUrl}`;
+        } else {
+          srcUrl = `${baseURL}/interviews/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(selectedVoice)}`;
+        }
+      }
+
+      try {
+        const audio = new Audio(srcUrl);
+        currentAudioRef.current = audio;
+
+        audio.onended = () => {
+          onDone();
+        };
+
+        audio.onerror = (e) => {
+          console.warn('>>> Lỗi thẻ Audio phát giọng nói:', e);
+          onDone();
+        };
+
+        await audio.play();
+      } catch (playErr) {
+        console.warn('>>> Trình duyệt chặn tự động phát Audio:', playErr);
+        onDone();
+      }
+    });
+  };
+
+  // Quản lý hàng đợi phát âm thanh tuần tự (FIFO Speech Playlist Queue)
+  // Đảm bảo lời đệm (conversational bridge) luôn được đọc trọn vẹn trước câu hỏi tiếp theo
+  const clearSpeechQueue = () => {
+    speechQueueRef.current = [];
+    isProcessingQueueRef.current = false;
+    if (speakCooldownTimerRef.current) {
+      clearTimeout(speakCooldownTimerRef.current);
+    }
+    if (currentAudioRef.current) {
+      try {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.currentTime = 0;
+      } catch {}
+      currentAudioRef.current = null;
+    }
+    if (audioBlobUrlRef.current) {
+      URL.revokeObjectURL(audioBlobUrlRef.current);
+      audioBlobUrlRef.current = null;
+    }
+    setConversationalBridgeText(null);
+    setIsAiSpeaking(false);
+    isAiSpeakingRef.current = false;
+  };
+
+  const processSpeechQueue = async () => {
+    if (isProcessingQueueRef.current) return;
+    isProcessingQueueRef.current = true;
+
+    try {
+      while (speechQueueRef.current.length > 0) {
+        const item = speechQueueRef.current.shift()!;
+        if (item.isBridge) {
+          setConversationalBridgeText(item.text);
+        } else {
+          setConversationalBridgeText(null);
+        }
+
+        await playAudioPromise(item.text, item.audioUrl);
+
+        if (item.isBridge) {
+          setConversationalBridgeText(null);
+        }
+      }
+    } finally {
+      isProcessingQueueRef.current = false;
+      setConversationalBridgeText(null);
+      handleSpeechFinish();
+    }
+  };
+
+  const enqueueSpeech = (item: SpeechQueueItem) => {
+    speechQueueRef.current.push(item);
+    if (!isProcessingQueueRef.current) {
+      processSpeechQueue();
+    }
+  };
+
+  const replayCurrentQuestion = () => {
+    if (!currentQuestion?.content) return;
+    clearSpeechQueue();
+    enqueueSpeech({
+      id: `replay-${Date.now()}`,
+      text: currentQuestion.content,
+      isBridge: false,
+    });
   };
 
   useEffect(() => {
     return () => {
-      if (speakCooldownTimerRef.current) {
-        clearTimeout(speakCooldownTimerRef.current);
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      isAiSpeakingRef.current = false;
+      clearSpeechQueue();
     };
   }, []);
+
+  // Lắng nghe lời đệm chuyển tiếp ngữ cảnh đàm thoại từ Server
+  useEffect(() => {
+    if (transitionData?.transitionText) {
+      const text = transitionData.transitionText.trim();
+      if (text && lastSpokenBridgeTextRef.current !== text) {
+        lastSpokenBridgeTextRef.current = text;
+        enqueueSpeech({
+          id: `bridge-${transitionData.timestamp || Date.now()}`,
+          text,
+          audioUrl: transitionData.transitionAudioUrl,
+          isBridge: true,
+        });
+      }
+    }
+  }, [transitionData?.timestamp, transitionData?.transitionText, transitionData?.transitionAudioUrl]);
 
   useEffect(() => {
     if (currentQuestion?.id && currentQuestion?.content && !isStreaming) {
       if (lastSpokenQuestionIdRef.current !== currentQuestion.id) {
         lastSpokenQuestionIdRef.current = currentQuestion.id;
-        speakQuestion(currentQuestion.content);
+        enqueueSpeech({
+          id: currentQuestion.id,
+          text: currentQuestion.content,
+          isBridge: false,
+        });
       }
     }
   }, [currentQuestion?.id, currentQuestion?.content, isStreaming]);
 
-  const toggleMic = () => {
+  // Pre-fetch sớm với đúng voice đang được chọn (đồng nhất 100%, không lẫn giọng)
+  useEffect(() => {
+    if (!session?.questions || session.questions.length === 0) return;
+    session.questions.slice(0, 2).forEach((q) => {
+      const cacheKey = `${selectedVoice}|${q.content}`;
+      if (q?.content && !audioBlobCacheRef.current.has(cacheKey)) {
+        interviewService.getTtsAudioStream(q.content, selectedVoice)
+          .then((blob) => {
+            if (blob && blob.size > 500) {
+              audioBlobCacheRef.current.set(cacheKey, blob);
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  }, [session?.id, selectedVoice]);
+
+  // Pre-fetch câu hỏi tiếp theo theo đúng voice đang chọn
+  useEffect(() => {
+    if (!session?.questions || session.questions.length === 0 || !currentQuestion?.id) return;
+    const currentIdx = session.questions.findIndex((q) => q.id === currentQuestion.id);
+    if (currentIdx >= 0 && currentIdx + 1 < session.questions.length) {
+      const nextQ = session.questions[currentIdx + 1];
+      const cacheKey = `${selectedVoice}|${nextQ.content}`;
+      if (nextQ?.content && !audioBlobCacheRef.current.has(cacheKey)) {
+        interviewService.getTtsAudioStream(nextQ.content, selectedVoice)
+          .then((blob) => {
+            if (blob && blob.size > 500) {
+              audioBlobCacheRef.current.set(cacheKey, blob);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }, [currentQuestion?.id, session?.questions, selectedVoice]);
+
+  // 2.1. Voice Activity Detection (VAD) - Tự động nhận biết ứng viên ngưng nói 8s để chuyển câu
+  const handleAutoSubmitBySilence = async () => {
+    if (isSubmitting || isTerminated) return;
+    const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
+    if (!combinedAnswer.trim()) return;
+
+    lastSpokenBridgeTextRef.current = null;
+    clearSpeechQueue();
+
+    await onSubmitAnswer(combinedAnswer, questionDuration, 'VAD_SILENCE', selectedVoice);
+    finalTranscriptRef.current = '';
+    setTranscriptText('');
+    setCodeSnippet('');
+    setShowCodeInput(false);
+  };
+
+  const vad = useVoiceActivityDetection({
+    enabled: !isAiSpeaking && !isStreaming && !isSubmitting && isMicOn && !isTerminated,
+    micVolume,
+    transcriptText,
+    volumeThreshold: 12,
+    silenceSeconds: 8,
+    onSilenceComplete: handleAutoSubmitBySilence,
+  });
+
+    const toggleMic = () => {
     if (isMicOn) {
       if (recognitionRef.current) {
         try {
@@ -510,17 +587,14 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
-    if (speakCooldownTimerRef.current) {
-      clearTimeout(speakCooldownTimerRef.current);
-    }
-    window.speechSynthesis.cancel();
-    isAiSpeakingRef.current = false;
-    setIsAiSpeaking(false);
+    lastSpokenBridgeTextRef.current = null;
+    clearSpeechQueue();
 
     const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
     if (!combinedAnswer.trim()) return;
 
-    await onSubmitAnswer(combinedAnswer, questionDuration);
+    vad.resetSilenceTimer();
+    await onSubmitAnswer(combinedAnswer, questionDuration, 'MANUAL_CLICK', selectedVoice);
     finalTranscriptRef.current = '';
     setTranscriptText('');
     setCodeSnippet('');
@@ -529,16 +603,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
   const handleSkip = async () => {
     if (isSubmitting) return;
-    if (speakCooldownTimerRef.current) {
-      clearTimeout(speakCooldownTimerRef.current);
-    }
-    window.speechSynthesis.cancel();
-    isAiSpeakingRef.current = false;
-    setIsAiSpeaking(false);
+    lastSpokenBridgeTextRef.current = null;
+    clearSpeechQueue();
 
     const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
     const text = combinedAnswer.trim() ? combinedAnswer : 'Tôi xin phép chuyển sang câu hỏi tiếp theo.';
-    await onSubmitAnswer(text, questionDuration);
+    await onSubmitAnswer(text, questionDuration, 'MANUAL_CLICK', selectedVoice);
     finalTranscriptRef.current = '';
     setTranscriptText('');
     setCodeSnippet('');
@@ -546,16 +616,21 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   };
 
   const handleFinish = async () => {
-    if (speakCooldownTimerRef.current) {
-      clearTimeout(speakCooldownTimerRef.current);
-    }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    isAiSpeakingRef.current = false;
-    setIsAiSpeaking(false);
+    clearSpeechQueue();
     await onFinishInterview();
   };
+
+  useEffect(() => {
+    if (isTerminated) {
+      clearSpeechQueue();
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {}
+      }
+      setIsRecognizing(false);
+    }
+  }, [isTerminated]);
 
   const formatTimer = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -565,9 +640,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5 w-full max-w-full overflow-x-hidden box-border">
-      {/* Top Stage & Progress Header */}
+      {/* Top Header - Chỉ hiển thị thông tin số thứ tự câu hỏi, không hiển thị giai đoạn FSM */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4 min-w-0">
-        {/* Left: Current Stage Badge */}
+        {/* Left: Question Counter Header */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold shrink-0">
             <BrainCircuit className="w-5 h-5" />
@@ -575,38 +650,28 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
-                Giai đoạn phỏng vấn FSM
+                {session.position} ({session.level})
               </span>
-              {currentQuestion?.category && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                  {currentQuestion.category}
-                </span>
-              )}
-              {currentQuestion?.isFollowUp && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                  <Flame className="w-3 h-3 fill-current" /> Hỏi Xoáy Deep-Dive
-                </span>
-              )}
             </div>
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
-              {session.currentStageTitle || session.currentStage}
+              Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
             </h2>
           </div>
         </div>
 
         {/* Right: Progress Meter, Timer & Finish Button */}
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          {/* F11 Anti-Cheat Indicator */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <Maximize className="w-3.5 h-3.5 text-brand-500" />
-            <span>F11 Toàn màn hình</span>
-            {violationCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3 text-rose-500" />
-                Vi phạm: {violationCount}/3
-              </span>
-            )}
-          </div>
+          {/* Cảnh báo vi phạm nếu có */}
+          {violationCount > 0 && !isSubmitting && (
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold ${
+              isTerminated || violationCount >= 3
+                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+            }`}>
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+              <span>Vi phạm: {violationCount}/3 {isTerminated || violationCount >= 3 ? '(Đình chỉ)' : ''}</span>
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Clock className="w-4 h-4 text-brand-500" />
@@ -655,6 +720,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             />
           </div>
 
+          {/* Devie Conversational Bridge Floating Speech Bubble */}
+          {conversationalBridgeText && (
+            <div className="absolute bottom-16 left-4 right-4 z-20 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-brand-500/40 backdrop-blur-md text-xs sm:text-sm text-brand-200 shadow-xl animate-fadeIn">
+              <p className="line-clamp-2 font-medium">{conversationalBridgeText}</p>
+            </div>
+          )}
+
           {/* Devie Dynamic Speech Wave Indicator */}
           <div className="mt-5 flex items-center gap-1.5">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((bar) => (
@@ -670,45 +742,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             ))}
           </div>
 
-          {/* Devie Name & Role Badge */}
-          <div className="absolute bottom-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/85 border border-slate-800 backdrop-blur-md flex items-center gap-2 text-xs text-white shadow-md">
-            <span className="w-2.5 h-2.5 rounded-full bg-brand-400 animate-ping" />
-            <span className="font-bold text-sm">Devie</span>
-            <span className="text-[11px] text-brand-300 font-medium">(AI Technical Lead)</span>
-            {activeVoiceName && (
-              <span
-                className="hidden sm:inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20"
-                title={`Công nghệ giọng đọc: ${activeVoiceName}`}
-              >
-                <Volume2 className="w-3 h-3" />
-                {activeVoiceName.includes('Natural') || activeVoiceName.includes('Online')
-                  ? 'Giọng Natural CNTT'
-                  : activeVoiceName.includes('Google')
-                  ? 'Google Voice CNTT'
-                  : 'Giọng đọc CNTT'}
-              </span>
-            )}
-          </div>
-
-          {/* Top-Right Controls: Voice Settings & Re-play Button */}
+          {/* Top-Right Controls: Re-play Question Button */}
           <div className="absolute top-4 right-4 flex items-center gap-2 z-20">
-            <button
-              type="button"
-              onClick={() => setShowVoiceSettings((prev) => !prev)}
-              title="Cài đặt giọng đọc AI (Phát âm CNTT, tốc độ, chọn voice)"
-              className={`p-3 rounded-2xl border transition shadow-sm cursor-pointer ${
-                showVoiceSettings
-                  ? 'bg-brand-600 border-brand-500 text-white'
-                  : 'bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white'
-              }`}
-            >
-              <Sliders className="w-4 h-4" />
-            </button>
-
             {currentQuestion && (
               <button
                 type="button"
-                onClick={() => speakQuestion(currentQuestion.content)}
+                onClick={replayCurrentQuestion}
                 title="Nghe lại câu hỏi"
                 className="p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition shadow-sm cursor-pointer"
               >
@@ -716,132 +755,6 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               </button>
             )}
           </div>
-
-          {/* Voice Settings Popover */}
-          {showVoiceSettings && (
-            <div className="absolute top-16 right-4 z-30 w-80 sm:w-92 p-4 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-xl text-xs text-slate-200 space-y-3.5 animate-fadeIn">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <div className="flex items-center gap-2 font-bold text-white text-xs">
-                  <Sliders className="w-3.5 h-3.5 text-brand-400" />
-                  <span>Tùy chỉnh giọng đọc AI Devie</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowVoiceSettings(false)}
-                  className="text-slate-400 hover:text-white text-sm cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Voice Selection */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-300">
-                  Chọn giọng đọc:
-                </label>
-                <select
-                  value={selectedVoiceURI}
-                  onChange={(e) => {
-                    setSelectedVoiceURI(e.target.value);
-                    localStorage.setItem('devie_tts_voice_uri', e.target.value);
-                    const matched = voicesRef.current.find(
-                      (v) => v.voiceURI === e.target.value || v.name === e.target.value
-                    );
-                    if (matched) setActiveVoiceName(matched.name);
-                  }}
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] text-white focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  <option value="">-- Tự động chọn giọng tối ưu nhất --</option>
-                  {voicesRef.current.map((v) => (
-                    <option key={v.voiceURI || v.name} value={v.voiceURI || v.name}>
-                      {v.name} ({v.lang})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Phonetics Mode */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-300">
-                  Phát âm thuật ngữ CNTT:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEnablePhonetics(true);
-                      localStorage.setItem('devie_tts_phonetics', 'true');
-                    }}
-                    className={`px-2.5 py-1.5 rounded-xl text-center text-[11px] font-bold border transition cursor-pointer ${
-                      enablePhonetics
-                        ? 'bg-brand-500/20 text-brand-300 border-brand-500/50'
-                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
-                    }`}
-                  >
-                    Chuẩn hóa âm vị CNTT
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEnablePhonetics(false);
-                      localStorage.setItem('devie_tts_phonetics', 'false');
-                    }}
-                    className={`px-2.5 py-1.5 rounded-xl text-center text-[11px] font-bold border transition cursor-pointer ${
-                      !enablePhonetics
-                        ? 'bg-brand-500/20 text-brand-300 border-brand-500/50'
-                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
-                    }`}
-                  >
-                    Giữ tiếng Anh gốc
-                  </button>
-                </div>
-                <p className="text-[10px] text-slate-400 leading-normal">
-                  {enablePhonetics
-                    ? '✓ Tự động đọc chuẩn: C# (Si Sáp), .NET (Đót Nét), Value type (Va-liu thai), Interface (In-tơ-phây)...'
-                    : 'Giữ nguyên văn bản tiếng Anh gốc cho các voice hỗ trợ đọc trực tiếp.'}
-                </p>
-              </div>
-
-              {/* Speed Slider/Buttons */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-slate-300">Tốc độ đọc:</span>
-                  <span className="font-bold text-brand-400">{speechRate}x</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {[0.85, 0.95, 1.05].map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      onClick={() => {
-                        setSpeechRate(rate);
-                        localStorage.setItem('devie_tts_rate', rate.toString());
-                      }}
-                      className={`flex-1 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                        speechRate === rate
-                          ? 'bg-brand-600 text-white border-brand-400'
-                          : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
-                      }`}
-                    >
-                      {rate === 0.85 ? 'Chậm' : rate === 0.95 ? 'Vừa' : 'Nhanh'} ({rate}x)
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Test Button */}
-              <div className="pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={speakSampleTest}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>Nghe thử câu mẫu C# & .NET</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* 1.2. Candidate Webcam Feed Box */}
@@ -864,16 +777,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             isVisionReady={vision.isVisionReady}
             isSpeaking={!isAiSpeaking && isRecognizing && micVolume > 15}
             micVolume={micVolume}
-            isProctoringActive={true}
-            isFullscreen={isFullscreen}
-            violationCount={violationCount}
+            isProctoringActive={!isSubmitting}
+            isFullscreen={isFullscreen || isSubmitting}
+            violationCount={isSubmitting ? 0 : violationCount}
           />
-
-          {/* Candidate Name Badge */}
-          <div className="absolute bottom-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/85 border border-slate-800 backdrop-blur-md flex items-center gap-2 text-xs text-white shadow-md">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-            <span className="font-semibold text-sm">Bạn (Ứng viên)</span>
-          </div>
         </div>
       </div>
 
@@ -883,63 +790,32 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         <div className="lg:col-span-7 flex flex-col min-w-0 w-full">
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              {/* Header: Question Badge & Category */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div className="flex items-center gap-2">
+              {/* Header: Question Badge */}
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5 flex-wrap gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-600 dark:text-brand-400">
                     Câu hỏi #{currentQuestion?.orderIndex || session.currentQuestionIndex + 1}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    {currentQuestion?.category || 'Chuyên môn'}
-                  </span>
                 </div>
-
-                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50">
-                  {currentQuestion?.questionType || 'TECHNICAL'}
-                </span>
               </div>
 
               {/* Question Content with Typewriter support */}
               <div key={currentQuestion?.id || 'question-box'} className="space-y-3 animate-fadeIn">
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
-                  {streamingText || currentQuestion?.content || 'Đang chờ Devie đặt câu hỏi...'}
-                  {isStreaming && <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />}
+                  {isStreaming ? (
+                    <>
+                      <span>{streamingText}</span>
+                      <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
+                    </>
+                  ) : currentQuestion?.content ? (
+                    <FormattedInterviewContent content={currentQuestion.content} />
+                  ) : (
+                    'Đang chờ Devie đặt câu hỏi...'
+                  )}
                 </div>
-
-                {/* Expected keywords hints */}
-                {currentQuestion?.expectedKeywords && (
-                  <div className="pt-1">
-                    <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 mb-1.5">
-                      <Sparkles className="w-3 h-3 text-amber-400" /> Từ khóa gợi ý nên đề cập:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {currentQuestion.expectedKeywords.split(',').map((kw, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium"
-                        >
-                          {kw.trim()}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* STAR Response Tips */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-1.5 text-xs">
-              <div className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-brand-500" />
-                <span>Gợi ý trả lời chuẩn STAR:</span>
-              </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-500 dark:text-slate-400 text-[11px]">
-                <li><strong>S (Situation):</strong> Nêu bối cảnh & bài toán kỹ thuật.</li>
-                <li><strong>T (Task):</strong> Mục tiêu & trách nhiệm của bạn.</li>
-                <li><strong>A (Action):</strong> Giải pháp kỹ thuật & cách xử lý.</li>
-                <li><strong>R (Result):</strong> Kết quả đo lường (hiệu năng, metric).</li>
-              </ul>
-            </div>
           </div>
         </div>
 
@@ -947,10 +823,11 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         <div className="lg:col-span-5 flex flex-col min-w-0 w-full">
           <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-between space-y-3">
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              {/* Thanh tiêu đề có kích thước cố định (h-8), triệt tiêu hoàn toàn hiện tượng giật rung giao diện khi đếm ngược */}
+              <div className="flex items-center justify-between h-8 min-h-[32px] gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <Mic
-                    className={`w-4 h-4 ${
+                    className={`w-4 h-4 shrink-0 ${
                       isAiSpeaking
                         ? 'text-amber-500'
                         : isMicOn && isRecognizing
@@ -958,11 +835,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                         : 'text-slate-400'
                     }`}
                   />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                     Phụ Đề & Lời Nói Của Bạn
                   </h3>
                 </div>
-                <div className="flex items-center gap-2">
+
+                <div className="flex items-center gap-2 shrink-0 h-full">
+                  {/* Visualizer sóng âm nhỏ gọn */}
                   <div className="flex items-center gap-0.5 h-3">
                     {[1, 2, 3, 4].map((bar) => (
                       <span
@@ -975,23 +854,39 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                       />
                     ))}
                   </div>
-                  {isAiSpeaking ? (
-                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1 animate-pulse">
-                      <Volume2 className="w-3 h-3" /> Chờ bot đọc xong...
-                    </span>
-                  ) : isMicOn && isRecognizing ? (
-                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      Đang lắng nghe...
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-slate-400">
-                      {isMicOn ? 'Sẵn sàng' : 'Micro tắt'}
-                    </span>
-                  )}
+
+                  {/* Vùng trạng thái cố định chiều cao & căn phải, không làm vỡ layout */}
+                  <div className="flex items-center justify-end min-w-[130px] sm:min-w-[160px] h-full">
+                    {isAiSpeaking ? (
+                      <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1 animate-pulse truncate">
+                        <Volume2 className="w-3 h-3 shrink-0" /> Chờ bot đọc xong...
+                      </span>
+                    ) : vad.isCountingSilence && vad.silenceCountdown !== null && vad.silenceCountdown <= 8 ? (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/70 border border-brand-200 dark:border-brand-800 text-[11px] font-semibold text-brand-700 dark:text-brand-300 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-ping shrink-0" />
+                        <span className="tabular-nums font-bold">Nộp sau {vad.silenceCountdown}s</span>
+                      </div>
+                    ) : isMicOn && isRecognizing ? (
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+                        Đang lắng nghe...
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 truncate">
+                        {isMicOn ? 'Sẵn sàng' : 'Micro tắt'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {isAiSpeaking && (
+              {isTerminated && (
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400 animate-fadeIn">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                  <span>Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá 3 lần. Vui lòng xem báo cáo kết quả.</span>
+                </div>
+              )}
+
+              {isAiSpeaking && !isTerminated && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 animate-fadeIn">
                   <Volume2 className="w-3.5 h-3.5 shrink-0 animate-pulse text-amber-500" />
                   <span>AI Devie đang đọc câu hỏi. Micro sẽ tự động bật thu âm ngay sau khi Devie đọc xong.</span>
@@ -1001,16 +896,19 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               <textarea
                 rows={3}
                 value={transcriptText}
+                disabled={isSubmitting || isTerminated}
                 onChange={(e) => {
                   setTranscriptText(e.target.value);
                   finalTranscriptRef.current = e.target.value;
                 }}
                 placeholder={
-                  isAiSpeaking
+                  isTerminated
+                    ? 'Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế...'
+                    : isAiSpeaking
                     ? 'AI Devie đang đọc câu hỏi. Micro sẽ tự động bắt đầu thu âm sau khi Devie đọc xong...'
                     : 'Nói vào Micro hoặc gõ câu trả lời của bạn vào đây...'
                 }
-                className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 resize-none transition"
+                className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 resize-none transition disabled:opacity-50"
               />
 
               {/* Code Snippet Input Component */}
@@ -1027,10 +925,11 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 <button
                   type="button"
                   onClick={toggleMic}
+                  disabled={isSubmitting || isTerminated}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     isMicOn
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20'
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 disabled:opacity-50'
+                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 disabled:opacity-50'
                   }`}
                 >
                   {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
@@ -1040,8 +939,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 <button
                   type="button"
                   onClick={handleSkip}
-                  disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                  disabled={isSubmitting || isTerminated}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <span>Bỏ qua / Chuyển tiếp</span>
                   <ChevronRight className="w-4 h-4" />
@@ -1061,13 +960,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={isSubmitting || (!transcriptText.trim() && !codeSnippet.trim() && !isStreaming)}
+                disabled={isSubmitting || isTerminated || (!transcriptText.trim() && !codeSnippet.trim() && !isStreaming)}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 shadow-md shadow-brand-500/25 active:scale-98 transition disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
                     <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Đang chấm điểm...</span>
+                    <span>AI Devie đang trò chuyện...</span>
                   </>
                 ) : (
                   <>

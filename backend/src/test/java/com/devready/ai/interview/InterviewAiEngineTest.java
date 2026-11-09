@@ -90,7 +90,7 @@ class InterviewAiEngineTest {
     @Test
     @DisplayName("Should detect technical keywords and trigger Dynamic Follow-up (Hỏi xoáy)")
     void testEvaluateAnswerWithFollowUp() {
-        String answerWithRedis = "Trong dự án trước, tôi sử dụng Redis để làm Distributed Cache và giải quyết vấn đề nghẽn database.";
+        String answerWithRedis = "Trong dự án trước, tôi sử dụng Redis để làm Distributed Cache và giải quyết vấn đề nghẽn database khi có lượng lớn truy vấn đồng thời. Cụ thể tôi cấu hình cache-aside pattern kết hợp Redis cluster, đánh index tối ưu SQL query và xử lý bất đồng bộ async await bằng pipeline để giảm tải cho database chính, đảm bảo tính nhất quán dữ liệu.";
 
         AnswerEvaluationResult result = aiEngine.evaluateAnswer(
                 "Backend Engineer",
@@ -150,5 +150,35 @@ class InterviewAiEngineTest {
         assertFalse(report.getWeaknesses().isEmpty());
         assertNotNull(report.getStarBreakdown());
         assertNotNull(report.getActionPlan());
+    }
+
+    @Test
+    @DisplayName("Should classify WARM_UP to Communication, PROJECT_EXPERIENCE to Technical, and apply exact Video/Chat weights")
+    void testUnifiedScoringGroupingAndWeights() {
+        List<InterviewLogEntry> logs = List.of(
+                InterviewLogEntry.builder().questionIndex(1).questionType("WARM_UP").module("LEARNING_OWNERSHIP")
+                        .questionText("Giới thiệu").answerText("Em là lập trình viên Java").score(70.0f).build(),
+                InterviewLogEntry.builder().questionIndex(2).questionType("TECHNICAL").module("FUNDAMENTALS")
+                        .questionText("JVM").answerText("Heap và Stack").score(80.0f).build(),
+                InterviewLogEntry.builder().questionIndex(3).questionType("TECHNICAL").module("PROJECT_EXPERIENCE")
+                        .questionText("Dự án").answerText("Thiết kế REST API với Spring Boot").score(90.0f).build(),
+                InterviewLogEntry.builder().questionIndex(4).questionType("SITUATIONAL").module("PROBLEM_SOLVING")
+                        .questionText("Xử lý nghẽn").answerText("Tối ưu query và thêm index").score(60.0f).build()
+        );
+
+        // Tech = (80 + 90) / 2 = 85.0; Prob = 60.0; Comm = 70.0
+        // Video: 85*0.45 + 60*0.25 + 70*0.15 + 100*0.075 + 80*0.075 = 38.25 + 15 + 10.5 + 7.5 + 6.0 = 77.25 -> 77.3
+        InterviewReportResult videoReport = aiEngine.generateFinalReport("Backend Developer", "FRESHER", logs, 100.0f, 80.0f);
+        assertEquals(85.0f, videoReport.getTechnicalScore());
+        assertEquals(60.0f, videoReport.getProblemSolvingScore());
+        assertEquals(70.0f, videoReport.getCommunicationScore());
+        assertEquals(77.3f, videoReport.getOverallScore());
+
+        // Chat (focus = 0, attire = 0): 85*0.50 + 60*0.30 + 70*0.20 = 42.5 + 18.0 + 14.0 = 74.5
+        InterviewReportResult chatReport = aiEngine.generateFinalReport("Backend Developer", "FRESHER", logs, 0.0f, 0.0f);
+        assertEquals(85.0f, chatReport.getTechnicalScore());
+        assertEquals(60.0f, chatReport.getProblemSolvingScore());
+        assertEquals(70.0f, chatReport.getCommunicationScore());
+        assertEquals(74.5f, chatReport.getOverallScore());
     }
 }

@@ -151,7 +151,7 @@ export const OnboardingPage: React.FC = () => {
           Chọn Vị Trí Mục Tiêu Của Bạn
         </h1>
         <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-          AI Devie sẽ dựa vào vị trí này để cá nhân hóa toàn bộ câu hỏi phỏng vấn thực chiến, đề thi trắc nghiệm và lộ trình đối soát CV của bạn.
+          AI Devie sẽ dựa vào vị trí này để cá nhân hóa toàn bộ câu hỏi phỏng vấn thực chiến, đề thi trắc nghiệm và lộ trình đánh giá CV của bạn.
         </p>
       </div>
 

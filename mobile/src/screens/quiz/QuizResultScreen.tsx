@@ -20,6 +20,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { quizApi } from '../../api/quizApi';
 import { QuizResultResponse, QuestionReviewItem } from '../../types';
+import { parseCodeSnippetDisplay } from '../../utils/codeSnippet';
 
 type QuizResultRouteProp = RouteProp<RootStackParamList, 'QuizResult'>;
 
@@ -83,7 +84,7 @@ export const QuizResultScreen: React.FC = () => {
         desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và thử sức các chủ đề chuyên sâu tiếp theo nhé!',
       };
     }
-    if (score >= 65) {
+    if (score >= 70) {
       return {
         badge: 'Đạt yêu cầu',
         badgeVariant: 'blue' as const,
@@ -230,7 +231,7 @@ export const QuizResultScreen: React.FC = () => {
             ]}
           >
             <Ionicons
-              name={score >= 85 ? 'trophy' : score >= 65 ? 'ribbon' : 'bulb'}
+              name={score >= 85 ? 'trophy' : score >= 70 ? 'ribbon' : 'bulb'}
               size={14}
               color={assessment.badgeText}
               style={{ marginRight: 4 }}
@@ -313,7 +314,7 @@ export const QuizResultScreen: React.FC = () => {
       <View style={styles.reviewSectionHeader}>
         <View style={styles.reviewTitleRow}>
           <Ionicons name="list-circle" size={24} color={COLORS.primary} />
-          <Text style={styles.reviewSectionTitle}>Đối soát chi tiết câu hỏi</Text>
+          <Text style={styles.reviewSectionTitle}>Xem lại chi tiết câu hỏi</Text>
         </View>
 
         <ScrollView
@@ -486,15 +487,22 @@ export const QuizResultScreen: React.FC = () => {
                 <Text style={styles.questionContent}>{q.content}</Text>
 
                 {/* Code Snippet (nếu có) */}
-                {q.codeSnippet && (
-                  <View style={styles.codeSnippetBox}>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      <Text style={styles.codeSnippetText}>
-                        {q.codeSnippet.replace(/```[a-z]*/g, '').trim()}
-                      </Text>
-                    </ScrollView>
-                  </View>
-                )}
+                {(() => {
+                  const snippet = parseCodeSnippetDisplay(q.codeSnippet);
+                  if (!snippet?.code) return null;
+                  return (
+                    <View style={styles.codeSnippetBox}>
+                      <View style={styles.codeSnippetHeader}>
+                        <Text style={styles.codeSnippetTag}>{snippet.lang.toUpperCase()}</Text>
+                      </View>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <Text style={styles.codeSnippetText}>
+                          {snippet.code}
+                        </Text>
+                      </ScrollView>
+                    </View>
+                  );
+                })()}
 
                 {/* Danh sách đáp án */}
                 <View style={styles.optionsList}>
@@ -953,6 +961,18 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     borderWidth: 1,
     borderColor: '#334155',
+  },
+  codeSnippetHeader: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
+    paddingBottom: 4,
+    marginBottom: 8,
+  },
+  codeSnippetTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 1,
   },
   codeSnippetText: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',

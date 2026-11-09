@@ -11,6 +11,7 @@ public class InterviewLogEntry {
     private Integer questionIndex;
     private String questionText;
     private String questionType;
+    private String module;
     private Boolean isFollowUp;
     private String answerText;
     private Float score;

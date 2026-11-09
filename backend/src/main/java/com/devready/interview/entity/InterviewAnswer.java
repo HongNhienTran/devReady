@@ -3,7 +3,6 @@ package com.devready.interview.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-
 import java.time.Instant;
 import java.util.UUID;
 
@@ -27,9 +26,6 @@ public class InterviewAnswer {
 
     @Column(name = "transcript_text", columnDefinition = "TEXT")
     private String transcriptText;
-
-    @Column(name = "audio_url", length = 500)
-    private String audioUrl;
 
     @Column(name = "duration_seconds")
     @Builder.Default

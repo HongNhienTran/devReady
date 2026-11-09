@@ -4,6 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FlashcardCardItem } from '@/types';
+import { FLASHCARD_POSITION_OPTIONS } from '@/utils/positionUtils';
 
 interface FlashcardCreateSetModalProps {
   isOpen: boolean;
@@ -99,11 +100,11 @@ export const FlashcardCreateSetModal: React.FC<FlashcardCreateSetModalProps> = (
               onChange={(e) => onTargetPositionChange(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800"
             >
-              <option value="BACKEND_DEVELOPER">Backend Developer</option>
-              <option value="FRONTEND_DEVELOPER">Frontend Developer</option>
-              <option value="FULLSTACK_DEVELOPER">Fullstack Developer</option>
-              <option value="DEVOPS_ENGINEER">DevOps Engineer</option>
-              <option value="MOBILE_DEVELOPER">Mobile Developer</option>
+              {FLASHCARD_POSITION_OPTIONS.filter((o) => o.value !== 'ALL').map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>

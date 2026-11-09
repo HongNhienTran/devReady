@@ -57,7 +57,6 @@ public class AdminInterviewDetailResponse {
         private Float technicalScore;
         private Float problemSolvingScore;
         private Float communicationScore;
-        private Float confidenceScore;
         private Float focusScore;
         private Float attireScore;
         private String recommendation;

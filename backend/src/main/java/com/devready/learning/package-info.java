@@ -1,5 +1,5 @@
 /**
- * Module Learning: Quản lý ngân hàng câu hỏi Quiz, kho Flashcard và chuỗi học tập (Streak).
+ * Module Learning: Quản lý ngân hàng câu hỏi Quiz, kho Flashcard và tiến độ học tập (Learning Progress).
  */
 @org.springframework.modulith.ApplicationModule(
         type = org.springframework.modulith.ApplicationModule.Type.OPEN,

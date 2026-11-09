@@ -11,6 +11,14 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 }) => {
   const location = useLocation();
 
+  // Ẩn Topbar trên trang chi tiết / tạo mới Flashcard và Quiz vì các trang này đã có header và breadcrumb riêng
+  // if (
+  //   location.pathname.startsWith('/flashcards/sets/') ||
+  //   location.pathname.startsWith('/quizzes/sets/')
+  // ) {
+  //   return null;
+  // }
+
   // Dynamic Route Breadcrumb based on current path
   const breadcrumbData = useMemo(() => {
     const pathname = location.pathname;
@@ -63,15 +71,14 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 
     if (pathname.startsWith('/quizzes')) {
       const isSetDetail = pathname.includes('/quizzes/sets/');
+      const isQuestionDetail = pathname.includes('/quizzes/questions/');
       return [
-        { label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: !isSetDetail },
+        { label: 'Ngân hàng đề Quiz', to: '/quizzes', isCurrent: !isSetDetail && !isQuestionDetail },
         ...(isSetDetail ? [{ label: 'Chi tiết bộ câu hỏi Quiz', to: pathname, isCurrent: true }] : []),
+        ...(isQuestionDetail ? [{ label: 'Soạn thảo câu hỏi Quiz', to: pathname, isCurrent: true }] : []),
       ];
     }
 
-    if (pathname.startsWith('/settings')) {
-      return [{ label: 'Cài đặt Hệ thống', to: '/settings', isCurrent: true }];
-    }
 
     return [{ label: 'Quản trị Hệ thống', to: pathname, isCurrent: true }];
   }, [location.pathname]);
@@ -121,4 +128,3 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
     </header>
   );
 };
-

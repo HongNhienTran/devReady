@@ -66,12 +66,19 @@ export const InterviewsPage: React.FC = () => {
     {
       header: 'Trạng thái',
       key: 'status',
-      formatter: (r) =>
-        r.status === 'COMPLETED'
-          ? 'Hoàn thành'
-          : r.status === 'IN_PROGRESS'
-          ? 'Đang phỏng vấn'
-          : 'Khởi tạo',
+      formatter: (r) => {
+        switch (r.status) {
+          case 'COMPLETED':
+            return 'Hoàn thành';
+          case 'IN_PROGRESS':
+            return 'Đang diễn ra';
+          case 'CANCELLED':
+            return 'Đã hủy';
+          case 'INITIALIZED':
+          default:
+            return 'Chờ bắt đầu';
+        }
+      },
     },
     {
       header: 'Điểm số AI (/100)',
@@ -131,6 +138,7 @@ export const InterviewsPage: React.FC = () => {
         }}
         onExportExcel={handleExportExcel}
         onExportCsv={handleExportCsv}
+        onManageSampleJds={() => navigate('/knowledge')}
       />
 
       {/* 4. Data Table */}

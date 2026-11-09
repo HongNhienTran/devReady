@@ -4,11 +4,11 @@ import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.impl.AdminLearningServiceImpl;
 import com.devready.common.exception.FlashcardImportValidationException;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
-import com.devready.learning.entity.Flashcard;
-import com.devready.learning.entity.FlashcardSet;
-import com.devready.learning.repository.FlashcardAttemptRepository;
-import com.devready.learning.repository.FlashcardRepository;
-import com.devready.learning.repository.FlashcardSetRepository;
+import com.devready.learning.flashcard.entity.Flashcard;
+import com.devready.learning.flashcard.entity.FlashcardSet;
+import com.devready.learning.flashcard.repository.FlashcardAttemptRepository;
+import com.devready.learning.flashcard.repository.FlashcardRepository;
+import com.devready.learning.flashcard.repository.FlashcardSetRepository;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +42,6 @@ class AdminLearningServiceImplTest {
 
     @Test
     void importsMultipleSetsAndGeneratesOrderFromExcel() throws Exception {
-        when(flashcardSetRepository.existsByTitleIgnoreCaseAndTopicIgnoreCaseAndTargetPositionIgnoreCase(any(), any(), any())).thenReturn(false);
         when(flashcardSetRepository.save(any(FlashcardSet.class))).thenAnswer(invocation -> {
             FlashcardSet set = invocation.getArgument(0);
             set.setId((long) (set.getTitle().equals("Java Core") ? 1 : 2));

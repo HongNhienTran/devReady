@@ -23,9 +23,8 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
   sessions.forEach((s) => {
     // Score
     if (s.overallScore !== undefined && s.overallScore !== null) {
-      if (s.overallScore >= 80) spectrum.excellent += 1;
-      else if (s.overallScore >= 65) spectrum.good += 1;
-      else if (s.overallScore >= 50) spectrum.average += 1;
+      if (s.overallScore >= 85) spectrum.excellent += 1;
+      else if (s.overallScore >= 70) spectrum.good += 1;
       else spectrum.needsWork += 1;
     }
 

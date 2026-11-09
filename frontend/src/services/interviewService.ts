@@ -4,12 +4,23 @@ import {
   InterviewReport,
   InterviewSession,
   InterviewStreamEvent,
+  InterviewProgressionAnalytics,
   StartInterviewRequest,
   SubmitAnswerRequest,
   FinishInterviewRequest,
+  SampleJd,
 } from '@/types';
 
 export const interviewService = {
+  /**
+   * Lấy danh sách JD mẫu đang hoạt động từ Database
+   */
+  getSampleJds: async (params?: { position?: string; level?: string }): Promise<SampleJd[]> => {
+    const res: any = await apiClient.get('/interviews/sample-jds', { params });
+    const result = res?.data ?? res;
+    return Array.isArray(result) ? result : [];
+  },
+
   /**
    * Khởi tạo phiên phỏng vấn mới cùng AI Devie
    */
@@ -31,6 +42,14 @@ export const interviewService = {
    */
   submitAnswer: async (sessionId: string, payload: SubmitAnswerRequest): Promise<InterviewAnswer> => {
     const res: any = await apiClient.post(`/interviews/${sessionId}/answer`, payload, { timeout: 180000 });
+    return res?.data ?? res;
+  },
+
+  /**
+   * Tiếp nhận kết thúc lượt nói đàm thoại (VAD im lặng 8-10s hoặc nút bấm)
+   */
+  finishTurn: async (sessionId: string, payload: SubmitAnswerRequest): Promise<InterviewAnswer> => {
+    const res: any = await apiClient.post(`/interviews/${sessionId}/turns/finish`, payload, { timeout: 180000 });
     return res?.data ?? res;
   },
 
@@ -75,6 +94,7 @@ export const interviewService = {
 
     const eventNames = [
       'CONNECTED',
+      'TRANSITION_START',
       'QUESTION_READY',
       'QUESTION_READY_CHUNK',
       'QUESTION_READY_END',
@@ -123,5 +143,26 @@ export const interviewService = {
     return () => {
       eventSource.close();
     };
+  },
+
+  /**
+   * Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí
+   */
+  getProgressionAnalytics: async (position?: string): Promise<InterviewProgressionAnalytics> => {
+    const params = position && position !== 'ALL' ? { position } : {};
+    const res: any = await apiClient.get('/interviews/analytics/progression', { params });
+    return res?.data ?? res;
+  },
+
+  /**
+   * Gọi API tổng hợp giọng đọc AI chất lượng cao (Microsoft Neural Edge-TTS), stream trực tiếp dạng audio/mpeg qua RAM
+   */
+  getTtsAudioStream: async (text: string, voice?: string, rate?: string, pitch?: string): Promise<Blob> => {
+    const res = await apiClient.post(
+      '/interviews/tts',
+      { text, voice, rate, pitch },
+      { responseType: 'blob', timeout: 30000 }
+    );
+    return res as unknown as Blob;
   },
 };

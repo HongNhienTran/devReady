@@ -1,7 +1,7 @@
 package com.devready.learning.quiz.dto.response;
 
 import com.devready.learning.enums.AttemptStatus;
-import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.enums.QuizMode;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,11 +22,21 @@ public class QuizAttemptHistoryResponse {
     private String topic;
     private QuizMode mode;
     private Float score;
+    private Integer passingScore;
+    private Boolean isPassed;
     private Integer totalQuestions;
     private Integer totalCorrect;
     private Integer durationMinutes;
-    private Integer timeSpentSeconds;
+    private Integer durationSeconds;
     private AttemptStatus status;
     private Instant startedAt;
     private Instant submittedAt;
+
+    public Integer getTimeSpentSeconds() {
+        return durationSeconds;
+    }
+
+    public void setTimeSpentSeconds(Integer timeSpentSeconds) {
+        this.durationSeconds = timeSpentSeconds;
+    }
 }

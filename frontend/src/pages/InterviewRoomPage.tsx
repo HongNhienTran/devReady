@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { InterviewQuestion, InterviewSession, InterviewStreamEvent } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -20,25 +20,98 @@ export const InterviewRoomPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
+  const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
+  const [transitionData, setTransitionData] = useState<{ transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null>(null);
+  const [isPreparingNextQuestion, setIsPreparingNextQuestion] = useState<boolean>(false);
+  const isPreparingNextQuestionRef = useRef<boolean>(false);
+  const [transitionsMap, setTransitionsMap] = useState<Record<string, string>>(() => {
+    try {
+      const stored = sessionStorage.getItem(`devready_transitions_${id}`);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const recordTransition = (questionId: string, text: string) => {
+    setTransitionsMap((prev) => {
+      const updated = { ...prev, [questionId]: text };
+      try {
+        sessionStorage.setItem(`devready_transitions_${id}`, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
 
   // SSE Realtime Streaming State (Typewriter effect)
   const [streamingText, setStreamingText] = useState<string>('');
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
 
-  // Fullscreen Anti-Cheat / Proctoring Hook
+  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
+  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
+  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
+  const [isTerminatedSession, setIsTerminatedSession] = useState<boolean>(false);
+
+  const visionFocusScoreRef = useRef<number | null>(null);
+  const visionAttireScoreRef = useRef<number | null>(null);
+  const kioskFocusScoreRef = useRef<number>(100);
+
+  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
+    visionFocusScoreRef.current = fScore;
+    visionAttireScoreRef.current = aScore;
+    setVisionFocusScore(fScore);
+    setVisionAttireScore(aScore);
+    if (id) {
+      sessionStorage.setItem(`devready_focus_${id}`, String(fScore));
+      sessionStorage.setItem(`devready_attire_${id}`, String(aScore));
+    }
+  };
+
+  // Đình chỉ ngay lập tức khi phát hiện gian lận quá số lần quy định
+  const handleMaxViolationsReached = async (reason: string, count: number) => {
+    console.warn(`>>> [PROCTORING] Buổi phỏng vấn bị đình chỉ do vi phạm quy chế (${count}/3): ${reason}`);
+    setIsTerminatedSession(true);
+    if (!id) return;
+
+    try {
+      const isText = session?.mode === 'TEXT_CHAT';
+      await exitFullscreen().catch(() => {});
+      await interviewService.finishInterview(id, {
+        focusScore: 0,
+        attireScore: isText ? 0 : (visionAttireScore !== null ? Math.round(visionAttireScore) : 50.0),
+      });
+      setSession((prev) => (prev ? { ...prev, status: 'COMPLETED' } : null));
+    } catch (err) {
+      console.error('>>> Lỗi khi gửi kết quả đình chỉ buổi phỏng vấn:', err);
+    }
+  };
+
+  const isFinishing = isFinishConfirmOpen || isSubmitting;
+
+  // Fullscreen Anti-Cheat / Proctoring Hook (Tự động tắt khi hoàn thành sớm hoặc đang chấm điểm)
   const {
     isFullscreen,
     isLocked,
     violationCount,
     lastViolationReason,
     focusScore,
+    isTerminated: proctoringTerminated,
     exitFullscreen,
     resumeInterview,
+    allowExit,
   } = useFullscreenProctoring({
-    enabled: !isLoading && !error && session !== null,
+    enabled: !isLoading && !error && session !== null && session.status !== 'COMPLETED' && !isFinishing,
     maxViolations: 3,
+    onMaxViolationsReached: handleMaxViolationsReached,
   });
+
+  useEffect(() => {
+    kioskFocusScoreRef.current = focusScore;
+    if (id && focusScore !== undefined) {
+      sessionStorage.setItem(`devready_kiosk_focus_${id}`, String(focusScore));
+    }
+  }, [id, focusScore]);
 
   // Helper kiểm tra câu hỏi đã được ứng viên trả lời thực sự
   const isQuestionAnswered = (q: InterviewQuestion) => {
@@ -65,8 +138,8 @@ export const InterviewRoomPage: React.FC = () => {
         return;
       }
 
-      // Chọn câu hỏi đầu tiên chưa trả lời để ứng viên thực hiện phỏng vấn
-      if (data.questions && data.questions.length > 0) {
+      // Chọn câu hỏi đầu tiên chưa trả lời để ứng viên thực hiện phỏng vấn (chỉ khi không đang chờ chuyển câu mượt)
+      if (!isPreparingNextQuestionRef.current && data.questions && data.questions.length > 0) {
         const unanswered = data.questions.find((q) => !isQuestionAnswered(q));
         setCurrentQuestion(unanswered || data.questions[0]);
       }
@@ -107,6 +180,21 @@ export const InterviewRoomPage: React.FC = () => {
         switch (type) {
           case 'CONNECTED':
             console.info('>>> [SSE] Phòng phỏng vấn kết nối thành công');
+            break;
+
+          case 'TRANSITION_START':
+            if (data?.transitionText) {
+              setTransitionData({
+                transitionText: data.transitionText,
+                transitionAudioUrl: data.transitionAudioUrl,
+                timestamp: Date.now(),
+              });
+              if (data?.questionId) {
+                recordTransition(data.questionId, data.transitionText);
+              } else if (currentQuestion?.id) {
+                recordTransition(currentQuestion.id, data.transitionText);
+              }
+            }
             break;
 
           case 'STAGE_CHANGED':
@@ -156,8 +244,15 @@ export const InterviewRoomPage: React.FC = () => {
 
           case 'SESSION_FINISHED':
           case 'INTERVIEW_COMPLETED':
+            allowExit();
+            setIsAutoFinish(true);
+            setIsFinishConfirmOpen(true);
+            setIsSubmitting(true);
             exitFullscreen().catch(() => {});
-            navigate(`/interview/report/${id}`, { replace: true });
+            setTimeout(() => {
+              setIsFinishConfirmOpen(false);
+              navigate(`/interview/report/${id}`, { replace: true });
+            }, 1500);
             break;
 
           default:
@@ -175,90 +270,170 @@ export const InterviewRoomPage: React.FC = () => {
   }, [id]);
 
   // 3. Submit Answer - Xử lý gửi câu trả lời và đối thoại liên tục không gián đoạn
-  const handleSubmitAnswer = async (answerText: string, durationSeconds: number) => {
-    if (!id || !currentQuestion || isSubmitting) return;
+  const handleSubmitAnswer = async (
+    answerText: string,
+    durationSeconds: number,
+    triggerType: 'VAD_SILENCE' | 'MANUAL_CLICK' = 'VAD_SILENCE',
+    voice?: string
+  ) => {
+    if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
+
+    const answeredQuestion = currentQuestion;
+    let delayNextQuestion = false;
+
+    // Kiểm tra trước nếu đây là câu hỏi chưa trả lời cuối cùng trong danh sách
+    const remainingUnanswered = session?.questions?.filter(
+      (q) => q.id !== currentQuestion.id && !isQuestionAnswered(q)
+    ) || [];
+    const isLastQuestion = remainingUnanswered.length === 0;
+
+    if (isLastQuestion) {
+      allowExit();
+      setIsAutoFinish(true);
+      setIsFinishConfirmOpen(true);
+    }
     setIsSubmitting(true);
 
     try {
       // Gửi câu trả lời để hệ thống lưu và chấm điểm ngầm
-      await interviewService.submitAnswer(id, {
-        questionId: currentQuestion.id,
+      const answerRes = await interviewService.submitAnswer(id, {
+        questionId: answeredQuestion.id,
         answerText,
         durationSeconds,
+        triggerType,
+        voice,
       });
+
+      if (answerRes?.transitionText) {
+        recordTransition(answeredQuestion.id, answerRes.transitionText);
+        setTransitionData({
+          transitionText: answerRes.transitionText,
+          transitionAudioUrl: answerRes.transitionAudioUrl,
+          timestamp: Date.now(),
+        });
+      }
 
       // Cập nhật session tức thì
       const updated = await interviewService.getInterviewSession(id);
       setSession(updated);
 
-      // Chỉ điều hướng sang trang báo cáo khi backend xác nhận phiên đã hoàn tất
-      if (updated.status === 'COMPLETED') {
-        await exitFullscreen();
-        navigate(`/interview/report/${id}`, { replace: true });
+      // Khi backend xác nhận phiên đã hoàn tất hoặc đã trả lời xong câu cuối cùng
+      const isCompleted = updated.status === 'COMPLETED' || isLastQuestion;
+      if (isCompleted) {
+        allowExit();
+        setIsAutoFinish(true);
+        setIsFinishConfirmOpen(true);
+        await exitFullscreen().catch(() => {});
+
+        const isText = updated.mode === 'TEXT_CHAT';
+        const liveVisionFocus = visionFocusScoreRef.current !== null ? visionFocusScoreRef.current : visionFocusScore;
+        const liveVisionAttire = visionAttireScoreRef.current !== null ? visionAttireScoreRef.current : visionAttireScore;
+        const liveKioskFocus = kioskFocusScoreRef.current;
+
+        const calculatedFocusScore = isText
+          ? 0
+          : liveVisionFocus !== null
+            ? Math.min(Math.round(liveKioskFocus), Math.round(liveVisionFocus))
+            : Math.round(liveKioskFocus);
+
+        const calculatedAttireScore = isText
+          ? 0
+          : liveVisionAttire !== null
+            ? Math.round(liveVisionAttire)
+            : 96.0;
+
+        try {
+          await interviewService.finishInterview(id, {
+            focusScore: calculatedFocusScore,
+            attireScore: calculatedAttireScore,
+          });
+        } catch (finishErr) {
+          console.warn('>>> finishInterview upon completing last question error:', finishErr);
+        }
+
+        // Tự động chuyển hướng sang trang báo cáo sau khi hộp thông báo hiển thị tiến trình tổng kết
+        setTimeout(() => {
+          setIsFinishConfirmOpen(false);
+          navigate(`/interview/report/${id}`, { replace: true });
+        }, 1500);
         return;
       }
 
       // Tìm câu hỏi tiếp theo chưa hoàn thành để chuyển câu mượt mà tại chỗ
       const nextUnanswered = updated.questions?.find((q) => !isQuestionAnswered(q));
-      if (nextUnanswered) {
-        setCurrentQuestion(nextUnanswered);
-        setStreamingText('');
-      } else if (updated.questions && updated.questions.length > 0) {
-        // Fallback theo index
-        const nextIdx = Math.min(updated.currentQuestionIndex, updated.questions.length - 1);
-        setCurrentQuestion(updated.questions[nextIdx]);
+      const nextQuestion = nextUnanswered || (updated.questions && updated.questions[Math.min(updated.currentQuestionIndex, updated.questions.length - 1)]);
+
+      // Trong phỏng vấn Chat: câu chuyển tiếp (transition) PHẢI xuất hiện trước,
+      // sau đó hiển thị hiệu ứng Devie đang soạn câu hỏi trong ~1.5s, rồi mới đưa ra câu hỏi kế tiếp
+      if (updated.mode === 'TEXT_CHAT' && answerRes?.transitionText && nextQuestion && nextQuestion.id !== answeredQuestion.id) {
+        delayNextQuestion = true;
+        setIsPreparingNextQuestion(true);
+        isPreparingNextQuestionRef.current = true;
+        setTimeout(() => {
+          setCurrentQuestion(nextQuestion);
+          setStreamingText('');
+          setIsPreparingNextQuestion(false);
+          isPreparingNextQuestionRef.current = false;
+          setIsSubmitting(false);
+        }, 1500);
+        return;
+      }
+
+      if (nextQuestion) {
+        setCurrentQuestion(nextQuestion);
         setStreamingText('');
       }
     } catch (err: any) {
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
-      setIsSubmitting(false);
+      if (!delayNextQuestion) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
   const handleFinishInterview = async () => {
+    allowExit();
+    setIsAutoFinish(false);
     setIsFinishConfirmOpen(true);
-  };
-
-  // Edge AI Vision State (MediaPipe FaceMesh & MobileNet Attire)
-  const [visionFocusScore, setVisionFocusScore] = useState<number | null>(null);
-  const [visionAttireScore, setVisionAttireScore] = useState<number | null>(null);
-
-  const handleVisionMetricsUpdate = (fScore: number, aScore: number) => {
-    setVisionFocusScore(fScore);
-    setVisionAttireScore(aScore);
   };
 
   // 5. Xác nhận kết thúc và nhận báo cáo đánh giá
   const handleConfirmFinish = async () => {
     if (!id) return;
 
+    allowExit();
     setIsSubmitting(true);
     try {
-      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo
-      await exitFullscreen();
+      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo (được phép, không cảnh báo F11)
+      await exitFullscreen().catch(() => {});
 
       const isText = session?.mode === 'TEXT_CHAT';
-      // Kết hợp điểm Focus từ MediaPipe FaceMesh và F11 Kiosk Proctoring
+      const liveVisionFocus = visionFocusScoreRef.current !== null ? visionFocusScoreRef.current : visionFocusScore;
+      const liveVisionAttire = visionAttireScoreRef.current !== null ? visionAttireScoreRef.current : visionAttireScore;
+      const liveKioskFocus = kioskFocusScoreRef.current;
+
       const calculatedFocusScore = isText
         ? 0
-        : visionFocusScore !== null
-          ? Math.min(Math.round(focusScore), Math.round(visionFocusScore))
-          : Math.round(focusScore);
+        : liveVisionFocus !== null
+          ? Math.min(Math.round(liveKioskFocus), Math.round(liveVisionFocus))
+          : Math.round(liveKioskFocus);
 
       const calculatedAttireScore = isText
         ? 0
-        : visionAttireScore !== null
-          ? Math.round(visionAttireScore)
+        : liveVisionAttire !== null
+          ? Math.round(liveVisionAttire)
           : 96.0;
 
       await interviewService.finishInterview(id, {
         focusScore: calculatedFocusScore,
         attireScore: calculatedAttireScore,
       });
-      setIsFinishConfirmOpen(false);
-      navigate(`/interview/report/${id}`, { replace: true });
+      setTimeout(() => {
+        setIsFinishConfirmOpen(false);
+        navigate(`/interview/report/${id}`, { replace: true });
+      }, 1500);
     } catch (err: any) {
       setIsFinishConfirmOpen(false);
       setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
@@ -305,26 +480,43 @@ export const InterviewRoomPage: React.FC = () => {
     );
   }
 
+  const isTerminated = proctoringTerminated || isTerminatedSession || violationCount >= 3;
+
   return (
     <>
-      {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận */}
+      {/* Màn che khóa giám sát toàn màn hình F11 chống gian lận (Không kích hoạt khi đang hoàn thành sớm hoặc đang chấm điểm) */}
       <FullscreenLockOverlay
-        isLocked={isLocked}
+        isLocked={(isLocked || isTerminated) && !isFinishing}
         violationCount={violationCount}
         maxViolations={3}
         lastViolationReason={lastViolationReason}
-        focusScore={focusScore}
+        focusScore={isTerminated ? 0 : focusScore}
         onResume={resumeInterview}
-        isInitialPrompt={!isFullscreen && violationCount === 0}
+        isInitialPrompt={!isFullscreen && violationCount === 0 && !isFinishing}
+        isTerminated={isTerminated && !isFinishing}
+        onViewReport={() => {
+          exitFullscreen().catch(() => {});
+          navigate(`/interview/report/${id}`, { replace: true });
+        }}
+        onExitSession={() => {
+          exitFullscreen().catch(() => {});
+          navigate('/interview', { replace: true });
+        }}
       />
 
 
-      {/* Pop-up tối giản xác nhận kết thúc phỏng vấn sớm */}
+      {/* Hộp thông báo xác nhận kết thúc sớm & Đang tổng hợp kết quả khi xong phiên */}
       <InterviewFinishConfirmModal
         isOpen={isFinishConfirmOpen}
-        onClose={() => setIsFinishConfirmOpen(false)}
+        onClose={() => {
+          if (!isSubmitting) {
+            setIsFinishConfirmOpen(false);
+            setIsAutoFinish(false);
+          }
+        }}
         onConfirm={handleConfirmFinish}
         isLoading={isSubmitting}
+        isAutoFinish={isAutoFinish}
       />
 
       {/* Pop-up tối giản thông báo lỗi khi thực hiện thao tác trong phòng */}
@@ -345,9 +537,13 @@ export const InterviewRoomPage: React.FC = () => {
             onSubmitAnswer={handleSubmitAnswer}
             onFinishInterview={handleFinishInterview}
             isSubmitting={isSubmitting}
+            isPreparingNextQuestion={isPreparingNextQuestion}
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
+            isTerminated={isTerminated}
+            transitionData={transitionData}
+            transitionsMap={transitionsMap}
           />
         ) : (
           <VideoInterviewRoom
@@ -362,6 +558,8 @@ export const InterviewRoomPage: React.FC = () => {
             focusScore={focusScore}
             isFullscreen={isFullscreen}
             onVisionMetricsUpdate={handleVisionMetricsUpdate}
+            isTerminated={isTerminated}
+            transitionData={transitionData}
           />
         )}
       </div>

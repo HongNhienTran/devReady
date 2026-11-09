@@ -24,4 +24,21 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID>, J
     long countByCvCandidateId(UUID candidateId);
 
     List<CvAnalysis> findTop5ByOrderByAnalyzedAtDesc();
+
+    @Query(value = "SELECT CAST(analyzed_at AS date) as dt, COUNT(*) as cnt " +
+            "FROM cv_analyses " +
+            "WHERE analyzed_at >= :startDate " +
+            "GROUP BY CAST(analyzed_at AS date) " +
+            "ORDER BY dt", nativeQuery = true)
+    List<Object[]> countCvAnalysesDailySince(@Param("startDate") java.time.Instant startDate);
+    // Lấy danh sách các vị trí có điểm khớp ATS trung bình dưới ngưỡng (ví dụ: < 30%) kèm số lượng CV phân tích
+    @Query(value = """
+        SELECT a.target_position AS position, AVG(a.score) AS avg_score, COUNT(a.id) AS analysis_count
+        FROM cv_analyses a
+        WHERE a.target_position IS NOT NULL AND a.score IS NOT NULL
+        GROUP BY a.target_position
+        HAVING AVG(a.score) < :threshold
+        ORDER BY AVG(a.score) ASC
+        """, nativeQuery = true)
+    List<Object[]> findPositionsWithLowAverageScore(@Param("threshold") double threshold);
 }

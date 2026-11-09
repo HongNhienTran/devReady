@@ -42,6 +42,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 UUID userId = tokenProvider.getUserIdFromToken(jwt);
+                if (tokenBlacklistService.isUserBlacklisted(userId)) {
+                    log.warn("Attempted use of token by blacklisted/locked user: {}", userId);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 String email = tokenProvider.getEmailFromToken(jwt);
                 Role role = tokenProvider.getRoleFromToken(jwt);
 
@@ -72,6 +78,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
             return bearerToken.substring(7);
         }
+
+        // Hỗ trợ kết nối Server-Sent Events (SSE EventSource) từ client truyền qua query param ?token=...
+        String paramToken = request.getParameter("token");
+        if (StringUtils.hasText(paramToken)) {
+            return paramToken;
+        }
+
         return null;
     }
 }

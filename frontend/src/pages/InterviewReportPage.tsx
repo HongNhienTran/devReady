@@ -5,7 +5,10 @@ import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
 import { InterviewPillarsBreakdown } from '@/components/interview/report/InterviewPillarsBreakdown';
+import { InterviewVideoProctoringAssessment } from '@/components/interview/report/InterviewVideoProctoringAssessment';
+import { InterviewProgressionTracking } from '@/components/interview/report/InterviewProgressionTracking';
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
+import { InterviewCvReferenceCard } from '@/components/interview/report/InterviewCvReferenceCard';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
 
 export const InterviewReportPage: React.FC = () => {
@@ -42,9 +45,23 @@ export const InterviewReportPage: React.FC = () => {
           // Chỉ tự động hoàn tất nếu phiên phỏng vấn đã được đánh dấu COMPLETED nhưng chưa tổng hợp báo cáo
           if (sessionData && sessionData.status === 'COMPLETED') {
             const isText = sessionData.mode === 'TEXT_CHAT';
+            let savedFocus = 95;
+            let savedAttire = 96;
+            try {
+              const f = sessionStorage.getItem(`devready_focus_${id}`);
+              const kf = sessionStorage.getItem(`devready_kiosk_focus_${id}`);
+              const a = sessionStorage.getItem(`devready_attire_${id}`);
+              const numF = f ? parseFloat(f) : 100;
+              const numKf = kf ? parseFloat(kf) : 100;
+              savedFocus = Math.min(numF, numKf);
+              if (a) savedAttire = parseFloat(a);
+            } catch (e) {}
+
             reportData = await interviewService.finishInterview(
               id,
-              isText ? { focusScore: 0, attireScore: 0 } : { focusScore: 94.0, attireScore: 96.0 }
+              isText
+                ? { focusScore: 0, attireScore: 0 }
+                : { focusScore: Math.round(savedFocus), attireScore: Math.round(savedAttire) }
             );
           } else if (sessionData && sessionData.status !== 'COMPLETED') {
             // Nếu phiên vẫn đang trong quá trình thực hiện, chuyển về phòng phỏng vấn
@@ -106,18 +123,34 @@ export const InterviewReportPage: React.FC = () => {
     );
   }
 
+  const isVideo =
+    session?.mode === 'VIDEO_CALL' ||
+    Boolean(report && report.focusScore && report.focusScore > 0) ||
+    Boolean(report && report.attireScore && report.attireScore > 0);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fadeIn">
       {/* 1. Header & Hero Scorecard Banner */}
       <InterviewReportHeader report={report} session={session} />
 
-      {/* 2. Pillars Breakdown */}
-      <InterviewPillarsBreakdown report={report} session={session} />
-
-      {/* 3. Overall General Assessment */}
+      {/* 2. NHẬN XÉT CHUNG (Bao gồm Nhận xét, Khuyến nghị & Bảng Điểm mạnh / Điểm yếu) */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 4. Question-by-Question Transcript */}
+      {/* 3. Tiến Trình Phát Triển & Lịch Sử Luyện Tập (Progression Analytics - Đặt ngay dưới điểm mạnh yếu) */}
+      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
+
+      {/* 4. Hồ Sơ CV (Đặt ngay sau tiến trình phát triển) */}
+      <InterviewCvReferenceCard report={report} session={session} />
+
+      {/* 5. CÁC NỘI DUNG NHẬN XÉT TƯƠNG ỨNG THEO ĐIỂM (Tăng khoảng cách trên và dưới tổng component) */}
+      <div className="pt-8 pb-8 space-y-6">
+        <InterviewPillarsBreakdown report={report} session={session} />
+        {isVideo && (
+          <InterviewVideoProctoringAssessment report={report} session={session} />
+        )}
+      </div>
+
+      {/* 6. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
       <InterviewQuestionsTranscript questions={session?.questions} />
     </div>
   );

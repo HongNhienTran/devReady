@@ -1,19 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { QuizHeader } from '@/components/quiz/QuizHeader';
-import { DevieGuidanceBar } from '@/components/interview/DevieGuidanceBar';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { QuizSidebar } from '@/components/quiz/QuizSidebar';
 import { quizService, QuizItem } from '@/services/quizService';
+import { QuizFolderCard } from '@/components/quiz/QuizFolderCard';
+import { QuizModeSelectModal } from '@/components/quiz/QuizModeSelectModal';
+import { requestStudyFullscreen } from '@/utils/fullscreen';
 import { flashcardService } from '@/services/flashcardService';
-import { Clock, HelpCircle, ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || searchParams.get('topic') || searchParams.get('tech') || '';
+  const initialCareer = searchParams.get('career') || searchParams.get('position') || '';
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [sortBy, setSortBy] = useState<string>('NEWEST');
   const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>(initialCareer ? [initialCareer] : []);
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<string>('');
@@ -22,6 +29,7 @@ export const QuizzesPage: React.FC = () => {
   const [quizzes, setQuizzes] = useState<QuizItem[]>([]);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [selectedQuizForMode, setSelectedQuizForMode] = useState<QuizItem | null>(null);
 
   const QUIZ_LEVEL_OPTIONS = [
     { value: '', label: 'Tất cả mức độ' },
@@ -115,12 +123,27 @@ export const QuizzesPage: React.FC = () => {
     }
 
     // 3. Lọc theo nghề nghiệp
-    if (selectedCareers.length > 0) {
+    if (selectedCareers.length > 0 && selectedCareers[0] && selectedCareers[0] !== 'ALL') {
       result = result.filter((quiz) =>
         selectedCareers.some(
-          (career) =>
-            quiz.title.toLowerCase().includes(career.toLowerCase()) ||
-            (quiz.topic || '').toLowerCase().includes(career.toLowerCase())
+          (career) => {
+            if (!career || career === 'ALL') return true;
+            const cLower = career.toLowerCase();
+            const targetPos = (quiz.targetPosition || '').toLowerCase();
+            const titleLower = quiz.title.toLowerCase();
+            const topicLower = (quiz.topic || '').toLowerCase();
+            const viLabel = formatPositionToVietnamese(career).toLowerCase();
+            const keyword = career.replace(/_DEVELOPER|_ENGINEER/i, '').toLowerCase();
+            return (
+              targetPos === cLower ||
+              targetPos.includes(cLower) ||
+              titleLower.includes(cLower) ||
+              topicLower.includes(cLower) ||
+              titleLower.includes(viLabel) ||
+              topicLower.includes(viLabel) ||
+              (keyword ? titleLower.includes(keyword) || topicLower.includes(keyword) : false)
+            );
+          }
         )
       );
     }
@@ -154,45 +177,57 @@ export const QuizzesPage: React.FC = () => {
   }, [quizzes, searchQuery, selectedTechs, selectedCareers, level, sortBy]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
       {/* 1. Header Banner */}
       <QuizHeader />
 
-      {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar
-        message="Chọn 'Chế độ thi' để làm bài tính giờ và nộp toàn bộ đề, hoặc 'Từng câu' để luyện tập và xem ngay giải thích chi tiết!"
-      />
+      {/* 2. Main 2-Column Grid: Left Sidebar (Filters + History) & Right Content (Quiz Cards) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* Left Column: Bộ lọc tìm kiếm & Lịch sử thi (Sidebar) */}
+        <div className="lg:col-span-4 xl:col-span-3 space-y-6 sticky top-20">
+          {/* Bộ lọc tìm kiếm */}
+          <FlashcardFilterBar
+            layout="vertical"
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Tìm kiếm bài trắc nghiệm..."
+            selectedTechs={selectedTechs}
+            onTechsChange={setSelectedTechs}
+            selectedCareers={selectedCareers}
+            onCareersChange={setSelectedCareers}
+            level={level}
+            onLevelChange={setLevel}
+            levelLabel="Mức độ câu hỏi"
+            levelOptions={QUIZ_LEVEL_OPTIONS}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            techOptions={filterTechOptions}
+            careerOptions={filterCareerOptions}
+            sortOptions={QUIZ_SORT_OPTIONS}
+            onReset={() => {
+              setSearchQuery('');
+              setSelectedTechs([]);
+              setSelectedCareers([]);
+              setLevel('');
+              setSortBy('NEWEST');
+            }}
+          />
 
-      {/* 3. Filter Bar */}
-      <FlashcardFilterBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedTechs={selectedTechs}
-        onTechsChange={setSelectedTechs}
-        selectedCareers={selectedCareers}
-        onCareersChange={setSelectedCareers}
-        level={level}
-        onLevelChange={setLevel}
-        levelLabel="Mức độ câu hỏi"
-        levelOptions={QUIZ_LEVEL_OPTIONS}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        techOptions={filterTechOptions}
-        careerOptions={filterCareerOptions}
-        sortOptions={QUIZ_SORT_OPTIONS}
-        onReset={() => {
-          setSearchQuery('');
-          setSelectedTechs([]);
-          setSelectedCareers([]);
-          setLevel('');
-          setSortBy('NEWEST');
-        }}
-      />
+          {/* Lịch sử làm bài thi gần đây */}
+          <QuizSidebar />
+        </div>
 
-      {/* 4. Main Content: Grid + Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Column: Quiz Cards (3 Cols) */}
-        <div className="lg:col-span-3 space-y-6">
+        {/* Right Column: Quiz Cards Grid */}
+        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Danh sách bài trắc nghiệm
+            </h3>
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+              {isLoading ? 'Đang tải...' : `Hiển thị ${filteredQuizzes.length} đề thi`}
+            </span>
+          </div>
           {isLoading ? (
             <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
               <RefreshCw className="w-8 h-8 text-brand-600 animate-spin mx-auto mb-3" />
@@ -223,79 +258,14 @@ export const QuizzesPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredQuizzes.map((quiz) => {
-                const questionCount = quiz.totalQuestions || quiz.questions?.length || 0;
-                const duration = quiz.durationMinutes || 15;
-                const levelLabel = (quiz.level || 'BEGINNER').toUpperCase() === 'INTERMEDIATE' ? 'Nâng cao' : 'Cơ bản';
-
-                return (
-                  <div
-                    key={quiz.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition duration-200"
-                  >
-                    <div className="space-y-3">
-                      {/* Top Row: Tech Tag + Level Tag */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
-                          {quiz.topic || 'Chung'}
-                        </span>
-                        <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                          (quiz.level || '').toUpperCase() === 'INTERMEDIATE'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50'
-                        }`}>
-                          {levelLabel}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="text-sm font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition">
-                        {quiz.title}
-                      </h3>
-
-                      {/* Meta info */}
-                      <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 pt-1">
-                        <span className="flex items-center gap-1">
-                          <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                          <strong className="text-slate-700 dark:text-slate-300 font-semibold">{questionCount}</strong> câu
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          <strong className="text-slate-700 dark:text-slate-300 font-semibold">{duration}</strong> phút
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Bottom Action: 2 Mode buttons */}
-                    <div className="pt-5 mt-2 border-t border-slate-100 dark:border-slate-800/80">
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* Mode 1: Chế độ bài thi */}
-                        <button
-                          type="button"
-                          onClick={() => handleStartQuiz(quiz.id, 'EXAM')}
-                          className="px-2.5 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition text-center shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
-                          title="Thi bấm giờ toàn bộ đề và nộp bài"
-                        >
-                          <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Chế độ thi</span>
-                        </button>
-
-                        {/* Mode 2: Hiển thị từng câu */}
-                        <button
-                          type="button"
-                          onClick={() => handleStartQuiz(quiz.id, 'PRACTICE')}
-                          className="px-2.5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition text-center border border-slate-200 dark:border-slate-700 cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
-                          title="Luyện tập xem giải thích ngay sau mỗi câu"
-                        >
-                          <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                          <span>Từng câu</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredQuizzes.map((quiz) => (
+                <QuizFolderCard
+                  key={quiz.id}
+                  quiz={quiz}
+                  onSelect={(selected) => setSelectedQuizForMode(selected)}
+                />
+              ))}
             </div>
           )}
 
@@ -335,12 +305,19 @@ export const QuizzesPage: React.FC = () => {
             </div>
           )}
         </div>
-
-        {/* Right Column: Sidebar */}
-        <div className="lg:col-span-1">
-          <QuizSidebar />
-        </div>
       </div>
+
+      {/* Modal Chọn Chế Độ Làm Bài (Làm 1 câu / Làm cả bài thi) */}
+      <QuizModeSelectModal
+        isOpen={Boolean(selectedQuizForMode)}
+        quiz={selectedQuizForMode}
+        onClose={() => setSelectedQuizForMode(null)}
+        onSelectMode={(quizId, mode) => {
+          setSelectedQuizForMode(null);
+          void requestStudyFullscreen();
+          handleStartQuiz(quizId, mode);
+        }}
+      />
     </div>
   );
 };

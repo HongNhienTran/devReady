@@ -244,7 +244,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
       if (response.success && response.data) {
         setCurrentAnalysis(response.data);
         onAnalysisUpdated(response.data);
-        setSuccessToast(`🎉 Đã chấm điểm lại! Điểm ATS mới: ${Math.round(response.data.overallScore)}/100`);
+        setSuccessToast(`🎉 Đã chấm điểm lại! Điểm đánh giá mới: ${Math.round(response.data.overallScore)}/100`);
         setTimeout(() => setSuccessToast(null), 4000);
       }
     } catch (err: any) {
@@ -276,7 +276,7 @@ export const ResumeEditorModal: React.FC<Props> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Chỉnh sửa trực tiếp, áp dụng gợi ý chuẩn Google XYZ và theo dõi điểm ATS tăng trưởng
+                Chỉnh sửa trực tiếp, áp dụng gợi ý chuẩn Google XYZ và theo dõi điểm đánh giá tăng trưởng
               </p>
             </div>
           </div>

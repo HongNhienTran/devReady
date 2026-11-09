@@ -11,9 +11,11 @@ import { InterviewsPage } from '@/pages/InterviewsPage';
 import { InterviewDetailPage } from '@/pages/InterviewDetailPage';
 import { FlashcardsManagePage } from '@/pages/FlashcardsManagePage';
 import { FlashcardSetDetailPage } from '@/pages/FlashcardSetDetailPage';
+import { FlashcardCardDetailPage } from '@/pages/FlashcardCardDetailPage';
 import { QuizzesManagePage } from '@/pages/QuizzesManagePage';
 import { QuizSetDetailPage } from '@/pages/QuizSetDetailPage';
-import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
+import { QuizQuestionDetailPage } from '@/pages/QuizQuestionDetailPage';
+
 import { LearningActivitiesPage } from '@/pages/LearningActivitiesPage';
 import { RagKnowledgeHubPage } from '@/pages/RagKnowledgeHubPage';
 
@@ -34,12 +36,20 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
           <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
           <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
+          <Route path="/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/knowledge" element={<RagKnowledgeHubPage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
           <Route path="/flashcards/sets/new" element={<FlashcardSetDetailPage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
+          <Route path="/flashcards/cards/new" element={<FlashcardCardDetailPage />} />
+          <Route path="/flashcards/cards/:id" element={<FlashcardCardDetailPage />} />
           <Route path="/quizzes" element={<QuizzesManagePage />} />
+          <Route path="/quizzes/sets/new" element={<QuizSetDetailPage />} />
           <Route path="/quizzes/sets/:id" element={<QuizSetDetailPage />} />
-          <Route path="/settings" element={<SystemSettingsPage />} />
+          <Route path="/quizzes/questions/new" element={<QuizQuestionDetailPage />} />
+          <Route path="/quizzes/questions/:id" element={<QuizQuestionDetailPage />} />
+
           
           {/* Default redirect to /dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

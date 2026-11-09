@@ -5,7 +5,7 @@ import { Mail, MapPin } from 'lucide-react';
 export const Footer: React.FC = () => {
   return (
     <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#070b14] pt-12 pb-8 mt-auto transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
 
         {/* Main 4-Column Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
@@ -44,7 +44,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/resume" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
-                  Đánh giá CV & Chấm điểm ATS
+                  Đánh giá & Tối ưu CV
                 </Link>
               </li>
               <li>

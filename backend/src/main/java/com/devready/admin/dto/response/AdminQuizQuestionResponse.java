@@ -8,7 +8,6 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -17,15 +16,28 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AdminQuizQuestionResponse {
 
-    private UUID id;
-    private String externalId;
-    private String technology; // category
-    private String level;      // target_level
+    private Long id;
+    private Long quizId;
+    private String technology;
+    private String level;
     private String questionText;
     private String answerSummary;
-    private String answerDetail;
-    private String codeExamples;
+    private String codeSnippet;
     private String targetPositions;
     private List<String> tags;
+    private List<QuizOptionItemDto> options;
+    private Integer correctOptionIndex;
     private Instant createdAt;
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class QuizOptionItemDto {
+        private Long id;
+        private String content;
+        private Boolean isCorrect;
+        private Integer orderIndex;
+    }
 }

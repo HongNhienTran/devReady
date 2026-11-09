@@ -21,6 +21,7 @@ public class TokenBlacklistServiceImpl implements TokenBlacklistService {
 
     private static final String BLACKLIST_PREFIX = "token:blacklist:";
     private static final String REFRESH_TOKEN_PREFIX = "token:refresh:";
+    private static final String USER_LOCKED_PREFIX = "user:locked:";
 
     // In-memory fallback cache when Redis is unreachable
     private final Map<String, TokenEntry> inMemoryStore = new ConcurrentHashMap<>();
@@ -121,6 +122,63 @@ public class TokenBlacklistServiceImpl implements TokenBlacklistService {
             }
         } catch (Exception e) {
             log.warn("Redis unavailable for deleting refresh token: {}", e.getMessage());
+        }
+        inMemoryStore.remove(key);
+    }
+
+    @Override
+    public void blacklistUser(UUID userId) {
+        if (userId == null) return;
+        String key = USER_LOCKED_PREFIX + userId.toString();
+        try {
+            if (redisTemplate != null) {
+                redisTemplate.opsForValue().set(key, "locked", Duration.ofDays(30));
+                log.info("Blacklisted locked user ID: {}", userId);
+                return;
+            }
+        } catch (Exception e) {
+            log.warn("Redis unavailable for locking user: {}", e.getMessage());
+        }
+        inMemoryStore.put(key, new TokenEntry("locked", Instant.now().plus(Duration.ofDays(30))));
+    }
+
+    @Override
+    public boolean isUserBlacklisted(UUID userId) {
+        if (userId == null) return false;
+        String key = USER_LOCKED_PREFIX + userId.toString();
+        try {
+            if (redisTemplate != null) {
+                Boolean exists = redisTemplate.hasKey(key);
+                if (Boolean.TRUE.equals(exists)) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Redis unavailable for checking locked user: {}", e.getMessage());
+        }
+
+        TokenEntry entry = inMemoryStore.get(key);
+        if (entry != null) {
+            if (entry.isExpired()) {
+                inMemoryStore.remove(key);
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void unblacklistUser(UUID userId) {
+        if (userId == null) return;
+        String key = USER_LOCKED_PREFIX + userId.toString();
+        try {
+            if (redisTemplate != null) {
+                redisTemplate.delete(key);
+                log.info("Unblacklisted user ID: {}", userId);
+            }
+        } catch (Exception e) {
+            log.warn("Redis unavailable for unlocking user: {}", e.getMessage());
         }
         inMemoryStore.remove(key);
     }

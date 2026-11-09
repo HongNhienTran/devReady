@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { Target, History, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
-import { flashcardService, FlashcardChallengeResponse, FlashcardId } from '@/services/flashcardService';
+import React from 'react';
+import { History, CheckCircle2, RotateCcw } from 'lucide-react';
+import { FlashcardId } from '@/services/flashcardService';
 
 interface FlashcardSidebarProps {
   inProgressSets?: FlashcardStudySet[];
   completedSets?: FlashcardStudySet[];
   onStartStudy?: (setId: FlashcardId) => void;
-  onStartChallenge?: (challengeId: FlashcardId) => void;
 }
 
 export interface FlashcardStudySet {
@@ -17,69 +16,9 @@ export interface FlashcardStudySet {
   completed: number;
 }
 
-export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSets = [], inProgressSets = [], onStartStudy, onStartChallenge }) => {
-  const [challenge, setChallenge] = useState<FlashcardChallengeResponse | null>(null);
-  const [challengeLoading, setChallengeLoading] = useState(true);
-  const [challengeError, setChallengeError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    flashcardService.getOrCreateTodayChallenge()
-      .then((data) => {
-        if (active) setChallenge(data);
-      })
-      .catch(() => {
-        if (active) setChallengeError('Không thể tải thử thách hôm nay.');
-      })
-      .finally(() => {
-        if (active) setChallengeLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const challengeStatus = challenge?.status === 'COMPLETED'
-    ? 'Đã hoàn thành'
-    : challenge?.status === 'IN_PROGRESS'
-      ? 'Đang học'
-      : 'Sẵn sàng';
-
+export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSets = [], inProgressSets = [], onStartStudy }) => {
   return (
     <div className="space-y-6">
-      
-      {/* Block 1: 🎯 Thử thách hôm nay */}
-      <div className="rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/15 dark:from-amber-950/40 dark:via-slate-900 dark:to-amber-900/30 border border-amber-300/80 dark:border-amber-700/60 p-5 space-y-3.5 shadow-sm">
-        <div className="flex items-center gap-2 text-amber-900 dark:text-amber-300 font-bold text-base">
-          <Target className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          <span>Thử thách hôm nay</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/80 space-y-3 shadow-xs">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
-            {challengeLoading ? 'Đang chuẩn bị thử thách...' : challenge?.title || 'Thử thách flashcard hôm nay'}
-          </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {challengeError || challenge?.description || 'Các thẻ bạn chưa thuộc được chọn cho hôm nay.'}
-          </p>
-
-          <div className="flex items-center justify-between pt-1 text-xs">
-            <span className="font-semibold text-amber-700 dark:text-amber-400">
-              {challengeLoading ? 'Đang tải...' : `${challenge?.itemCount ?? 0} thẻ · ${challengeStatus}`}
-            </span>
-            <button
-              type="button"
-              disabled={challengeLoading || !challenge || Boolean(challengeError)}
-              onClick={() => challenge && onStartChallenge?.(challenge.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm cursor-pointer active:scale-95"
-            >
-              <span>{challenge?.status === 'COMPLETED' ? 'Xem lại' : challenge?.status === 'IN_PROGRESS' ? 'Tiếp tục' : 'Học ngay'}</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Block 2: 🕒 Lịch sử đang học */}
       <div className="rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-5 space-y-3.5 shadow-sm">

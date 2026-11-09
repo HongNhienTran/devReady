@@ -1,14 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { 
-  UploadCloud, 
-  FileText, 
-  CheckCircle2, 
-  FolderGit2, 
-  Calendar, 
-  HardDrive, 
+import {
+  UploadCloud,
+  FileText,
+  FolderGit2,
   X
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
+import { CvDocTypeIcon } from '@/components/shared/CvDocTypeIcon';
 
 interface Step2CvUploadProps {
   selectedFile: File | null;
@@ -55,20 +53,6 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
     if (bytes < k) return `${bytes} B`;
     if (bytes < k * k) return `${(bytes / k).toFixed(1)} KB`;
     return `${(bytes / (k * k)).toFixed(1)} MB`;
-  };
-
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return 'Mới tải lên';
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,7 +110,6 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
       {/* Step Header */}
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
         <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <FileText className="w-5 h-5 text-brand-600 dark:text-brand-400" />
           <span>Nộp CV & Hồ Sơ Phỏng Vấn</span>
         </h3>
         <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -148,24 +131,22 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('EXISTING')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'EXISTING'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'EXISTING'
+            ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
         >
-          <FolderGit2 className="w-4 h-4" />
+          <FileText className="w-4 h-4" />
           <span>Kho CV Của Bạn ({resumes?.length || 0})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('UPLOAD_NEW')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'UPLOAD_NEW'
-              ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'UPLOAD_NEW'
+            ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
         >
           <UploadCloud className="w-4 h-4" />
           <span>Tải File Mới Từ Máy</span>
@@ -177,86 +158,34 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
         <div className="space-y-3">
           {resumes && resumes.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {resumes.map((cv) => {
-                  const isSelected = selectedCvId === cv.id && !selectedFile;
-                  return (
-                    <div
-                      key={cv.id}
-                      onClick={() => {
-                        onSelectCvId(cv.id);
-                        onFileSelect(null);
-                      }}
-                      className={`relative p-3.5 sm:p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${
-                        isSelected
-                          ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-500'
-                          : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+              {resumes.map((cv) => {
+                const isSelected = selectedCvId === cv.id && !selectedFile;
+                return (
+                  <div
+                    key={cv.id}
+                    onClick={() => {
+                      onSelectCvId(cv.id);
+                      onFileSelect(null);
+                    }}
+                    className={`relative p-3.5 sm:p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${isSelected
+                      ? 'bg-brand-50/50 dark:bg-brand-950/30 border-brand-500'
+                      : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                              isSelected
-                                ? 'bg-brand-600 text-white'
-                                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            <FileText className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
-                              {cv.fileName}
-                            </h4>
-                            <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                              <span className="flex items-center gap-1">
-                                <HardDrive className="w-3 h-3" />
-                                {formatFileSize(cv.fileSize)}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
-                                {formatDate(cv.uploadedAt)}
-                              </span>
-                            </div>
-                          </div>
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CvDocTypeIcon fileName={cv.fileName} />
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={cv.fileName}>
+                            {cv.fileName}
+                          </h4>
                         </div>
-
-                        {/* Selection Radio / Check icon */}
-                        <div
-                          className={`w-4 h-4 rounded-full flex items-center justify-center border transition shrink-0 mt-0.5 ${
-                            isSelected
-                              ? 'bg-brand-600 border-brand-600 text-white'
-                              : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-700'
-                          }`}
-                        >
-                          {isSelected && <CheckCircle2 className="w-3 h-3" />}
-                        </div>
-                      </div>
-
-                      {/* Bottom Badges */}
-                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {cv.isDefault && (
-                            <span className="px-2 py-0.5 rounded bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800 text-[10px] font-bold">
-                              CV Mặc Định
-                            </span>
-                          )}
-                          {cv.latestScore !== undefined && cv.latestScore !== null && (
-                            <span className="px-2 py-0.5 rounded bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300/80 dark:border-emerald-800 text-[10px] font-bold">
-                              Điểm: {Math.round(cv.latestScore)}/100
-                            </span>
-                          )}
-                        </div>
-                        {isSelected && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-700 dark:text-brand-300 bg-brand-100/80 dark:bg-brand-950/60 border border-brand-300 dark:border-brand-700 px-2 py-0.5 rounded">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Đang chọn
-                          </span>
-                        )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="text-center p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
               <FolderGit2 className="w-10 h-10 mx-auto text-slate-400" />
@@ -286,9 +215,7 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
             /* Selected File Display Banner */
             <div className="flex items-center justify-between p-4 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border-2 border-brand-500 shadow-md">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <FileText className="w-5 h-5" />
-                </div>
+                <CvDocTypeIcon fileName={selectedFile.name} />
                 <div className="min-w-0">
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={selectedFile.name}>
                     {selectedFile.name}
@@ -315,11 +242,10 @@ export const Step2CvUpload: React.FC<Step2CvUploadProps> = ({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`p-8 rounded-2xl border-2 border-dashed text-center space-y-3 cursor-pointer transition-all duration-200 ${
-                isDragOver
-                  ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
-                  : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-              }`}
+              className={`p-8 rounded-2xl border-2 border-dashed text-center space-y-3 cursor-pointer transition-all duration-200 ${isDragOver
+                ? 'border-brand-500 bg-brand-50/80 dark:bg-brand-950/40 scale-[1.01]'
+                : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                }`}
             >
               <div className="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto shadow-xs">
                 <UploadCloud className="w-6 h-6" />

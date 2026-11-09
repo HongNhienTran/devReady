@@ -13,7 +13,10 @@ import com.devready.resume.entity.CvData;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvDataRepository;
 import com.devready.resume.repository.CvRepository;
-import com.devready.resume.service.AtsEvaluationService;
+import com.devready.ai.cv.AtsEvaluationService;
+import com.devready.ai.cv.CvStructuredParser;
+import com.devready.ai.cv.dto.AtsEvaluationResultDto;
+import com.devready.ai.cv.dto.CvStructuredContentDto;
 import com.devready.resume.service.CvExtractionService;
 import com.devready.resume.service.FileStorageService;
 import com.devready.resume.service.ResumeService;
@@ -41,7 +44,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final CvExtractionService cvExtractionService;
     private final FileStorageService fileStorageService;
     private final AtsEvaluationService atsEvaluationService;
-    private final com.devready.resume.service.CvStructuredParser cvStructuredParser;
+    private final CvStructuredParser cvStructuredParser;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -96,7 +99,6 @@ public class ResumeServiceImpl implements ResumeService {
                 .extractedText(extractedText)
                 .skills(extractedText.length() > 500 ? extractedText.substring(0, 500) : extractedText)
                 .experience("")
-                .education("")
                 .build();
 
         cvDataRepository.save(cvData);
@@ -221,7 +223,6 @@ public class ResumeServiceImpl implements ResumeService {
                 .extractedText(cvData.getExtractedText())
                 .skills(cvData.getSkills())
                 .experience(cvData.getExperience())
-                .education(cvData.getEducation())
                 .build();
     }
 
@@ -281,7 +282,7 @@ public class ResumeServiceImpl implements ResumeService {
         CvData cvData = cvDataRepository.findByCvId(cvId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy dữ liệu CV: " + cvId));
 
-        CvStructuredContentDto parsed = cvStructuredParser.parse(cvData);
+        CvStructuredContentDto parsed = cvStructuredParser.parse(cvData.getExtractedText(), cvData.getStructuredContent());
         String json = cvStructuredParser.toJsonString(parsed);
         if (json != null && !json.equals(cvData.getStructuredContent())) {
             cvData.setStructuredContent(json);
@@ -337,7 +338,7 @@ public class ResumeServiceImpl implements ResumeService {
                 ? String.join(", ", request.getTechStack()) 
                 : "";
 
-        com.devready.resume.dto.response.AtsEvaluationResultDto atsResult = atsEvaluationService.evaluateResume(
+        com.devready.ai.cv.dto.AtsEvaluationResultDto atsResult = atsEvaluationService.evaluateResume(
                 safeCvText,
                 request.getPosition(),
                 request.getLevel(),
@@ -400,7 +401,7 @@ public class ResumeServiceImpl implements ResumeService {
                 .skillsScore(analysis.getSkillsScore())
                 .experienceScore(analysis.getExperienceScore())
                 .impactScore(analysis.getImpactScore())
-                .matchLevel(analysis.getMatchLevel() != null ? analysis.getMatchLevel() : (analysis.getScore() != null && analysis.getScore() >= 80f ? "HIGH" : analysis.getScore() != null && analysis.getScore() >= 60f ? "MEDIUM" : "LOW"))
+                .matchLevel(analysis.getMatchLevel() != null ? analysis.getMatchLevel() : (analysis.getScore() != null && analysis.getScore() >= 85f ? "HIGH" : analysis.getScore() != null && analysis.getScore() >= 70f ? "MEDIUM" : "LOW"))
                 .suggestedJob(analysis.getSuggestedJob())
                 .cosineScore(analysis.getCosineScore())
                 .techMatchPercentage(analysis.getTechMatchPercentage())

@@ -31,6 +31,11 @@ public interface InterviewStreamingService {
     void broadcastStageChange(UUID sessionId, InterviewStage stage, String stageTitle, int progressPercentage);
 
     /**
+     * Phát sự kiện lời đệm chuyển tiếp ngay lập tức để AI bắt đầu phát âm thanh phản hồi (<800ms)
+     */
+    void broadcastTransition(UUID sessionId, String transitionText, String transitionAudioUrl, UUID questionId);
+
+    /**
      * Đóng luồng SSE khi phiên phỏng vấn kết thúc hoặc bị hủy.
      */
     void completeStream(UUID sessionId);

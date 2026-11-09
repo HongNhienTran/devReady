@@ -2,7 +2,7 @@ package com.devready.learning.quiz.controller;
 
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
-import com.devready.learning.enums.QuizMode;
+import com.devready.learning.quiz.enums.QuizMode;
 import com.devready.learning.quiz.dto.request.QuizAnswerRequest;
 import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;

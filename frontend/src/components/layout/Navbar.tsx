@@ -23,6 +23,24 @@ export const Navbar: React.FC = () => {
 
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
+  const [isScrolled, setIsScrolled] = useState<boolean>(false);
+
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const nextScrolled = window.scrollY > 15;
+          setIsScrolled((prev) => (prev !== nextScrolled ? nextScrolled : prev));
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -66,8 +84,14 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/90 backdrop-blur-xl transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header
+      className={`sticky top-0 z-50 w-full gpu-layer transition-all duration-300 ${
+        isScrolled
+          ? 'border-b border-slate-200/90 dark:border-slate-800 bg-white/85 dark:bg-[#0b0f19]/85 backdrop-blur-xl shadow-xs'
+          : 'border-b border-slate-200/50 dark:border-slate-800/50 bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md'
+      }`}
+    >
+      <div className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
 
         {/* Official Logo Brand */}
         <Link to="/" className="flex items-center gap-3 group">
@@ -83,6 +107,16 @@ export const Navbar: React.FC = () => {
 
         {/* Navigation Links */}
         <nav className="hidden md:flex items-center gap-1">
+          <Link
+            to="/"
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${location.pathname === "/"
+                ? "text-[#F59E0B] font-bold"
+                : "font-medium text-slate-700 hover:text-[#F59E0B]"
+              }`}
+          >
+            Trang chủ
+          </Link>
+
           <Link
             to="/interview"
             className={`px-3.5 py-2 text-sm rounded-lg transition-colors flex items-center gap-2 ${isActive('/interview')

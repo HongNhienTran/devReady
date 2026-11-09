@@ -7,7 +7,7 @@ interface InlineCodeTextProps {
 }
 
 const CODE_BLOCK_SPLIT_REGEX = /(```[\s\S]*?```)/g;
-const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*/g;
+const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|<u>(.*?)<\/u>/g;
 
 export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className = '' }) => {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -39,7 +39,7 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
         parts.push(
           <code
             key={`${keyPrefix}-code-${match.index}`}
-            className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] font-semibold text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400"
+            className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 font-mono text-[0.88em] font-semibold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
           >
             {match[1]}
           </code>,
@@ -49,6 +49,18 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
           <strong key={`${keyPrefix}-bold-${match.index}`} className="font-bold">
             {match[2]}
           </strong>,
+        );
+      } else if (match[3] !== undefined) {
+        parts.push(
+          <em key={`${keyPrefix}-italic-${match.index}`} className="italic">
+            {match[3]}
+          </em>,
+        );
+      } else if (match[4] !== undefined) {
+        parts.push(
+          <u key={`${keyPrefix}-underline-${match.index}`} className="underline underline-offset-2">
+            {match[4]}
+          </u>,
         );
       }
       lastIndex = match.index + match[0].length;

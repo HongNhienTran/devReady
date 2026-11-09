@@ -74,12 +74,10 @@ export const App: React.FC = () => {
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
-            <Route path="flashcards/challenge/:id" element={<FlashcardStudyPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
             <Route path="quizzes/:id/take" element={<QuizTakePage />} />
             <Route path="quizzes/attempts/:attemptId/result" element={<QuizResultPage />} />
-            <Route path="challenges" element={<FlashcardsPage />} />
             <Route path="admin" element={<DashboardPage />} />
             <Route path="admin/questions" element={<DashboardPage />} />
           </Route>

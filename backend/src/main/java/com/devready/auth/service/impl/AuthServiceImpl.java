@@ -58,6 +58,9 @@ public class AuthServiceImpl implements AuthService {
 
         if (existingUserOpt.isPresent()) {
             User existingUser = existingUserOpt.get();
+            if (existingUser.getStatus() == AccountStatus.LOCKED) {
+                throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+            }
             if (existingUser.getStatus() == AccountStatus.ACTIVE) {
                 throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
             }
@@ -68,13 +71,7 @@ public class AuthServiceImpl implements AuthService {
             existingUser.setPasswordHash(passwordEncoder.encode(request.getPassword()));
             User savedUser = userRepository.save(existingUser);
 
-            String otpCode = String.format("%06d", new Random().nextInt(1_000_000));
-            EmailVerification verification = EmailVerification.builder()
-                    .userId(savedUser.getId())
-                    .token(otpCode)
-                    .expiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
-                    .build();
-            emailVerificationRepository.save(verification);
+            String otpCode = createEmailVerificationOtp(savedUser.getId());
 
             eventPublisher.publishEvent(new UserRegisteredEvent(
                     savedUser.getId(),
@@ -105,13 +102,7 @@ public class AuthServiceImpl implements AuthService {
         authAccountRepository.save(authAccount);
 
         // 3. Tạo mã OTP 6 chữ số xác thực Email (Hạn 15 phút)
-        String otpCode = String.format("%06d", new Random().nextInt(1_000_000));
-        EmailVerification verification = EmailVerification.builder()
-                .userId(savedUser.getId())
-                .token(otpCode)
-                .expiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
-                .build();
-        emailVerificationRepository.save(verification);
+        String otpCode = createEmailVerificationOtp(savedUser.getId());
 
         // 4. Gửi Domain Event cho CandidateEventListener và Notification module
         eventPublisher.publishEvent(new UserRegisteredEvent(
@@ -150,7 +141,6 @@ public class AuthServiceImpl implements AuthService {
         // Lưu Refresh Token vào Redis (7 ngày)
         tokenBlacklistService.saveRefreshToken(user.getId(), refreshToken, 7 * 24 * 60 * 60 * 1000L);
 
-        log.info("User {} logged in successfully", user.getEmail());
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
@@ -162,8 +152,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
-        // Mock parsing Google ID Token cho giai đoạn phát triển
-        String mockGoogleEmail = "google.user@gmail.com";
+        // Giả lập xác thực Google ID token trong môi trường phát triển
+        String mockGoogleEmail = "candidate.google@devready.vn";
         String mockGoogleName = "Google Candidate";
 
         User user = userRepository.findByEmail(mockGoogleEmail)
@@ -191,6 +181,10 @@ public class AuthServiceImpl implements AuthService {
                     return created;
                 });
 
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
+
         String accessToken = tokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
         String refreshToken = tokenProvider.generateRefreshToken(user.getId());
         tokenBlacklistService.saveRefreshToken(user.getId(), refreshToken, 7 * 24 * 60 * 60 * 1000L);
@@ -207,14 +201,19 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void verifyEmail(String token) {
         EmailVerification verification = emailVerificationRepository.findByToken(token)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
-
-        if (verification.isExpired()) {
-            throw new BusinessException(ErrorCode.INVALID_TOKEN, "Mã xác thực email đã hết hạn");
-        }
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN, "Mã xác thực email không hợp lệ"));
 
         User user = userRepository.findById(verification.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getStatus() == AccountStatus.ACTIVE) {
+            log.info("User ID {} is already active, email verification bypassed", user.getId());
+            return;
+        }
+
+        if (verification.isExpired()) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN, "Mã xác thực email đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.");
+        }
 
         user.setStatus(AccountStatus.ACTIVE);
         userRepository.save(user);
@@ -222,7 +221,7 @@ public class AuthServiceImpl implements AuthService {
         verification.setVerifiedAt(Instant.now());
         emailVerificationRepository.save(verification);
 
-        log.info("Email verified successfully for user ID: {}", user.getId());
+        log.info("Email verified successfully via direct link for user ID: {}", user.getId());
     }
 
     @Override
@@ -231,15 +230,20 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(request.getEmail().toLowerCase().trim())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
+        if (user.getStatus() == AccountStatus.ACTIVE) {
+            log.info("User ID {} is already active, OTP verification bypassed", user.getId());
+            return;
+        }
+
         EmailVerification verification = emailVerificationRepository.findTopByUserIdOrderByExpiresAtDesc(user.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN, "Không tìm thấy mã OTP cho tài khoản này"));
 
-        if (verification.isExpired()) {
-            throw new BusinessException(ErrorCode.INVALID_TOKEN, "Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.");
-        }
-
         if (!verification.getToken().equals(request.getOtp().trim())) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN, "Mã OTP không chính xác. Vui lòng kiểm tra lại.");
+        }
+
+        if (verification.isExpired()) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN, "Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.");
         }
 
         user.setStatus(AccountStatus.ACTIVE);
@@ -257,17 +261,15 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(email.toLowerCase().trim())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
+
         if (user.getStatus() == AccountStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Tài khoản đã được kích hoạt trước đó");
         }
 
-        String newOtpCode = String.format("%06d", new Random().nextInt(1_000_000));
-        EmailVerification verification = EmailVerification.builder()
-                .userId(user.getId())
-                .token(newOtpCode)
-                .expiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
-                .build();
-        emailVerificationRepository.save(verification);
+        String newOtpCode = createEmailVerificationOtp(user.getId());
 
         eventPublisher.publishEvent(new UserRegisteredEvent(
                 user.getId(),
@@ -342,6 +344,11 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            tokenBlacklistService.deleteRefreshToken(user.getId());
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản của bạn đã bị khóa.");
+        }
+
         String newAccessToken = tokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
         String newRefreshToken = tokenProvider.generateRefreshToken(user.getId());
 
@@ -378,6 +385,28 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         return mapToUserResponse(user);
+    }
+
+    private String createEmailVerificationOtp(UUID userId) {
+        // Xóa sạch các mã OTP cũ chưa sử dụng của user để tránh xung đột
+        emailVerificationRepository.deleteByUserId(userId);
+        emailVerificationRepository.flush();
+
+        // Tạo mã OTP 6 chữ số ngẫu nhiên đảm bảo không bị trùng token trong bảng
+        Random random = new Random();
+        String otpCode;
+        do {
+            otpCode = String.format("%06d", random.nextInt(1_000_000));
+        } while (emailVerificationRepository.findByToken(otpCode).isPresent());
+
+        EmailVerification verification = EmailVerification.builder()
+                .userId(userId)
+                .token(otpCode)
+                .expiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
+                .build();
+        emailVerificationRepository.save(verification);
+
+        return otpCode;
     }
 
     private UserResponse mapToUserResponse(User user) {

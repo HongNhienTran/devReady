@@ -31,11 +31,8 @@ public class InterviewReportResponse {
     @Schema(description = "Điểm tư duy giải quyết vấn đề (0 - 100)")
     private Float problemSolvingScore;
 
-    @Schema(description = "Điểm kỹ năng giao tiếp (0 - 100)")
+    @Schema(description = "Điểm kỹ năng giao tiếp & lập luận (0 - 100)")
     private Float communicationScore;
-
-    @Schema(description = "Điểm độ tự tin & tác phong (0 - 100)")
-    private Float confidenceScore;
 
     @Schema(description = "Điểm độ tập trung ánh mắt từ MediaPipe (0 - 100)")
     private Float focusScore;
@@ -49,6 +46,12 @@ public class InterviewReportResponse {
     @Schema(description = "Chi tiết mức độ khớp CV")
     private String cvMatchDetails;
 
+    @Schema(description = "ID tệp CV được đính kèm vào phiên phỏng vấn")
+    private UUID cvId;
+
+    @Schema(description = "ID bản ghi phân tích CV ATS tương ứng trong module CV")
+    private UUID cvAnalysisId;
+
     @Schema(description = "Mức khuyến nghị tuyển dụng (STRONG_HIRE, HIRE, TRAIN_MORE, NO_HIRE)")
     private HireRecommendation recommendation;
 
@@ -61,12 +64,39 @@ public class InterviewReportResponse {
     @Schema(description = "Đoạn văn nhận xét tổng quan chuyên nghiệp của CTO")
     private String overallSummary;
 
-    @Schema(description = "Chi tiết phân tích năng lực 4 thành phần theo mô hình STAR (Situation, Task, Action, Result)")
-    private List<String> starBreakdown;
-
-    @Schema(description = "Lộ trình khắc phục kỹ năng 3 bước (Personalized Action Plan)")
-    private List<String> actionPlan;
-
     @Schema(description = "Thời điểm hoàn tất đánh giá")
     private Instant evaluatedAt;
+
+    @Schema(description = "Danh sách năng lực chưa được đánh giá trong buổi phỏng vấn (NOT_ASSESSED)")
+    private List<String> unassessedCompetencies;
+
+    @Schema(description = "Nhận định chi tiết chuyên môn (tối đa 2 gạch đầu dòng)")
+    private List<String> technicalDetails;
+
+    @Schema(description = "Gợi ý cải thiện chuyên môn (1 câu ngắn gọn)")
+    private String technicalTip;
+
+    @Schema(description = "Nhận định chi tiết giải quyết vấn đề (tối đa 2 gạch đầu dòng)")
+    private List<String> problemSolvingDetails;
+
+    @Schema(description = "Gợi ý cải thiện giải quyết vấn đề (1 câu ngắn gọn)")
+    private String problemSolvingTip;
+
+    @Schema(description = "Nhận định chi tiết kỹ năng giao tiếp (tối đa 2 gạch đầu dòng)")
+    private List<String> communicationDetails;
+
+    @Schema(description = "Gợi ý cải thiện giao tiếp (1 câu ngắn gọn)")
+    private String communicationTip;
+
+    @Schema(description = "Nhận định chi tiết độ tập trung (tối đa 2 gạch đầu dòng)")
+    private List<String> focusDetails;
+
+    @Schema(description = "Gợi ý cải thiện độ tập trung (1 câu ngắn gọn)")
+    private String focusTip;
+
+    @Schema(description = "Nhận định chi tiết tác phong (tối đa 2 gạch đầu dòng)")
+    private List<String> attireDetails;
+
+    @Schema(description = "Gợi ý cải thiện tác phong (1 câu ngắn gọn)")
+    private String attireTip;
 }

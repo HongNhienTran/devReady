@@ -1,6 +1,6 @@
 package com.devready.resume.dto.request;
 
-import com.devready.resume.dto.response.CvStructuredContentDto;
+import com.devready.ai.cv.dto.CvStructuredContentDto;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

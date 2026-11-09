@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Video,
-  MessageSquare,
   Award,
   Play,
   FileText,
@@ -35,7 +34,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
             <span>Lịch Sử Phỏng Vấn & Đánh Giá Năng Lực</span>
           </h3>
           <p className="text-xs text-slate-500">
-            Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả đối soát ATS
+            Theo dõi toàn bộ các phiên phỏng vấn giả lập cùng AI Devie và kết quả phân tích ATS
           </p>
         </div>
       </div>
@@ -71,7 +70,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
           <p className="text-2xl font-bold text-slate-900">
             {cvAnalysisHistory.length}
           </p>
-          <span className="text-[10px] text-slate-500">Lượt đối soát CV</span>
+          <span className="text-[10px] text-slate-500">Lượt phân tích CV</span>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -134,14 +133,12 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
                   className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200 hover:border-slate-400 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isVideo
-                          ? 'bg-blue-50 text-blue-600 border border-blue-200'
-                          : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
-                      }`}
-                    >
-                      {isVideo ? <Video className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                    <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center drop-shadow-xs">
+                      <img
+                        src={isVideo ? '/icons/interview/icon_video_call.png' : '/icons/interview/icon_text_chat.png'}
+                        alt={isVideo ? 'Video Call' : 'Text Chat'}
+                        className="w-full h-full object-contain"
+                      />
                     </div>
 
                     <div className="space-y-1">
@@ -200,7 +197,7 @@ export const ProfileHistoryTab: React.FC<ProfileHistoryTabProps> = ({
         <div className="flex items-center justify-between">
           <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-indigo-600" />
-            <span>Lịch Sử Đối Soát & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
+            <span>Lịch Sử Phân Tích & Đánh Giá CV ATS ({cvAnalysisHistory.length})</span>
           </h4>
           <button
             type="button"

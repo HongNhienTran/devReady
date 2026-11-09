@@ -71,13 +71,6 @@ export const InterviewPage: React.FC = () => {
   // Form State - Nhận dữ liệu pre-fill từ Báo cáo đánh giá CV nếu có
   const [position, setPosition] = useState<Position | ''>(() => normalizePosition(navState?.position));
   const [level, setLevel] = useState<CandidateLevel | ''>(() => normalizeLevel(navState?.level));
-  const [techStack, setTechStack] = useState<string[]>(() => {
-    if (Array.isArray(navState?.techStack)) return navState.techStack;
-    if (typeof (navState as any)?.techStack === 'string') {
-      return ((navState as any).techStack as string).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
-    }
-    return [];
-  });
   const [jobDescription, setJobDescription] = useState<string>(() => navState?.jobDescription || '');
 
   const [resumes, setResumes] = useState<CvItem[]>([]);
@@ -86,6 +79,7 @@ export const InterviewPage: React.FC = () => {
   const [selectedCvId, setSelectedCvId] = useState<string | undefined>(() => navState?.cvId || undefined);
 
   const [interviewType, setInterviewType] = useState<'VIDEO_CALL' | 'TEXT_CHAT' | ''>('');
+
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
 
@@ -100,12 +94,6 @@ export const InterviewPage: React.FC = () => {
         const normLvl = normalizeLevel(navState.level);
         if (normLvl) setLevel(normLvl);
       }
-      if (navState.techStack) {
-        const techs = Array.isArray(navState.techStack)
-          ? navState.techStack
-          : String(navState.techStack).split(/[,;+]/).map((s) => s.trim()).filter(Boolean);
-        if (techs.length > 0) setTechStack(techs);
-      }
       if (navState.jobDescription !== undefined) {
         setJobDescription(navState.jobDescription);
       }
@@ -118,7 +106,7 @@ export const InterviewPage: React.FC = () => {
   }, [location.state]);
 
   // Trạng thái hoàn thành từng bước để kết nối đường line và đánh dấu nhắc nhở
-  const isStep1Done = Boolean(position && level);
+  const isStep1Done = Boolean(position && level && jobDescription.trim());
   const isStep2Done = Boolean(selectedFile || (useExistingCv && selectedCvId));
   const isStep3Done = Boolean(interviewType);
 
@@ -192,7 +180,7 @@ export const InterviewPage: React.FC = () => {
         id: 'position',
         step: 1,
         title: 'Vị trí ứng tuyển mục tiêu',
-        hint: 'Vui lòng chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước 1',
+        hint: 'Vui lòng chọn vị trí mục tiêu (Frontend, Backend, Mobile, Fullstack...) tại Bước\u00A01',
       });
     }
     if (!level) {
@@ -200,7 +188,15 @@ export const InterviewPage: React.FC = () => {
         id: 'level',
         step: 1,
         title: 'Cấp bậc mong muốn',
-        hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước 1',
+        hint: 'Vui lòng chọn cấp bậc mong muốn (Intern hoặc Fresher) tại Bước\u00A01',
+      });
+    }
+    if (!jobDescription || !jobDescription.trim()) {
+      missing.push({
+        id: 'jobDescription',
+        step: 1,
+        title: 'Bản mô tả công việc (JD)',
+        hint: 'Vui lòng dán nội dung bản mô tả công việc (JD) mục tiêu tại Bước\u00A01',
       });
     }
     if (!interviewType) {
@@ -208,7 +204,7 @@ export const InterviewPage: React.FC = () => {
         id: 'interviewType',
         step: 3,
         title: 'Hình thức phỏng vấn',
-        hint: 'Vui lòng chọn hình thức phỏng vấn (Phỏng vấn Video hoặc Trò chuyện Văn bản) tại Bước 3',
+        hint: 'Vui lòng chọn hình thức phỏng vấn (Phỏng vấn Video hoặc Trò chuyện Văn bản) tại Bước\u00A03',
       });
     }
 
@@ -260,9 +256,20 @@ export const InterviewPage: React.FC = () => {
           ? 'AI Engineer'
           : 'Software Engineer';
 
-      const rawTopic = techStack.length > 0 ? techStack.join(', ') : jobDescription;
+      const rawTopic = jobDescription.trim() || 'Kiến thức cốt lõi & Tình huống thực tế';
       // Giới hạn độ dài topic an toàn tối đa 240 ký tự (tránh vượt quá column topic varchar(255))
-      const safeTopic = (rawTopic || 'Kiến thức cốt lõi & Tình huống thực tế').slice(0, 240);
+      const safeTopic = rawTopic.slice(0, 240);
+
+      const moduleMap: Record<string, boolean> = {
+        FUNDAMENTALS: true,
+        PROBLEM_SOLVING: true,
+        CODE_READING: true,
+        DEBUGGING: true,
+        TESTING: true,
+        PROJECT_EXPERIENCE: true,
+        LEARNING_OWNERSHIP: true,
+        CODING: false,
+      };
 
       const payload: any = {
         position: positionLabel,
@@ -270,6 +277,9 @@ export const InterviewPage: React.FC = () => {
         topic: safeTopic,
         mode: interviewType === 'TEXT_CHAT' ? 'TEXT_CHAT' : 'VIDEO_CALL',
         type: 'FULL',
+        durationMinutes: 30,
+
+        modules: moduleMap,
       };
 
       // Chỉ gửi cvId khi có UUID hợp lệ
@@ -357,8 +367,6 @@ export const InterviewPage: React.FC = () => {
                   onPositionChange={setPosition}
                   level={level}
                   onLevelChange={setLevel}
-                  techStack={techStack}
-                  onTechStackChange={setTechStack}
                   jobDescription={jobDescription}
                   onJobDescriptionChange={setJobDescription}
                 />
@@ -432,6 +440,8 @@ export const InterviewPage: React.FC = () => {
                 <Step3ModeConfig
                   interviewType={interviewType}
                   onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}
+
+
                 />
               </div>
             </div>
@@ -476,6 +486,7 @@ export const InterviewPage: React.FC = () => {
         onConfirm={handleConfirmStart}
         isLoading={isStarting}
         mode={interviewType || 'VIDEO_CALL'}
+
       />
 
       {/* Missing Information Validation Pop-up Modal */}

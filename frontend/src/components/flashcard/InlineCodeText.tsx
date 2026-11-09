@@ -8,8 +8,8 @@ interface InlineCodeTextProps {
 
 // Regex tách chuỗi thành các khối code dạng ```[lang]\n[code]``` và phần văn bản thường
 const CODE_BLOCK_SPLIT_REGEX = /(```[\s\S]*?```)/g;
-// Regex nhận diện cú pháp inline: `inline code` và **in đậm**
-const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*/g;
+// Regex nhận diện cú pháp inline: `inline code`, **in đậm**, *in nghiêng*, <u>gạch chân</u>
+const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|<u>(.*?)<\/u>/g;
 
 export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className = '' }) => {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -51,6 +51,18 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
           <strong key={`${keyPrefix}-bold-${match.index}`} className="font-bold">
             {match[2]}
           </strong>,
+        );
+      } else if (match[3] !== undefined) {
+        parts.push(
+          <em key={`${keyPrefix}-italic-${match.index}`} className="italic">
+            {match[3]}
+          </em>,
+        );
+      } else if (match[4] !== undefined) {
+        parts.push(
+          <u key={`${keyPrefix}-underline-${match.index}`} className="underline underline-offset-2">
+            {match[4]}
+          </u>,
         );
       }
       lastIndex = match.index + match[0].length;

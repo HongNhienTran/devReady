@@ -39,7 +39,9 @@ public class SecurityConfig {
             "/auth/refresh-token",
             "/public/**",
             "/quizzes",
-            "/quizzes/**"
+            "/quizzes/**",
+            "/interviews/tts",
+            "/interviews/sample-jds"
     };
 
     @Bean

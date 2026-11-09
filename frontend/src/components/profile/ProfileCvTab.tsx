@@ -7,6 +7,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CvItem } from '@/services/resumeService';
+import { CvDocTypeIcon } from '@/components/shared/CvDocTypeIcon';
 
 interface ProfileCvTabProps {
   savedCvs: CvItem[];
@@ -41,7 +42,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
             <span>Kho Lưu Trữ & Quản Lý CV</span>
           </h3>
           <p className="text-xs text-slate-500">
-            Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc đối soát ATS.
+            Lưu trữ các phiên bản CV thực tế để tự động dùng khi phỏng vấn hoặc phân tích ATS.
           </p>
         </div>
 
@@ -92,7 +93,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
               Chưa có tệp CV nào được lưu trữ
             </h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành chấm điểm ATS đối soát tiêu chuẩn ngành.
+              Hãy tải lên tệp CV (PDF/DOCX) của bạn để lưu làm hồ sơ mặc định và tiến hành đánh giá theo tiêu chuẩn ngành.
             </p>
           </div>
           <button
@@ -120,9 +121,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200">
-                    <FileText className="w-5 h-5" />
-                  </div>
+                  <CvDocTypeIcon fileName={cv.fileName} />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-sm font-bold text-slate-900">
@@ -135,7 +134,7 @@ export const ProfileCvTab: React.FC<ProfileCvTabProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-slate-500">
-                      Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm ATS:{' '}
+                      Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên: {formatDate(cv.uploadedAt)} • Điểm đánh giá:{' '}
                       {cv.latestScore != null ? (
                         <strong className="text-emerald-600 font-semibold">
                           {cv.latestScore}/100

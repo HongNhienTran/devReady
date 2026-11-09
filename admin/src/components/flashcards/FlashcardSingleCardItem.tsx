@@ -17,7 +17,7 @@ export const FlashcardSingleCardItem: React.FC<FlashcardSingleCardItemProps> = (
   const displayTech = card.tech || card.technology || 'IT';
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md">
+    <div className="flex flex-col justify-between rounded-2xl border-2 border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:shadow-md">
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">

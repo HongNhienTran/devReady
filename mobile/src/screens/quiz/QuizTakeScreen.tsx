@@ -25,6 +25,7 @@ import {
   QuizOptionItem,
   QuizMode,
 } from '../../types';
+import { parseCodeSnippetDisplay } from '../../utils/codeSnippet';
 
 type QuizTakeRouteProp = RouteProp<RootStackParamList, 'QuizTake'>;
 
@@ -356,18 +357,22 @@ export const QuizTakeScreen: React.FC = () => {
             </Text>
 
             {/* Code Snippet Box (Nếu có) */}
-            {currentQuestion.codeSnippet ? (
-              <View style={styles.codeSnippetBox}>
-                <View style={styles.codeSnippetHeader}>
-                  <Text style={styles.codeSnippetTag}>CODE SNIPPET</Text>
+            {(() => {
+              const snippet = parseCodeSnippetDisplay(currentQuestion.codeSnippet);
+              if (!snippet?.code) return null;
+              return (
+                <View style={styles.codeSnippetBox}>
+                  <View style={styles.codeSnippetHeader}>
+                    <Text style={styles.codeSnippetTag}>{snippet.lang.toUpperCase()}</Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <Text style={styles.codeSnippetText}>
+                      {snippet.code}
+                    </Text>
+                  </ScrollView>
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <Text style={styles.codeSnippetText}>
-                    {currentQuestion.codeSnippet}
-                  </Text>
-                </ScrollView>
-              </View>
-            ) : null}
+              );
+            })()}
 
             {/* Options List */}
             <View style={styles.optionsList}>
@@ -375,23 +380,32 @@ export const QuizTakeScreen: React.FC = () => {
                 const isSelected = selectedAnswers[currentQuestion.id] === opt.id;
                 const letter = String.fromCharCode(65 + idx); // A, B, C, D
 
-                // Practice mode feedback colors
+                // Practice mode feedback colors matching mockup
                 let optBorderColor = isSelected ? COLORS.primary : COLORS.border;
                 let optBgColor = isSelected ? COLORS.primaryMuted : COLORS.surface;
                 let letterBgColor = isSelected ? COLORS.primary : COLORS.surfaceSecondary;
                 let letterTextColor = isSelected ? '#FFFFFF' : COLORS.text;
+                let contentTextColor = isSelected ? COLORS.primaryDark : COLORS.text;
 
                 if (mode === 'PRACTICE' && currentFeedback) {
                   if (opt.isCorrect) {
-                    optBorderColor = COLORS.success;
-                    optBgColor = COLORS.successMuted;
-                    letterBgColor = COLORS.success;
+                    optBorderColor = '#10B981';
+                    optBgColor = '#FFFFFF';
+                    letterBgColor = '#059669';
                     letterTextColor = '#FFFFFF';
+                    contentTextColor = COLORS.text;
                   } else if (isSelected && !opt.isCorrect) {
-                    optBorderColor = COLORS.danger;
-                    optBgColor = COLORS.dangerMuted;
-                    letterBgColor = COLORS.danger;
+                    optBorderColor = '#EF4444';
+                    optBgColor = '#FFFFFF';
+                    letterBgColor = '#DC2626';
                     letterTextColor = '#FFFFFF';
+                    contentTextColor = COLORS.text;
+                  } else {
+                    optBorderColor = COLORS.border;
+                    optBgColor = COLORS.surface;
+                    letterBgColor = COLORS.surfaceSecondary;
+                    letterTextColor = COLORS.textMuted;
+                    contentTextColor = COLORS.textMuted;
                   }
                 }
 
@@ -399,6 +413,7 @@ export const QuizTakeScreen: React.FC = () => {
                   <TouchableOpacity
                     key={opt.id}
                     activeOpacity={0.8}
+                    disabled={mode === 'PRACTICE' && Boolean(currentFeedback)}
                     onPress={() => handleSelectOption(opt)}
                     style={[
                       styles.optionItem,
@@ -410,17 +425,27 @@ export const QuizTakeScreen: React.FC = () => {
                         {letter}
                       </Text>
                     </View>
-                    <Text style={[styles.optionContentText, isSelected && styles.optionContentTextSelected]}>
+                    <Text
+                      style={[
+                        styles.optionContentText,
+                        { color: contentTextColor },
+                        (isSelected || (mode === 'PRACTICE' && currentFeedback && opt.isCorrect)) && { fontWeight: '700' },
+                      ]}
+                    >
                       {opt.content}
                     </Text>
 
-                    {/* Practice mode check/cross indicator */}
+                    {/* Practice mode badges matching mockup */}
                     {mode === 'PRACTICE' && currentFeedback && (
-                      <View style={{ marginLeft: 'auto', paddingLeft: 8 }}>
+                      <View style={{ marginLeft: 8 }}>
                         {opt.isCorrect ? (
-                          <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
+                          <View style={styles.correctBadge}>
+                            <Text style={styles.correctBadgeText}>ĐÁP ÁN ĐÚNG</Text>
+                          </View>
                         ) : isSelected && !opt.isCorrect ? (
-                          <Ionicons name="close-circle" size={20} color={COLORS.danger} />
+                          <View style={styles.wrongBadge}>
+                            <Text style={styles.wrongBadgeText}>BẠN CHỌN SAI</Text>
+                          </View>
                         ) : null}
                       </View>
                     )}
@@ -429,18 +454,45 @@ export const QuizTakeScreen: React.FC = () => {
               })}
             </View>
 
-            {/* Practice Mode Explanation Box */}
-            {mode === 'PRACTICE' && currentFeedback && (currentQuestion.explanation || currentQuestion.options.find(o => o.isCorrect)?.explanation) ? (
-              <View style={styles.practiceExplainBox}>
-                <View style={styles.explainHeader}>
-                  <Ionicons name="bulb-outline" size={18} color="#D97706" />
-                  <Text style={styles.explainTitle}>Giải thích chi tiết từ Devie</Text>
+            {/* Practice Mode Explanation Box matching mockup */}
+            {mode === 'PRACTICE' && currentFeedback ? (() => {
+              const correctOpt = currentQuestion.options.find((o) => o.isCorrect);
+              const correctIdx = currentQuestion.options.findIndex((o) => o.isCorrect);
+              const correctLetter = correctIdx >= 0 ? String.fromCharCode(65 + correctIdx) : '';
+              const isUserCorrect = currentFeedback.isCorrect;
+              const explainText = currentQuestion.explanation || correctOpt?.explanation;
+
+              return (
+                <View
+                  style={[
+                    styles.practiceExplainBox,
+                    isUserCorrect ? styles.explainBoxCorrect : styles.explainBoxWrong,
+                  ]}
+                >
+                  <View style={styles.explainHeader}>
+                    <Text
+                      style={[
+                        styles.explainTitle,
+                        { color: isUserCorrect ? '#065F46' : '#991B1B' },
+                      ]}
+                    >
+                      Giải thích chi tiết {correctLetter ? `(Đáp án đúng: ${correctLetter})` : ''}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.explainBadgeText,
+                        { color: isUserCorrect ? '#047857' : '#B91C1C' },
+                      ]}
+                    >
+                      {isUserCorrect ? 'Chính xác' : 'Cần lưu ý'}
+                    </Text>
+                  </View>
+                  <Text style={styles.explainContent}>
+                    {explainText || 'Multi-stage build chỉ sao chép thành phẩm (artifact) đã biên dịch sang image chạy thực tế, giúp giảm mạnh dung lượng và thu hẹp bề mặt tấn công bảo mật.'}
+                  </Text>
                 </View>
-                <Text style={styles.explainContent}>
-                  {currentQuestion.explanation || currentQuestion.options.find(o => o.isCorrect)?.explanation}
-                </Text>
-              </View>
-            ) : null}
+              );
+            })() : null}
           </View>
         )}
       </ScrollView>
@@ -749,7 +801,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.md,
-    paddingBottom: 100,
+    paddingBottom: 130,
   },
   questionCard: {
     backgroundColor: COLORS.surface,
@@ -867,29 +919,64 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.primaryDark,
   },
+  correctBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#D1FAE5',
+  },
+  correctBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#065F46',
+    letterSpacing: 0.5,
+  },
+  wrongBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#FFE4E6',
+  },
+  wrongBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#991B1B',
+    letterSpacing: 0.5,
+  },
   practiceExplainBox: {
-    backgroundColor: '#FFFBEB',
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: '#FDE68A',
     gap: 6,
-    marginTop: 4,
+    marginTop: 8,
+  },
+  explainBoxCorrect: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#A7F3D0',
+  },
+  explainBoxWrong: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#FECDD3',
   },
   explainHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 6,
   },
   explainTitle: {
     fontSize: FONT_SIZES.xs + 1,
     fontWeight: '800',
-    color: '#92400E',
+    flex: 1,
+  },
+  explainBadgeText: {
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
   },
   explainContent: {
     fontSize: FONT_SIZES.xs + 1,
-    color: '#78350F',
-    lineHeight: 18,
+    color: '#334155',
+    lineHeight: 19,
   },
   bottomBar: {
     position: 'absolute',

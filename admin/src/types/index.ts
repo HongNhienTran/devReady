@@ -48,23 +48,99 @@ export interface CandidateItem {
   totalInterviews: number;
   totalCvEvaluations: number;
   createdAt: string;
+  reengagementSentAt?: string;
+}
+
+export interface CandidateDetailStats {
+  totalInterviews: number;
+  completedInterviews: number;
+  avgInterviewScore: number | null;
+  totalCvEvaluations: number;
+  bestAtsScore: number | null;
+  completedQuizzes: number;
+  avgQuizScore: number | null;
+  masteredFlashcards: number;
+}
+
+export interface CandidateDetailInterview {
+  id: string;
+  position: string;
+  level: string;
+  mode?: string;
+  status: string;
+  overallScore?: number | null;
+  duration?: string;
+  createdAt: string;
+}
+
+export interface CandidateDetailCv {
+  id: string;
+  originalFileName: string;
+  targetRole?: string;
+  matchScore?: number | null;
+  missingKeywordsCount?: number;
+  uploadedAt: string;
 }
 
 export interface CandidateDetailItem extends CandidateItem {
-  interviews?: {
-    id: string;
-    position: string;
-    level: string;
-    status: string;
-    overallScore?: number;
-    createdAt: string;
-  }[];
-  cvs?: {
-    id: string;
-    originalFileName: string;
-    matchScore?: number;
-    uploadedAt: string;
-  }[];
+  address?: string | null;
+  bio?: string | null;
+  emailVerified?: boolean;
+  stats?: CandidateDetailStats;
+  interviews?: CandidateDetailInterview[];
+  cvs?: CandidateDetailCv[];
+}
+
+export interface AdminSampleJd {
+  id: string;
+  title: string;
+  position: Position | string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminSampleJdRequest {
+  title: string;
+  position: string;
+  level: string;
+  coreSkills: string[];
+  bonusSkills: string[];
+  content: string;
+  isActive: boolean;
+}
+
+export interface AdminQuestionBankItem {
+  id: string;
+  externalId: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminQuestionBankRequest {
+  externalId?: string;
+  question: string;
+  answerDetail?: string;
+  codeExamples?: string;
+  category: string;
+  tags?: string;
+  targetPositions?: string;
+  targetLevel?: string;
+  questionType?: string;
+  source?: string;
 }
 
 export interface AdminInterviewSession {
@@ -102,7 +178,6 @@ export interface AdminInterviewDetail extends AdminInterviewSession {
     technicalScore?: number;
     problemSolvingScore?: number;
     communicationScore?: number;
-    confidenceScore?: number;
     focusScore?: number;
     attireScore?: number;
     recommendation?: string;
@@ -213,7 +288,6 @@ export interface QuizQuestionDetailItem {
   options: QuizOptionItem[];
   answerSummary?: string;
   answerDetail?: string;
-  codeExamples?: string;
   targetPositions?: string;
   tags?: string[];
   createdAt?: string;
@@ -246,7 +320,6 @@ export interface QuizQuestionItem {
   codeSnippet?: string;
   answerSummary?: string;
   answerDetail?: string;
-  codeExamples?: string;
   targetPositions?: string;
   tags?: string[];
   options?: (string | QuizOptionItem)[];
@@ -255,23 +328,66 @@ export interface QuizQuestionItem {
   createdAt?: string;
 }
 
+export interface PositionDistributionItem {
+  position: string;
+  count: number;
+  percentage: number;
+}
+
+export interface ScoreTierItem {
+  tierKey: string;
+  label: string;
+  range: string;
+  count: number;
+  percentage: number;
+  color: string;
+}
+
+export interface CompetencyScoreItem {
+  key: string;
+  name: string;
+  score: number;
+  assessedCount: number;
+}
+
+export interface TrendDataPoint {
+  label: string;
+  date: string;
+  interviews: number;
+  cvs: number;
+}
+
 export interface DashboardStats {
   totalUsers: number;
   totalCandidates: number;
   activeCandidatesToday: number;
   totalInterviews: number;
   completedInterviews: number;
+  inProgressInterviews: number;
+  cancelledInterviews: number;
+  interviewCompletionRate: number;
   totalCvEvaluations: number;
+  totalUploadedCvs: number;
   averageScore: number;
-  roleDistribution: Record<string, number>;
-  recentActivities: {
-    id: string;
-    type: 'INTERVIEW' | 'CV_EVALUATION' | 'USER_REGISTRATION';
-    title: string;
-    description: string;
-    timestamp: string;
-    userEmail: string;
-  }[];
+  totalAssessedSessions: number;
+  totalQuizQuestions?: number;
+  totalFlashcardSets?: number;
+  totalFlashcards?: number;
+  positionDistribution?: PositionDistributionItem[];
+  roleDistribution?: Record<string, number>;
+  scoreDistribution?: ScoreTierItem[];
+  competencyScores?: CompetencyScoreItem[];
+  lowestCompetencyName?: string | null;
+  lowestCompetencyScore?: number;
+  trend7d?: TrendDataPoint[];
+  trend30d?: TrendDataPoint[];
+  trend90d?: TrendDataPoint[];
+  initializedZombiesCount?: number;
+  overdueInProgressCount?: number;
+  totalZombieSessions?: number;
+  zombieSessions?: ZombieSessionItem[];
+  actionTodos?: ActionTodoItem[];
+  todos?: ActionTodoItem[];
 }
 
 export interface ApiResponse<T> {
@@ -294,4 +410,38 @@ export interface PageResponse<T> {
   last?: boolean;
   hasNext?: boolean;
   hasPrevious?: boolean;
+}
+
+// ==============================================================================
+// Zombie Sessions Management Types
+// ==============================================================================
+
+export interface ZombieSessionItem {
+  id: string;
+  candidateName: string;
+  candidateEmail: string;
+  position: string;
+  level: string;
+  status: string;
+  interviewType?: string;
+  stuckReason: string;
+  createdAt: string;
+  startedAt?: string;
+  durationMinutes: number;
+  stuckDurationMinutes: number;
+}
+
+// ==============================================================================
+// Dashboard Action Center / Todos & Alerts Types
+// ==============================================================================
+
+export interface ActionTodoItem {
+  id: string;
+  severity: 'WARNING' | 'INFO' | 'DANGER' | 'CRITICAL';
+  category: string;
+  title: string;
+  description: string;
+  count: number;
+  actionLabel?: string;
+  actionUrl?: string;
 }

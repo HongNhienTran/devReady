@@ -4,9 +4,12 @@ import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.interview.InterviewAiEngine;
 import com.devready.ai.interview.InterviewPromptTemplates;
 import com.devready.ai.interview.dto.AnswerEvaluationResult;
+import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
+import com.devready.ai.interview.dto.QuestionGenerationContext;
+import com.devready.common.enums.InterviewModule;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +45,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     private String callLlmContent(String systemPrompt, String userPrompt) {
-        // 1. Ưu tiên AiService (gọi Gemini Cloud API nếu có GEMINI_API_KEY)
+        // 1. Ưu tiên AiService (gọi Groq Cloud API nếu có GROQ_API_KEY)
         if (aiService != null && aiService.isAvailable()) {
             try {
                 String result = aiService.generateContent(systemPrompt, userPrompt);
@@ -50,7 +53,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     return result;
                 }
             } catch (Exception e) {
-                log.warn(">>> [InterviewAiEngine] AiService (Gemini) gặp lỗi: {}. Thử ChatModel...", e.getMessage());
+                log.warn(">>> [InterviewAiEngine] AiService (Groq) gặp lỗi: {}. Thử ChatModel...", e.getMessage());
             }
         }
 
@@ -89,6 +92,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .questionType(qNode.path("questionType").asText("TECHNICAL"))
                             .category(qNode.path("category").asText("Chuyên môn"))
                             .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                             .build());
                 }
                 if (!result.isEmpty()) {
@@ -152,14 +160,38 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     String feedback = root.path("feedback").asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
                     String suggestedAnswer = groundTruthDetail != null && !groundTruthDetail.isBlank()
                             ? groundTruthDetail
-                            : root.path("suggestedAnswer").asText("Nên nêu rõ nguyên lý hoạt động và ví dụ thực tế.");
+                            : (root.hasNonNull("suggestedAnswer") && !root.path("suggestedAnswer").asText().isBlank() ? root.path("suggestedAnswer").asText() : (root.hasNonNull("polishedAnswer") && !root.path("polishedAnswer").asText().isBlank() ? root.path("polishedAnswer").asText() : null));
+
+                    String polishedAnswer = root.hasNonNull("polishedAnswer") && !root.path("polishedAnswer").asText().isBlank()
+                            ? root.path("polishedAnswer").asText()
+                            : (groundTruthDetail != null && !groundTruthDetail.isBlank() ? groundTruthDetail : "Để trả lời thuyết phục, bạn nên mở đầu bằng định nghĩa bản chất, giải thích cơ chế vận hành ngầm và liên hệ với ví dụ thực tế.");
+
+                    String keyImprovements = root.hasNonNull("keyImprovements") && !root.path("keyImprovements").asText().isBlank()
+                            ? root.path("keyImprovements").asText()
+                            : "Cấu trúc hóa câu trả lời theo 3 phần: Khái niệm cốt lõi -> Cơ chế vận hành -> Ví dụ dự án thực tế.";
+
                     String followUp = root.hasNonNull("followUpQuestion") && !root.get("followUpQuestion").asText().isBlank()
                             ? root.get("followUpQuestion").asText() : null;
+
+                    // Chốt chặn quy chế rẽ nhánh câu hỏi:
+                    if (!isFollowUp) {
+                        // Câu kỹ thuật nền tảng: Chỉ kích hoạt câu hỏi nâng cao khi điểm >= 85
+                        if (finalScore < 85.0f) {
+                            followUp = null;
+                        }
+                    } else {
+                        // Câu hỏi nâng cao: Nếu điểm < 70 thì dừng hỏi nâng cao để quay về câu kỹ thuật nền tảng
+                        if (finalScore < 70.0f) {
+                            followUp = null;
+                        }
+                    }
 
                     return AnswerEvaluationResult.builder()
                             .score(finalScore)
                             .feedback(feedback)
                             .suggestedAnswer(suggestedAnswer)
+                            .polishedAnswer(polishedAnswer)
+                            .keyImprovements(keyImprovements)
                             .followUpQuestion(followUp)
                             .hasFollowUp(followUp != null && !followUp.isBlank())
                             .build();
@@ -183,22 +215,24 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         float probSum = 0; int probCount = 0;
         float commSum = 0; int commCount = 0;
         int answeredCount = 0;
+        int nonWarmUpAnsweredCount = 0;
 
         if (logs != null && !logs.isEmpty()) {
             for (InterviewLogEntry l : logs) {
                 float s = l.getScore() != null ? l.getScore() : 0.0f;
-                boolean isAnswered = l.getAnswerText() != null
-                        && !l.getAnswerText().isBlank()
-                        && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
-                        && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
+                boolean isAnswered = isAnsweredLog(l);
+                String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
                 if (isAnswered) {
                     answeredCount++;
+                    if (!type.contains("WARM_UP") && !type.contains("GREETING")) {
+                        nonWarmUpAnsweredCount++;
+                    }
                 }
-                String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
-                if (type.contains("SITUATIONAL")) {
+
+                if (isProblemSolvingLog(l)) {
                     probSum += s;
                     probCount++;
-                } else if (type.contains("BEHAVIORAL")) {
+                } else if (isCommunicationLog(l)) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -215,11 +249,29 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     .technicalScore(0.0f)
                     .problemSolvingScore(0.0f)
                     .communicationScore(0.0f)
-                    .confidenceScore(0.0f)
                     .recommendation("NO_HIRE")
                     .overallSummary("Ứng viên chưa hoàn thành các câu hỏi trong phiên phỏng vấn. Bạn cần luyện tập và trả lời đầy đủ các câu hỏi để hệ thống đánh giá năng lực chính xác.")
                     .strengths(List.of("Đã chủ động tham gia phòng phỏng vấn"))
                     .weaknesses(List.of("Chưa trả lời các câu hỏi kỹ thuật và tình huống", "Bỏ qua các câu hỏi phỏng vấn"))
+                    .technicalDetails(List.of(
+                            "Chưa ghi nhận câu trả lời cho các câu hỏi kỹ thuật chuyên môn.",
+                            "Cần hoàn thành câu hỏi để hệ thống đánh giá kiến thức nền tảng."
+                    ))
+                    .technicalTip("Hãy ôn tập kiến thức cốt lõi và tham gia trả lời đầy đủ từng câu hỏi.")
+                    .problemSolvingDetails(List.of(
+                            "Chưa giải quyết các bài toán tình huống thực tế.",
+                            "Chưa ghi nhận phương pháp bóc tách vấn đề kỹ thuật."
+                    ))
+                    .problemSolvingTip("Luyện tập phương pháp STAR và cách xử lý sự cố thực tế.")
+                    .communicationDetails(List.of(
+                            "Chưa có tương tác hoặc câu trả lời nào với người phỏng vấn.",
+                            "Cần rèn luyện phản xạ và giao tiếp tự tin."
+                    ))
+                    .communicationTip("Tự tin trình bày quan điểm và trả lời trực tiếp vào trọng tâm.")
+                    .focusDetails(focusScore > 0 ? List.of("Chưa duy trì đủ thời lượng phỏng vấn.", "Cần tập trung trong suốt quá trình.") : Collections.emptyList())
+                    .focusTip(focusScore > 0 ? "Đặt webcam ngang tầm mắt và giữ ánh nhìn ổn định." : null)
+                    .attireDetails(attireScore > 0 ? List.of("Tác phong ban đầu được ghi nhận.", "Cần chuẩn bị không gian phỏng vấn nghiêm túc.") : Collections.emptyList())
+                    .attireTip(attireScore > 0 ? "Chuẩn bị trang phục lịch sự và góc máy đủ sáng." : null)
                     .starBreakdown(List.of(
                             "Situation: Đã tạo phiên phỏng vấn cho vị trí " + pos + " (" + lvl + ").",
                             "Task: Cần giải quyết các bài toán phỏng vấn chuyên môn và tình huống.",
@@ -236,8 +288,13 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
         // Điểm thực tế chuẩn xác được tính toán toán học từ logs
         float realTech = techCount > 0 ? Math.round((techSum / techCount) * 10.0f) / 10.0f : 0.0f;
-        float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : 0.0f;
-        float realComm = commCount > 0 ? Math.round((commSum / commCount) * 10.0f) / 10.0f : 0.0f;
+        float realProb = probCount > 0 ? Math.round((probSum / probCount) * 10.0f) / 10.0f : (techCount > 0 ? realTech : 0.0f);
+        float rawCommAvg = commCount > 0 ? (commSum / commCount) : (techCount > 0 ? realTech : 0.0f);
+        if (nonWarmUpAnsweredCount == 0 && logs != null && logs.size() > 1) {
+            // Nếu ứng viên chỉ trả lời câu chào hỏi WARM_UP rồi bỏ trống toàn bộ câu hỏi chính, điều chỉnh theo tỷ lệ tham gia thực tế
+            rawCommAvg = rawCommAvg * ((float) answeredCount / logs.size());
+        }
+        float realComm = Math.round(rawCommAvg * 10.0f) / 10.0f;
 
         try {
             String logsJson = objectMapper.writeValueAsString(logs);
@@ -249,12 +306,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 float tech = realTech;
                 float prob = realProb;
                 float comm = realComm;
-                float conf = (float) root.path("confidenceScore").asDouble(realComm);
 
                 // Tính toán trung bình có trọng số cụ thể và minh bạch cho overallScore
                 float weightedOverall;
                 if (focusScore > 0.0f || attireScore > 0.0f) {
-                    weightedOverall = tech * 0.40f + prob * 0.25f + comm * 0.20f + ((focusScore + attireScore) / 2.0f) * 0.15f;
+                    weightedOverall = tech * 0.45f + prob * 0.25f + comm * 0.15f + focusScore * 0.075f + attireScore * 0.075f;
                 } else {
                     weightedOverall = tech * 0.50f + prob * 0.30f + comm * 0.20f;
                 }
@@ -273,8 +329,89 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
                 String summary = root.path("overallSummary").asText("Ứng viên thể hiện thái độ tích cực, có tiềm năng phát triển tốt.");
 
-                List<String> strengths = extractStringList(root.get("strengths"));
-                List<String> weaknesses = extractStringList(root.get("weaknesses"));
+                List<String> rawStrengths = extractStringList(root.get("strengths"));
+                List<String> strengths = rawStrengths.stream().limit(2).toList();
+                if (strengths.isEmpty()) {
+                    strengths = List.of("Nắm bắt nhanh yêu cầu phỏng vấn", "Giao tiếp rõ ràng, thái độ cầu tiến");
+                }
+
+                List<String> rawWeaknesses = extractStringList(root.get("weaknesses"));
+                List<String> weaknesses = rawWeaknesses.stream().limit(2).toList();
+                if (weaknesses.isEmpty()) {
+                    weaknesses = List.of("Cần đào sâu hơn về tối ưu hiệu năng", "Nâng cao tốc độ giải quyết bài toán");
+                }
+
+                List<String> technicalDetails = extractStringList(root.get("technicalDetails")).stream().limit(2).toList();
+                String technicalTip = root.path("technicalTip").asText(null);
+                if (technicalDetails.isEmpty()) {
+                    technicalDetails = tech >= 75
+                            ? List.of("Nắm chắc các khái niệm nền tảng và best practices.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                            : (tech >= 50
+                            ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                            : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+                }
+                if (technicalTip == null || technicalTip.isBlank()) {
+                    technicalTip = tech >= 70
+                            ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng."
+                            : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+                }
+
+                List<String> problemSolvingDetails = extractStringList(root.get("problemSolvingDetails")).stream().limit(2).toList();
+                String problemSolvingTip = root.path("problemSolvingTip").asText(null);
+                if (problemSolvingDetails.isEmpty()) {
+                    problemSolvingDetails = prob >= 75
+                            ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                            : (prob >= 50
+                            ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                            : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+                }
+                if (problemSolvingTip == null || problemSolvingTip.isBlank()) {
+                    problemSolvingTip = prob >= 70
+                            ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao."
+                            : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+                }
+
+                List<String> communicationDetails = extractStringList(root.get("communicationDetails")).stream().limit(2).toList();
+                String communicationTip = root.path("communicationTip").asText(null);
+                if (communicationDetails.isEmpty()) {
+                    communicationDetails = comm >= 75
+                            ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                            : (comm >= 50
+                            ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                            : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+                }
+                if (communicationTip == null || communicationTip.isBlank()) {
+                    communicationTip = comm >= 70
+                            ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực."
+                            : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+                }
+
+                List<String> focusDetails = extractStringList(root.get("focusDetails")).stream().limit(2).toList();
+                String focusTip = root.path("focusTip").asText(null);
+                if (focusDetails.isEmpty() && focusScore > 0.0f) {
+                    focusDetails = focusScore >= 75
+                            ? List.of("Duy trì giao tiếp bằng mắt trực diện với camera tự nhiên, ổn định.", "Ít đảo mắt hoặc phân tâm bởi các yếu tố bên ngoài.")
+                            : List.of("Thỉnh thoảng nhìn lệch khỏi camera hoặc nhìn xuống trong lúc trả lời.", "Độ tập trung có xu hướng giảm nhẹ về cuối câu hỏi dài.");
+                }
+                if ((focusTip == null || focusTip.isBlank()) && focusScore > 0.0f) {
+                    focusTip = focusScore >= 75
+                            ? "Tiếp tục duy trì cự ly ngồi và góc nhìn màn hình chuẩn mực như hiện tại."
+                            : "Đặt camera ngang tầm mắt và dán điểm đánh dấu nhỏ cạnh webcam để dễ định hình ánh nhìn.";
+                }
+
+                List<String> attireDetails = extractStringList(root.get("attireDetails")).stream().limit(2).toList();
+                String attireTip = root.path("attireTip").asText(null);
+                if (attireDetails.isEmpty() && attireScore > 0.0f) {
+                    attireDetails = attireScore >= 75
+                            ? List.of("Trang phục lịch sự, chỉnh chu phù hợp với môi trường công nghệ.", "Tư thế ngồi thẳng thắn, góc máy quay ngang tầm mắt, đủ sáng.")
+                            : List.of("Trang phục ở mức chấp nhận được, có thể nâng cấp thêm tính chuyên nghiệp.", "Ánh sáng phòng hơi tối khiến khung hình chưa thật sự rõ nét.");
+                }
+                if ((attireTip == null || attireTip.isBlank()) && attireScore > 0.0f) {
+                    attireTip = attireScore >= 75
+                            ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng."
+                            : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
+                }
+
                 List<String> starBreakdown = extractStringList(root.get("starBreakdown"));
                 List<String> actionPlan = extractStringList(root.get("actionPlan"));
 
@@ -283,11 +420,20 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                         .technicalScore(tech)
                         .problemSolvingScore(prob)
                         .communicationScore(comm)
-                        .confidenceScore(conf)
                         .recommendation(rec)
-                        .strengths(strengths.isEmpty() ? List.of("Nắm bắt nhanh yêu cầu phỏng vấn", "Giao tiếp rõ ràng") : strengths)
-                        .weaknesses(weaknesses.isEmpty() ? List.of("Cần đào sâu hơn về tối ưu hiệu năng", "Nâng cao tốc độ giải quyết bài toán") : weaknesses)
+                        .strengths(strengths)
+                        .weaknesses(weaknesses)
                         .overallSummary(summary)
+                        .technicalDetails(technicalDetails)
+                        .technicalTip(technicalTip)
+                        .problemSolvingDetails(problemSolvingDetails)
+                        .problemSolvingTip(problemSolvingTip)
+                        .communicationDetails(communicationDetails)
+                        .communicationTip(communicationTip)
+                        .focusDetails(focusDetails)
+                        .focusTip(focusTip)
+                        .attireDetails(attireDetails)
+                        .attireTip(attireTip)
                         .starBreakdown(starBreakdown)
                         .actionPlan(actionPlan)
                         .build();
@@ -332,6 +478,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                             .questionType(qNode.path("questionType").asText("SITUATIONAL"))
                             .category(qNode.path("category").asText("Tình huống & Kỹ năng mềm"))
                             .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                             .build());
                 }
                 if (result.size() >= 2) {
@@ -346,6 +497,303 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
         return getFallbackScenarioAndBehavioralQuestions(pos, lvl, techStacks, detectedProjects);
     }
+
+    @Override
+    public GeneratedQuestionBatchResult generateMissingModuleQuestions(QuestionGenerationContext context) {
+        if (context == null || context.getNeededCountPerModule() == null || context.getNeededCountPerModule().isEmpty()) {
+            return GeneratedQuestionBatchResult.builder().build();
+        }
+
+        String pos = context.getPosition() != null ? context.getPosition() : "BACKEND_DEVELOPER";
+        String lvl = context.getLevel() != null ? context.getLevel() : "FRESHER";
+        int duration = context.getDurationMinutes() != null ? context.getDurationMinutes() : 30;
+
+        StringBuilder modulesNeededText = new StringBuilder();
+        int totalNeeded = 0;
+        for (Map.Entry<InterviewModule, Integer> entry : context.getNeededCountPerModule().entrySet()) {
+            if (entry.getValue() != null && entry.getValue() > 0) {
+                totalNeeded += entry.getValue();
+                modulesNeededText.append(String.format("- Module %s (%s): Cần tạo chính xác %d câu hỏi.\n",
+                        entry.getKey().name(), entry.getKey().getDescription(), entry.getValue()));
+            }
+        }
+
+        if (totalNeeded == 0) {
+            return GeneratedQuestionBatchResult.builder().build();
+        }
+
+        StringBuilder compText = new StringBuilder();
+        if (context.getTargetCompetenciesPerModule() != null) {
+            context.getTargetCompetenciesPerModule().forEach((m, comps) -> {
+                if (comps != null && !comps.isEmpty()) {
+                    compText.append(String.format("- %s: %s\n", m.name(), String.join("; ", comps)));
+                }
+            });
+        }
+        if (compText.length() == 0) {
+            compText.append("Kiến thức nền tảng và năng lực kỹ thuật phù hợp với vị trí ").append(pos).append(" (").append(lvl).append(").\n");
+        }
+
+        String techStr = (context.getTechStacks() != null && !context.getTechStacks().isEmpty())
+                ? String.join(", ", context.getTechStacks())
+                : "Công nghệ chính của vị trí " + pos;
+
+        String projStr = (context.getDetectedProjects() != null && !context.getDetectedProjects().isEmpty())
+                ? String.join(", ", context.getDetectedProjects())
+                : "Dự án thực tế / đồ án trong CV";
+
+        StringBuilder avoidText = new StringBuilder();
+        if (context.getExistingQuestionContentsToAvoid() != null && !context.getExistingQuestionContentsToAvoid().isEmpty()) {
+            int aIdx = 1;
+            for (String q : context.getExistingQuestionContentsToAvoid()) {
+                avoidText.append(aIdx++).append(". ").append(q).append("\n");
+                if (aIdx > 20) break;
+            }
+        } else {
+            avoidText.append("(Chưa có câu hỏi nào cần tránh)\n");
+        }
+
+        try {
+            String promptText = String.format(
+                    InterviewPromptTemplates.GENERATE_MODULE_QUESTIONS_PROMPT,
+                    pos, lvl, duration,
+                    modulesNeededText.toString().trim(),
+                    compText.toString().trim(),
+                    techStr, projStr,
+                    avoidText.toString().trim()
+            );
+
+            CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
+                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+            );
+            String rawResponse = future.get(8, TimeUnit.SECONDS);
+            JsonNode root = parseJsonSafely(rawResponse);
+            if (root != null) {
+                List<GeneratedQuestionDto> list = new ArrayList<>();
+                List<String> unfulfilled = extractStringList(root.get("unfulfilledCompetencies"));
+
+                if (root.has("questions") && root.get("questions").isArray()) {
+                    for (JsonNode qNode : root.get("questions")) {
+                        String modStr = qNode.path("module").asText("FUNDAMENTALS");
+                        InterviewModule mod = InterviewModule.fromString(modStr);
+
+                        // Quy tắc: Nếu coding=false, tuyệt đối không tạo câu hỏi CODING
+                        if (mod == InterviewModule.CODING) {
+                            Integer neededCoding = context.getNeededCountPerModule().get(InterviewModule.CODING);
+                            if (neededCoding == null || neededCoding <= 0) {
+                                continue;
+                            }
+                        }
+
+                        String content = qNode.path("content").asText("");
+                        if (content.isBlank()) continue;
+
+                        list.add(GeneratedQuestionDto.builder()
+                                .module(mod.name())
+                                .competency(qNode.path("competency").asText(mod.getDescription()))
+                                .content(content)
+                                .questionType(qNode.path("questionType").asText("TECHNICAL"))
+                                .category(qNode.path("category").asText(mod.name()))
+                                .difficulty(qNode.path("difficulty").asText(lvl.contains("INTERN") ? "CƠ BẢN" : "TRUNG BÌNH"))
+                                .expectedKeywords(qNode.path("expectedKeywords").asText())
+                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
+                                .sampleAnswer(qNode.path("sampleAnswer").asText(""))
+                                .rubric(qNode.path("rubric").asText("1đ: Chưa đạt; 3đ: Đạt cơ bản; 5đ: Xuất sắc"))
+                                .estimatedDurationMinutes(qNode.path("estimatedDurationMinutes").asDouble(mod.getEstimatedDuration(lvl)))
+                                .followUpQuestion(qNode.hasNonNull("followUpQuestion") ? qNode.path("followUpQuestion").asText(null) : null)
+                                .source("LLM_GENERATED")
+                                .build());
+                    }
+                }
+
+                if (!list.isEmpty()) {
+                    return GeneratedQuestionBatchResult.builder()
+                            .questions(list)
+                            .unfulfilledCompetencies(unfulfilled)
+                            .notes("Sinh từ LLM thành công")
+                            .build();
+                }
+            }
+        } catch (TimeoutException te) {
+            log.info(">>> [InterviewAiEngine] LLM quá 8s khi sinh câu hỏi theo module, chuyển sang Expert Fallback.");
+        } catch (Exception e) {
+            log.warn(">>> [InterviewAiEngine] LLM generateMissingModuleQuestions gặp sự cố, chuyển sang Fallback: {}", e.getMessage());
+        }
+
+        return getFallbackMissingModuleQuestions(context);
+    }
+
+    private GeneratedQuestionBatchResult getFallbackMissingModuleQuestions(QuestionGenerationContext context) {
+        String pos = context.getPosition() != null ? context.getPosition() : "BACKEND_DEVELOPER";
+        String lvl = context.getLevel() != null ? context.getLevel() : "FRESHER";
+        List<String> tech = context.getTechStacks() != null ? context.getTechStacks() : Collections.emptyList();
+        List<String> proj = context.getDetectedProjects() != null ? context.getDetectedProjects() : Collections.emptyList();
+
+        List<GeneratedQuestionDto> questions = new ArrayList<>();
+        List<String> unfulfilled = new ArrayList<>();
+
+        context.getNeededCountPerModule().forEach((module, neededCount) -> {
+            if (neededCount == null || neededCount <= 0) return;
+
+            // Nếu module CODING bị tắt (neededCount <= 0 hoặc không có), không tạo câu CODING
+            if (module == InterviewModule.CODING) {
+                Boolean codingEnabled = context.getEnabledModules() != null && context.getEnabledModules().contains(InterviewModule.CODING);
+                if (!Boolean.TRUE.equals(codingEnabled)) {
+                    return;
+                }
+            }
+
+            for (int i = 0; i < neededCount; i++) {
+                GeneratedQuestionDto q = createFallbackQuestionForModule(module, pos, lvl, i, tech, proj);
+                if (q != null) {
+                    questions.add(q);
+                } else {
+                    unfulfilled.add(module.name() + ": Không thể tạo câu hỏi đạt chuẩn");
+                }
+            }
+        });
+
+        return GeneratedQuestionBatchResult.builder()
+                .questions(questions)
+                .unfulfilledCompetencies(unfulfilled)
+                .notes("Sinh từ Expert Fallback Engine")
+                .build();
+    }
+
+    private GeneratedQuestionDto createFallbackQuestionForModule(
+            InterviewModule module,
+            String position,
+            String level,
+            int index,
+            List<String> techStacks,
+            List<String> projects
+    ) {
+        String p = position.toUpperCase();
+        String l = level.toUpperCase().contains("INTERN") ? "INTERN" : "FRESHER";
+        String primaryTech = !techStacks.isEmpty() ? techStacks.get(0) : "công nghệ chính";
+        String projectName = !projects.isEmpty() ? projects.get(0) : "đồ án/dự án gần nhất";
+
+        String content = "";
+        String competency = "";
+        String questionType = "TECHNICAL";
+        String keywords = "";
+        String answer = "";
+        String rubric = "1đ: Không trả lời được hoặc sai kiến thức cơ bản; 2đ: Dưới trung bình; 3đ: Nêu đúng định nghĩa cốt lõi; 4đ: Phân tích tốt và có liên hệ thực tế; 5đ: Xuất sắc, giải thích cơ chế ngầm và phương án tối ưu.";
+        double duration = module.getEstimatedDuration(l);
+
+        switch (module) {
+            case FUNDAMENTALS -> {
+                if (p.contains("BACKEND")) {
+                    content = (index == 0)
+                            ? String.format("Trong phát triển Backend (%s), giải thích sự khác biệt giữa PUT và PATCH trong RESTful API? Khi nào nên chọn PATCH thay vì PUT để tối ưu băng thông và hạn chế xung đột dữ liệu?", primaryTech)
+                            : "Cơ chế hoạt động của Database Index là gì? Tại sao chỉ mục B-Tree giúp tăng tốc độ đọc dữ liệu nhưng lại làm giảm tốc độ ghi?";
+                    competency = "Kiến thức giao thức HTTP RESTful và thiết kế CSDL";
+                    keywords = "PUT, PATCH, idempotent, payload, B-Tree, indexing, read vs write";
+                    answer = "PUT thay thế toàn bộ resource (idempotent), PATCH cập nhật một phần. B-Tree index phân cấp tìm kiếm O(log N) tăng tốc đọc nhưng cần tái cấu trúc node khi ghi.";
+                } else if (p.contains("FRONTEND")) {
+                    content = (index == 0)
+                            ? "Giải thích cơ chế Event Loop trong JavaScript? Phân biệt giữa Microtask Queue (Promise.then) và Macrotask Queue (setTimeout) cùng thứ tự ưu tiên thực thi?"
+                            : "Trong React, cơ chế Virtual DOM và thuật toán Diffing hoạt động thế nào để tối ưu re-render?";
+                    competency = "Cơ chế bất đồng bộ JavaScript và chu kỳ render giao diện";
+                    keywords = "Event Loop, Microtask, Macrotask, Call Stack, Virtual DOM, Diffing";
+                    answer = "Microtask được ưu tiên chạy hết trước Macrotask. Virtual DOM so sánh 2 cây element trên memory và chỉ cập nhật các DOM node thay đổi thực tế.";
+                } else if (p.contains("MOBILE")) {
+                    content = "Trình bày vòng đời của màn hình di động (Activity/ViewController) và cách xử lý lưu trữ trạng thái khi xoay màn hình tránh mất dữ liệu người dùng?";
+                    competency = "Vòng đời ứng dụng di động và bảo toàn trạng thái (State preservation)";
+                    keywords = "lifecycle, onSaveInstanceState, ViewModel, configuration change";
+                    answer = "Sử dụng ViewModel hoặc SavedStateHandle để dữ liệu sống sót qua configuration change thay vì phụ thuộc biến instance thông thường.";
+                } else if (p.contains("DEVOPS")) {
+                    content = "Phân biệt giữa Docker Image và Docker Container? Giải thích cơ chế Copy-on-Write (CoW) và việc tối ưu các layers trong Dockerfile?";
+                    competency = "Đóng gói container Docker và tối ưu hóa Dockerfile layers";
+                    keywords = "Docker, Image, Container, Copy-on-Write, layers, multi-stage build";
+                    answer = "Image là template chỉ đọc, Container là instance chạy với writable layer. Multi-stage build giúp giảm dung lượng image bằng cách loại bỏ build tools.";
+                } else if (p.contains("DATA")) {
+                    content = "Phân biệt giữa OLTP và OLAP? Tại sao trong hệ thống Data Warehouse người ta thường sử dụng Star Schema hoặc Snowflake Schema thay vì cấu trúc chuẩn hóa 3NF?";
+                    competency = "Thiết kế mô hình dữ liệu Data Warehouse (Dimensional Modeling)";
+                    keywords = "OLTP, OLAP, Star Schema, Fact, Dimension, Denormalization";
+                    answer = "OLTP tối ưu giao dịch ghi nhanh (3NF), OLAP tối ưu truy vấn phân tích tổng hợp (Star schema với Fact và Dimension ít join hơn).";
+                } else if (p.contains("AI")) {
+                    content = "Giải thích hiện tượng Overfitting và Underfitting trong Machine Learning? Các kỹ thuật Regularization phổ biến (L1, L2, Dropout, Early Stopping) giúp giải quyết hiện tượng này ra sao?";
+                    competency = "Nguyên lý huấn luyện mô hình và kiểm soát Overfitting";
+                    keywords = "Overfitting, Underfitting, Bias-Variance tradeoff, L1, L2, Dropout";
+                    answer = "Overfitting do mô hình học cả nhiễu của tập train. L1/L2 phạt trọng số lớn, Dropout tắt ngẫu nhiên nơ-ron giúp mô hình khái quát hóa tốt hơn.";
+                } else if (p.contains("QA")) {
+                    content = "Phân biệt giữa Regression Testing và Retesting? Khi nào trong quy trình CI/CD nên kích hoạt Smoke Test và khi nào nên chạy Full Regression Suite?";
+                    competency = "Chiến lược kiểm thử tự động và phân loại mức độ kiểm thử";
+                    keywords = "Regression testing, Retesting, Smoke test, CI/CD pipeline";
+                    answer = "Retesting xác nhận bug đã sửa xong; Regression test kiểm tra tính năng cũ không bị ảnh hưởng. Smoke test chạy sau mỗi commit, Regression chạy trước release.";
+                } else {
+                    content = "Trình bày 4 tính chất của Lập trình Hướng đối tượng (OOP) và cho một ví dụ thực tế bạn đã áp dụng trong mã nguồn của mình?";
+                    competency = "Nguyên lý thiết kế hướng đối tượng OOP";
+                    keywords = "Encapsulation, Inheritance, Polymorphism, Abstraction";
+                    answer = "Đóng gói, Kế thừa, Đa hình, Trừu tượng hóa giúp mã nguồn dễ bảo trì, mở rộng và tái sử dụng.";
+                }
+            }
+            case PROBLEM_SOLVING -> {
+                content = String.format("Trong dự án %s, giả sử hệ thống gặp tình huống một bảng dữ liệu người dùng tăng đột biến từ 10.000 lên 2.000.000 bản ghi khiến chức năng tìm kiếm bị treo. Bạn sẽ tiếp cận phân tích bottleneck và đưa ra các giải pháp giải quyết theo từng bước ra sao?", projectName);
+                competency = "Tư duy phân tích nguyên nhân gốc rễ và giải quyết bài toán tải lớn";
+                keywords = "bottleneck, explain analyze, index, caching, phân trang cursor, elasticsearch";
+                answer = "1. Đo lường slow query với EXPLAIN; 2. Đánh index cột tìm kiếm; 3. Thay offset paging bằng cursor/keyset; 4. Caching kết quả phổ biến bằng Redis.";
+            }
+            case CODE_READING -> {
+                content = "Hãy đọc và phân tích đoạn code sau: Một hàm thực hiện gọi 3 APIs bất đồng bộ độc lập nhưng đang dùng await tuần tự từng lời gọi (await API1; await API2; await API3;). Bạn nhận xét gì về thời gian phản hồi tổng thể và sẽ cải tiến đoạn code này thế nào?";
+                competency = "Đọc hiểu mã nguồn bất đồng bộ và nhận diện điểm nghẽn hiệu năng";
+                keywords = "Promise.all, concurrency, parallel execution, latency reduction";
+                answer = "Gọi tuần tự làm tổng thời gian bằng tổng 3 API. Cải tiến dùng Promise.all / CompletableFuture để chạy song song, giảm thời gian xuống bằng API chạy lâu nhất.";
+            }
+            case DEBUGGING -> {
+                content = String.format("Khi người dùng báo cáo ứng dụng thi thoảng xuất hiện lỗi 500 hoặc bị crash không xác định trong %s nhưng khi bạn test trên môi trường local lại không thể tái hiện được, bạn sẽ sử dụng công cụ và quy trình điều tra log (troubleshooting) như thế nào để tìm ra nguyên nhân?", projectName);
+                competency = "Kỹ năng điều tra sự cố, đọc log phân tán và cô lập lỗi sản phẩm";
+                keywords = "logging, correlationId, stacktrace, monitoring, Sentry, tái hiện môi trường";
+                answer = "Tra cứu log tập trung theo correlation ID hoặc timestamp, kiểm tra sai lệch cấu hình/môi trường giữa prod và local, phân tích stacktrace và bổ sung metric quan sát.";
+            }
+            case CODING -> {
+                content = "Hãy trình bày thuật toán và cách cài đặt một hàm kiểm tra tính hợp lệ của chuỗi dấu ngoặc (chứa '()', '{}', '[]') với độ phức tạp thời gian O(n) và không gian O(n)?";
+                competency = "Kỹ năng lập trình thuật toán và cấu trúc dữ liệu Stack";
+                keywords = "Stack, LIFO, O(n), mapping bracket, valid parentheses";
+                answer = "Sử dụng Stack: gặp ngoặc mở thì push vào stack, gặp ngoặc đóng thì pop phần tử trên đỉnh so sánh khớp loại. Sau khi duyệt hết chuỗi nếu stack rỗng là hợp lệ.";
+            }
+            case TESTING -> {
+                content = "Khi kiểm thử một chức năng chuyển tiền ngân hàng (yêu cầu số dư >= số tiền chuyển + phí, và hạn mức ngày không vượt quá 50 triệu), bạn sẽ áp dụng kỹ thuật Phân tích giá trị biên (Boundary Value Analysis) để thiết kế những test case nào?";
+                competency = "Thiết kế test cases theo kỹ thuật Phân tích giá trị biên (BVA)";
+                keywords = "Boundary Value Analysis, test case, giá trị biên, số dư, hạn mức";
+                answer = "Kiểm tra các giá trị biên: số tiền = 0, số tiền = 1đ, số tiền = số dư - phí (vừa đủ), số tiền = số dư - phí + 1đ (thiếu), chuyển chạm đúng 50tr và 50tr + 1đ.";
+            }
+            case PROJECT_EXPERIENCE -> {
+                content = String.format("Trong %s (%s) mà bạn đã tham gia, thách thức kỹ thuật lớn nhất bạn từng đối mặt là gì? Quyết định kỹ thuật hoặc giải pháp nào bạn đã đưa ra để vượt qua thử thách đó?", projectName, primaryTech);
+                competency = "Kinh nghiệm thực chiến, giải quyết bài toán kỹ thuật trong dự án thực tế";
+                questionType = "SITUATIONAL";
+                keywords = "thách thức dự án, giải pháp kỹ thuật, đánh đổi kiến trúc, kết quả";
+                answer = "Ứng viên cần nêu rõ bối cảnh bài toán, khó khăn phát sinh, cách thức tìm tòi thử nghiệm và kết quả cụ thể đạt được trong dự án.";
+            }
+            case LEARNING_OWNERSHIP -> {
+                content = "Khi được giao tìm hiểu và ứng dụng một công nghệ/thư viện hoàn toàn mới trong dự án mà cả nhóm chưa ai có kinh nghiệm, bạn sẽ tự lên kế hoạch tìm hiểu, đọc tài liệu và chia sẻ lại cho đồng đội như thế nào?";
+                competency = "Tinh thần tự học, nghiên cứu độc lập và trách nhiệm sở hữu công việc";
+                questionType = "BEHAVIORAL";
+                keywords = "tự học, Proof of Concept, tài liệu chính thống, chia sẻ kiến thức, trách nhiệm";
+                answer = "Đọc tài liệu official, xây dựng bản PoC nhỏ để thử nghiệm tính khả thi, ghi chép tài liệu tóm tắt và trình bày lại cho nhóm để cùng thống nhất hướng đi.";
+            }
+        }
+
+        return GeneratedQuestionDto.builder()
+                .module(module.name())
+                .competency(competency)
+                .content(content)
+                .questionType(questionType)
+                .category(primaryTech)
+                .difficulty(l.contains("INTERN") ? "CƠ BẢN" : "TRUNG BÌNH")
+                .expectedKeywords(keywords)
+                .sampleAnswer(answer)
+                .rubric(rubric)
+                .estimatedDurationMinutes(duration)
+                .source("LLM_GENERATED")
+                .build();
+    }
+
 
     private List<GeneratedQuestionDto> getFallbackScenarioAndBehavioralQuestions(
             String position,
@@ -483,6 +931,40 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             q3Content = "Bạn tổ chức quản lý State (Trạng thái) trong ứng dụng di động như thế nào để đảm bảo code rõ ràng và hiệu năng render mượt mà?";
             q3Cat = "Mobile State Management";
             q3Key = "State Management, Provider, Redux, BLoC, Context, Re-render";
+        }
+
+        boolean isIntern = level != null && level.toUpperCase().contains("INTERN");
+        if (isIntern) {
+            return List.of(
+                    GeneratedQuestionDto.builder()
+                            .orderIndex(1)
+                            .content(String.format("Xin chào! Hãy giới thiệu ngắn gọn về bản thân, các dự án và kỹ năng %s nổi bật của bạn.", skills))
+                            .questionType("WARM_UP")
+                            .category("Giới thiệu bản thân")
+                            .expectedKeywords("kinh nghiệm, kỹ năng, dự án, mục tiêu")
+                            .build(),
+                    GeneratedQuestionDto.builder()
+                            .orderIndex(2)
+                            .content(q2Content)
+                            .questionType("TECHNICAL")
+                            .category(q2Cat)
+                            .expectedKeywords(q2Key)
+                            .build(),
+                    GeneratedQuestionDto.builder()
+                            .orderIndex(3)
+                            .content(q3Content)
+                            .questionType("TECHNICAL")
+                            .category(q3Cat)
+                            .expectedKeywords(q3Key)
+                            .build(),
+                    GeneratedQuestionDto.builder()
+                            .orderIndex(4)
+                            .content(scenario.get(0).getContent())
+                            .questionType("SITUATIONAL")
+                            .category(scenario.get(0).getCategory())
+                            .expectedKeywords(scenario.get(0).getExpectedKeywords())
+                            .build()
+            );
         }
 
         return List.of(
@@ -628,7 +1110,13 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         String followUp = null;
 
         // Phân loại điểm số dựa trên độ khớp từ khóa và độ dài phân tích
-        if (matchedKeywordCount == 0 && wordCount < 30) {
+        if (matchedKeywordCount >= 5 && wordCount >= 50) {
+            score = isFresher ? 88.0f : 92.0f;
+            feedback = "Câu trả lời rất xuất sắc, làm chủ kiến thức, lập luận mạch lạc, có chiều sâu kỹ thuật và bao quát được các lưu ý chuyên môn.";
+        } else if (matchedKeywordCount >= 3 && wordCount >= 35) {
+            score = isFresher ? 75.0f : 82.0f;
+            feedback = "Ứng viên đã trả lời khá tốt, bám sát các ý chính của barem câu hỏi. Cần bổ sung ví dụ thực tế chuyên sâu để đạt điểm tối đa.";
+        } else if (matchedKeywordCount == 0 && wordCount < 30) {
             score = isFresher ? 28.0f : 35.0f;
             feedback = "Câu trả lời chưa đúng trọng tâm hoặc thiếu hoàn toàn các thuật ngữ kỹ thuật cốt lõi của chủ đề.";
         } else if (matchedKeywordCount <= 1 && wordCount < 30) {
@@ -637,36 +1125,75 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         } else if (matchedKeywordCount <= 2 && wordCount < 45) {
             score = isFresher ? 58.0f : 65.0f;
             feedback = "Ứng viên trả lời đúng định hướng cơ bản. Tuy nhiên bạn cần phân tích sâu hơn về nguyên lý hoạt động bên dưới và các trường hợp lỗi thường gặp.";
-        } else if (matchedKeywordCount >= 3 && wordCount >= 35) {
-            score = isFresher ? 75.0f : 82.0f;
-            feedback = "Ứng viên đã trả lời khá tốt, bám sát các ý chính của barem câu hỏi. Cần bổ sung ví dụ thực tế chuyên sâu để đạt điểm tối đa.";
-        } else if (matchedKeywordCount >= 5 && wordCount >= 60) {
-            score = isFresher ? 88.0f : 92.0f;
-            feedback = "Câu trả lời rất xuất sắc, làm chủ kiến thức, lập luận mạch lạc, có chiều sâu kỹ thuật và bao quát được các lưu ý chuyên môn.";
         } else {
             // Mức trung bình
             score = isFresher ? 60.0f : 70.0f;
             feedback = "Ứng viên nắm được nội dung cơ bản nhưng phần trình bày còn cần thêm ví dụ minh họa và phân tích các trường hợp biên.";
         }
 
-        // Kích hoạt hỏi xoáy đào sâu (Dynamic Follow-up)
+        // Kích hoạt hỏi xoáy đào sâu (Dynamic Follow-up) theo quy chế ngưỡng điểm
         if (!isFollowUp) {
-            if (lowerAns.contains("redis")) {
-                followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis như thế nào?";
-            } else if (matchedKeywordCount >= 2 && wordCount >= 30) {
-                followUp = isFresher
-                        ? "Bạn có thể chia sẻ một bài học kinh nghiệm hoặc cách bạn debug khi gặp sự cố với vấn đề này trong dự án không?"
-                        : "Bạn có thể cho một ví dụ thực tế trong dự án về cách áp dụng vấn đề này không?";
+            // Câu kỹ thuật nền tảng: Chỉ chuyển sang câu hỏi nâng cao khi điểm >= 85.0f
+            if (score >= 85.0f) {
+                if (lowerAns.contains("redis")) {
+                    followUp = "Bạn xử lý vấn đề Cache Avalanche và Cache Breakdown trong Redis ở quy mô lớn như thế nào?";
+                } else if (lowerAns.contains("sql") || lowerAns.contains("database")) {
+                    followUp = "Trong hệ cơ sở dữ liệu phân tán, bạn giải quyết bài toán Deadlock và Race Condition khi nhiều giao dịch ghi đồng thời ra sao?";
+                } else {
+                    followUp = isFresher
+                            ? "Rất tốt! Bạn có thể chia sẻ một bài học kinh nghiệm hoặc cách bạn debug khi gặp sự cố hiệu năng với vấn đề này trong dự án không?"
+                            : "Rất tốt! Vậy trong trường hợp hệ thống chịu tải cao và gặp giới hạn tài nguyên bộ nhớ/CPU, bạn sẽ tối ưu hóa vấn đề này như thế nào?";
+                }
+            }
+        } else {
+            // Câu hỏi nâng cao: Nếu trả lời >= 70.0f tốt thì có thể hỏi sâu tiếp, còn < 70.0f thì dừng để quay về câu nền tảng
+            if (score >= 70.0f && wordCount >= 35) {
+                followUp = "Bạn có thể phân tích thêm một trường hợp lỗi biên (edge case) phức tạp mà bạn từng xử lý với kiến trúc này không?";
+            } else {
+                followUp = null;
             }
         }
+
+        String fallbackPolish = groundTruthDetail != null && !groundTruthDetail.isBlank()
+                ? groundTruthDetail
+                : "Để trả lời trọn vẹn, bạn nên mở đầu bằng định nghĩa bản chất kỹ thuật, phân tích luồng vận hành ngầm và đưa ra một tình huống ứng dụng thực tế trong dự án.";
+        String fallbackImprovements = "Bổ sung cấu trúc 3 phần (Định nghĩa -> Bản chất/Cơ chế -> Ứng dụng thực tế) và sử dụng các thuật ngữ chuyên môn cốt lõi.";
 
         return AnswerEvaluationResult.builder()
                 .score(score)
                 .feedback(feedback)
                 .suggestedAnswer(groundTruthDetail != null && !groundTruthDetail.isBlank() ? groundTruthDetail : "Câu trả lời tối ưu nên giải thích rõ nguyên lý hoạt động, cách ứng dụng trong dự án và các trường hợp lỗi thường gặp.")
+                .polishedAnswer(fallbackPolish)
+                .keyImprovements(fallbackImprovements)
                 .followUpQuestion(followUp)
                 .hasFollowUp(followUp != null)
                 .build();
+    }
+
+    private boolean isAnsweredLog(InterviewLogEntry l) {
+        return l != null
+                && l.getAnswerText() != null
+                && !l.getAnswerText().isBlank()
+                && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
+    }
+
+    private boolean isProblemSolvingLog(InterviewLogEntry l) {
+        String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+        String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+        return type.contains("SITUATIONAL")
+                || mod.contains("PROBLEM_SOLVING")
+                || mod.contains("DEBUGGING");
+    }
+
+    private boolean isCommunicationLog(InterviewLogEntry l) {
+        String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+        String mod = l.getModule() != null ? l.getModule().toUpperCase() : "";
+        return type.contains("BEHAVIORAL")
+                || type.contains("WARM_UP")
+                || type.contains("GREETING")
+                || type.contains("WRAP_UP")
+                || mod.contains("LEARNING_OWNERSHIP");
     }
 
     private InterviewReportResult generateFinalReportFallback(String position, String level, List<InterviewLogEntry> logs, float focusScore, float attireScore) {
@@ -680,17 +1207,25 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         int commCount = 0;
 
         float totalScore = 0;
+        int answeredCount = 0;
+        int nonWarmUpAnsweredCount = 0;
 
         if (logs != null && !logs.isEmpty()) {
             for (InterviewLogEntry l : logs) {
                 float s = l.getScore() != null ? l.getScore() : 0.0f;
                 totalScore += s;
                 String type = l.getQuestionType() != null ? l.getQuestionType().toUpperCase() : "";
+                if (isAnsweredLog(l)) {
+                    answeredCount++;
+                    if (!type.contains("WARM_UP") && !type.contains("GREETING")) {
+                        nonWarmUpAnsweredCount++;
+                    }
+                }
 
-                if (type.contains("SITUATIONAL")) {
+                if (isProblemSolvingLog(l)) {
                     probSum += s;
                     probCount++;
-                } else if (type.contains("BEHAVIORAL")) {
+                } else if (isCommunicationLog(l)) {
                     commSum += s;
                     commCount++;
                 } else {
@@ -703,12 +1238,10 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         float generalAvg = (logs != null && !logs.isEmpty()) ? (totalScore / logs.size()) : 0.0f;
 
         float technicalScore = techCount > 0 ? (techSum / techCount) : generalAvg;
-        float problemSolvingScore = probCount > 0 ? (probSum / probCount) : Math.max(0.0f, technicalScore - 5.0f);
-        float communicationScore;
-        if (commCount > 0) {
-            communicationScore = (commSum / commCount);
-        } else {
-            communicationScore = technicalScore >= 50.0f ? Math.min(100.0f, technicalScore + 3.0f) : technicalScore;
+        float problemSolvingScore = probCount > 0 ? (probSum / probCount) : (techCount > 0 ? technicalScore : generalAvg);
+        float communicationScore = commCount > 0 ? (commSum / commCount) : (techCount > 0 ? technicalScore : generalAvg);
+        if (nonWarmUpAnsweredCount == 0 && logs != null && logs.size() > 1) {
+            communicationScore = communicationScore * ((float) answeredCount / logs.size());
         }
 
         technicalScore = Math.round(technicalScore * 10.0f) / 10.0f;
@@ -718,27 +1251,88 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         // Tính điểm tổng thể có trọng số cụ thể và minh bạch
         float weightedOverall;
         if (focusScore > 0.0f || attireScore > 0.0f) {
-            weightedOverall = technicalScore * 0.40f + problemSolvingScore * 0.25f + communicationScore * 0.20f + ((focusScore + attireScore) / 2.0f) * 0.15f;
+            weightedOverall = technicalScore * 0.45f + problemSolvingScore * 0.25f + communicationScore * 0.15f + focusScore * 0.075f + attireScore * 0.075f;
         } else {
             weightedOverall = technicalScore * 0.50f + problemSolvingScore * 0.30f + communicationScore * 0.20f;
         }
         float overallScore = Math.round(weightedOverall * 10.0f) / 10.0f;
 
-        String rec = overallScore >= 80.0f ? "STRONG_HIRE" : (overallScore >= 65.0f ? "HIRE" : (overallScore >= 45.0f ? "TRAIN_MORE" : "NO_HIRE"));
-        String summary = overallScore >= 65.0f
+        String rec = overallScore >= 85.0f ? "STRONG_HIRE" : (overallScore >= 70.0f ? "HIRE" : (overallScore >= 50.0f ? "TRAIN_MORE" : "NO_HIRE"));
+        String summary = overallScore >= 70.0f
                 ? String.format("Ứng viên thể hiện hiểu biết tốt về các kỹ năng cốt lõi cho vị trí %s (%s). Có tinh thần học hỏi cao và phong thái tự tin.", position, level)
                 : String.format("Ứng viên còn thiếu sót nhiều kiến thức nền tảng quan trọng cho vị trí %s (%s). Cần dành thời gian ôn tập và bổ sung kiến thức kỹ thuật.", position, level);
+
+        List<String> techDetails = technicalScore >= 75
+                ? List.of("Nắm chắc các khái niệm nền tảng và best practices chuyên môn.", "Khả năng liên hệ kiến thức với các bài toán thực tế tự tin.")
+                : (technicalScore >= 50
+                ? List.of("Nắm được khái niệm cơ bản nhưng còn lúng túng khi giải thích sâu.", "Có tư duy công nghệ đúng đắn nhưng thiếu dẫn chứng thực chiến.")
+                : List.of("Hổng kiến thức nền tảng trọng tâm của vị trí ứng tuyển.", "Chưa trình bày được giải pháp kỹ thuật cụ thể cho câu hỏi."));
+
+        String techTip = technicalScore >= 70
+                ? "Tiếp tục đào sâu vào kiến trúc hệ thống và tối ưu hiệu năng."
+                : "Ưu tiên ôn tập theo lộ trình Flashcards và làm lại các bài Quiz chuyên môn.";
+
+        List<String> probDetails = problemSolvingScore >= 75
+                ? List.of("Tiếp cận bài toán có phương pháp, biết phân tách vấn đề.", "Tư duy logic nhạy bén, phản xạ tốt trước câu hỏi đổi yêu cầu.")
+                : (problemSolvingScore >= 50
+                ? List.of("Đưa ra được hướng giải quyết nhưng chưa tính hết các edge cases.", "Giải pháp xử lý được phần ngọn nhưng chưa đào sâu root cause.")
+                : List.of("Lúng túng khi tiếp nhận đề bài, chưa có quy trình phân tích.", "Giải pháp đưa ra còn mơ hồ hoặc chưa khả thi trong thực tế."));
+
+        String probTip = problemSolvingScore >= 70
+                ? "Rèn luyện thêm kỹ năng thiết kế hệ thống chịu tải cao."
+                : "Hãy áp dụng mô hình STAR hoặc phương pháp 5 Whys khi đối mặt với tình huống hóc búa.";
+
+        List<String> commDetails = communicationScore >= 75
+                ? List.of("Trình bày mạch lạc, tự tin và phát âm rõ ràng.", "Cấu trúc câu trả lời logic, tập trung vào trọng tâm.")
+                : (communicationScore >= 50
+                ? List.of("Diễn đạt đôi chỗ còn dài dòng hoặc dùng nhiều từ đệm.", "Chưa biết cách tóm lược ý chính khi trả lời câu hỏi rộng.")
+                : List.of("Câu trả lời thiếu cấu trúc rõ ràng, diễn đạt còn ấp úng.", "Khả năng giải thích khái niệm phức tạp một cách đơn giản còn yếu."));
+
+        String commTip = communicationScore >= 70
+                ? "Phát huy phong thái tự tin và duy trì ngôn ngữ cơ thể tích cực."
+                : "Áp dụng nguyên tắc 'Kết luận trước - Diễn giải sau' để câu trả lời luôn sắc bén.";
+
+        List<String> focDetails = Collections.emptyList();
+        String focTip = null;
+        if (focusScore > 0.0f) {
+            focDetails = focusScore >= 75
+                    ? List.of("Duy trì giao tiếp bằng mắt trực diện với camera tự nhiên, ổn định.", "Ít đảo mắt hoặc phân tâm bởi các yếu tố bên ngoài.")
+                    : List.of("Thỉnh thoảng nhìn lệch khỏi camera hoặc nhìn xuống trong lúc trả lời.", "Độ tập trung có xu hướng giảm nhẹ về cuối câu hỏi dài.");
+            focTip = focusScore >= 75
+                    ? "Tiếp tục duy trì cự ly ngồi và góc nhìn màn hình chuẩn mực như hiện tại."
+                    : "Đặt camera ngang tầm mắt và dán điểm đánh dấu nhỏ cạnh webcam để dễ định hình ánh nhìn.";
+        }
+
+        List<String> attDetails = Collections.emptyList();
+        String attTip = null;
+        if (attireScore > 0.0f) {
+            attDetails = attireScore >= 75
+                    ? List.of("Trang phục lịch sự, chỉnh chu phù hợp với môi trường công nghệ.", "Tư thế ngồi thẳng thắn, góc máy quay ngang tầm mắt, đủ sáng.")
+                    : List.of("Trang phục ở mức chấp nhận được, có thể nâng cấp thêm tính chuyên nghiệp.", "Ánh sáng phòng hơi tối khiến khung hình chưa thật sự rõ nét.");
+            attTip = attireScore >= 75
+                    ? "Tác phong chuyên nghiệp này tạo ấn tượng ban đầu rất tốt với nhà tuyển dụng."
+                    : "Cải thiện nguồn sáng chiếu trực diện vào khuôn mặt và ngồi vững vàng trong suốt buổi.";
+        }
 
         return InterviewReportResult.builder()
                 .overallScore(overallScore)
                 .technicalScore(technicalScore)
                 .problemSolvingScore(problemSolvingScore)
                 .communicationScore(communicationScore)
-                .confidenceScore(communicationScore)
                 .recommendation(rec)
                 .overallSummary(summary)
                 .strengths(overallScore >= 60.0f ? List.of("Nắm được một số khái niệm cơ bản", "Giao tiếp rõ ràng") : List.of("Thái độ cầu tiến, trung thực"))
                 .weaknesses(overallScore < 60.0f ? List.of("Thiếu hụt kiến thức kỹ thuật trọng tâm", "Chưa trả lời được các câu hỏi chuyên môn") : List.of("Cần đào sâu hơn các trường hợp nâng cao"))
+                .technicalDetails(techDetails)
+                .technicalTip(techTip)
+                .problemSolvingDetails(probDetails)
+                .problemSolvingTip(probTip)
+                .communicationDetails(commDetails)
+                .communicationTip(commTip)
+                .focusDetails(focDetails)
+                .focusTip(focTip)
+                .attireDetails(attDetails)
+                .attireTip(attTip)
                 .starBreakdown(List.of(
                         "Situation: Đã ghi nhận các câu hỏi phỏng vấn theo lộ trình.",
                         "Task: Bài toán kỹ thuật thực tế cho cấp độ " + level + ".",

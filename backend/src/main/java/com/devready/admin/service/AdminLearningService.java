@@ -10,16 +10,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import com.devready.admin.dto.response.FlashcardImportResponse;
-import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
-
-import java.util.UUID;
+import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
 
 public interface AdminLearningService {
 
     FlashcardImportResponse importFlashcards(MultipartFile file);
 
     // Flashcard Sets (Quản lý theo bộ thẻ - tối thiểu 5 thẻ)
-    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort, Pageable pageable);
+    Page<AdminFlashcardSetResponse> getFlashcardSets(String search, String topic, String position, String sort,
+            Pageable pageable);
 
     FlashcardFilterOptionsResponse getFlashcardFilterOptions();
 
@@ -34,18 +33,22 @@ public interface AdminLearningService {
     // Individual Flashcards (Tương thích)
     Page<AdminFlashcardResponse> getFlashcards(String tech, String level, Pageable pageable);
 
+    AdminFlashcardResponse getFlashcard(Long id);
+
     AdminFlashcardResponse createFlashcard(AdminFlashcardRequest request);
 
     AdminFlashcardResponse updateFlashcard(Long id, AdminFlashcardRequest request);
 
     void deleteFlashcard(Long id);
 
-    // Quizzes & Question Bank
+    // Quản lý câu hỏi trắc nghiệm QuizQuestion & QuizOption
     Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable);
+
+    AdminQuizQuestionResponse getQuizQuestion(Long id);
 
     AdminQuizQuestionResponse createQuizQuestion(AdminQuizQuestionRequest request);
 
-    AdminQuizQuestionResponse updateQuizQuestion(UUID id, AdminQuizQuestionRequest request);
+    AdminQuizQuestionResponse updateQuizQuestion(Long id, AdminQuizQuestionRequest request);
 
-    void deleteQuizQuestion(UUID id);
+    void deleteQuizQuestion(Long id);
 }

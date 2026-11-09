@@ -38,9 +38,6 @@ public class InterviewReport {
     @Column(name = "communication_score", nullable = false)
     private Float communicationScore;
 
-    @Column(name = "confidence_score", nullable = false)
-    private Float confidenceScore;
-
     @Column(name = "focus_score")
     @Builder.Default
     private Float focusScore = 100.0f;
@@ -69,11 +66,38 @@ public class InterviewReport {
     @Column(name = "overall_summary", columnDefinition = "TEXT")
     private String overallSummary;
 
-    @Column(name = "star_breakdown", columnDefinition = "TEXT")
-    private String starBreakdown;
+    @Column(name = "unassessed_competencies", columnDefinition = "TEXT")
+    private String unassessedCompetencies;
 
-    @Column(name = "action_plan", columnDefinition = "TEXT")
-    private String actionPlan;
+    @Column(name = "technical_details", columnDefinition = "TEXT")
+    private String technicalDetails;
+
+    @Column(name = "technical_tip", columnDefinition = "TEXT")
+    private String technicalTip;
+
+    @Column(name = "problem_solving_details", columnDefinition = "TEXT")
+    private String problemSolvingDetails;
+
+    @Column(name = "problem_solving_tip", columnDefinition = "TEXT")
+    private String problemSolvingTip;
+
+    @Column(name = "communication_details", columnDefinition = "TEXT")
+    private String communicationDetails;
+
+    @Column(name = "communication_tip", columnDefinition = "TEXT")
+    private String communicationTip;
+
+    @Column(name = "focus_details", columnDefinition = "TEXT")
+    private String focusDetails;
+
+    @Column(name = "focus_tip", columnDefinition = "TEXT")
+    private String focusTip;
+
+    @Column(name = "attire_details", columnDefinition = "TEXT")
+    private String attireDetails;
+
+    @Column(name = "attire_tip", columnDefinition = "TEXT")
+    private String attireTip;
 
     @CreationTimestamp
     @Column(name = "evaluated_at", nullable = false, updatable = false)

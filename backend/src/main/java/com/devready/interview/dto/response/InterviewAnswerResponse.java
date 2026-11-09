@@ -23,9 +23,6 @@ public class InterviewAnswerResponse {
     @Schema(description = "Nội dung câu trả lời của ứng viên")
     private String transcriptText;
 
-    @Schema(description = "Đường dẫn file ghi âm (nếu có)")
-    private String audioUrl;
-
     @Schema(description = "Thời lượng trả lời (giây)")
     private Integer durationSeconds;
 
@@ -40,4 +37,16 @@ public class InterviewAnswerResponse {
 
     @Schema(description = "Thời điểm trả lời")
     private Instant answeredAt;
+
+    @Schema(description = "Lời đệm chuyển tiếp ngữ cảnh tự nhiên của AI Devie (Conversational Bridge)")
+    private String transitionText;
+
+    @Schema(description = "Đường dẫn stream âm thanh MP3 lời đệm của AI Devie")
+    private String transitionAudioUrl;
+
+    @Schema(description = "Thông tin chi tiết câu hỏi tiếp theo trong phiên phỏng vấn")
+    private InterviewQuestionResponse nextQuestion;
+
+    @Schema(description = "Đường dẫn stream âm thanh MP3 câu hỏi tiếp theo")
+    private String nextQuestionAudioUrl;
 }

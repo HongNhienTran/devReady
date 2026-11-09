@@ -9,7 +9,7 @@ import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import com.devready.admin.dto.response.FlashcardImportResponse;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
-import com.devready.learning.dto.response.FlashcardFilterOptionsResponse;
+import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,8 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/admin/learning")
@@ -112,6 +110,13 @@ public class AdminLearningController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
+    @GetMapping("/flashcards/{id}")
+    @Operation(summary = "Lấy chi tiết một thẻ flashcard")
+    public ResponseEntity<ApiResponse<AdminFlashcardResponse>> getFlashcard(@PathVariable Long id) {
+        AdminFlashcardResponse response = adminLearningService.getFlashcard(id);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
     @PostMapping("/flashcards")
     @Operation(summary = "Tạo thẻ flashcard mới")
     public ResponseEntity<ApiResponse<AdminFlashcardResponse>> createFlashcard(@Valid @RequestBody AdminFlashcardRequest request) {
@@ -140,28 +145,34 @@ public class AdminLearningController {
     // ==========================================
 
     @GetMapping("/quizzes")
-    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn chuẩn hóa")
+    @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang và bộ lọc")
     public ResponseEntity<ApiResponse<Page<AdminQuizQuestionResponse>>> getQuizQuestions(
             @RequestParam(required = false) String tech,
             @RequestParam(required = false) String level,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(tech, level, pageable);
         return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/quizzes/{id}")
+    @Operation(summary = "Lấy chi tiết một câu hỏi trắc nghiệm kèm các đáp án")
+    public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> getQuizQuestion(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(adminLearningService.getQuizQuestion(id)));
     }
 
     @PostMapping("/quizzes")
     @Operation(summary = "Thêm câu hỏi mới vào ngân hàng câu hỏi")
     public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> createQuizQuestion(@Valid @RequestBody AdminQuizQuestionRequest request) {
         AdminQuizQuestionResponse response = adminLearningService.createQuizQuestion(request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo câu hỏi phỏng vấn thành công"));
+        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo câu hỏi trắc nghiệm thành công"));
     }
 
     @PutMapping("/quizzes/{id}")
-    @Operation(summary = "Cập nhật câu hỏi phỏng vấn")
+    @Operation(summary = "Cập nhật câu hỏi trắc nghiệm")
     public ResponseEntity<ApiResponse<AdminQuizQuestionResponse>> updateQuizQuestion(
-            @PathVariable UUID id,
+            @PathVariable Long id,
             @Valid @RequestBody AdminQuizQuestionRequest request) {
         AdminQuizQuestionResponse response = adminLearningService.updateQuizQuestion(id, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật câu hỏi thành công"));
@@ -169,7 +180,7 @@ public class AdminLearningController {
 
     @DeleteMapping("/quizzes/{id}")
     @Operation(summary = "Xóa câu hỏi khỏi ngân hàng câu hỏi")
-    public ResponseEntity<ApiResponse<Void>> deleteQuizQuestion(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteQuizQuestion(@PathVariable Long id) {
         adminLearningService.deleteQuizQuestion(id);
         return ResponseEntity.ok(ApiResponse.ok(null, "Xóa câu hỏi thành công"));
     }

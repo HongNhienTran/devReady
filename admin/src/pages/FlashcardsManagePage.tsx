@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Layers, Library, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adminLearningService } from '@/services/adminLearningService';
-import { FlashcardSetItem, FlashcardCardItem, FlashcardItem } from '@/types';
+import { FlashcardSetItem, FlashcardItem } from '@/types';
 import { FlashcardImportModal } from '@/components/flashcards/FlashcardImportModal';
 import { FlashcardTopTabs } from '@/components/flashcards/FlashcardTopTabs';
 import {
@@ -16,16 +16,30 @@ import {
   CardSortOption,
 } from '@/components/flashcards/FlashcardCardsFilterBar';
 import { FlashcardSingleCardItem } from '@/components/flashcards/FlashcardSingleCardItem';
-import { FlashcardCreateSetModal } from '@/components/flashcards/FlashcardCreateSetModal';
-import { FlashcardQuickCreateModal } from '@/components/flashcards/detail/FlashcardQuickCreateModal';
-import { FlashcardSingleCardModal } from '@/components/flashcards/FlashcardSingleCardModal';
-import { FlashcardDeleteModal } from '@/components/flashcards/FlashcardDeleteModal';
+import {
+  FlashcardFeedbackModal,
+  FlashcardFeedbackType,
+} from '@/components/flashcards/FlashcardFeedbackModal';
 
 export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Tab Management: 'SETS' (Quản lý Bộ) vs 'CARDS' (Kho Thẻ Lẻ)
-  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>('SETS');
+  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'cards' || location.state?.tab === 'CARDS') return 'CARDS';
+    return 'SETS';
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'cards' || location.state?.tab === 'CARDS') {
+      setActiveTab('CARDS');
+    }
+  }, [location.search, location.state]);
 
   // ==========================================
   // FLASHCARD SETS STATE
@@ -45,24 +59,19 @@ export const FlashcardsManagePage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
 
-  // Create Set Modal State
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isQuickCreateModalOpen, setIsQuickCreateModalOpen] = useState(false);
-  const [setTitle, setSetTitle] = useState('');
-  const [setTopic, setSetTopic] = useState('Java');
-  const [setTargetPosition, setSetTargetPosition] = useState('BACKEND_DEVELOPER');
-  const [cardsInNewSet, setCardsInNewSet] = useState<FlashcardCardItem[]>([
-    { term: '', definition: '', sortOrder: 1 },
-    { term: '', definition: '', sortOrder: 2 },
-    { term: '', definition: '', sortOrder: 3 },
-    { term: '', definition: '', sortOrder: 4 },
-    { term: '', definition: '', sortOrder: 5 },
-  ]);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmittingSet, setIsSubmittingSet] = useState(false);
-
-  // Delete Set Confirmation
-  const [deletingSet, setDeletingSet] = useState<FlashcardSetItem | null>(null);
+  // 1 Modal duy nhất dùng chung cho mọi xác nhận xóa, cảnh báo & thông báo
+  const [feedbackModal, setFeedbackModal] = useState<{
+    type?: FlashcardFeedbackType;
+    title: string;
+    message: string | React.ReactNode;
+    confirmText?: string;
+    confirmVariant?: 'primary' | 'danger' | 'secondary';
+    cancelText?: string;
+    cancelVariant?: 'secondary' | 'outline' | 'danger' | 'ghost';
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    isLoading?: boolean;
+  } | null>(null);
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -75,16 +84,13 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardSearchQuery, setCardSearchQuery] = useState('');
   const [cardSelectedTech, setCardSelectedTech] = useState('ALL');
   const [cardSelectedPosition, setCardSelectedPosition] = useState('ALL');
+  const [cardSelectedLevel, setCardSelectedLevel] = useState('ALL');
   const [cardSortBy, setCardSortBy] = useState<CardSortOption>('NEWEST');
   const [cardsRefreshKey, setCardsRefreshKey] = useState(0);
   const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
   const [cardsPageSize] = useState(8);
   const [cardsTotalPages, setCardsTotalPages] = useState(1);
   const [cardsTotalElements, setCardsTotalElements] = useState(0);
-
-  // Single Card Create/Edit Modal
-  const [isSingleCardModalOpen, setIsSingleCardModalOpen] = useState(false);
-  const [editingSingleCard, setEditingSingleCard] = useState<Partial<FlashcardItem> | null>(null);
 
   // ==========================================
   // LOAD DATA
@@ -150,6 +156,7 @@ export const FlashcardsManagePage: React.FC = () => {
         page: cardsCurrentPage,
         size: cardsPageSize,
         tech: cardSelectedTech === 'ALL' ? undefined : cardSelectedTech,
+        level: cardSelectedLevel === 'ALL' ? undefined : cardSelectedLevel,
       });
 
       if (res.data) {
@@ -164,7 +171,7 @@ export const FlashcardsManagePage: React.FC = () => {
     } finally {
       setIsLoadingCards(false);
     }
-  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardsRefreshKey]);
+  }, [cardsCurrentPage, cardsPageSize, cardSelectedTech, cardSelectedLevel, cardsRefreshKey]);
 
   useEffect(() => {
     loadIndividualCards();
@@ -232,140 +239,93 @@ export const FlashcardsManagePage: React.FC = () => {
   }, [allCards, cardSearchQuery, cardSelectedPosition, cardSortBy]);
 
   // Handlers
-  const handleQuickCreateSet = async (payload: { title: string; topic: string; targetPosition: string }) => {
-    navigate('/flashcards/sets/new', {
-      state: {
-        title: payload.title.trim(),
-        topic: payload.topic,
-        targetPosition: payload.targetPosition,
+  const handleNavigateToCreateSet = () => {
+    navigate('/flashcards/sets/new');
+  };
+
+  const handleOpenAddNewCard = () => {
+    navigate('/flashcards/cards/new');
+  };
+
+  const handleRequestDeleteSet = (set: FlashcardSetItem) => {
+    if ((set.attemptCount ?? 0) > 0) {
+      setFeedbackModal({
+        type: 'warning',
+        title: 'Không thể xóa bộ flashcard',
+        message: `Bộ flashcard "${set.title}" đã có lượt tham gia học tập của ứng viên nên không thể xóa để bảo toàn dữ liệu lịch sử.`,
+        confirmText: 'Đã hiểu',
+      });
+      return;
+    }
+
+    setFeedbackModal({
+      type: 'danger',
+      title: 'Xác nhận xóa bộ flashcard',
+      message: `Bạn có chắc chắn muốn xóa bộ thẻ "${set.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`,
+
+      cancelVariant: 'secondary',
+      confirmText: 'Xác nhận xóa bộ thẻ',
+      confirmVariant: 'danger',
+      onCancel: () => setFeedbackModal(null),
+      onConfirm: async () => {
+        setFeedbackModal((prev) => (prev ? { ...prev, isLoading: true } : null));
+        try {
+          await adminLearningService.deleteFlashcardSet(set.id);
+          setFeedbackModal(null);
+          loadFlashcardSets();
+        } catch (err) {
+          console.error('Failed to delete set:', err);
+          setFeedbackModal({
+            type: 'danger',
+            title: 'Xóa bộ flashcard thất bại',
+            message: 'Đã xảy ra lỗi khi xóa bộ flashcard này. Vui lòng kiểm tra lại kết nối hoặc thử lại sau.',
+            confirmText: 'Đóng',
+          });
+        }
       },
     });
   };
 
-  const handleOpenQuickCreateModal = () => {
-    setIsQuickCreateModalOpen(true);
-  };
 
-  const handleOpenCreateSetModal = () => {
-    setSetTitle('');
-    setSetTopic('Java');
-    setSetTargetPosition('BACKEND_DEVELOPER');
-    setCardsInNewSet([
-      { term: '', definition: '', sortOrder: 1 },
-      { term: '', definition: '', sortOrder: 2 },
-      { term: '', definition: '', sortOrder: 3 },
-      { term: '', definition: '', sortOrder: 4 },
-      { term: '', definition: '', sortOrder: 5 },
-    ]);
-    setFormError(null);
-    setIsCreateModalOpen(true);
-  };
-
-  const handleCreateSetSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!setTitle.trim()) {
-      setFormError('Vui lòng nhập tiêu đề bộ thẻ.');
-      return;
-    }
-    if (cardsInNewSet.length < 5) {
-      setFormError('Một bộ thẻ yêu cầu tối thiểu 5 thẻ flashcard.');
-      return;
-    }
-    const hasEmpty = cardsInNewSet.some((c) => !c.term.trim() || !c.definition.trim());
-    if (hasEmpty) {
-      setFormError('Vui lòng điền đầy đủ thuật ngữ và định nghĩa cho tất cả các thẻ.');
-      return;
-    }
-
-    setIsSubmittingSet(true);
-    setFormError(null);
-    try {
-      const res = await adminLearningService.createFlashcardSet({
-        title: setTitle.trim(),
-        topic: setTopic,
-        targetPosition: setTargetPosition,
-        cards: cardsInNewSet.map((c, i) => ({
-          term: c.term.trim(),
-          definition: c.definition.trim(),
-          sortOrder: i + 1,
-        })),
-      });
-
-      if (res.data?.id) {
-        setIsCreateModalOpen(false);
-        navigate(`/flashcards/sets/${res.data.id}`);
-      } else {
-        setIsCreateModalOpen(false);
-        loadFlashcardSets();
-      }
-    } catch (err: any) {
-      console.error('Failed to create set:', err);
-      setFormError(err.message || 'Tạo bộ thẻ thất bại. Vui lòng thử lại.');
-    } finally {
-      setIsSubmittingSet(false);
-    }
-  };
-
-  const handleConfirmDeleteSet = async () => {
-    if (!deletingSet) return;
-    if ((deletingSet.attemptCount ?? 0) > 0) {
-      setDeletingSet(null);
-      alert('Không thể xóa bộ flashcard đã có lượt tham gia.');
-      return;
-    }
-    try {
-      await adminLearningService.deleteFlashcardSet(deletingSet.id);
-      setDeletingSet(null);
-      loadFlashcardSets();
-    } catch (err) {
-      console.error('Failed to delete set:', err);
-      alert('Không thể xóa bộ flashcard. Vui lòng thử lại.');
-    }
-  };
-
-  const handleSaveSingleCard = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const termVal = editingSingleCard?.term || editingSingleCard?.frontQuestion || '';
-    const defVal = editingSingleCard?.definition || editingSingleCard?.backAnswer || '';
-    const techVal = editingSingleCard?.tech || editingSingleCard?.technology || 'Java';
-
-    if (!termVal.trim() || !defVal.trim()) {
-      alert('Vui lòng nhập đầy đủ thuật ngữ và định nghĩa');
-      return;
-    }
-
-    try {
-      const payload: FlashcardItem = {
-        id: editingSingleCard?.id || '',
-        frontQuestion: termVal,
-        backAnswer: defVal,
-        term: termVal,
-        definition: defVal,
-        technology: techVal,
-        tech: techVal,
-      };
-
-      if (editingSingleCard?.id) {
-        await adminLearningService.updateFlashcard(editingSingleCard.id, payload);
-      } else {
-        await adminLearningService.createFlashcard(payload);
-      }
-      setIsSingleCardModalOpen(false);
-      setEditingSingleCard(null);
-      loadIndividualCards();
-    } catch (err) {
-      console.error('Failed to save flashcard:', err);
-      alert('Không thể lưu thẻ flashcard. Vui lòng thử lại.');
-    }
-  };
 
   const handleImportCards = async (file: File, summary?: { removedDuplicatesCount?: number }) => {
-    const result = await adminLearningService.importFlashcards(file);
-    const dupNotice = summary?.removedDuplicatesCount
-      ? `\nĐã tự động loại bỏ: ${summary.removedDuplicatesCount} dòng trùng lặp.`
-      : '';
-    alert(`Import thành công!\nSố bộ đã tạo: ${result.data?.setsCreated || 0}\nSố flashcard đã tạo: ${result.data?.flashcardsCreated || 0}${dupNotice}`);
-    await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
+    try {
+      const result = await adminLearningService.importFlashcards(file);
+
+      setFeedbackModal({
+        type: 'success',
+        title: 'Nhập dữ liệu thành công',
+        message: (
+          <div className="space-y-3 text-sm">
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2 border border-slate-200 dark:border-slate-700 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Số bộ thẻ đã tạo:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {result.data?.setsCreated || 0} bộ
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-emerald-500">Số flashcard đã tạo:</span>
+                <span className="font-bold text-emerald-600">
+                  {result.data?.flashcardsCreated || 0} thẻ
+                </span>
+              </div>
+              {summary?.removedDuplicatesCount ? (
+                <div className="flex items-center justify-between text-amber-600">
+                  <span>Dòng trùng lặp đã loại bỏ:</span>
+                  <span className="font-bold">{summary.removedDuplicatesCount} dòng</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ),
+        confirmText: 'Hoàn tất',
+      });
+      await Promise.all([loadFlashcardSets(), loadIndividualCards()]);
+    } catch (err: any) {
+      console.error('Failed to import cards:', err);
+      throw err;
+    }
   };
 
   return (
@@ -377,7 +337,8 @@ export const FlashcardsManagePage: React.FC = () => {
         totalSets={totalElements}
         totalCards={cardsTotalElements}
         onOpenImportModal={() => setIsImportModalOpen(true)}
-        onOpenCreateSetModal={handleOpenQuickCreateModal}
+        onOpenCreateSetModal={handleNavigateToCreateSet}
+        onAddNewCard={handleOpenAddNewCard}
       />
 
       {/* ========================================== */}
@@ -390,6 +351,11 @@ export const FlashcardsManagePage: React.FC = () => {
             onSearchChange={setSearchQuery}
             onSearch={() => {
               setSubmittedSearchQuery(searchQuery.trim());
+              setCurrentPage(0);
+            }}
+            onClear={() => {
+              setSearchQuery('');
+              setSubmittedSearchQuery('');
               setCurrentPage(0);
             }}
             topics={topicOptions}
@@ -424,7 +390,7 @@ export const FlashcardsManagePage: React.FC = () => {
               </p>
               <Button
                 variant="primary"
-                onClick={handleOpenCreateSetModal}
+                onClick={handleNavigateToCreateSet}
                 className="mt-4 text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Tạo bộ thẻ mới ngay </span>
@@ -437,7 +403,7 @@ export const FlashcardsManagePage: React.FC = () => {
                   key={set.id}
                   set={set}
                   onNavigateDetail={(id) => navigate(`/flashcards/sets/${id}`)}
-                  onDelete={setDeletingSet}
+                  onDelete={handleRequestDeleteSet}
                 />
               ))}
             </div>
@@ -503,20 +469,14 @@ export const FlashcardsManagePage: React.FC = () => {
               setCardSelectedPosition(val);
               setCardsCurrentPage(0);
             }}
+            selectedLevel={cardSelectedLevel}
+            onLevelChange={(val) => {
+              setCardSelectedLevel(val);
+              setCardsCurrentPage(0);
+            }}
             sortBy={cardSortBy}
             onSortChange={setCardSortBy}
             onRefresh={handleRefreshCards}
-            onAddNewCard={() => {
-              setEditingSingleCard({
-                term: '',
-                frontQuestion: '',
-                definition: '',
-                backAnswer: '',
-                tech: 'Java',
-                technology: 'Java',
-              });
-              setIsSingleCardModalOpen(true);
-            }}
           />
 
           {/* Cards Grid */}
@@ -540,8 +500,7 @@ export const FlashcardsManagePage: React.FC = () => {
                   key={card.id}
                   card={card}
                   onEdit={(c) => {
-                    setEditingSingleCard(c);
-                    setIsSingleCardModalOpen(true);
+                    navigate(`/flashcards/cards/${c.id}`);
                   }}
                 />
               ))}
@@ -581,49 +540,26 @@ export const FlashcardsManagePage: React.FC = () => {
       </div>
 
       {/* MODALS */}
-      <FlashcardQuickCreateModal
-        isOpen={isQuickCreateModalOpen}
-        onClose={() => setIsQuickCreateModalOpen(false)}
-        onCreate={handleQuickCreateSet}
-      />
-
-      <FlashcardCreateSetModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={handleCreateSetSubmit}
-        title={setTitle}
-        onTitleChange={setSetTitle}
-        topic={setTopic}
-        onTopicChange={setSetTopic}
-        targetPosition={setTargetPosition}
-        onTargetPositionChange={setSetTargetPosition}
-        cards={cardsInNewSet}
-        onCardsChange={setCardsInNewSet}
-        onOpenImport={() => setIsImportModalOpen(true)}
-        formError={formError}
-        isSubmitting={isSubmittingSet}
-      />
-
-      <FlashcardSingleCardModal
-        isOpen={isSingleCardModalOpen}
-        onClose={() => setIsSingleCardModalOpen(false)}
-        onSubmit={handleSaveSingleCard}
-        card={editingSingleCard}
-        onCardChange={setEditingSingleCard}
-      />
-
-      <FlashcardDeleteModal
-        isOpen={!!deletingSet}
-        title="Xác nhận xóa bộ flashcard"
-        message={`Bạn có chắc chắn muốn xóa bộ thẻ "${deletingSet?.title}"? Tất cả các thẻ thuộc bộ này sẽ bị xóa khỏi hệ thống.`}
-        onClose={() => setDeletingSet(null)}
-        onConfirm={handleConfirmDeleteSet}
-      />
-
       <FlashcardImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         onImport={handleImportCards}
+      />
+
+      {/* 1 Modal duy nhất tái sử dụng cho toàn bộ thông báo, cảnh báo, xác nhận & xóa */}
+      <FlashcardFeedbackModal
+        isOpen={Boolean(feedbackModal)}
+        onClose={() => setFeedbackModal(null)}
+        type={feedbackModal?.type || 'info'}
+        title={feedbackModal?.title || ''}
+        message={feedbackModal?.message}
+        confirmText={feedbackModal?.confirmText || 'Đã hiểu'}
+        confirmVariant={feedbackModal?.confirmVariant || 'primary'}
+        onConfirm={feedbackModal?.onConfirm || (() => setFeedbackModal(null))}
+        cancelText={feedbackModal?.cancelText}
+        cancelVariant={feedbackModal?.cancelVariant}
+        onCancel={feedbackModal?.onCancel || (() => setFeedbackModal(null))}
+        isLoading={feedbackModal?.isLoading}
       />
     </div>
   );

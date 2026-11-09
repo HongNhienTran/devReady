@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, ShieldCheck, Shirt, Sparkles, Mic, Maximize, AlertTriangle } from 'lucide-react';
+import { Eye, Shirt, Mic, AlertTriangle } from 'lucide-react';
 
 interface ProctoringOverlayProps {
   focusScore?: number;
@@ -21,12 +21,12 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
   attireLabel,
   isSpeaking = false,
   micVolume = 0,
-  isProctoringActive = true,
-  isFullscreen = true,
+  isProctoringActive: _isProctoringActive = true,
+  isFullscreen: _isFullscreen = true,
   violationCount = 0,
   isLookingAway = false,
-  fps = 10,
-  isVisionReady = true,
+  fps: _fps = 10,
+  isVisionReady: _isVisionReady = true,
 }) => {
   const isAttireWarning = Boolean(
     (attireScore !== undefined && attireScore < 75) ||
@@ -35,25 +35,10 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
 
   return (
     <div className="absolute inset-0 pointer-events-none p-3.5 flex flex-col justify-between overflow-hidden">
-      {/* Top Bar Indicators */}
+      {/* Top Bar Indicators - Chỉ hiển thị các tag % tập trung và % trang phục để tránh phân tâm */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        {/* Left: AI Proctoring Active Badge & Fullscreen Badge */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>AI Proctoring {isProctoringActive ? 'Bảo Vệ' : 'Tạm Dừng'}</span>
-          </div>
-
-          <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
-            isFullscreen
-              ? 'bg-slate-950/75 border-slate-800 text-slate-300'
-              : 'bg-rose-950/80 border-rose-800 text-rose-300 animate-pulse'
-          }`}>
-            <Maximize className="w-3 h-3 text-brand-400" />
-            <span>{isFullscreen ? 'F11 Kiosk' : 'Mất F11'}</span>
-          </div>
-
+        {/* Left: Cảnh báo vi phạm (nếu có vi phạm) */}
+        <div>
           {violationCount > 0 && (
             <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-950/80 border border-rose-800 text-[11px] font-bold text-rose-300 backdrop-blur-md">
               <AlertTriangle className="w-3 h-3 text-rose-400" />
@@ -62,12 +47,14 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
           )}
         </div>
 
-        {/* Right: Dual Sensors Pill */}
+        {/* Right: Dual Sensors Pill - % Tập trung & % Trang phục */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Eye Focus Meter */}
-          <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
-            isLookingAway ? 'border-amber-500/80 text-amber-300 bg-amber-950/40' : 'border-slate-800 text-slate-200'
-          }`}>
+          <div
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 border text-[11px] font-medium backdrop-blur-md transition-colors ${
+              isLookingAway ? 'border-amber-500/80 text-amber-300 bg-amber-950/40' : 'border-slate-800 text-slate-200'
+            }`}
+          >
             <Eye className={`w-3.5 h-3.5 ${isLookingAway ? 'text-amber-400 animate-pulse' : 'text-brand-400'}`} />
             <span>Tập trung:</span>
             <span className={`font-bold ${focusScore < 70 ? 'text-amber-400' : 'text-emerald-400'}`}>
@@ -115,7 +102,7 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
         <div className="w-2 h-2 rounded-full bg-white/20" />
       </div>
 
-      {/* Bottom Bar Audio Waveform Meter & MediaPipe Indicator */}
+      {/* Bottom Bar Audio Waveform Meter */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-950/80 border border-slate-800/80 backdrop-blur-md text-xs text-slate-300">
           <Mic className={`w-3.5 h-3.5 ${isSpeaking ? 'text-brand-400 animate-bounce' : 'text-slate-500'}`} />
@@ -135,31 +122,6 @@ export const ProctoringOverlay: React.FC<ProctoringOverlayProps> = ({
                 />
               );
             })}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {attireLabel && (
-            <div
-              className={`inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] px-2.5 py-1 rounded-xl backdrop-blur-md border shadow-xs max-w-[280px] sm:max-w-[360px] transition-all ${
-                isAttireWarning
-                  ? 'bg-rose-950/90 border-rose-700 text-rose-200 font-semibold'
-                  : 'bg-slate-950/75 border-slate-800 text-slate-300'
-              }`}
-              title={attireLabel}
-            >
-              <Shirt
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  isAttireWarning ? 'text-rose-400' : 'text-indigo-400'
-                }`}
-              />
-              <span className="leading-tight truncate">{attireLabel}</span>
-            </div>
-          )}
-
-          <div className="inline-flex items-center gap-1 text-[11px] text-slate-400 px-2.5 py-1 rounded-xl bg-slate-950/60 backdrop-blur-xs">
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            <span>{isVisionReady ? `MediaPipe ${fps || 10} FPS` : 'Đang nạp Vision...'}</span>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ package com.devready.interview.service.impl;
 
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
+import com.devready.common.enums.InterviewModule;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.service.InterviewQuestionBankService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -193,7 +194,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             InterviewQuestionBank bankEntity = questionBankRepository.findByExternalId(finalExtId)
                     .orElseGet(() -> InterviewQuestionBank.builder().externalId(finalExtId).build());
 
-            bankEntity.setQuestionNumber(qNum);
             bankEntity.setQuestion(questionText);
             bankEntity.setAnswerDetail(answerDetail);
             bankEntity.setCodeExamples(codeExamples);
@@ -213,6 +213,9 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     private String detectCategoryFromSourceAndContent(String source, String originalCategory, String question) {
+        if (originalCategory != null && !originalCategory.isBlank() && !originalCategory.equalsIgnoreCase("HTML") && !originalCategory.equalsIgnoreCase("Frontend")) {
+            return originalCategory;
+        }
         String s = (source + " " + question).toLowerCase();
         if (s.contains("/nextjs") || s.contains("next.js") || s.contains("app router") || s.contains("server component")) {
             return "Next.js";
@@ -237,9 +240,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
         if (s.contains("java") || s.contains("spring")) {
             return "Java";
-        }
-        if (originalCategory != null && !originalCategory.isBlank() && !originalCategory.equalsIgnoreCase("HTML")) {
-            return originalCategory;
         }
         return "Frontend";
     }
@@ -340,21 +340,13 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         List<String> missingSkills = parseMissingSkills(cvMissingSkills);
         List<String> detectedProjects = extractProjectsFromExperience(cvExperience);
 
-        // Chuẩn bị câu hỏi Warm-up bám sát đúng dự án trong CV
-        String warmUpContext;
-        if (!detectedProjects.isEmpty()) {
-            warmUpContext = String.format(
-                    "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Tôi thấy trong CV bạn từng tham gia phát triển dự án '%s' sử dụng các kỹ năng nổi bật. Bạn hãy giới thiệu ngắn gọn về bản thân và chia sẻ rõ hơn về vai trò của bạn trong dự án này nhé?",
-                    pos, lvl, detectedProjects.get(0)
-            );
-        } else {
-            warmUpContext = String.format(
-                    "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân, các công nghệ %s bạn tâm đắc nhất và mục tiêu nghề nghiệp của bạn nhé?",
-                    pos, lvl, String.join(", ", matchedSkills.subList(0, Math.min(3, matchedSkills.size())))
-            );
-        }
+        // Chuẩn bị câu hỏi Warm-up: chỉ hỏi giới thiệu bản thân
+        String warmUpContext = String.format(
+                "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân, quá trình học tập/kinh nghiệm lập trình và mục tiêu nghề nghiệp của bạn nhé?",
+                pos, lvl
+        );
 
-        // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank
+        // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank (ưu tiên CƠ BẢN trước)
         List<InterviewQuestionBank> prioritizedQuestions = findQuestionsForCvBlueprintInternal(matchedSkills, pos, lvl, 10);
 
         return InterviewBlueprintDto.builder()
@@ -370,26 +362,45 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
     private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(List<String> skills, String position, String level, int limit) {
         String normalizedPos = normalizePositionKey(position);
-        String lvl = (level != null && level.equalsIgnoreCase("INTERN")) ? "INTERN" : "FRESHER";
         Set<UUID> addedIds = new HashSet<>();
         List<InterviewQuestionBank> result = new ArrayList<>();
 
-        // 1. Quét theo từng kỹ năng cốt lõi trong CV nhưng BẮT BUỘC lọc theo vị trí (target_positions)
+        // 1. Quét theo từng kỹ năng cốt lõi trong CV, ƯU TIÊN LẤY LEVEL "CƠ BẢN" ĐẦU TIÊN
         for (String skill : skills) {
             if (skill.length() < 2) continue;
-            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionAndSkillKeyword(normalizedPos, lvl, skill);
-            Collections.shuffle(matched);
-            for (InterviewQuestionBank q : matched) {
-                if (!addedIds.contains(q.getId())) {
-                    addedIds.add(q.getId());
-                    result.add(q);
-                    if (result.size() >= limit) break;
+            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, "CƠ BẢN", skill);
+            if (matched == null || matched.isEmpty()) {
+                matched = questionBankRepository.findByPositionAndSkillKeyword(normalizedPos, "CƠ BẢN", skill);
+            }
+            if (matched != null && !matched.isEmpty()) {
+                Collections.shuffle(matched);
+                for (InterviewQuestionBank q : matched) {
+                    if (!addedIds.contains(q.getId())) {
+                        addedIds.add(q.getId());
+                        result.add(q);
+                        if (result.size() >= limit) break;
+                    }
                 }
             }
             if (result.size() >= limit) break;
         }
 
-        // 2. Nếu chưa đủ limit, lấy thêm câu hỏi ngẫu nhiên THEO ĐÚNG VỊ TRÍ ĐÓ (không bao giờ lấy chéo vị trí)
+        // 2. Nếu chưa đủ limit, lấy thêm các câu hỏi level "CƠ BẢN" theo đúng vị trí
+        if (result.size() < limit) {
+            List<InterviewQuestionBank> basics = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, "CƠ BẢN", null);
+            if (basics != null && !basics.isEmpty()) {
+                Collections.shuffle(basics);
+                for (InterviewQuestionBank q : basics) {
+                    if (!addedIds.contains(q.getId())) {
+                        addedIds.add(q.getId());
+                        result.add(q);
+                        if (result.size() >= limit) break;
+                    }
+                }
+            }
+        }
+
+        // 3. Nếu vẫn chưa đủ, fallback lấy ngẫu nhiên theo đúng vị trí
         if (result.size() < limit) {
             List<InterviewQuestionBank> randoms = questionBankRepository.findRandomQuestionsByPosition(normalizedPos, limit * 2);
             for (InterviewQuestionBank q : randoms) {
@@ -402,6 +413,40 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
 
         return result;
+    }
+
+    @Override
+    public InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, Set<String> excludedQuestions) {
+        String normalizedPos = normalizePositionKey(position);
+        String searchLevel = (targetLevel != null && (targetLevel.equalsIgnoreCase("TRUNG BÌNH") || targetLevel.equalsIgnoreCase("JUNIOR") || targetLevel.equalsIgnoreCase("MEDIUM")))
+                ? "TRUNG BÌNH" : "CƠ BẢN";
+
+        // 1. Tìm câu hỏi theo đúng vị trí, đúng level và category/keyword
+        String kw = category != null && !category.isBlank() ? category : keyword;
+        if (kw != null && !kw.isBlank()) {
+            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, searchLevel, kw);
+            if (matched != null && !matched.isEmpty()) {
+                Collections.shuffle(matched);
+                for (InterviewQuestionBank q : matched) {
+                    if (excludedQuestions == null || !excludedQuestions.contains(q.getQuestion())) {
+                        return q;
+                    }
+                }
+            }
+        }
+
+        // 2. Nếu không tìm thấy theo keyword, tìm theo vị trí và exact level bất kỳ
+        List<InterviewQuestionBank> anyByLevel = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, searchLevel, null);
+        if (anyByLevel != null && !anyByLevel.isEmpty()) {
+            Collections.shuffle(anyByLevel);
+            for (InterviewQuestionBank q : anyByLevel) {
+                if (excludedQuestions == null || !excludedQuestions.contains(q.getQuestion())) {
+                    return q;
+                }
+            }
+        }
+
+        return null;
     }
 
     private List<String> parseSkills(String cvSkills, String topic, String position) {
@@ -490,5 +535,69 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
 
         return projects;
+    }
+
+    @Override
+    public InterviewModule classifyQuestionModule(InterviewQuestionBank question) {
+        if (question == null) return InterviewModule.FUNDAMENTALS;
+        String text = (question.getQuestion() != null ? question.getQuestion() : "").toLowerCase();
+        String cat = (question.getCategory() != null ? question.getCategory() : "").toLowerCase();
+        String tags = (question.getTags() != null ? question.getTags() : "").toLowerCase();
+        String type = (question.getQuestionType() != null ? question.getQuestionType() : "").toUpperCase();
+
+        if (type.contains("WARM_UP")) {
+            return InterviewModule.LEARNING_OWNERSHIP;
+        }
+        if (type.contains("BEHAVIORAL") || text.contains("làm việc nhóm") || text.contains("bất đồng") || text.contains("star")) {
+            return InterviewModule.LEARNING_OWNERSHIP;
+        }
+        if (text.contains("viết hàm") || text.contains("cài đặt thuật toán") || text.contains("implement") || text.contains("viết code") || text.contains("viết class")) {
+            return InterviewModule.CODING;
+        }
+        if (text.contains("đoạn code sau") || text.contains("đoạn mã sau") || text.contains("kết quả in ra") || text.contains("output") || text.contains("đọc code") || text.contains("in ra màn hình")) {
+            return InterviewModule.CODE_READING;
+        }
+        if (text.contains("lỗi gì") || text.contains("debug") || text.contains("sửa lỗi") || text.contains("deadlock") || text.contains("memory leak") || text.contains("exception") || text.contains("sự cố") || text.contains("khắc phục") || text.contains("fix bug")) {
+            return InterviewModule.DEBUGGING;
+        }
+        if (text.contains("unit test") || text.contains("kiểm thử") || cat.contains("test") || tags.contains("test") || text.contains("test case") || text.contains("mock") || text.contains("assert")) {
+            return InterviewModule.TESTING;
+        }
+        if (text.contains("dự án") || text.contains("project") || text.contains("đồ án") || text.contains("thực tế bạn đã")) {
+            return InterviewModule.PROJECT_EXPERIENCE;
+        }
+        if (text.contains("bài toán") || text.contains("tối ưu") || text.contains("độ phức tạp") || text.contains("thuật toán") || text.contains("algorithm") || text.contains("concurrency")) {
+            return InterviewModule.PROBLEM_SOLVING;
+        }
+
+        return InterviewModule.FUNDAMENTALS;
+    }
+
+    @Override
+    public Map<InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
+            String position,
+            String level,
+            String topic,
+            String cvSkills,
+            Set<InterviewModule> enabledModules
+    ) {
+        Map<InterviewModule, List<InterviewQuestionBank>> result = new EnumMap<>(InterviewModule.class);
+        if (enabledModules == null || enabledModules.isEmpty()) {
+            return result;
+        }
+
+        List<InterviewQuestionBank> candidateQuestions = findQuestionsForSession(position, level, topic, cvSkills, 40);
+
+        for (InterviewQuestionBank q : candidateQuestions) {
+            InterviewModule m = classifyQuestionModule(q);
+            if (m == InterviewModule.CODING && !enabledModules.contains(InterviewModule.CODING)) {
+                continue;
+            }
+            if (enabledModules.contains(m)) {
+                result.computeIfAbsent(m, k -> new ArrayList<>()).add(q);
+            }
+        }
+
+        return result;
     }
 }

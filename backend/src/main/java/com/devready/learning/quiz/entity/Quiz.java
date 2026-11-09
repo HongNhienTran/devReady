@@ -8,12 +8,10 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -21,7 +19,9 @@ import java.time.Instant;
 @Setter
 @Entity
 @Table(name = "quizzes")
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 public class Quiz {
 
     @Id
@@ -40,24 +40,33 @@ public class Quiz {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "target_position", length = 50)
-    private Position targetPosition;
+    private com.devready.common.enums.Position targetPosition;
 
     @Column(name = "duration_minutes", nullable = false)
-    private Integer durationMinutes;
+    @Builder.Default
+    private Integer durationMinutes = 15;
 
     @Column(name = "total_questions", nullable = false)
+    @Builder.Default
     private Integer totalQuestions = 0;
 
+    @Column(name = "passing_score", nullable = false)
+    @Builder.Default
+    private Integer passingScore = 70;
+
     @Column(name = "is_active", nullable = false)
+    @Builder.Default
     private Boolean isActive = true;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Quiz(Long id, String title, String topic, String level, Position targetPosition,
+    public Quiz(Long id, String title, String topic, String level, com.devready.common.enums.Position targetPosition,
                 Integer durationMinutes, Integer totalQuestions, Boolean isActive) {
         this.id = id;
         this.title = title;
@@ -67,30 +76,12 @@ public class Quiz {
         this.durationMinutes = durationMinutes != null ? durationMinutes : 15;
         this.totalQuestions = totalQuestions != null ? totalQuestions : 0;
         this.isActive = isActive != null ? isActive : true;
+        this.passingScore = 70;
     }
 
-    @PrePersist
-    void onCreate() {
-        Instant now = Instant.now();
-        if (createdAt == null) {
-            createdAt = now;
-        }
-        if (updatedAt == null) {
-            updatedAt = createdAt;
-        }
-        if (durationMinutes == null || durationMinutes <= 0) {
-            durationMinutes = 15;
-        }
-        if (totalQuestions == null) {
-            totalQuestions = 0;
-        }
-        if (isActive == null) {
-            isActive = true;
-        }
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Instant.now();
+    public Quiz(Long id, String title, String topic, String level, com.devready.common.enums.Position targetPosition,
+                Integer durationMinutes, Integer totalQuestions, Boolean isActive, Integer passingScore) {
+        this(id, title, topic, level, targetPosition, durationMinutes, totalQuestions, isActive);
+        this.passingScore = passingScore != null ? passingScore : 70;
     }
 }

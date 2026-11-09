@@ -35,7 +35,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
   isReEvaluating,
 }) => {
   const overallScore = analysis?.overallScore ? Math.round(analysis.overallScore) : 75;
-  const matchLevel = analysis?.matchLevel || (overallScore >= 80 ? 'HIGH' : overallScore >= 60 ? 'MEDIUM' : 'LOW');
+  const matchLevel = analysis?.matchLevel || (overallScore >= 85 ? 'HIGH' : overallScore >= 70 ? 'MEDIUM' : 'LOW');
 
   const [scoreDelta, setScoreDelta] = useState<number | null>(null);
   const prevScoreRef = useRef<number>(overallScore);
@@ -434,7 +434,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
                     Đã hoàn thành áp dụng các gợi ý!
                   </p>
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                    Tất cả các câu đề xuất đã được đưa vào CV. Hãy nhấn &quot;Chấm điểm lại CV&quot; ở bên dưới để cập nhật điểm ATS mới nhất.
+                    Tất cả các câu đề xuất đã được đưa vào CV. Hãy nhấn &quot;Chấm điểm lại CV&quot; ở bên dưới để cập nhật điểm đánh giá mới nhất.
                   </p>
                 </div>
               </div>

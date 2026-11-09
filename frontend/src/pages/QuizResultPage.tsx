@@ -13,6 +13,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
+import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 export const QuizResultPage: React.FC = () => {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -59,9 +60,12 @@ export const QuizResultPage: React.FC = () => {
     return `${m} phút ${s > 0 ? `${s} giây` : ''}`;
   };
 
-  // Đánh giá từ Devie
-  const getDevieAssessment = (val: number) => {
-    if (val >= 85) {
+  const passingScore = result?.passingScore || 70;
+
+  // Đánh giá từ Devie dựa trên mốc điểm đạt thực tế
+  const getDevieAssessment = (val: number, passScore: number) => {
+    const excellentThreshold = Math.min(100, Math.max(passScore + 10, 85));
+    if (val >= excellentThreshold) {
       return {
         badge: 'Xuất sắc',
         badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
@@ -69,23 +73,23 @@ export const QuizResultPage: React.FC = () => {
         desc: 'Bạn đã xuất sắc làm chủ hầu hết các câu hỏi chuyên môn trong đề thi này. Hãy duy trì phong độ và tiến tới các chủ đề chuyên sâu tiếp theo!',
       };
     }
-    if (val >= 65) {
+    if (val >= passScore) {
       return {
-        badge: 'Đạt yêu cầu',
+        badge: `Đạt yêu cầu (≥ ${passScore}%)`,
         badgeColor: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300',
-        title: 'Khá tốt! Bạn đã nắm chắc phần lớn kiến thức trọng tâm.',
+        title: 'Khá tốt! Bạn đã vượt qua điểm đạt yêu cầu của bài thi.',
         desc: 'Một số câu hỏi nâng cao hoặc trường hợp biên cần được rà soát lại. Hãy xem kỹ phần giải thích chi tiết bên dưới để bổ sung lỗ hổng nhé!',
       };
     }
     return {
-      badge: 'Cần củng cố',
+      badge: `Chưa đạt (< ${passScore}%)`,
       badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
       title: 'Hãy dành thêm thời gian ôn luyện lý thuyết.',
-      desc: 'Chủ đề này có nhiều khái niệm cốt lõi cần nhớ. Bạn có thể chuyển sang chế độ "Luyện tập từng câu" để đọc kỹ giải thích sau mỗi đáp án nhé!',
+      desc: `Điểm đạt yêu cầu của bài thi này là ${passScore}%. Bạn có thể chuyển sang chế độ "Luyện tập từng câu" để đọc kỹ giải thích sau mỗi đáp án nhé!`,
     };
   };
 
-  const assessment = getDevieAssessment(score);
+  const assessment = getDevieAssessment(score, passingScore);
 
   // Lọc câu hỏi theo tab
   const filteredQuestions = useMemo(() => {
@@ -242,7 +246,7 @@ export const QuizResultPage: React.FC = () => {
         <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-brand-600" />
-            <span>Đối soát chi tiết toàn bộ câu hỏi</span>
+            <span>Xem chi tiết toàn bộ câu hỏi</span>
           </h2>
 
           {/* Filter Pills */}
@@ -357,90 +361,147 @@ export const QuizResultPage: React.FC = () => {
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
                     {q.content}
                   </h3>
-                  {q.codeSnippet && (
-                    <div className="rounded-2xl bg-slate-950 text-slate-100 p-4 font-mono text-xs overflow-x-auto border border-slate-800">
-                      <pre><code>{q.codeSnippet.replace(/```/g, '')}</code></pre>
-                    </div>
-                  )}
+                  {(() => {
+                    const parsed = parseCodeSnippetDisplay(q.codeSnippet);
+                    if (!parsed?.code) return null;
+                    return (
+                      <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
+                        {parsed.lang && (
+                          <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                            {parsed.lang}
+                          </div>
+                        )}
+                        <pre className="p-4 font-mono text-xs overflow-x-auto leading-relaxed">
+                          <code>{parsed.code}</code>
+                        </pre>
+                      </div>
+                    );
+                  })()}
                 </div>
 
-                {/* Options List with Review indicators */}
-                <div className="space-y-2.5">
+                {/* Options List with Review indicators matching mockup */}
+                <div className="space-y-3">
                   {q.options.map((opt, optIdx) => {
                     const letter = String.fromCharCode(65 + optIdx);
                     const isCandidateChoice = q.selectedOptionId === opt.id;
                     const isRightOption = opt.isCorrect;
 
-                    let optStyle = 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-slate-700 dark:text-slate-300';
-                    let badgeStyle = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
-
                     if (isRightOption) {
-                      optStyle = 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold';
-                      badgeStyle = 'bg-emerald-600 text-white font-bold';
-                    } else if (isCandidateChoice && !q.isCorrect) {
-                      optStyle = 'border-rose-400 bg-rose-50/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 line-through';
-                      badgeStyle = 'bg-rose-600 text-white font-bold';
+                      return (
+                        <div
+                          key={opt.id}
+                          className="w-full p-4 rounded-2xl border border-emerald-500 bg-white dark:bg-slate-900 transition-all flex items-center justify-between gap-3.5 shadow-2xs"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <span className="w-8 h-8 rounded-full bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                              {letter}
+                            </span>
+                            <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
+                              {opt.content}
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 shrink-0">
+                            ĐÁP ÁN ĐÚNG
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    if (isCandidateChoice && !isRightOption) {
+                      return (
+                        <div
+                          key={opt.id}
+                          className="w-full p-4 rounded-2xl border border-rose-500 bg-white dark:bg-slate-900 transition-all flex items-center justify-between gap-3.5 shadow-2xs"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <span className="w-8 h-8 rounded-full bg-rose-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                              {letter}
+                            </span>
+                            <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
+                              {opt.content}
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 shrink-0">
+                            BẠN CHỌN SAI
+                          </span>
+                        </div>
+                      );
                     }
 
                     return (
                       <div
                         key={opt.id}
-                        className={`p-3.5 rounded-2xl border text-xs sm:text-sm flex items-start gap-3 transition ${optStyle}`}
+                        className="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all flex items-center justify-between gap-3.5"
                       >
-                        <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 ${badgeStyle}`}>
-                          {letter}
-                        </span>
-                        <div className="flex-1 space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="leading-relaxed">{opt.content}</span>
-                            {isCandidateChoice && (
-                              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 shrink-0">
-                                Bạn chọn
-                              </span>
-                            )}
-                          </div>
-                          {opt.explanation && (
-                            <p className="text-[11px] font-normal opacity-85 text-slate-600 dark:text-slate-400 pt-0.5">
-                              {opt.explanation}
-                            </p>
-                          )}
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <span className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold text-sm flex items-center justify-center shrink-0">
+                            {letter}
+                          </span>
+                          <span className="text-sm sm:text-base text-slate-400 dark:text-slate-500 leading-relaxed">
+                            {opt.content}
+                          </span>
                         </div>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Short Answer & References */}
-                {(q.shortAnswer || referencesList.length > 0) && (
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                    {q.shortAnswer && (
-                      <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-xs text-amber-950 dark:text-amber-200">
-                        <strong className="text-amber-900 dark:text-amber-300 font-bold block mb-0.5">
-                          💡 Tóm tắt kiến thức cốt lõi:
-                        </strong>
-                        <p className="leading-relaxed">{q.shortAnswer}</p>
-                      </div>
-                    )}
+                {/* Explanation Box matching mockup */}
+                {(() => {
+                  const correctOption = q.options.find((o) => o.isCorrect);
+                  const correctIndex = q.options.findIndex((o) => o.isCorrect);
+                  const correctLetter = correctIndex >= 0 ? String.fromCharCode(65 + correctIndex) : '';
+                  const explanationText = q.explanation || correctOption?.explanation || q.shortAnswer;
 
-                    {referencesList.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
-                        <span className="text-slate-400 font-medium">Tài liệu tham khảo:</span>
-                        {referencesList.map((ref, rIdx) => (
-                          <a
-                            key={rIdx}
-                            href={ref.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-brand-600 dark:text-brand-400 hover:underline font-semibold"
-                          >
-                            <span>{ref.label || ref.url}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ))}
+                  if (!explanationText && referencesList.length === 0) return null;
+
+                  return (
+                    <div className={`mt-4 p-5 rounded-2xl border ${
+                      q.isCorrect
+                        ? 'border-emerald-300 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20'
+                        : 'border-rose-300 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/20'
+                    }`}>
+                      <div className="flex items-center justify-between gap-3 mb-2">
+                        <h4 className={`text-sm sm:text-base font-extrabold ${
+                          q.isCorrect
+                            ? 'text-emerald-800 dark:text-emerald-300'
+                            : 'text-rose-800 dark:text-rose-300'
+                        }`}>
+                          Giải thích chi tiết {correctLetter ? `(Đáp án đúng: ${correctLetter})` : ''}
+                        </h4>
+                        <span className={`text-xs sm:text-sm font-bold ${
+                          q.isCorrect
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}>
+                          {q.isCorrect ? 'Chính xác' : 'Cần lưu ý'}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                )}
+                      {explanationText && (
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
+                          {explanationText}
+                        </p>
+                      )}
+                      {referencesList.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-800/60 text-xs">
+                          <span className="text-slate-400 font-medium">Nguồn tham khảo:</span>
+                          {referencesList.map((ref, rIdx) => (
+                            <a
+                              key={rIdx}
+                              href={ref.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-brand-600 dark:text-brand-400 hover:underline font-semibold"
+                            >
+                              <span>{ref.label || ref.url}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

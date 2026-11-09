@@ -44,4 +44,9 @@ public interface InterviewService {
      * Lấy lịch sử tất cả các phiên phỏng vấn của ứng viên hiện tại.
      */
     List<InterviewSessionResponse> getCandidateInterviewHistory(UUID candidateId);
+
+    /**
+     * Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí đã chọn.
+     */
+    com.devready.interview.dto.response.InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position);
 }

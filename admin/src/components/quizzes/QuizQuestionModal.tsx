@@ -100,8 +100,8 @@ export const QuizQuestionModal: React.FC<QuizQuestionModalProps> = ({
           </label>
           <textarea
             rows={3}
-            value={quiz?.codeExamples || ''}
-            onChange={(e) => onChange({ ...quiz, codeExamples: e.target.value })}
+            value={quiz?.codeSnippet || ''}
+            onChange={(e) => onChange({ ...quiz, codeSnippet: e.target.value })}
             placeholder="Nhập mã nguồn minh họa..."
             className="w-full p-3 rounded-xl bg-slate-900 font-mono text-emerald-300 border border-slate-700 text-xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />

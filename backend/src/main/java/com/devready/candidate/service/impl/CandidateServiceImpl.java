@@ -116,8 +116,8 @@ public class CandidateServiceImpl implements CandidateService {
         // 1. Điểm CV gần nhất của đúng vị trí mục tiêu (không lấy vị trí khác)
         Float cvScore = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionName, positionPattern);
 
-        // 2. Điểm phỏng vấn trung bình của đúng vị trí mục tiêu (không lấy vị trí khác)
-        Double interviewScore = candidateReadinessRepository.findAverageInterviewScoreByPosition(candidateId, positionName, positionPattern);
+        // 2. Điểm phỏng vấn gần nhất của đúng vị trí mục tiêu (không lấy vị trí khác)
+        Double interviewScore = candidateReadinessRepository.findLatestInterviewScoreByPosition(candidateId, positionName, positionPattern);
 
         // 3. Điểm học tập rèn luyện (Quiz + Flashcards) giữ lại để tham khảo thống kê nếu cần, nhưng không tham gia tính điểm mục tiêu
         Double quizScore = candidateReadinessRepository.findAverageQuizScore(candidateId);

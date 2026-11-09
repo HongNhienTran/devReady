@@ -2,7 +2,9 @@ package com.devready.learning.quiz.service;
 
 import com.devready.common.enums.Position;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
+import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
+import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
 import com.devready.learning.quiz.dto.response.QuizResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,4 +21,10 @@ public interface QuizService {
     QuizResponse updateQuiz(Long quizId, UpdateQuizRequest request);
 
     List<String> getDistinctTopics();
+
+    void deleteQuiz(Long quizId);
+
+    QuizQuestionResponse updateQuestion(Long questionId, QuizQuestionRequestDto request);
+
+    void deleteQuestion(Long questionId);
 }
