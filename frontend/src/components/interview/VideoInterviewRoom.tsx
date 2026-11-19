@@ -85,6 +85,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const audioBlobUrlRef = useRef<string | null>(null);
   const audioBlobCacheRef = useRef<Map<string, Blob>>(new Map());
+  const inFlightTtsRef = useRef<Map<string, Promise<Blob | null>>>(new Map());
+  const speechSessionIdRef = useRef<number>(0);
   const [isMicOn, setIsMicOn] = useState<boolean>(true);
   const [micVolume, setMicVolume] = useState<number>(0);
   const [transcriptText, setTranscriptText] = useState<string>('');
@@ -137,11 +139,24 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.3;
+        analyser.smoothingTimeConstant = 0.4;
         analyserRef.current = analyser;
 
+        // Bộ lọc thông dải giọng người (120Hz - 3400Hz): Triệt tiêu tiếng gió, tiếng quạt trầm (<120Hz) và tiếng rít cao tần (>3400Hz)
+        const highPassFilter = audioCtx.createBiquadFilter();
+        highPassFilter.type = 'highpass';
+        highPassFilter.frequency.value = 120;
+        highPassFilter.Q.value = 0.707;
+
+        const lowPassFilter = audioCtx.createBiquadFilter();
+        lowPassFilter.type = 'lowpass';
+        lowPassFilter.frequency.value = 3400;
+        lowPassFilter.Q.value = 0.707;
+
         const source = audioCtx.createMediaStreamSource(stream);
-        source.connect(analyser);
+        source.connect(highPassFilter);
+        highPassFilter.connect(lowPassFilter);
+        lowPassFilter.connect(analyser);
 
         const dataArray = new Uint8Array(analyser.fftSize);
         const tick = () => {
@@ -306,9 +321,48 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     }, 450);
   };
 
+  // Tải và gom chung Promise TTS để không bao giờ bắn trùng 2 request cho cùng một câu hỏi
+  const fetchTtsBlobCached = (text: string): Promise<Blob | null> => {
+    const cacheKey = `${selectedVoice}|${text}`;
+    const cached = audioBlobCacheRef.current.get(cacheKey);
+    if (cached && cached.size > 500) {
+      return Promise.resolve(cached);
+    }
+
+    const existingPromise = inFlightTtsRef.current.get(cacheKey);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    const requestPromise = interviewService
+      .getTtsAudioStream(text, selectedVoice)
+      .then((blob) => {
+        if (blob && blob.size > 500) {
+          audioBlobCacheRef.current.set(cacheKey, blob);
+          return blob;
+        }
+        return null;
+      })
+      .catch((err) => {
+        console.warn('>>> Tải TTS blob qua POST gặp sự cố:', err);
+        return null;
+      })
+      .finally(() => {
+        inFlightTtsRef.current.delete(cacheKey);
+      });
+
+    inFlightTtsRef.current.set(cacheKey, requestPromise);
+    return requestPromise;
+  };
+
   // Trình phát âm thanh Edge-TTS Neural chuẩn hóa (trả về Promise đợi đọc xong hoàn toàn onended)
-  const playAudioPromise = (text: string, directAudioUrl?: string): Promise<void> => {
+  const playAudioPromise = (text: string, directAudioUrl: string | undefined, sessionId: number): Promise<void> => {
     return new Promise<void>(async (resolve) => {
+      if (!isComponentMounted.current || sessionId !== speechSessionIdRef.current) {
+        resolve();
+        return;
+      }
+
       if (speakCooldownTimerRef.current) {
         clearTimeout(speakCooldownTimerRef.current);
       }
@@ -348,30 +402,19 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         resolve();
       };
 
-      const cacheKey = `${selectedVoice}|${text}`;
       let srcUrl = '';
+      const audioBlob = await fetchTtsBlobCached(text);
 
-      // 1. Kiểm tra cache Blob
-      const cachedBlob = audioBlobCacheRef.current.get(cacheKey);
-      if (cachedBlob && cachedBlob.size > 500) {
-        srcUrl = URL.createObjectURL(cachedBlob);
-        audioBlobUrlRef.current = srcUrl;
-      } else {
-        // 2. Thử tải Blob qua POST
-        try {
-          const audioBlob = await interviewService.getTtsAudioStream(text, selectedVoice);
-          if (audioBlob && audioBlob.size > 500) {
-            audioBlobCacheRef.current.set(cacheKey, audioBlob);
-            srcUrl = URL.createObjectURL(audioBlob);
-            audioBlobUrlRef.current = srcUrl;
-          }
-        } catch (err) {
-          console.warn('>>> Tải TTS blob qua POST gặp sự cố, chuyển sang direct streaming GET:', err);
-        }
+      // Chốt chặn tuyệt đối: Nếu trong lúc chờ tải TTS, người dùng đã chuyển câu / kết thúc phỏng vấn / sang trang Báo cáo -> Hủy phát ngay!
+      if (!isComponentMounted.current || sessionId !== speechSessionIdRef.current) {
+        onDone();
+        return;
       }
 
-      // 3. Fallback sang streaming URL trực tiếp nếu không lấy được Blob
-      if (!srcUrl) {
+      if (audioBlob && audioBlob.size > 500) {
+        srcUrl = URL.createObjectURL(audioBlob);
+        audioBlobUrlRef.current = srcUrl;
+      } else {
         const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
         if (directAudioUrl) {
           srcUrl = directAudioUrl.startsWith('http') ? directAudioUrl : `${baseURL}${directAudioUrl}`;
@@ -381,6 +424,11 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       }
 
       try {
+        if (!isComponentMounted.current || sessionId !== speechSessionIdRef.current) {
+          onDone();
+          return;
+        }
+
         const audio = new Audio(srcUrl);
         currentAudioRef.current = audio;
 
@@ -394,6 +442,13 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
         };
 
         await audio.play();
+
+        // Kiểm tra lại ngay sau khi play() khởi chạy phòng trường hợp unmount xảy ra đúng lúc
+        if (!isComponentMounted.current || sessionId !== speechSessionIdRef.current) {
+          audio.pause();
+          audio.currentTime = 0;
+          onDone();
+        }
       } catch (playErr) {
         console.warn('>>> Trình duyệt chặn tự động phát Audio:', playErr);
         onDone();
@@ -404,6 +459,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   // Quản lý hàng đợi phát âm thanh tuần tự (FIFO Speech Playlist Queue)
   // Đảm bảo lời đệm (conversational bridge) luôn được đọc trọn vẹn trước câu hỏi tiếp theo
   const clearSpeechQueue = () => {
+    speechSessionIdRef.current += 1;
     speechQueueRef.current = [];
     isProcessingQueueRef.current = false;
     if (speakCooldownTimerRef.current) {
@@ -411,7 +467,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     }
     if (currentAudioRef.current) {
       try {
+        currentAudioRef.current.onended = null;
+        currentAudioRef.current.onerror = null;
         currentAudioRef.current.pause();
+        currentAudioRef.current.src = '';
         currentAudioRef.current.currentTime = 0;
       } catch {}
       currentAudioRef.current = null;
@@ -428,9 +487,14 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const processSpeechQueue = async () => {
     if (isProcessingQueueRef.current) return;
     isProcessingQueueRef.current = true;
+    const activeSessionId = speechSessionIdRef.current;
 
     try {
-      while (speechQueueRef.current.length > 0) {
+      while (
+        speechQueueRef.current.length > 0 &&
+        isComponentMounted.current &&
+        activeSessionId === speechSessionIdRef.current
+      ) {
         const item = speechQueueRef.current.shift()!;
         if (item.isBridge) {
           setConversationalBridgeText(item.text);
@@ -438,16 +502,20 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
           setConversationalBridgeText(null);
         }
 
-        await playAudioPromise(item.text, item.audioUrl);
+        await playAudioPromise(item.text, item.audioUrl, activeSessionId);
 
-        if (item.isBridge) {
+        if (item.isBridge && isComponentMounted.current && activeSessionId === speechSessionIdRef.current) {
           setConversationalBridgeText(null);
         }
       }
     } finally {
-      isProcessingQueueRef.current = false;
-      setConversationalBridgeText(null);
-      handleSpeechFinish();
+      if (activeSessionId === speechSessionIdRef.current) {
+        isProcessingQueueRef.current = false;
+        if (isComponentMounted.current) {
+          setConversationalBridgeText(null);
+          handleSpeechFinish();
+        }
+      }
     }
   };
 
@@ -503,39 +571,19 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     }
   }, [currentQuestion?.id, currentQuestion?.content, isStreaming]);
 
-  // Pre-fetch sớm với đúng voice đang được chọn (đồng nhất 100%, không lẫn giọng)
-  useEffect(() => {
-    if (!session?.questions || session.questions.length === 0) return;
-    session.questions.slice(0, 2).forEach((q) => {
-      const cacheKey = `${selectedVoice}|${q.content}`;
-      if (q?.content && !audioBlobCacheRef.current.has(cacheKey)) {
-        interviewService.getTtsAudioStream(q.content, selectedVoice)
-          .then((blob) => {
-            if (blob && blob.size > 500) {
-              audioBlobCacheRef.current.set(cacheKey, blob);
-            }
-          })
-          .catch(() => {});
-      }
-    });
-  }, [session?.id, selectedVoice]);
-
-  // Pre-fetch câu hỏi tiếp theo theo đúng voice đang chọn
+  // Pre-fetch câu hỏi tiếp theo sau khi câu hiện tại đã được ưu tiên tải (tránh tranh chấp băng thông câu hiện tại)
   useEffect(() => {
     if (!session?.questions || session.questions.length === 0 || !currentQuestion?.id) return;
     const currentIdx = session.questions.findIndex((q) => q.id === currentQuestion.id);
     if (currentIdx >= 0 && currentIdx + 1 < session.questions.length) {
       const nextQ = session.questions[currentIdx + 1];
-      const cacheKey = `${selectedVoice}|${nextQ.content}`;
-      if (nextQ?.content && !audioBlobCacheRef.current.has(cacheKey)) {
-        interviewService.getTtsAudioStream(nextQ.content, selectedVoice)
-          .then((blob) => {
-            if (blob && blob.size > 500) {
-              audioBlobCacheRef.current.set(cacheKey, blob);
-            }
-          })
-          .catch(() => {});
-      }
+      if (!nextQ?.content) return;
+      const timer = setTimeout(() => {
+        if (isComponentMounted.current) {
+          fetchTtsBlobCached(nextQ.content);
+        }
+      }, 600);
+      return () => clearTimeout(timer);
     }
   }, [currentQuestion?.id, session?.questions, selectedVoice]);
 
@@ -678,17 +726,14 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             <span>Thời lượng câu: {formatTimer(questionDuration)}</span>
           </div>
 
-
-          {session.currentQuestionIndex >= 3 && (
-            <button
-              type="button"
-              onClick={handleFinish}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-xs hover:shadow-md transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Hoàn thành & Xem kết quả</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleFinish}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-xs hover:shadow-md transition cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Hoàn thành & Xem kết quả</span>
+          </button>
         </div>
       </div>
 
@@ -948,15 +993,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleFinish}
-                className="text-xs font-semibold text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
-              >
-                Kết thúc sớm
-              </button>
-
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={handleSubmit}

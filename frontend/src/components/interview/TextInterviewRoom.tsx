@@ -8,6 +8,8 @@ import {
   Sparkles,
   Check,
   AlertTriangle,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
@@ -88,6 +90,104 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   const [codeLanguage, setCodeLanguage] = useState<string>('java');
   const [showCodeInput, setShowCodeInput] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
+  const [isListening, setIsListening] = useState<boolean>(false);
+
+  const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef<boolean>(false);
+  const baseInputBeforeVoiceRef = useRef<string>('');
+  const accumulatedVoiceTextRef = useRef<string>('');
+
+  const stopVoiceDictation = useCallback(() => {
+    isListeningRef.current = false;
+    setIsListening(false);
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {}
+      recognitionRef.current = null;
+    }
+  }, []);
+
+  const toggleVoiceDictation = useCallback(() => {
+    if (isListeningRef.current) {
+      stopVoiceDictation();
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Vui lòng sử dụng Google Chrome hoặc Microsoft Edge.');
+      return;
+    }
+
+    baseInputBeforeVoiceRef.current = inputText.trim();
+    accumulatedVoiceTextRef.current = '';
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'vi-VN';
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event: any) => {
+      if (!isListeningRef.current) return;
+      let interim = '';
+      let newlyFinal = '';
+
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        const trans = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          newlyFinal += trans + ' ';
+        } else {
+          interim += trans;
+        }
+      }
+
+      if (newlyFinal) {
+        accumulatedVoiceTextRef.current += newlyFinal;
+      }
+
+      const spokenPart = (accumulatedVoiceTextRef.current + (interim ? ' ' + interim : ''))
+        .replace(/\s+/g, ' ')
+        .trim();
+      const prefix = baseInputBeforeVoiceRef.current;
+      const combined = prefix && spokenPart ? `${prefix} ${spokenPart}` : prefix || spokenPart;
+      setInputText(combined);
+    };
+
+    recognition.onerror = (e: any) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        stopVoiceDictation();
+      }
+    };
+
+    recognition.onend = () => {
+      if (isListeningRef.current) {
+        try {
+          recognition.start();
+        } catch {
+          stopVoiceDictation();
+        }
+      }
+    };
+
+    try {
+      recognitionRef.current = recognition;
+      isListeningRef.current = true;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      stopVoiceDictation();
+    }
+  }, [inputText, stopVoiceDictation]);
+
+  useEffect(() => {
+    return () => {
+      stopVoiceDictation();
+    };
+  }, [stopVoiceDictation]);
 
   const greetingTimestampRef = useRef<string>(
     session.startedAt
@@ -255,10 +355,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     }
   }, [messages.length, typingText, isSubmitting, isPreparingNextQuestion, isTypingQuestion]);
 
-  // Đặt lại bộ đếm thời gian khi chuyển câu hỏi mới
+  // Đặt lại bộ đếm thời gian và tắt mic thu âm khi chuyển câu hỏi mới hoặc bị đình chỉ
   useEffect(() => {
     setQuestionDuration(0);
-  }, [currentQuestion?.id]);
+    stopVoiceDictation();
+  }, [currentQuestion?.id, isTerminated, stopVoiceDictation]);
 
   // Chỉ đếm thời gian trả lời sau khi câu hỏi đã hiển thị đầy đủ
   useEffect(() => {
@@ -272,6 +373,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   }, [currentQuestion?.id, isPreparingNextQuestion, isCurrentQuestionTyped, isOverlayBlocking]);
 
   const handleSend = async () => {
+    stopVoiceDictation();
     const textToSend = formatAnswerWithCode(inputText, codeSnippet, codeLanguage);
     if (
       !textToSend.trim() ||
@@ -481,6 +583,22 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           onToggle={() => setShowCodeInput((prev) => !prev)}
         />
 
+        {isListening && (
+          <div className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              <span>Đang lắng nghe giọng nói của bạn... Hãy nói để chuyển thành văn bản</span>
+            </div>
+            <button
+              type="button"
+              onClick={stopVoiceDictation}
+              className="text-[11px] font-bold underline hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
+            >
+              Dừng thu
+            </button>
+          </div>
+        )}
+
         <div className="flex items-end gap-2">
           {/* Text Area */}
           <textarea
@@ -488,7 +606,14 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             rows={2}
             value={inputText}
             disabled={isSubmitting || isPreparingNextQuestion || isTerminated}
-            onChange={(e) => setInputText(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setInputText(val);
+              if (isListeningRef.current) {
+                baseInputBeforeVoiceRef.current = val.trim();
+                accumulatedVoiceTextRef.current = '';
+              }
+            }}
             onKeyDown={handleKeyDown}
             placeholder={
               isTerminated
@@ -497,10 +622,27 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                   ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
                   : isTypingQuestion
                     ? 'Devie đang đặt câu hỏi...'
-                    : 'Nhập câu trả lời của bạn... (Nhấn Enter để gửi ngay, Shift+Enter để xuống dòng)'
+                    : isListening
+                      ? 'Đang thu âm giọng nói... Bạn vẫn có thể gõ hoặc chỉnh sửa trực tiếp tại đây'
+                      : 'Nhập câu trả lời hoặc bấm biểu tượng Micro để nói... (Enter để gửi, Shift+Enter xuống dòng)'
             }
             className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition disabled:opacity-50"
           />
+
+          {/* Voice Dictation Button */}
+          <button
+            type="button"
+            onClick={toggleVoiceDictation}
+            disabled={isSubmitting || isPreparingNextQuestion || isTypingQuestion || isTerminated}
+            title={isListening ? 'Dừng nhập bằng giọng nói' : 'Nhập câu trả lời bằng giọng nói'}
+            className={`p-3 rounded-2xl border transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer ${
+              isListening
+                ? 'bg-rose-500 hover:bg-rose-600 border-rose-500 text-white shadow-md shadow-rose-500/30 animate-pulse'
+                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </button>
 
           {/* Send Button */}
           <button

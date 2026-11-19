@@ -248,15 +248,14 @@ export const InterviewRoomPage: React.FC = () => {
 
           case 'SESSION_FINISHED':
           case 'INTERVIEW_COMPLETED':
-            allowExit();
-            setIsAutoFinish(true);
-            setIsFinishConfirmOpen(true);
-            setIsSubmitting(true);
-            exitFullscreen().catch(() => {});
-            setTimeout(() => {
-              setIsFinishConfirmOpen(false);
+            if (!isSubmittingRef.current) {
+              allowExit();
+              setIsAutoFinish(true);
+              setIsFinishConfirmOpen(true);
+              setIsSubmitting(true);
+              exitFullscreen().catch(() => {});
               navigate(`/interview/report/${id}`, { replace: true });
-            }, 1500);
+            }
             break;
 
           default:
@@ -325,6 +324,7 @@ export const InterviewRoomPage: React.FC = () => {
       // Khi backend xác nhận phiên đã hoàn tất hoặc đã trả lời xong câu cuối cùng
       const isCompleted = updated.status === 'COMPLETED' || isLastQuestion;
       if (isCompleted) {
+        delayNextQuestion = true;
         allowExit();
         setIsAutoFinish(true);
         setIsFinishConfirmOpen(true);
@@ -356,11 +356,7 @@ export const InterviewRoomPage: React.FC = () => {
           console.warn('>>> finishInterview upon completing last question error:', finishErr);
         }
 
-        // Tự động chuyển hướng sang trang báo cáo sau khi hộp thông báo hiển thị tiến trình tổng kết
-        setTimeout(() => {
-          setIsFinishConfirmOpen(false);
-          navigate(`/interview/report/${id}`, { replace: true });
-        }, 1500);
+        navigate(`/interview/report/${id}`, { replace: true });
         return;
       }
 
@@ -437,15 +433,11 @@ export const InterviewRoomPage: React.FC = () => {
         focusScore: calculatedFocusScore,
         attireScore: calculatedAttireScore,
       });
-      setTimeout(() => {
-        setIsFinishConfirmOpen(false);
-        navigate(`/interview/report/${id}`, { replace: true });
-      }, 1500);
+      navigate(`/interview/report/${id}`, { replace: true });
     } catch (err: any) {
+      setIsSubmitting(false);
       setIsFinishConfirmOpen(false);
       setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 

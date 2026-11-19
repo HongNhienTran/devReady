@@ -357,27 +357,6 @@ async def run():
     if not text:
         return
 
-    # Fast path: Gọi trực tiếp Daemon Server chạy ngầm trong RAM (~0.4s) nếu đang hoạt động
-    try:
-        payload = json.dumps({
-            "text": text,
-            "voice": requested_voice,
-            "rate": rate,
-            "pitch": pitch
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            "http://127.0.0.1:5050/tts",
-            data=payload,
-            headers={"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            if resp.status == 200:
-                sys.stdout.buffer.write(resp.read())
-                sys.stdout.buffer.flush()
-                return
-    except Exception:
-        pass
-
     req_lower = requested_voice.lower()
     if req_lower in ("bilingual", "auto_bilingual", "default", "vi-vn-hoaimyneural", "vi-vn-namminhneural"):
         segments = split_bilingual_segments(text)

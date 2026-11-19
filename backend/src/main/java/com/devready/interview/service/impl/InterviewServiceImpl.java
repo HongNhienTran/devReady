@@ -467,16 +467,18 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // === PRE-WARM TTS REDIS: Nạp sẵn giọng đọc vào Redis cho các câu hỏi của phiên phỏng vấn ===
+        // === PRE-WARM TTS REDIS: Nạp sẵn giọng đọc cho 2 câu hỏi đầu tiên để câu #1 phát tức thì không bị nghẽn ===
         if (textToSpeechService != null && !questions.isEmpty()) {
             List<String> questionContents = questions.stream()
+                    .filter(q -> !Boolean.TRUE.equals(q.getIsReserve()))
                     .map(InterviewQuestion::getContent)
                     .filter(c -> c != null && !c.isBlank())
+                    .limit(2)
                     .toList();
             CompletableFuture.runAsync(() -> {
                 for (String qText : questionContents) {
                     try {
-                        textToSpeechService.synthesizeSpeech(qText, null, null, null);
+                        textToSpeechService.synthesizeSpeech(qText, "vi-VN-HoaiMyNeural", null, null);
                     } catch (Exception ex) {
                         log.debug(">>> [TTS Pre-warm] Error caching question: {}", ex.getMessage());
                     }
