@@ -78,7 +78,7 @@ export const CvEvaluationDetailModal: React.FC<CvEvaluationDetailModalProps> = (
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-lg font-bold">{evaluation.candidateName}</h2>
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/20 border border-white/30 text-white">
-                      {evaluation.targetLevel || 'Junior'}
+                      {evaluation.targetLevel || 'Fresher'}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-blue-100 mt-1 flex-wrap">

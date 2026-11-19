@@ -4,6 +4,7 @@ import com.devready.interview.dto.request.FinishInterviewRequest;
 import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 
@@ -48,5 +49,5 @@ public interface InterviewService {
     /**
      * Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí đã chọn.
      */
-    com.devready.interview.dto.response.InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position);
+    InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position);
 }

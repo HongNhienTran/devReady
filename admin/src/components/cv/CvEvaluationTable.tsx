@@ -194,7 +194,7 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
                     <td className="px-6 py-4">
                       <p className="font-bold text-slate-800">{item.targetPosition || 'Chưa chọn vị trí'}</p>
                       <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                        {item.targetLevel || 'Junior'}
+                        {item.targetLevel || 'Fresher'}
                       </span>
                     </td>
 

@@ -1,6 +1,5 @@
 package com.devready.interview.service;
 
-import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
@@ -59,33 +58,6 @@ public class QuestionDeduplicator {
             }
         }
         return (double) intersection / Math.min(setA.size(), setB.size());
-    }
-
-    public List<GeneratedQuestionDto> filterDuplicates(
-            List<GeneratedQuestionDto> candidates,
-            Collection<String> existingQuestions
-    ) {
-        if (candidates == null || candidates.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        List<GeneratedQuestionDto> nonDuplicates = new ArrayList<>();
-        Set<String> currentPool = new HashSet<>();
-        if (existingQuestions != null) {
-            currentPool.addAll(existingQuestions);
-        }
-
-        for (GeneratedQuestionDto q : candidates) {
-            if (q == null || q.getContent() == null || q.getContent().isBlank()) {
-                continue;
-            }
-            if (!isDuplicate(q.getContent(), currentPool)) {
-                nonDuplicates.add(q);
-                currentPool.add(q.getContent());
-            }
-        }
-
-        return nonDuplicates;
     }
 
     private String normalize(String text) {

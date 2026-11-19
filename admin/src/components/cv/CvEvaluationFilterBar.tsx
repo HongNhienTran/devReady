@@ -122,9 +122,6 @@ export const CvEvaluationFilterBar: React.FC<CvEvaluationFilterBarProps> = ({
               <option value="ALL">Tất cả cấp bậc</option>
               <option value="INTERN">Intern</option>
               <option value="FRESHER">Fresher</option>
-              <option value="JUNIOR">Junior</option>
-              <option value="MIDDLE">Middle</option>
-              <option value="SENIOR">Senior</option>
             </select>
           </div>
         </div>

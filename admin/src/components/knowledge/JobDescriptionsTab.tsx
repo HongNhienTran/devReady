@@ -39,12 +39,6 @@ export const getLevelLabel = (level: string): string => {
       return 'Intern';
     case 'FRESHER':
       return 'Fresher';
-    case 'JUNIOR':
-      return 'Junior';
-    case 'MIDDLE':
-      return 'Middle';
-    case 'SENIOR':
-      return 'Senior';
     default:
       return level;
   }

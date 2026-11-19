@@ -12,7 +12,6 @@ export const FLASHCARD_POSITION_VI_MAP: Record<string, string> = {
   DATA_ENGINEER: 'Kỹ sư Dữ liệu',
   AI_ENGINEER: 'Kỹ sư AI',
   QA_AUTOMATION: 'Kỹ sư QA Tự động',
-  QA_QC_ENGINEER: 'Kỹ sư QA / QC',
   ALL: 'Tất cả vị trí',
   OTHER: 'Khác',
 };
@@ -79,7 +78,6 @@ export const FLASHCARD_POSITION_OPTIONS = [
   { value: 'DATA_ENGINEER', label: 'Kỹ sư Dữ liệu' },
   { value: 'AI_ENGINEER', label: 'Kỹ sư AI' },
   { value: 'QA_AUTOMATION', label: 'Kỹ sư QA Tự động' },
-  { value: 'QA_QC_ENGINEER', label: 'Kỹ sư QA / QC' },
   { value: 'OTHER', label: 'Khác' },
 ];
 

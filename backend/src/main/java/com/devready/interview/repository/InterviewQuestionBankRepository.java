@@ -24,24 +24,6 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
     Optional<InterviewQuestionBank> findFirstByQuestionTrimmed(@Param("question") String question);
 
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
-           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
-           "(:category IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :category, '%')))")
-    List<InterviewQuestionBank> findMatchingQuestions(
-            @Param("level") String level,
-            @Param("category") String category
-    );
-
-    @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
-           "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
-           "(:keyword IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(q.tags) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR LOWER(q.question) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-    List<InterviewQuestionBank> findBySkillKeyword(
-            @Param("level") String level,
-            @Param("keyword") String keyword
-    );
-
-    @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
            "(:position IS NULL OR UPPER(q.targetPositions) LIKE UPPER(CONCAT('%', :position, '%'))) AND " +
            "(:level IS NULL OR q.targetLevel = :level OR q.targetLevel IN ('INTERN', 'FRESHER', 'CƠ BẢN')) AND " +
            "(:keyword IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
@@ -56,8 +38,8 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
            "(:position IS NULL OR UPPER(q.targetPositions) LIKE UPPER(CONCAT('%', :position, '%'))) AND " +
            "(:level IS NULL OR UPPER(q.targetLevel) = UPPER(:level) OR " +
-           " (:level = 'CƠ BẢN' AND UPPER(q.targetLevel) IN ('CƠ BẢN', 'INTERN', 'FRESHER', 'BASIC', 'EASY')) OR " +
-           " (:level = 'TRUNG BÌNH' AND UPPER(q.targetLevel) IN ('TRUNG BÌNH', 'JUNIOR', 'MID', 'MEDIUM', 'ADVANCED'))) AND " +
+           " (:level = 'CƠ BẢN' AND UPPER(q.targetLevel) IN ('CƠ BẢN', 'INTERN', 'BEGINNER', 'BASIC', 'EASY')) OR " +
+           " (:level = 'TRUNG BÌNH' AND UPPER(q.targetLevel) IN ('TRUNG BÌNH', 'FRESHER', 'INTERMEDIATE', 'MEDIUM'))) AND " +
            "(:keyword IS NULL OR LOWER(q.category) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(q.tags) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
            "OR LOWER(q.question) LIKE LOWER(CONCAT('%', :keyword, '%')))")
@@ -66,9 +48,6 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
             @Param("level") String level,
             @Param("keyword") String keyword
     );
-
-    @Query(value = "SELECT * FROM interview_question_bank ORDER BY RANDOM() LIMIT :limit", nativeQuery = true)
-    List<InterviewQuestionBank> findRandomQuestions(@Param("limit") int limit);
 
     @Query(value = "SELECT * FROM interview_question_bank WHERE " +
            "(:position IS NULL OR UPPER(target_positions) LIKE UPPER(CONCAT('%', :position, '%'))) " +

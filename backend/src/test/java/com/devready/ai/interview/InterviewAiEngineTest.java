@@ -5,6 +5,8 @@ import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.ai.interview.impl.InterviewAiEngineImpl;
+import com.devready.ai.nlp.RagRetriever;
+import com.devready.ai.service.AiTool;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +31,7 @@ class InterviewAiEngineTest {
     void testGenerateInitialQuestions() {
         List<GeneratedQuestionDto> questions = aiEngine.generateInitialQuestions(
                 "Java Backend Engineer",
-                "Senior",
+                "Fresher",
                 "Microservices & Caching",
                 "Java, Spring Boot, Redis, Kafka, PostgreSQL"
         );
@@ -137,7 +139,7 @@ class InterviewAiEngineTest {
 
         InterviewReportResult report = aiEngine.generateFinalReport(
                 "Backend Engineer",
-                "Senior",
+                "Fresher",
                 logs,
                 90.0f, // Focus Score
                 88.0f  // Attire Score
@@ -180,5 +182,40 @@ class InterviewAiEngineTest {
         assertEquals(60.0f, chatReport.getProblemSolvingScore());
         assertEquals(70.0f, chatReport.getCommunicationScore());
         assertEquals(74.5f, chatReport.getOverallScore());
+    }
+
+    @Test
+    @DisplayName("Should rank documents via Hybrid RAG Retriever and execute AiTool safely")
+    void testHybridRagAndToolCalling() throws Exception {
+        List<RagRetriever.RagDocument<String>> docs = List.of(
+                new RagRetriever.RagDocument<>("1", "CSS Flexbox Grid và Responsive UI trên trình duyệt", "DOC_CSS"),
+                new RagRetriever.RagDocument<>("2", "Tối ưu truy vấn SQL, đánh Index PostgreSQL và xử lý Deadlock Database", "DOC_SQL"),
+                new RagRetriever.RagDocument<>("3", "Quản lý state React Hook useEffect và Virtual DOM", "DOC_REACT")
+        );
+
+        List<RagRetriever.ScoredDocument<String>> top = RagRetriever.retrieveTopK(
+                "Làm sao để tối ưu hóa câu lệnh SQL bị chậm bằng Index trong PostgreSQL Database?",
+                docs,
+                2,
+                0.20
+        );
+
+        assertFalse(top.isEmpty());
+        assertEquals("DOC_SQL", top.get(0).payload());
+        assertTrue(top.get(0).score() > 0.25);
+
+        ObjectMapper mapper = new ObjectMapper();
+        List<AiTool> tools = AiTool.createInterviewTools(
+                () -> "{\"weaknesses\":[\"SQL Indexing\"]}",
+                query -> "{\"rubric\":\"" + query + "\"}"
+        );
+        assertEquals(2, tools.size());
+
+        AiTool rubricTool = tools.stream()
+                .filter(t -> "lookup_question_bank_rubric".equals(t.name()))
+                .findFirst()
+                .orElseThrow();
+        String toolOut = rubricTool.executeSafely(mapper.readTree("{\"topicQuery\":\"Spring Boot Transaction\"}"));
+        assertTrue(toolOut.contains("Spring Boot Transaction"));
     }
 }

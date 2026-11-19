@@ -59,7 +59,7 @@ const normalizeLevel = (rawLevel?: string): CandidateLevel | '' => {
   if (!rawLevel) return '';
   const upper = rawLevel.trim().toUpperCase();
   if (upper.includes('INTERN')) return 'INTERN';
-  if (upper.includes('FRESHER') || upper.includes('JUNIOR')) return 'FRESHER';
+  if (upper.includes('FRESHER')) return 'FRESHER';
   return '';
 };
 

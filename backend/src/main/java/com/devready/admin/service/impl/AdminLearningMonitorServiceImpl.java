@@ -12,7 +12,6 @@ import com.devready.common.enums.Role;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.learning.flashcard.entity.FlashcardAttempt;
-import com.devready.learning.flashcard.entity.FlashcardAttemptItem;
 import com.devready.learning.flashcard.entity.FlashcardSet;
 import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.entity.QuizAttempt;
@@ -343,13 +342,6 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
     private boolean isWithinDays(Instant instant, int days) {
         if (instant == null) return false;
         return instant.isAfter(Instant.now().minus(Duration.ofDays(days)));
-    }
-
-    private boolean isBeforeYesterday(LocalDateTime dateTime) {
-        if (dateTime == null) return true;
-        LocalDate date = dateTime.toLocalDate();
-        LocalDate yesterday = LocalDate.now().minusDays(1);
-        return date.isBefore(yesterday);
     }
 
     private String formatPosition(String raw) {

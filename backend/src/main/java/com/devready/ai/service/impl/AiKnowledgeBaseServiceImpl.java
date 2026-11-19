@@ -64,9 +64,4 @@ public class AiKnowledgeBaseServiceImpl implements AiKnowledgeBaseService {
         }
         return TrainingData.getSamples();
     }
-
-    @Override
-    public List<MlTrainingSample> getAllTrainingSampleEntities() {
-        return mlTrainingSampleRepository.findAll();
-    }
 }

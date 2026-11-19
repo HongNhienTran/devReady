@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,8 +22,6 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID>, J
     @Query("SELECT a FROM CvAnalysis a JOIN FETCH a.cv WHERE a.cv.candidateId = :candidateId ORDER BY a.analyzedAt DESC")
     List<CvAnalysis> findByCandidateIdOrderByAnalyzedAtDesc(@Param("candidateId") UUID candidateId);
 
-    long countByCvCandidateId(UUID candidateId);
-
     List<CvAnalysis> findTop5ByOrderByAnalyzedAtDesc();
 
     @Query(value = "SELECT CAST(analyzed_at AS date) as dt, COUNT(*) as cnt " +
@@ -30,7 +29,7 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID>, J
             "WHERE analyzed_at >= :startDate " +
             "GROUP BY CAST(analyzed_at AS date) " +
             "ORDER BY dt", nativeQuery = true)
-    List<Object[]> countCvAnalysesDailySince(@Param("startDate") java.time.Instant startDate);
+    List<Object[]> countCvAnalysesDailySince(@Param("startDate") Instant startDate);
     // Lấy danh sách các vị trí có điểm khớp ATS trung bình dưới ngưỡng (ví dụ: < 30%) kèm số lượng CV phân tích
     @Query(value = """
         SELECT a.target_position AS position, AVG(a.score) AS avg_score, COUNT(a.id) AS analysis_count

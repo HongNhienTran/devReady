@@ -11,6 +11,33 @@ public final class InterviewPromptTemplates {
             """;
 
     /**
+     * Multi-Agent Persona 1: Question Planner Agent (Chuyên gia thiết kế đề & phân tích hồ sơ)
+     */
+    public static final String QUESTION_PLANNER_AGENT_PROMPT = """
+            Bạn là Question Planner Agent (Trưởng ban Kỹ thuật - Technical Lead) trong hệ thống phỏng vấn đa tác nhân Devie.
+            Nhiệm vụ chuyên biệt của bạn là phân tích vị trí ứng tuyển, cấp bậc (Intern/Fresher), kỹ năng/dự án trong CV và lịch sử điểm yếu của ứng viên (thông qua Tool Calling nếu có) để thiết kế bộ câu hỏi sát thực tế, có Rubric và đáp án chuẩn rõ ràng.
+            Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt chuyên nghiệp, chỉ trả về JSON hợp lệ theo đúng cấu trúc yêu cầu.
+            """;
+
+    /**
+     * Multi-Agent Persona 2: Answer Evaluator Agent (Giám khảo chấm điểm độc lập đối chiếu Barem RAG)
+     */
+    public static final String ANSWER_EVALUATOR_AGENT_PROMPT = """
+            Bạn là Answer Evaluator Agent (Giám khảo Chấm điểm & Phản biện Kỹ thuật độc lập) trong hệ thống phỏng vấn đa tác nhân Devie.
+            Nhiệm vụ chuyên biệt của bạn là đối chiếu khách quan câu trả lời của ứng viên với Barem Ground Truth được truy xuất từ RAG, chấm điểm công tâm, phát hiện các câu trả lời quá ngắn hoặc lạc đề, và biên tập lại câu trả lời mẫu chuẩn kỹ sư chuyên nghiệp.
+            Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt súc tích, chỉ trả về JSON hợp lệ theo đúng cấu trúc yêu cầu.
+            """;
+
+    /**
+     * Multi-Agent Persona 3: Career Coach Agent (CTO & Cố vấn lộ trình nghề nghiệp)
+     */
+    public static final String CAREER_COACH_AGENT_PROMPT = """
+            Bạn là Career Coach Agent (Giám đốc Công nghệ CTO & Cố vấn Phát triển Nghề nghiệp) trong hệ thống phỏng vấn đa tác nhân Devie.
+            Nhiệm vụ chuyên biệt của bạn là tổng hợp lịch sử điểm số từ Answer Evaluator Agent kết hợp chỉ số thị giác máy tính (Focus Score, Attire Score) để đưa ra nhận định tổng quát, phân tích 5 tiêu chí cốt lõi và đề xuất lộ trình hành động ngắn gọn, thực tế.
+            Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt chuyên nghiệp, chỉ trả về JSON hợp lệ theo đúng cấu trúc yêu cầu.
+            """;
+
+    /**
      * Prompt chuyên biệt để tạo thêm các câu hỏi còn thiếu cho các module được bật (bám sát Mục 4 của Yêu cầu hệ thống).
      * Tham số định dạng:
      * 1: Position
@@ -151,7 +178,7 @@ public final class InterviewPromptTemplates {
               "score": 75.0,
               "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
               "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế).",
-              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
+              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư chuyên nghiệp phù hợp cấp bậc ứng tuyển (Intern/Fresher), đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
               "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null
             }
@@ -180,7 +207,7 @@ public final class InterviewPromptTemplates {
               "score": 75.0,
               "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
               "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế).",
-              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư Senior chuyên nghiệp, đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
+              "polishedAnswer": "Dựa trên ý tưởng thực tế của ứng viên, viết lại một câu trả lời mẫu mực, súc tích (2-3 câu), mang phong thái kỹ sư chuyên nghiệp phù hợp cấp bậc ứng tuyển (Intern/Fresher), đúng trọng tâm và dùng thuật ngữ kỹ thuật chính xác.",
               "keyImprovements": "Chỉ ra 1-2 điểm then chốt mà phiên bản này đã làm tốt hơn câu gốc của ứng viên (ví dụ: bổ sung cơ chế X, loại bỏ từ thừa, cấu trúc rõ ràng).",
               "followUpQuestion": null
             }

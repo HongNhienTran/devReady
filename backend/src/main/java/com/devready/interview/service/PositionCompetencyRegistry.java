@@ -33,15 +33,6 @@ public class PositionCompetencyRegistry {
         return List.of(module.getDescription() + " cho vị trí " + pos.name() + " (" + (isIntern ? "INTERN" : "FRESHER") + ")");
     }
 
-    public List<String> getAllTargetCompetencies(Position position, String level, Set<InterviewModule> enabledModules) {
-        List<String> result = new ArrayList<>();
-        if (enabledModules == null) return result;
-        for (InterviewModule m : enabledModules) {
-            result.addAll(getCompetencies(position, level, m));
-        }
-        return result;
-    }
-
     private void initInternCompetencies() {
         for (Position p : Position.values()) {
             Map<InterviewModule, List<String>> map = new EnumMap<>(InterviewModule.class);
@@ -282,20 +273,20 @@ public class PositionCompetencyRegistry {
             switch (p) {
                 case BACKEND_DEVELOPER -> {
                     map.put(InterviewModule.FUNDAMENTALS, List.of(
-                            "Kiến trúc Backend chuẩn, Clean Architecture/Layered Architecture, Dependency Injection",
+                            "Kiến trúc Backend chuẩn (Controller - Service - Repository), Dependency Injection",
                             "Thiết kế RESTful API chuẩn REST, phân trang, caching HTTP, Authentication/JWT",
                             "Thiết kế CSDL quan hệ chuẩn hóa (3NF), đánh Index tối ưu truy vấn SQL, Transaction & ACID"
                     ));
                     map.put(InterviewModule.PROBLEM_SOLVING, List.of(
-                            "Xử lý bài toán concurrency, race condition, hoặc thiết kế cache với Redis",
-                            "Phân tích đánh đổi giữa tính nhất quán và hiệu năng (Consistency vs Latency)"
+                            "Xử lý bài toán đồng thời cơ bản (race condition khi đặt hàng) hoặc thiết kế cache với Redis",
+                            "Tối ưu truy vấn chậm (N+1 query, thiếu index) và phân trang hiệu quả"
                     ));
                     map.put(InterviewModule.CODE_READING, List.of(
                             "Đọc hiểu luồng code đa tầng (Controller - Service - Repository), cơ chế Transactional"
                     ));
                     map.put(InterviewModule.DEBUGGING, List.of(
-                            "Truy vết sự cố rò rỉ Connection Pool (HikariCP), Slow Query, Deadlock CSDL",
-                            "Phân tích stack trace lỗi bất đồng bộ hoặc timeout trong microservices"
+                            "Truy vết sự cố cạn kiệt Connection Pool (HikariCP), Slow Query, Deadlock CSDL",
+                            "Phân tích stack trace lỗi bất đồng bộ hoặc xử lý timeout khi gọi external REST API"
                     ));
                     map.put(InterviewModule.CODING, List.of(
                             "Viết service method xử lý nghiệp vụ thanh toán/đặt chỗ có kiểm tra điều kiện biên",
@@ -404,20 +395,20 @@ public class PositionCompetencyRegistry {
                 }
                 case DEVOPS_ENGINEER -> {
                     map.put(InterviewModule.FUNDAMENTALS, List.of(
-                            "Quản trị Linux nâng cao, Networking (TCP/IP, Subnet, Load Balancer, Ingress, TLS/SSL)",
-                            "Kubernetes Core: Pod, Deployment, Service, ConfigMap, Ingress Controller",
-                            "Infrastructure as Code (Terraform) và CI/CD Automation (GitLab CI, GitHub Actions)"
+                            "Quản trị Linux thực chiến, Networking (TCP/IP, Subnet, Reverse Proxy Nginx, TLS/SSL)",
+                            "Docker Compose & Kubernetes cơ bản: Pod, Deployment, Service, ConfigMap",
+                            "CI/CD Automation cơ bản (GitLab CI, GitHub Actions) và quản lý biến môi trường"
                     ));
                     map.put(InterviewModule.PROBLEM_SOLVING, List.of(
-                            "Thiết kế Zero-Downtime Deployment (Blue-Green / Canary) và chiến lược sao lưu phục hồi thảm họa (DR)",
-                            "Giám sát hệ thống (Monitoring & Observability) với Prometheus, Grafana, ELK/Loki"
+                            "Thiết kế quy trình deploy an toàn, rollback khi lỗi và sao lưu dữ liệu định kỳ",
+                            "Giám sát hệ thống cơ bản (Monitoring & Logging) với Prometheus, Grafana, Docker logs"
                     ));
                     map.put(InterviewModule.CODE_READING, List.of(
-                            "Đọc hiểu Kubernetes Manifests, Helm Charts và Terraform scripts phức tạp"
+                            "Đọc hiểu Dockerfile multi-stage, Docker Compose và Kubernetes Manifests cơ bản"
                     ));
                     map.put(InterviewModule.DEBUGGING, List.of(
-                            "Xử lý sự cố Pod bị CrashLoopBackOff, OOMKilled, lỗi NetworkPolicy và sự cố disk pressure",
-                            "Điều tra lỗi nghẽn pipeline build hoặc rò rỉ secret credentials"
+                            "Xử lý sự cố Pod/Container bị CrashLoopBackOff, OOMKilled, hoặc đầy dung lượng ổ đĩa",
+                            "Điều tra lỗi nghẽn pipeline build hoặc cấu hình sai biến môi trường/secret"
                     ));
                     map.put(InterviewModule.CODING, List.of(
                             "Viết script tự động hóa bằng Python/Bash kiểm tra health check và cảnh báo qua Telegram/Slack"
@@ -434,20 +425,20 @@ public class PositionCompetencyRegistry {
                 }
                 case DATA_ENGINEER -> {
                     map.put(InterviewModule.FUNDAMENTALS, List.of(
-                            "Kiến trúc Data Warehouse (Star Schema, Snowflake), Data Lake, Data Lakehouse",
-                            "SQL nâng cao (Window Functions, CTE, Partitioning, Indexing tối ưu)",
-                            "Xử lý dữ liệu phân tán (Apache Spark, PySpark) và Orchestration (Apache Airflow)"
+                            "Kiến trúc Data Warehouse (Star Schema, Snowflake), Data Lake, ETL vs ELT",
+                            "SQL thực chiến (Window Functions, CTE, Partitioning, Indexing tối ưu)",
+                            "Xử lý dữ liệu với Python/Pandas/PySpark cơ bản và lập lịch pipeline (Apache Airflow)"
                     ));
                     map.put(InterviewModule.PROBLEM_SOLVING, List.of(
-                            "Xử lý Data Skew trong Spark, tối ưu thời gian chạy pipeline dữ liệu lớn hàng chục triệu bản ghi",
-                            "Chiến lược kiểm soát dữ liệu đến muộn (Late-arriving data) và xử lý Idempotency trong ETL"
+                            "Tối ưu thời gian chạy batch ETL pipeline và xử lý dữ liệu lớn bằng phân vùng (Partitioning)",
+                            "Chiến lược kiểm soát dữ liệu trùng lặp và đảm bảo tính Idempotency khi chạy lại job"
                     ));
                     map.put(InterviewModule.CODE_READING, List.of(
-                            "Phân tích Spark execution plan (Physical/Logical Plan), DAG của Airflow"
+                            "Đọc hiểu câu truy vấn SQL phân tích hoặc DAG cơ bản của Airflow"
                     ));
                     map.put(InterviewModule.DEBUGGING, List.of(
-                            "Điều tra nguyên nhân Spark OOM (Java heap space / overhead), pipeline bị deadlock hoặc failed stage",
-                            "Phát hiện lỗi suy giảm chất lượng dữ liệu (Data Quality issues) và data schema drift"
+                            "Điều tra nguyên nhân job ETL bị lỗi tràn bộ nhớ (OOM) hoặc sai lệch schema dữ liệu",
+                            "Phát hiện lỗi suy giảm chất lượng dữ liệu (Data Quality issues) giữa nguồn và đích"
                     ));
                     map.put(InterviewModule.CODING, List.of(
                             "Viết code PySpark / SQL tổng hợp số liệu thời gian thực hoặc cửa sổ trượt (sliding window)"
@@ -464,20 +455,20 @@ public class PositionCompetencyRegistry {
                 }
                 case AI_ENGINEER -> {
                     map.put(InterviewModule.FUNDAMENTALS, List.of(
-                            "Kiến trúc Deep Learning hiện đại: CNN, RNN/LSTM, Transformer Architecture & Attention Mechanism",
-                            "Kỹ thuật Fine-tuning, RAG (Retrieval-Augmented Generation), Vector Database (Pinecone, Chroma)",
-                            "Quy trình MLOps: Quản lý vòng đời mô hình, Versioning (MLflow, DVC), Model Serving (FastAPI, Triton)"
+                            "Kiến trúc Deep Learning nền tảng: CNN, RNN/LSTM, Transformer & Attention Mechanism",
+                            "Kỹ thuật Prompt Engineering, RAG (Retrieval-Augmented Generation), Vector Database cơ bản",
+                            "Đóng gói và triển khai mô hình AI qua REST API (FastAPI, Docker) và quản lý thực nghiệm"
                     ));
                     map.put(InterviewModule.PROBLEM_SOLVING, List.of(
-                            "Tối ưu Inference Latency: Model Quantization (INT8/FP16), Pruning, Batching, Caching embedding",
+                            "Tối ưu thời gian phản hồi khi gọi mô hình (Batching, Caching embedding, giới hạn context)",
                             "Xử lý hiện tượng Hallucination trong LLM và cân bằng Precision/Recall trong bài toán thực tế"
                     ));
                     map.put(InterviewModule.CODE_READING, List.of(
-                            "Đọc hiểu code pipeline RAG nâng cao (chunking, hybrid search, re-ranking) hoặc custom training loop PyTorch"
+                            "Đọc hiểu code pipeline RAG (chunking, embedding, retrieval) hoặc training loop PyTorch"
                     ));
                     map.put(InterviewModule.DEBUGGING, List.of(
-                            "Xử lý lỗi CUDA Out of Memory (OOM) trong quá trình huấn luyện hoặc phục vụ mô hình",
-                            "Phát hiện và xử lý hiện tượng Data Drift / Concept Drift trên production"
+                            "Xử lý lỗi Out of Memory (OOM) khi nạp mô hình hoặc xử lý batch dữ liệu lớn",
+                            "Phát hiện và xử lý hiện tượng Overfitting / Data Leakage trong bộ dữ liệu"
                     ));
                     map.put(InterviewModule.CODING, List.of(
                             "Viết module trích xuất đặc trưng và tính độ tương đồng cosine giữa các vector embeddings"

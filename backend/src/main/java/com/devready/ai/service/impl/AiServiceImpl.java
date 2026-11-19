@@ -1,6 +1,7 @@
 package com.devready.ai.service.impl;
 
 import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTool;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,15 +14,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * AI Service implementation:
  * - Ưu tiên 1: Groq Cloud API (openai/gpt-oss-120b, Llama 3.3 70B, siêu tốc độ).
  * - Dự phòng 2: Google Gemini Cloud API (nếu được cấu hình).
  * - Dự phòng 3: Ollama Local (100% offline).
+ * Hỗ trợ đầy đủ Structured JSON Output và Tool Calling (Function Calling).
  */
 @Slf4j
 @Service
@@ -122,6 +122,49 @@ public class AiServiceImpl implements AiService {
     }
 
     @Override
+    public String generateWithTools(String systemPrompt, String userPrompt, List<AiTool> tools) {
+        if (tools == null || tools.isEmpty()) {
+            return generateContent(systemPrompt, userPrompt);
+        }
+
+        Map<String, AiTool> toolRegistry = new LinkedHashMap<>();
+        for (AiTool t : tools) {
+            if (t != null && t.name() != null && !t.name().isBlank()) {
+                toolRegistry.put(t.name(), t);
+            }
+        }
+        if (toolRegistry.isEmpty()) {
+            return generateContent(systemPrompt, userPrompt);
+        }
+
+        // 1. Ưu tiên Groq Cloud với OpenAI-compatible Tool Calling
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            try {
+                String groqResult = callGroqWithTools(systemPrompt, userPrompt, toolRegistry);
+                if (groqResult != null && !groqResult.isBlank()) {
+                    return groqResult;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService ToolCalling] Groq Tool Calling gặp lỗi: {}. Chuyển sang fallback...", e.getMessage());
+            }
+        }
+
+        // 2. Dự phòng Gemini Function Calling
+        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            try {
+                String geminiResult = callGeminiWithTools(systemPrompt, userPrompt, toolRegistry);
+                if (geminiResult != null && !geminiResult.isBlank()) {
+                    return geminiResult;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [AiService ToolCalling] Gemini Function Calling gặp lỗi: {}. Chuyển sang generateContent...", e.getMessage());
+            }
+        }
+
+        return generateContent(systemPrompt, userPrompt);
+    }
+
+    @Override
     public <T> T generateStructured(String systemPrompt, String userPrompt, Class<T> targetClass) {
         // 1. Ưu tiên Groq Cloud API (Structured Output)
         if (groqApiKey != null && !groqApiKey.isBlank()) {
@@ -161,6 +204,201 @@ public class AiServiceImpl implements AiService {
 
         log.error(">>> [AiService] Không thể sinh Structured Output cho lớp {} từ Groq, Gemini lẫn Ollama.", targetClass.getSimpleName());
         return null;
+    }
+
+    private String callGroqWithTools(String systemPrompt, String userPrompt, Map<String, AiTool> toolRegistry) throws Exception {
+        String model = (groqModel != null && !groqModel.isBlank()) ? groqModel.trim() : "openai/gpt-oss-120b";
+        String url = "https://api.groq.com/openai/v1/chat/completions";
+
+        List<Map<String, Object>> toolSpecs = new ArrayList<>();
+        for (AiTool tool : toolRegistry.values()) {
+            Map<String, Object> fnSpec = new LinkedHashMap<>();
+            fnSpec.put("name", tool.name());
+            fnSpec.put("description", tool.description() != null ? tool.description() : "");
+            fnSpec.put("parameters", tool.parametersSchema() != null ? tool.parametersSchema() : Map.of("type", "object", "properties", Map.of()));
+            toolSpecs.add(Map.of("type", "function", "function", fnSpec));
+        }
+
+        List<Map<String, Object>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt != null ? systemPrompt : ""));
+        messages.add(Map.of("role", "user", "content", userPrompt != null ? userPrompt : ""));
+
+        Map<String, Object> firstRequest = new LinkedHashMap<>();
+        firstRequest.put("model", model);
+        firstRequest.put("messages", messages);
+        firstRequest.put("tools", toolSpecs);
+        firstRequest.put("tool_choice", "auto");
+        firstRequest.put("temperature", 0.2);
+
+        HttpRequest req1 = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + groqApiKey.trim())
+                .timeout(Duration.ofSeconds(45))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(firstRequest)))
+                .build();
+
+        HttpResponse<String> res1 = httpClient.send(req1, HttpResponse.BodyHandlers.ofString());
+        if (res1.statusCode() != 200) {
+            throw new RuntimeException("Groq Tool HTTP Error " + res1.statusCode() + ": " + res1.body());
+        }
+
+        JsonNode root1 = objectMapper.readTree(res1.body());
+        JsonNode messageNode = root1.path("choices").path(0).path("message");
+        JsonNode toolCalls = messageNode.path("tool_calls");
+
+        if (!toolCalls.isArray() || toolCalls.isEmpty()) {
+            JsonNode contentNode = messageNode.path("content");
+            return !contentNode.isMissingNode() && !contentNode.isNull() ? contentNode.asText() : null;
+        }
+
+        // Thực thi các tool_calls được LLM yêu cầu (tối đa 1 vòng để đảm bảo độ trễ thấp)
+        @SuppressWarnings("unchecked")
+        Map<String, Object> assistantMsg = objectMapper.convertValue(messageNode, Map.class);
+        messages.add(assistantMsg);
+
+        for (JsonNode tc : toolCalls) {
+            String callId = tc.path("id").asText("call_1");
+            String fnName = tc.path("function").path("name").asText("");
+            String rawArgs = tc.path("function").path("arguments").asText("{}");
+
+            AiTool matchedTool = toolRegistry.get(fnName);
+            String toolOutput = "{}";
+            if (matchedTool != null) {
+                JsonNode argsNode;
+                try {
+                    argsNode = objectMapper.readTree(rawArgs);
+                } catch (Exception ignored) {
+                    argsNode = objectMapper.createObjectNode();
+                }
+                log.info(">>> [AiService ToolCalling] LLM kích hoạt tool '{}' với tham số: {}", fnName, rawArgs);
+                toolOutput = matchedTool.executeSafely(argsNode);
+            }
+
+            Map<String, Object> toolResponseMsg = new LinkedHashMap<>();
+            toolResponseMsg.put("role", "tool");
+            toolResponseMsg.put("tool_call_id", callId);
+            toolResponseMsg.put("name", fnName);
+            toolResponseMsg.put("content", toolOutput);
+            messages.add(toolResponseMsg);
+        }
+
+        Map<String, Object> secondRequest = new LinkedHashMap<>();
+        secondRequest.put("model", model);
+        secondRequest.put("messages", messages);
+        secondRequest.put("temperature", 0.2);
+
+        HttpRequest req2 = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + groqApiKey.trim())
+                .timeout(Duration.ofSeconds(45))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(secondRequest)))
+                .build();
+
+        HttpResponse<String> res2 = httpClient.send(req2, HttpResponse.BodyHandlers.ofString());
+        if (res2.statusCode() != 200) {
+            throw new RuntimeException("Groq Tool Follow-up HTTP Error " + res2.statusCode() + ": " + res2.body());
+        }
+
+        JsonNode root2 = objectMapper.readTree(res2.body());
+        JsonNode finalContent = root2.path("choices").path(0).path("message").path("content");
+        return !finalContent.isMissingNode() && !finalContent.isNull() ? finalContent.asText() : null;
+    }
+
+    private String callGeminiWithTools(String systemPrompt, String userPrompt, Map<String, AiTool> toolRegistry) throws Exception {
+        String model = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel.trim().toLowerCase() : "gemini-flash-latest";
+        String url = String.format(
+                "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
+                model, geminiApiKey.trim()
+        );
+
+        String combinedPrompt = (systemPrompt != null && !systemPrompt.isBlank())
+                ? systemPrompt + "\n\n[USER INPUT]:\n" + userPrompt
+                : userPrompt;
+
+        List<Map<String, Object>> fnDeclarations = new ArrayList<>();
+        for (AiTool tool : toolRegistry.values()) {
+            Map<String, Object> decl = new LinkedHashMap<>();
+            decl.put("name", tool.name());
+            decl.put("description", tool.description() != null ? tool.description() : "");
+            if (tool.parametersSchema() != null && !tool.parametersSchema().isEmpty()) {
+                decl.put("parameters", tool.parametersSchema());
+            }
+            fnDeclarations.add(decl);
+        }
+
+        List<Map<String, Object>> contents = new ArrayList<>();
+        contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", combinedPrompt))));
+
+        Map<String, Object> reqBody1 = new LinkedHashMap<>();
+        reqBody1.put("contents", contents);
+        reqBody1.put("tools", List.of(Map.of("functionDeclarations", fnDeclarations)));
+        reqBody1.put("generationConfig", Map.of("temperature", 0.2, "maxOutputTokens", 8192));
+
+        HttpRequest req1 = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(45))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(reqBody1)))
+                .build();
+
+        HttpResponse<String> res1 = httpClient.send(req1, HttpResponse.BodyHandlers.ofString());
+        if (res1.statusCode() != 200) {
+            throw new RuntimeException("Gemini Tool HTTP Error " + res1.statusCode() + ": " + res1.body());
+        }
+
+        JsonNode root1 = objectMapper.readTree(res1.body());
+        JsonNode parts = root1.path("candidates").path(0).path("content").path("parts");
+        if (!parts.isArray() || parts.isEmpty()) {
+            return null;
+        }
+
+        JsonNode firstPart = parts.get(0);
+        JsonNode fnCall = firstPart.path("functionCall");
+        if (fnCall.isMissingNode() || fnCall.isNull()) {
+            JsonNode textNode = firstPart.path("text");
+            return !textNode.isMissingNode() ? textNode.asText() : null;
+        }
+
+        String fnName = fnCall.path("name").asText("");
+        JsonNode argsNode = fnCall.path("args");
+        AiTool matchedTool = toolRegistry.get(fnName);
+        String toolOutput = matchedTool != null ? matchedTool.executeSafely(argsNode) : "{}";
+        log.info(">>> [AiService ToolCalling] Gemini kích hoạt functionCall '{}'", fnName);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> modelContent = objectMapper.convertValue(root1.path("candidates").path(0).path("content"), Map.class);
+        contents.add(modelContent);
+        contents.add(Map.of(
+                "role", "function",
+                "parts", List.of(Map.of(
+                        "functionResponse", Map.of(
+                                "name", fnName,
+                                "response", Map.of("result", toolOutput)
+                        )
+                ))
+        ));
+
+        Map<String, Object> reqBody2 = new LinkedHashMap<>();
+        reqBody2.put("contents", contents);
+        reqBody2.put("generationConfig", Map.of("temperature", 0.2, "maxOutputTokens", 8192));
+
+        HttpRequest req2 = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(45))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(reqBody2)))
+                .build();
+
+        HttpResponse<String> res2 = httpClient.send(req2, HttpResponse.BodyHandlers.ofString());
+        if (res2.statusCode() != 200) {
+            throw new RuntimeException("Gemini Tool Follow-up HTTP Error " + res2.statusCode() + ": " + res2.body());
+        }
+
+        JsonNode root2 = objectMapper.readTree(res2.body());
+        JsonNode textNode2 = root2.path("candidates").path(0).path("content").path("parts").path(0).path("text");
+        return !textNode2.isMissingNode() ? textNode2.asText() : null;
     }
 
     private String callGeminiApi(String systemPrompt, String userPrompt, boolean jsonOutput) throws Exception {

@@ -122,7 +122,7 @@ class InterviewServiceTest {
                 .type(InterviewType.FULL)
                 .status(InterviewStatus.IN_PROGRESS)
                 .position("Backend Developer")
-                .level("Junior")
+                .level("Fresher")
                 .currentStage(InterviewStage.GREETING)
                 .currentQuestionIndex(0)
                 .startedAt(Instant.now())
@@ -147,7 +147,7 @@ class InterviewServiceTest {
     void testStartInterview() {
         StartInterviewRequest request = StartInterviewRequest.builder()
                 .position("Backend Developer")
-                .level("Junior")
+                .level("Fresher")
                 .topic("Spring Boot, REST API & MySQL")
                 .mode(InterviewMode.VIDEO_CALL)
                 .type(InterviewType.FULL)

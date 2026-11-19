@@ -28,7 +28,7 @@ public class StartInterviewRequest {
     private String position;
 
     @NotBlank(message = "Cấp bậc ứng tuyển không được để trống")
-    @Schema(description = "Cấp bậc", example = "Junior")
+    @Schema(description = "Cấp bậc (INTERN hoặc FRESHER)", example = "Fresher")
     private String level;
 
     @NotBlank(message = "Bản mô tả công việc (JD) hoặc chủ đề phỏng vấn không được để trống")

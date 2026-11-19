@@ -67,7 +67,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
       correctOption: 'A',
       explanation: 'SortedSet (được triển khai bởi TreeSet) đảm bảo các phần tử duy nhất và có thứ tự sắp xếp.',
       technology: 'Java',
-      level: 'JUNIOR',
+      level: 'FRESHER',
     },
     {
       questionText: 'Hook nào trong React dùng để lưu trữ giá trị có thể thay đổi mà không gây re-render component?',
@@ -162,7 +162,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
         ],
         explanation: 'SortedSet (như TreeSet) duy trì thứ tự sắp xếp.',
         technology: 'Java',
-        level: 'JUNIOR',
+        level: 'FRESHER',
       },
     ];
 

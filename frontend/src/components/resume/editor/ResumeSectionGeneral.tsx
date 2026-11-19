@@ -46,7 +46,7 @@ export const ResumeSectionGeneral: React.FC<Props> = ({ data, onChange }) => {
               type="text"
               value={data.title || ''}
               onChange={(e) => onChange({ title: e.target.value })}
-              placeholder="Senior Backend Developer"
+              placeholder="Fresher Backend Developer"
               className={inputClass}
             />
           </div>

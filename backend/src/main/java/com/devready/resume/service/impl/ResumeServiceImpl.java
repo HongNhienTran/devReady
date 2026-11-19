@@ -6,6 +6,7 @@ import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.request.ReEvaluateCvRequest;
 import com.devready.resume.dto.response.*;
 import com.devready.resume.entity.Cv;
 import com.devready.resume.entity.CvAnalysis;
@@ -316,7 +317,7 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     @Transactional
-    public CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, com.devready.resume.dto.request.ReEvaluateCvRequest request) {
+    public CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, ReEvaluateCvRequest request) {
         Cv cv = cvRepository.findByIdAndCandidateId(cvId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CV_NOT_FOUND, "Không tìm thấy CV với ID: " + cvId));
 
@@ -338,7 +339,7 @@ public class ResumeServiceImpl implements ResumeService {
                 ? String.join(", ", request.getTechStack()) 
                 : "";
 
-        com.devready.ai.cv.dto.AtsEvaluationResultDto atsResult = atsEvaluationService.evaluateResume(
+        AtsEvaluationResultDto atsResult = atsEvaluationService.evaluateResume(
                 safeCvText,
                 request.getPosition(),
                 request.getLevel(),

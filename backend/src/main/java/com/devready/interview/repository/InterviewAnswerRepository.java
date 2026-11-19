@@ -14,8 +14,6 @@ import java.util.UUID;
 @Repository
 public interface InterviewAnswerRepository extends JpaRepository<InterviewAnswer, UUID> {
 
-    List<InterviewAnswer> findByQuestionSessionIdOrderByAnsweredAtAsc(UUID sessionId);
-
     Optional<InterviewAnswer> findByQuestionId(UUID questionId);
 
     @Query("SELECT a FROM InterviewAnswer a JOIN FETCH a.question q JOIN FETCH q.session s " +

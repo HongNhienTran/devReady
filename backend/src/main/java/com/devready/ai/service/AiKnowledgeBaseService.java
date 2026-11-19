@@ -1,6 +1,5 @@
 package com.devready.ai.service;
 
-import com.devready.ai.entity.MlTrainingSample;
 import com.devready.ai.ml.TrainingData;
 
 import java.util.List;
@@ -20,9 +19,4 @@ public interface AiKnowledgeBaseService {
      * Lấy danh sách mẫu huấn luyện KNN (từ cache in-memory).
      */
     List<TrainingData.Sample> getTrainingSamples();
-
-    /**
-     * Lấy tất cả thực thể mẫu huấn luyện từ CSDL.
-     */
-    List<MlTrainingSample> getAllTrainingSampleEntities();
 }

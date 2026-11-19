@@ -1,5 +1,6 @@
 package com.devready.ai.interview.dto;
 
+import com.devready.ai.service.AiTool;
 import com.devready.common.enums.InterviewModule;
 import lombok.*;
 
@@ -20,4 +21,5 @@ public class QuestionGenerationContext {
     private List<String> techStacks;
     private List<String> detectedProjects;
     private List<String> existingQuestionContentsToAvoid;
+    private List<AiTool> tools;
 }

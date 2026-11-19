@@ -19,6 +19,7 @@ export const InterviewRoomPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const isSubmittingRef = useRef<boolean>(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
   const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
@@ -124,6 +125,9 @@ export const InterviewRoomPage: React.FC = () => {
   // 1. Fetch Initial Session Data
   const fetchSession = async (isInitial = false) => {
     if (!id) return;
+    if (!isInitial && (isSubmittingRef.current || isPreparingNextQuestionRef.current)) {
+      return;
+    }
     if (isInitial) {
       setIsLoading(true);
       setError(null);
@@ -292,6 +296,7 @@ export const InterviewRoomPage: React.FC = () => {
       setIsAutoFinish(true);
       setIsFinishConfirmOpen(true);
     }
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -364,7 +369,7 @@ export const InterviewRoomPage: React.FC = () => {
       const nextQuestion = nextUnanswered || (updated.questions && updated.questions[Math.min(updated.currentQuestionIndex, updated.questions.length - 1)]);
 
       // Trong phỏng vấn Chat: câu chuyển tiếp (transition) PHẢI xuất hiện trước,
-      // sau đó hiển thị hiệu ứng Devie đang soạn câu hỏi trong ~1.5s, rồi mới đưa ra câu hỏi kế tiếp
+      // sau đó hiển thị hiệu ứng Devie đang soạn câu hỏi trong ~1.2s, rồi mới gõ từng chữ câu hỏi kế tiếp
       if (updated.mode === 'TEXT_CHAT' && answerRes?.transitionText && nextQuestion && nextQuestion.id !== answeredQuestion.id) {
         delayNextQuestion = true;
         setIsPreparingNextQuestion(true);
@@ -374,8 +379,9 @@ export const InterviewRoomPage: React.FC = () => {
           setStreamingText('');
           setIsPreparingNextQuestion(false);
           isPreparingNextQuestionRef.current = false;
+          isSubmittingRef.current = false;
           setIsSubmitting(false);
-        }, 1500);
+        }, 1200);
         return;
       }
 
@@ -387,6 +393,7 @@ export const InterviewRoomPage: React.FC = () => {
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
       if (!delayNextQuestion) {
+        isSubmittingRef.current = false;
         setIsSubmitting(false);
       }
     }
@@ -532,8 +539,6 @@ export const InterviewRoomPage: React.FC = () => {
           <TextInterviewRoom
             session={session}
             currentQuestion={currentQuestion}
-            streamingText={streamingText}
-            isStreaming={isStreaming}
             onSubmitAnswer={handleSubmitAnswer}
             onFinishInterview={handleFinishInterview}
             isSubmitting={isSubmitting}
@@ -541,6 +546,7 @@ export const InterviewRoomPage: React.FC = () => {
             violationCount={violationCount}
             focusScore={focusScore}
             isFullscreen={isFullscreen}
+            isOverlayBlocking={(isLocked || isTerminated) && !isFinishing}
             isTerminated={isTerminated}
             transitionData={transitionData}
             transitionsMap={transitionsMap}
