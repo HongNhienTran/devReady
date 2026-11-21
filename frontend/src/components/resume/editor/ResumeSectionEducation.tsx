@@ -32,19 +32,26 @@ export const ResumeSectionEducation: React.FC<Props> = ({ data, onChange }) => {
   };
 
   return (
-    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
-        <div className="flex items-center gap-2.5">
-          <GraduationCap className="w-4.5 h-4.5 text-slate-700 dark:text-slate-300 stroke-[2.2]" />
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
-            Học Vấn & Bằng Cấp (Education)
-          </h3>
+    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] space-y-6">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 flex items-center justify-center shrink-0">
+            <GraduationCap className="w-4.5 h-4.5 stroke-[2.2]" />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
+              Học vấn &amp; Bằng cấp (Education)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Trường đào tạo, chuyên ngành, niên khóa và điểm GPA
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={handleAddEducation}
-          className="px-3.5 py-1.5 rounded-xl font-medium text-xs bg-slate-100/80 hover:bg-slate-200/70 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 transition flex items-center gap-1.5 cursor-pointer"
+          className="px-3.5 py-2 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Thêm học vấn</span>

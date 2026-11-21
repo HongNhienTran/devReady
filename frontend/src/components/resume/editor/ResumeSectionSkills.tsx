@@ -188,16 +188,16 @@ export const ResumeSectionSkills: React.FC<Props> = ({
   ];
 
   return (
-    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
+    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] space-y-6">
       {/* Header with Title & View Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200/80 dark:border-slate-700">
-            <Cpu className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 flex items-center justify-center shrink-0">
+            <Cpu className="w-4.5 h-4.5 stroke-[2.2]" />
           </div>
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
-              Kỹ Năng Kỹ Thuật (Technical Skills)
+            <h3 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
+              Kỹ năng kỹ thuật (Technical Skills)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Phân nhóm thông minh giúp tăng độ tương thích bot ATS và thu hút nhà tuyển dụng
@@ -236,7 +236,7 @@ export const ResumeSectionSkills: React.FC<Props> = ({
 
       {/* Global Quick Add Input */}
       <div className="space-y-2">
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+        <label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
           Thêm kỹ năng mới (Hệ thống tự động xếp vào nhóm phù hợp):
         </label>
         <div className="flex items-center gap-2">

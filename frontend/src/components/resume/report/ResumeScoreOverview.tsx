@@ -1,7 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
-import { ResumeRadarChart, RadarMetric } from './ResumeRadarChart';
-import { Info } from 'lucide-react';
+import { ResumeRadarChart, buildCvRadarMetrics } from './ResumeRadarChart';
 
 interface ResumeScoreOverviewProps {
   report: CvAnalysisResult;
@@ -18,7 +17,7 @@ interface DisplayMetric {
 
 export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
+  const chartMetrics = useMemo(() => buildCvRadarMetrics(report), [report]);
   const hasSkillsScore = report?.skillsScore !== null && report?.skillsScore !== undefined;
 
   const overallScore = Math.min(100, Math.max(0, Math.round(Number(report?.overallScore) || 0)));
@@ -27,57 +26,7 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
   const experienceScore = Math.min(100, Math.max(0, Math.round(Number(report?.experienceScore) || 78)));
   const impactScore = Math.min(100, Math.max(0, Math.round(Number(report?.impactScore) || 70)));
 
-  // 1. Chỉ số vẽ trên Biểu đồ Radar (4 trục nếu không có JD, 5 trục nếu có JD)
-  const chartMetrics = useMemo<RadarMetric[]>(() => {
-    const contentScore = Math.min(100, Math.max(0, Math.round(experienceScore * 0.5 + impactScore * 0.5)));
-    const styleScore = Math.min(100, Math.max(0, Math.round(impactScore * 0.55 + overallScore * 0.45)));
-    const sectionsScore = Math.min(100, Math.max(0, Math.round(formatScore * 0.45 + 50)));
-
-    const list: RadarMetric[] = [
-      {
-        key: 'content',
-        label: 'Nội dung',
-        score: contentScore,
-        color: '#2563EB', // Blue 600
-        description: 'Động từ hành động & số liệu kết quả đo lường',
-      },
-      {
-        key: 'format',
-        label: 'Định dạng',
-        score: formatScore,
-        color: '#F97316', // Orange 500
-        description: 'Bố cục, font chữ & độ dài trang chuẩn ATS',
-      },
-      {
-        key: 'style',
-        label: 'Phong cách',
-        score: styleScore,
-        color: '#6366F1', // Indigo 500
-        description: 'Văn phong chuyên nghiệp, chuẩn mực Google XYZ',
-      },
-      {
-        key: 'sections',
-        label: 'Các mục',
-        score: sectionsScore,
-        color: '#EF4444', // Red/Rose 500
-        description: 'Độ đầy đủ của 5 phân mục cốt lõi HR Standards',
-      },
-    ];
-
-    if (hasSkillsScore && skillsScore !== null) {
-      list.push({
-        key: 'skills',
-        label: 'Kỹ năng',
-        score: skillsScore,
-        color: '#06B6D4', // Cyan/Teal 500
-        description: 'Độ tương thích từ khóa công nghệ với JD vị trí',
-      });
-    }
-
-    return list;
-  }, [formatScore, skillsScore, hasSkillsScore, impactScore, overallScore, experienceScore]);
-
-  // 2. Danh sách 5 chỉ số đầy đủ hiển thị ở cột chi tiết bên phải
+  // Danh sách 5 chỉ số đầy đủ hiển thị dạng lưới 2 cột gọn gàng
   const displayMetrics = useMemo<DisplayMetric[]>(() => {
     const contentScore = Math.min(100, Math.max(0, Math.round(experienceScore * 0.5 + impactScore * 0.5)));
     const styleScore = Math.min(100, Math.max(0, Math.round(impactScore * 0.55 + overallScore * 0.45)));
@@ -154,179 +103,92 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
     ];
   }, [formatScore, skillsScore, hasSkillsScore, impactScore, overallScore, experienceScore, report]);
 
-  const getScoreStatusText = (score: number) => {
-    if (score >= 85) return 'Rất Tốt - Đạt Chuẩn ATS Cao';
-    if (score >= 70) return 'Khá - Cần Tối Ưu Thêm Một Số Mục';
-    return 'Cần Cải Thiện - Có Nguy Cơ Bị ATS Loại';
-  };
-
-  const getScoreColorClass = (score: number) => {
-    if (score >= 85) return 'text-emerald-600 dark:text-emerald-400';
-    if (score >= 70) return 'text-blue-600 dark:text-blue-400';
-    return 'text-amber-600 dark:text-amber-400';
-  };
-
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-5">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Tổng Quan Điểm Đánh Giá
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Điểm số được phân tích dựa trên tiêu chí tuyển dụng vị trí <span className="font-semibold text-slate-800 dark:text-slate-200">{report.targetPosition}</span>
-            {!hasSkillsScore && (
-              <span className="block sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium sm:ml-2">
-                • Chưa nhập JD: Không tính điểm kỹ năng
-              </span>
-            )}
-          </p>
-        </div>
-
-        {report.targetLevel && (
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-              Cấp bậc: {report.targetLevel}
-            </span>
-          </div>
-        )}
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 space-y-5">
+      <div className="border-b border-slate-100 dark:border-slate-800 pb-3.5">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          Chi Tiết Các Trục Đánh Giá
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Phân tích trực quan 5 trụ cột hồ sơ chuẩn ATS — Rê chuột lên từng mục để đối chiếu trên biểu đồ Radar
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        
-        {/* 1. Overall Score Box */}
-        <div className="lg:col-span-3 p-6 sm:p-7 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-center flex flex-col items-center justify-center space-y-3.5 h-full min-h-[350px]">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Điểm Đánh Giá Tổng Thể
-          </span>
-          <div className="flex items-baseline justify-center gap-1.5 py-1">
-            <span className={`text-6xl sm:text-7xl font-black ${getScoreColorClass(overallScore)}`}>
-              {overallScore}
-            </span>
-            <span className="text-xl text-slate-400 font-semibold">/100</span>
-          </div>
-          <div>
-            <span className="inline-block px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-2xs border border-slate-200/60 dark:border-slate-700/60 text-slate-800 dark:text-slate-100">
-              {getScoreStatusText(overallScore)}
-            </span>
-          </div>
-
-          {!hasSkillsScore && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight px-1 pt-1">
-              * Điểm tổng thể được chuẩn hóa từ Định dạng, Kinh nghiệm và Tác động (không bao gồm Kỹ năng do chưa có JD cụ thể).
-            </p>
-          )}
-        </div>
-
-        {/* 2. Radar Chart (5 cols) */}
-        <div className="lg:col-span-5 p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800 flex flex-col items-center justify-center min-h-[350px]">
+      <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+        {/* Left: Compact Radar Chart (~1/6 width) */}
+        <div className="lg:w-[220px] shrink-0 p-3 sm:p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 flex flex-col items-center justify-center">
           <ResumeRadarChart
             metrics={chartMetrics}
-            size={330}
+            size={150}
             hoveredIndex={hoveredIndex !== null && hoveredIndex < chartMetrics.length ? hoveredIndex : null}
             onHoverIndexChange={setHoveredIndex}
           />
         </div>
 
-        {/* 3. 5 Dimension Breakdown Progress Bars (4 cols) */}
-        <div className="lg:col-span-4 p-5 rounded-2xl bg-slate-50/50 dark:bg-slate-800/30 border border-slate-200/70 dark:border-slate-700/60 min-h-[350px] flex flex-col justify-center">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Chi Tiết Các Trục Đánh Giá
-              </h3>
-            </div>
+        {/* Right: 5 Dimension Cards in Balanced 2-Column Grid */}
+        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-3">
+          {displayMetrics.map((item, idx) => {
+            const isHovered = hoveredIndex === idx;
+            const isLastOdd = displayMetrics.length % 2 === 1 && idx === displayMetrics.length - 1;
 
-            <div className="space-y-2">
-              {displayMetrics.map((item, idx) => {
-                const isHovered = hoveredIndex === idx;
-                const isBottomItem = idx >= 3;
-
-                return (
-                  <div
-                    key={item.key}
-                    onMouseEnter={() => setHoveredIndex(idx)}
-                    onMouseLeave={() => setHoveredIndex(null)}
-                    className={`relative p-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
-                      isHovered
-                        ? 'bg-white dark:bg-slate-800 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
-                        : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-xs shrink-0 transition-transform duration-200"
-                          style={{
-                            backgroundColor: item.color,
-                            transform: isHovered ? 'scale(1.25)' : 'scale(1)',
-                          }}
-                        />
-                        <span
-                          className={`font-semibold transition-colors ${
-                            isHovered
-                              ? 'text-slate-900 dark:text-white font-bold'
-                              : 'text-slate-800 dark:text-slate-200'
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                      </div>
-                      {item.score !== null ? (
-                        <span
-                          className={`font-bold transition-colors ${
-                            isHovered
-                              ? 'text-slate-900 dark:text-white'
-                              : 'text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          {item.score}/100
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
-                          Chưa tính (Cần JD)
-                        </span>
-                      )}
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200/70 dark:bg-slate-700/60 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: item.score !== null ? `${item.score}%` : '0%',
-                          backgroundColor: item.color,
-                        }}
-                      />
-                    </div>
-
-                    {/* Hộp thoại trả lời nổi trực tiếp tại từng mục khi trỏ chuột vào (không làm nhảy giao diện) */}
-                    {isHovered && (
-                      <div
-                        className={`absolute left-0 right-0 ${
-                          isBottomItem ? 'bottom-full mb-2' : 'top-full mt-2'
-                        } z-40 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl pointer-events-none animate-fadeIn`}
-                      >
-                        <div
-                          className="flex items-center gap-1.5 font-bold text-xs mb-1"
-                          style={{ color: item.color }}
-                        >
-                          <Info className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {item.label}{' '}
-                            {item.score !== null ? `(${item.score}/100)` : '(Chưa tính điểm)'}
-                          </span>
-                        </div>
-                        <p className="text-slate-600 dark:text-slate-300 text-[11.5px] leading-relaxed">
-                          {item.reason}
-                        </p>
-                      </div>
-                    )}
+            return (
+              <div
+                key={item.key}
+                onMouseEnter={() => setHoveredIndex(idx)}
+                onMouseLeave={() => setHoveredIndex(null)}
+                className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer ${
+                  isLastOdd ? 'md:col-span-2' : ''
+                } ${
+                  isHovered
+                    ? 'bg-slate-50/90 dark:bg-slate-800/80 border-slate-300 dark:border-slate-600 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-xs shrink-0 transition-transform duration-200"
+                      style={{
+                        backgroundColor: item.color,
+                        transform: isHovered ? 'scale(1.25)' : 'scale(1)',
+                      }}
+                    />
+                    <span className="font-bold text-slate-900 dark:text-white shrink-0">
+                      {item.label}
+                    </span>
+                    <span className="hidden xl:inline text-xs text-slate-400 dark:text-slate-500 truncate">
+                      — {item.description}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
 
+                  {item.score !== null ? (
+                    <span className="font-black text-slate-900 dark:text-white shrink-0 ml-2">
+                      {item.score}/100
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 shrink-0">
+                      Chưa tính (Cần JD)
+                    </span>
+                  )}
+                </div>
+
+                <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: item.score !== null ? `${item.score}%` : '0%',
+                      backgroundColor: item.color,
+                    }}
+                  />
+                </div>
+
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {item.reason}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
