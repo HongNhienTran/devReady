@@ -23,7 +23,7 @@ export type Position =
   | 'AI_ENGINEER'
   | 'QA_AUTOMATION';
 
-export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'ALL';
+export type CandidateLevel = 'INTERN' | 'FRESHER' | 'ALL';
 
 export interface AdminUser {
   id: string;

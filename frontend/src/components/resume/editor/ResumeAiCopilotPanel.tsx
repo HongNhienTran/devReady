@@ -340,8 +340,8 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
               Độ tương thích ATS
             </span>
             <span
@@ -410,16 +410,16 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
           <div className="p-4.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3.5 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-1.5">
-                  <span>Gợi ý tối ưu mô tả theo công thức Google XYZ</span>
+                <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
+                  <span>Gợi ý tối ưu theo Google XYZ</span>
                   {remainingBulletRewrites.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                       {remainingBulletRewrites.length}
                     </span>
                   )}
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Chọn &quot;Thay thế câu này&quot; để áp dụng trực tiếp vào CV. Gợi ý sẽ tự động biến mất sau khi sửa.
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                  Chọn &quot;Thay thế câu này&quot; để áp dụng trực tiếp vào CV. Gợi ý sẽ tự động ẩn sau khi sửa.
                 </p>
               </div>
             </div>

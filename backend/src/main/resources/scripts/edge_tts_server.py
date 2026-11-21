@@ -310,33 +310,52 @@ def split_bilingual_segments(text: str):
 
     return segments
 
+SEGMENT_CACHE = {}
+MAX_SEGMENT_CACHE_SIZE = 500
+TTS_SEMAPHORE = asyncio.Semaphore(6)
+
 async def gen_segment_audio(text: str, voice: str, rate: str = "+0%", pitch: str = "+0Hz"):
     t = text.strip()
     if not t or not any(c.isalnum() for c in t):
         return b""
-    try:
-        comm = edge_tts.Communicate(t, voice, rate=rate, pitch=pitch)
-        buf = io.BytesIO()
-        async for chunk in comm.stream():
-            if chunk["type"] == "audio":
-                buf.write(chunk["data"])
-        data = buf.getvalue()
-        if len(data) > 0:
-            return data
-    except Exception as e:
-        sys.stderr.write(f"Segment Error [{voice}] '{t}': {str(e)}\n")
 
-    # Fallback preserves requested voice so voice never changes unexpectedly
-    try:
-        fallback_voice = voice if voice else "vi-VN-HoaiMyNeural"
-        comm = edge_tts.Communicate(t, fallback_voice, rate=rate, pitch=pitch)
-        buf = io.BytesIO()
-        async for chunk in comm.stream():
-            if chunk["type"] == "audio":
-                buf.write(chunk["data"])
-        return buf.getvalue()
-    except Exception:
-        return b""
+    cache_key = f"{voice}|{rate}|{pitch}|{t}"
+    cached = SEGMENT_CACHE.get(cache_key)
+    if cached:
+        return cached
+
+    async with TTS_SEMAPHORE:
+        try:
+            comm = edge_tts.Communicate(t, voice, rate=rate, pitch=pitch)
+            buf = io.BytesIO()
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    buf.write(chunk["data"])
+            data = buf.getvalue()
+            if len(data) > 0:
+                if len(SEGMENT_CACHE) >= MAX_SEGMENT_CACHE_SIZE:
+                    SEGMENT_CACHE.pop(next(iter(SEGMENT_CACHE)), None)
+                SEGMENT_CACHE[cache_key] = data
+                return data
+        except Exception as e:
+            sys.stderr.write(f"Segment Error [{voice}] '{t}': {str(e)}\n")
+
+        # Fallback preserves requested voice so voice never changes unexpectedly
+        try:
+            fallback_voice = voice if voice else "vi-VN-HoaiMyNeural"
+            comm = edge_tts.Communicate(t, fallback_voice, rate=rate, pitch=pitch)
+            buf = io.BytesIO()
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    buf.write(chunk["data"])
+            data = buf.getvalue()
+            if len(data) > 0:
+                if len(SEGMENT_CACHE) >= MAX_SEGMENT_CACHE_SIZE:
+                    SEGMENT_CACHE.pop(next(iter(SEGMENT_CACHE)), None)
+                SEGMENT_CACHE[cache_key] = data
+            return data
+        except Exception:
+            return b""
 
 async def handle_tts(request):
     try:
@@ -387,4 +406,4 @@ app.router.add_post('/tts', handle_tts)
 app.router.add_get('/health', handle_health)
 
 if __name__ == '__main__':
-    web.run_app(app, host='127.0.0.1', port=5050)
+    web.run_app(app, host='127.0.0.1', port=5050, access_log=None)

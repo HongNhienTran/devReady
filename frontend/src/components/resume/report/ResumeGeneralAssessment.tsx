@@ -1,6 +1,6 @@
 import React from 'react';
 import { CvAnalysisResult } from '@/services/resumeService';
-import { Sparkles, Compass } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Compass } from 'lucide-react';
 
 interface ResumeGeneralAssessmentProps {
   report: CvAnalysisResult;
@@ -12,7 +12,6 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   const targetLevel = String(report?.targetLevel || 'Fresher');
   const suggestedJob = typeof report?.suggestedJob === 'string' ? report.suggestedJob.trim() : '';
 
-  // Chuẩn hóa tên vị trí sang danh mục Position chính thức của hệ thống
   const normalizePosition = (pos: string) => {
     if (!pos) return '';
     const upper = pos.trim().toUpperCase().replace(/_/g, ' ');
@@ -30,7 +29,6 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
   const displayTargetPosition = normalizePosition(targetPosition);
   const displaySuggestedJob = normalizePosition(suggestedJob);
 
-  // Kiểm tra độ tương thích giữa vị trí ứng tuyển mục tiêu và vị trí AI phân loại phù hợp nhất
   const cleanStr = (s: any) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isCareerAligned = displaySuggestedJob
     ? cleanStr(displaySuggestedJob).includes(cleanStr(displayTargetPosition)) ||
@@ -48,69 +46,140 @@ export const ResumeGeneralAssessment: React.FC<ResumeGeneralAssessmentProps> = (
       ? ` (${missingSkillsArr.slice(0, 3).join(', ')})`
       : '';
 
-  // Phân tích chuyên sâu về năng lực tổng thể theo chuẩn thang điểm >=85, 70-84, <70 & Cấp bậc
-  const getCoreAssessment = () => {
+  const getVerdict = () => {
     if (overallScore >= 85) {
-      return `Hồ sơ của bạn thể hiện nền tảng kỹ thuật rất vững chắc và độ tương thích cao với vị trí ${displayTargetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng, giúp hồ sơ có tính cạnh tranh vượt trội và sẵn sàng chinh phục các nhà tuyển dụng công nghệ hàng đầu.`;
-    } else if (overallScore >= 70) {
-      return `Hồ sơ có nền tảng tốt và đáp ứng được phần lớn yêu cầu cốt lõi của vị trí ${displayTargetPosition} (${targetLevel}). Tuy nhiên, để tối đa hóa tính cạnh tranh và gây ấn tượng mạnh mẽ với Hiring Manager, bạn cần gia tăng thêm chiều sâu thực chiến, làm nổi bật rõ vai trò cá nhân và trau dồi các kỹ năng công nghệ còn thiếu.`;
-    } else {
-      return `Hồ sơ hiện tại đang đối mặt với rủi ro cao bị các bộ lọc tự động loại bỏ trước khi đến tay hội đồng tuyển dụng. Nguyên nhân chính là do độ phủ từ khóa công nghệ trọng tâm còn hạn chế, các gạch đầu dòng mô tả dự án còn chung chung và chưa phản ánh đủ chiều sâu kỹ thuật theo chuẩn cấp bậc ${targetLevel}.`;
+      return {
+        title: 'Hồ sơ đạt chuẩn ATS cao và rất cạnh tranh',
+        isPass: true,
+        text: `Hồ sơ của bạn thể hiện nền tảng kỹ thuật vững chắc và độ tương thích cao với vị trí ${displayTargetPosition} ở cấp độ ${targetLevel}. Cấu trúc bố cục chuẩn mực, mật độ từ khóa chuyên ngành phong phú và các dự án có minh chứng thực tế rõ ràng.`,
+      };
     }
+    if (overallScore >= 70) {
+      return {
+        title: 'Hồ sơ đạt nền tảng tốt, có thể tối ưu thêm để nổi bật',
+        isPass: true,
+        text: `Hồ sơ đáp ứng phần lớn yêu cầu cốt lõi của vị trí ${displayTargetPosition} (${targetLevel}). Để tăng tỷ lệ qua vòng lọc hồ sơ, bạn nên bổ sung thêm số liệu kết quả đo lường cho từng dự án và các từ khóa kỹ năng còn thiếu.`,
+      };
+    }
+    return {
+      title: 'Hồ sơ cần cải thiện để vượt qua bộ lọc ATS',
+      isPass: false,
+      text: `Hồ sơ hiện có nguy cơ bị bộ lọc ATS đánh giá thấp do độ phủ từ khóa chuyên môn còn hạn chế hoặc các gạch đầu dòng mô tả dự án chưa làm rõ đóng góp kỹ thuật theo cấp bậc ${targetLevel}.`,
+    };
   };
 
-  // Phân tích định vị nghề nghiệp: Luôn đưa ra nhận định vị trí phù hợp dựa theo kỹ năng có trong CV
   const getCareerFitAnalysis = () => {
-    if (!displaySuggestedJob) {
-      return null;
-    }
-
+    if (!displaySuggestedJob) return null;
     if (!isCareerAligned) {
-      return `Gợi ý định hướng nghề nghiệp: Qua phân tích toàn diện các kỹ năng và kinh nghiệm thực tế trong CV, hệ thống nhận định năng lực của bạn đang thể hiện thế mạnh nổi trội và phù hợp hơn với vị trí ${displaySuggestedJob} (các kỹ năng và dự án đã tích lũy chủ yếu xoay quanh mảng này). Nếu bạn vẫn mong muốn theo đuổi vị trí mục tiêu ${displayTargetPosition}, bạn nên chủ động trang bị thêm các công nghệ trọng tâm còn thiếu${missingSkillsSnippet} và bổ sung các dự án thực tế theo đúng định hướng này để tăng sức cạnh tranh trước nhà tuyển dụng.`;
+      return `Gợi ý định hướng nghề nghiệp: Qua phân tích kỹ năng và dự án trong CV, hồ sơ của bạn hiện đang nghiêng nhiều hơn về hướng ${displaySuggestedJob}. Nếu tiếp tục ứng tuyển ${displayTargetPosition}, bạn nên bổ sung thêm các kỹ năng trọng tâm còn thiếu${missingSkillsSnippet}.`;
     }
-
-    return `Định hướng nghề nghiệp phù hợp: Dựa trên phân tích các kỹ năng công nghệ và kinh nghiệm thực tế có trong CV, hồ sơ của bạn thể hiện thế mạnh rõ nét và rất phù hợp với vị trí ${displaySuggestedJob}. Bộ kỹ năng hiện tại là điểm tựa vững chắc để bạn tự tin ứng tuyển vị trí này.`;
+    return `Định hướng nghề nghiệp phù hợp: Bộ kỹ năng và dự án thực tế trong CV hoàn toàn tương thích với vị trí ${displaySuggestedJob}.`;
   };
 
-  const coreText = getCoreAssessment();
+  const verdict = getVerdict();
   const careerFitText = getCareerFitAnalysis();
 
+  const strengths = (Array.isArray(report?.strengths) ? report.strengths : []).filter(Boolean).slice(0, 4);
+  const weaknesses = (Array.isArray(report?.weaknesses) ? report.weaknesses : []).filter(Boolean).slice(0, 4);
+  const maxRows = Math.max(strengths.length, weaknesses.length);
+
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5">
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 space-y-5">
       {/* Header */}
-      <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Nhận Xét & Đánh Giá Tổng Quan Hồ Sơ
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-              Phân tích chuyên sâu về tính cạnh tranh và mức độ sẵn sàng ứng tuyển thực tế
-            </p>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          Nhận Xét Chung
+        </h2>
       </div>
 
-      {/* Main Commentary */}
-      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-4">
-        {/* Core Readiness & Competitive Analysis */}
-        <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed font-normal">
-          {coreText}
+      {/* Khung Nhận xét & Định hướng nghề nghiệp */}
+      <div
+        className={`rounded-xl p-4 sm:p-5 space-y-3 border ${
+          verdict.isPass
+            ? 'bg-blue-50/40 dark:bg-blue-950/20 border-blue-200/80 dark:border-blue-900/40'
+            : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {verdict.isPass ? (
+            <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          )}
+          <h3
+            className={`text-base sm:text-lg font-extrabold ${
+              verdict.isPass ? 'text-blue-800 dark:text-blue-300' : 'text-rose-800 dark:text-rose-300'
+            }`}
+          >
+            {verdict.title}
+          </h3>
+        </div>
+
+        <p className="text-sm sm:text-[15px] font-semibold text-slate-800 dark:text-slate-100 leading-relaxed pl-7">
+          {verdict.text}
         </p>
 
-        {/* In-depth Career Fit & Position Alignment */}
         {careerFitText && (
-          <div className="pt-3 border-t border-slate-200/70 dark:border-slate-700/70 flex items-start gap-2.5 text-sm sm:text-base text-slate-800 dark:text-slate-200">
-            <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-1" />
-            <p className="leading-relaxed">
-              {careerFitText}
-            </p>
+          <div className="pt-3 mt-1 border-t border-slate-200/70 dark:border-slate-700/60 flex items-start gap-2 pl-7 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+            <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+            <p className="leading-relaxed font-medium">{careerFitText}</p>
           </div>
         )}
       </div>
+
+      {/* Bảng Điểm mạnh & Điểm cần hoàn thiện (Đồng bộ InterviewOverallAssessment) */}
+      {maxRows > 0 && (
+        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
+                <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-emerald-800 dark:text-emerald-300 border-r border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Điểm mạnh nổi bật</span>
+                  </div>
+                </th>
+                <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-amber-800 dark:text-amber-300">
+                  <div className="flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Cần hoàn thiện thêm</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm">
+              {Array.from({ length: maxRows }).map((_, idx) => (
+                <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                  <td className="w-1/2 px-4 py-3 align-top border-r border-slate-200 dark:border-slate-800">
+                    {strengths[idx] ? (
+                      <div className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-2" />
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+                          {strengths[idx]}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 text-xs italic">—</span>
+                    )}
+                  </td>
+                  <td className="w-1/2 px-4 py-3 align-top">
+                    {weaknesses[idx] ? (
+                      <div className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+                          {weaknesses[idx]}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 text-xs italic">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

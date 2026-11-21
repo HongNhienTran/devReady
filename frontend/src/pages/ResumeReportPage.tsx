@@ -135,33 +135,20 @@ export const ResumeReportPage: React.FC = () => {
 
   return (
     <ErrorBoundary fallbackTitle="Không thể hiển thị báo cáo đánh giá CV">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-        
-        {/* Top Breadcrumb & Back Action */}
-        <div className="flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => navigate('/resume')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại trang Đánh Giá CV</span>
-          </button>
-        </div>
-
-        {/* 1. Header with Title & Actions */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fadeIn">
+        {/* 1. Hero Header with Breadcrumb, Actions & Overall ATS Score Box */}
         <ResumeReportHeader
           report={safeReport}
           onOpenStudio={handleOpenStudio}
         />
 
-        {/* 2. ATS Score Overview & Breakdown */}
+        {/* 2. Chi Tiết Các Trục Đánh Giá (Radar nhỏ ~1/6 bên trái + Chi tiết 2 cột bên phải) */}
         <ResumeScoreOverview report={safeReport} />
 
-        {/* 3. General AI ATS Assessment & Executive Summary */}
+        {/* 3. Nhận Xét Chung & Bảng Điểm mạnh / Cần hoàn thiện */}
         <ResumeGeneralAssessment report={safeReport} />
 
-        {/* 4. Skills & Competencies Comparison (Technical & Soft Skills) - Chỉ hiển thị khi có đánh giá điểm kỹ năng (có JD) */}
+        {/* 4. Đối Chiếu Kỹ Năng Với JD (Chỉ hiển thị khi có đánh giá điểm kỹ năng) */}
         {safeReport.skillsScore !== null && safeReport.skillsScore !== undefined && (
           <ResumeSkillsComparison
             hasJd={true}
@@ -173,8 +160,7 @@ export const ResumeReportPage: React.FC = () => {
           />
         )}
 
-
-        {/* 5. Suggested Interview Questions: Gợi ý câu hỏi phỏng vấn */}
+        {/* 5. Bộ Câu Hỏi Phỏng Vấn Gợi Ý Theo CV */}
         <ResumeSuggestedQuestions
           questions={safeReport.suggestedQuestions}
           report={safeReport}

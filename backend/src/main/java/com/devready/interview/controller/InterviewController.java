@@ -7,6 +7,7 @@ import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.request.TtsRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.dto.response.SampleJdResponse;
@@ -162,11 +163,11 @@ public class InterviewController {
     @GetMapping("/analytics/progression")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí")
-    public ResponseEntity<ApiResponse<com.devready.interview.dto.response.InterviewProgressionResponse>> getProgressionAnalytics(
+    public ResponseEntity<ApiResponse<InterviewProgressionResponse>> getProgressionAnalytics(
             @RequestParam(value = "position", required = false) String position
     ) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        com.devready.interview.dto.response.InterviewProgressionResponse response = interviewService.getProgressionAnalytics(currentUserId, position);
+        InterviewProgressionResponse response = interviewService.getProgressionAnalytics(currentUserId, position);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 }

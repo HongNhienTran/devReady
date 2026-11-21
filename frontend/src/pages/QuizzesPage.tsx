@@ -6,21 +6,28 @@ import { quizService, QuizItem } from '@/services/quizService';
 import { QuizFolderCard } from '@/components/quiz/QuizFolderCard';
 import { QuizModeSelectModal } from '@/components/quiz/QuizModeSelectModal';
 import { requestStudyFullscreen } from '@/utils/fullscreen';
-import { flashcardService } from '@/services/flashcardService';
 import { ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { formatPositionToVietnamese } from '@/utils/positionUtils';
+import { formatPositionToVietnamese, normalizeToPositionEnum } from '@/utils/positionUtils';
 
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialSearch = searchParams.get('search') || searchParams.get('topic') || searchParams.get('tech') || '';
-  const initialCareer = searchParams.get('career') || searchParams.get('position') || '';
 
-  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
+  const rawPosParam = searchParams.get('position') || searchParams.get('career') || '';
+  const rawTopicParam = searchParams.get('topic') || searchParams.get('tech') || '';
+  const rawSearchParam = searchParams.get('search') || '';
+
+  const posFromSearch = normalizeToPositionEnum(rawSearchParam);
+  const initialNormalizedCareer = normalizeToPositionEnum(rawPosParam) || posFromSearch;
+  const initialSearchText = posFromSearch ? '' : (rawSearchParam || '');
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearchText);
   const [sortBy, setSortBy] = useState<string>('NEWEST');
-  const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>(initialCareer ? [initialCareer] : []);
+  const [selectedTechs, setSelectedTechs] = useState<string[]>(rawTopicParam ? [rawTopicParam] : []);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>(
+    initialNormalizedCareer ? [initialNormalizedCareer] : []
+  );
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<string>('');
@@ -48,41 +55,69 @@ export const QuizzesPage: React.FC = () => {
     { value: 'QUESTIONS_ASC', label: 'Ít câu hỏi nhất' },
   ];
 
-  // Nạp danh mục kỹ năng (topics) và nghề nghiệp thực tế từ Database
+  // Đồng bộ lại bộ lọc mỗi khi URL query params thay đổi (ví dụ nhảy từ trang Báo cáo phỏng vấn sang)
+  useEffect(() => {
+    const posParam = searchParams.get('position') || searchParams.get('career') || '';
+    const topicParam = searchParams.get('topic') || searchParams.get('tech') || '';
+    const searchParam = searchParams.get('search') || '';
+
+    const detectedPosInSearch = normalizeToPositionEnum(searchParam);
+    const resolvedCareer = normalizeToPositionEnum(posParam) || detectedPosInSearch;
+    const resolvedSearch = detectedPosInSearch ? '' : searchParam;
+
+    setSelectedCareers(resolvedCareer ? [resolvedCareer] : []);
+    setSearchQuery(resolvedSearch);
+    if (topicParam) {
+      setSelectedTechs([topicParam]);
+    }
+    setCurrentPage(1);
+  }, [searchParams]);
+
+  // Nạp danh mục kỹ năng (topics) thực tế từ Database của Quiz
   useEffect(() => {
     quizService.getTopics()
       .then((topics) => {
         if (topics && topics.length > 0) {
           setFilterTechOptions(topics);
+          const urlTopic = searchParams.get('topic') || searchParams.get('tech') || '';
+          if (urlTopic) {
+            const matched = topics.find((t) => t.toLowerCase() === urlTopic.trim().toLowerCase());
+            if (matched) {
+              setSelectedTechs([matched]);
+            } else {
+              setSelectedTechs([]);
+              setSearchQuery((prev) => prev || urlTopic.trim());
+            }
+          }
         }
       })
       .catch((err) => {
         console.warn('>>> Không thể nạp topics của Quiz từ DB:', err);
       });
-
-    flashcardService.getFilterOptions()
-      .then((opts) => {
-        setFilterCareerOptions(opts.positions || []);
-      })
-      .catch(() => {});
-  }, []);
+  }, [searchParams]);
 
   // Lấy danh sách đề thi Quiz thực tế từ Database
   useEffect(() => {
     setIsLoading(true);
     quizService.getQuizzes({
       page: currentPage - 1,
-      size: 9,
+      size: 50,
     })
       .then((res) => {
         const list = res.content || [];
         setQuizzes(list);
         setTotalPages(Math.max(1, res.totalPages || 1));
 
-        // Hợp nhất các topic thực tế từ các đề thi đang có trong DB
+        // Hợp nhất các topic & targetPosition thực tế từ các đề thi đang có trong DB
         const quizTopics = Array.from(new Set(list.map((q) => q.topic).filter(Boolean))) as string[];
         if (quizTopics.length > 0) {
           setFilterTechOptions((prev) => Array.from(new Set([...prev, ...quizTopics])).sort());
+        }
+        const quizPositions = Array.from(
+          new Set(list.map((q) => normalizeToPositionEnum(q.targetPosition)).filter(Boolean))
+        );
+        if (quizPositions.length > 0) {
+          setFilterCareerOptions(quizPositions);
         }
       })
       .catch((err) => {

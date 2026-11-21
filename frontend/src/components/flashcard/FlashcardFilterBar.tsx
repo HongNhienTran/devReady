@@ -1,11 +1,6 @@
 import React from 'react';
 import { Search, ArrowUpDown, X, RotateCcw, Plus, Check, Filter } from 'lucide-react';
-import {
-  POSITION_SELECT_OPTIONS,
-  formatPositionToVietnamese,
-} from '@/utils/positionUtils';
-import { DEFAULT_TECH_OPTIONS } from '@/utils/topicUtils';
-import { canonicalizeSkill } from '@/utils/skillCategorizer';
+import { POSITION_SELECT_OPTIONS } from '@/utils/positionUtils';
 
 export interface FilterSortOption {
   value: string;
@@ -73,68 +68,36 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   onSortChange,
   sortOptions = [],
   techOptions,
-  careerOptions,
+  careerOptions: _careerOptions,
   onReset,
 }) => {
   const activeLevelOptions = levelOptions || DEFAULT_LEVEL_OPTIONS;
 
-  // Chuẩn hoá danh sách kỹ năng công nghệ:
-  // - Lấy từ techOptions (nếu có từ DB/API) hoặc DEFAULT_TECH_OPTIONS từ utils
-  // - Ánh xạ qua canonicalizeSkill từ skillCategorizer để hiển thị tên chuẩn (React, Spring Boot, ...)
-  // - Khử trùng lặp không phân biệt hoa thường
+  // Chỉ hiển thị các kỹ năng công nghệ (topic) thực sự tồn tại trong Database của phân hệ hiện tại
+  // Giữ nguyên tên topic gốc trong DB (ví dụ HTML&CSS, React, JavaScript) để khi lọc khớp 100% với dữ liệu
   const availableTechs = React.useMemo(() => {
-    const rawList =
-      techOptions && techOptions.length > 0
-        ? techOptions.filter(Boolean)
-        : DEFAULT_TECH_OPTIONS;
+    const rawList = techOptions && techOptions.length > 0 ? techOptions.filter(Boolean) : [];
 
     const seen = new Set<string>();
     const list: string[] = [];
 
     for (const raw of rawList) {
-      if (!raw || !raw.trim()) continue;
-      const canonical = canonicalizeSkill(raw).name;
-      const key = canonical.toLowerCase();
+      const clean = raw?.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
       if (!seen.has(key)) {
         seen.add(key);
-        list.push(canonical);
+        list.push(clean);
       }
     }
 
     return list.sort((a, b) => a.localeCompare(b, 'vi'));
   }, [techOptions]);
 
-  // Hợp nhất danh sách vị trí chuyên môn từ backend (nếu có) và danh mục chuẩn tiếng Việt từ positionUtils
+  // Danh sách Vị trí chuyên môn hiển thị chuẩn theo 8 giá trị Enum Position của hệ thống
   const availableCareers = React.useMemo(() => {
-    if (!careerOptions || careerOptions.length === 0) {
-      return POSITION_SELECT_OPTIONS;
-    }
-
-    const seen = new Set<string>();
-    const list: { value: string; label: string }[] = [];
-
-    // Nạp từ careerOptions (từ database/API) trước, map qua formatPositionToVietnamese
-    careerOptions.forEach((pos) => {
-      if (!pos || pos === 'ALL') return;
-      if (!seen.has(pos)) {
-        seen.add(pos);
-        list.push({
-          value: pos,
-          label: formatPositionToVietnamese(pos),
-        });
-      }
-    });
-
-    // Bổ sung các vị trí chuẩn phổ biến nếu DB chưa có
-    POSITION_SELECT_OPTIONS.forEach((opt) => {
-      if (!seen.has(opt.value)) {
-        seen.add(opt.value);
-        list.push(opt);
-      }
-    });
-
-    return list;
-  }, [careerOptions]);
+    return POSITION_SELECT_OPTIONS;
+  }, []);
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() !== '' ||

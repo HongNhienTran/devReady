@@ -1,6 +1,5 @@
 package com.devready.ai.interview.impl;
 
-import com.devready.ai.cv.TechStackMatcher;
 import com.devready.ai.interview.InterviewAiEngine;
 import com.devready.ai.interview.InterviewPromptTemplates;
 import com.devready.ai.interview.dto.AnswerEvaluationResult;
@@ -9,6 +8,8 @@ import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
+import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTool;
 import com.devready.common.enums.InterviewModule;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,12 +29,12 @@ import java.util.concurrent.*;
 public class InterviewAiEngineImpl implements InterviewAiEngine {
 
     private final ChatModel chatModel;
-    private final com.devready.ai.service.AiService aiService;
+    private final AiService aiService;
     private final ObjectMapper objectMapper;
 
     @Autowired
     public InterviewAiEngineImpl(@Autowired(required = false) ChatModel chatModel,
-                                 @Autowired(required = false) com.devready.ai.service.AiService aiService,
+                                 @Autowired(required = false) AiService aiService,
                                  ObjectMapper objectMapper) {
         this.chatModel = chatModel;
         this.aiService = aiService;
@@ -45,15 +46,21 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     private String callLlmContent(String systemPrompt, String userPrompt) {
-        // 1. Ưu tiên AiService (gọi Groq Cloud API nếu có GROQ_API_KEY)
+        return callLlmWithTools(systemPrompt, userPrompt, null);
+    }
+
+    private String callLlmWithTools(String systemPrompt, String userPrompt, List<AiTool> tools) {
+        // 1. Ưu tiên AiService (hỗ trợ Tool Calling trên Groq / Gemini)
         if (aiService != null && aiService.isAvailable()) {
             try {
-                String result = aiService.generateContent(systemPrompt, userPrompt);
+                String result = (tools != null && !tools.isEmpty())
+                        ? aiService.generateWithTools(systemPrompt, userPrompt, tools)
+                        : aiService.generateContent(systemPrompt, userPrompt);
                 if (result != null && !result.isBlank()) {
                     return result;
                 }
             } catch (Exception e) {
-                log.warn(">>> [InterviewAiEngine] AiService (Groq) gặp lỗi: {}. Thử ChatModel...", e.getMessage());
+                log.warn(">>> [InterviewAiEngine] AiService gặp lỗi: {}. Thử ChatModel...", e.getMessage());
             }
         }
 
@@ -79,29 +86,12 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         try {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_INITIAL_QUESTIONS_PROMPT, pos, lvl, top, skills);
             CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
-                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+                    callLlmContent(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText)
             );
             String rawResponse = future.get(5, TimeUnit.SECONDS);
-            JsonNode root = parseJsonSafely(rawResponse);
-            if (root != null && root.has("questions") && root.get("questions").isArray()) {
-                List<GeneratedQuestionDto> result = new ArrayList<>();
-                for (JsonNode qNode : root.get("questions")) {
-                    result.add(GeneratedQuestionDto.builder()
-                            .orderIndex(qNode.path("orderIndex").asInt(result.size() + 1))
-                            .content(qNode.path("content").asText())
-                            .questionType(qNode.path("questionType").asText("TECHNICAL"))
-                            .category(qNode.path("category").asText("Chuyên môn"))
-                            .expectedKeywords(qNode.path("expectedKeywords").asText())
-                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
-                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
-                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
-                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
-                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
-                            .build());
-                }
-                if (!result.isEmpty()) {
-                    return result;
-                }
+            List<GeneratedQuestionDto> result = parseQuestionNodes(parseJsonSafely(rawResponse), "TECHNICAL", "Chuyên môn");
+            if (!result.isEmpty()) {
+                return result;
             }
         } catch (TimeoutException te) {
             log.info(">>> [InterviewAiEngine] LLM quá 5s khi tạo câu hỏi ban đầu, tự động dùng Expert Blueprint.");
@@ -139,7 +129,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             }
 
             CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
-                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+                    callLlmContent(InterviewPromptTemplates.ANSWER_EVALUATOR_AGENT_PROMPT, promptText)
             );
             String rawResponse = future.get(6, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
@@ -299,7 +289,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         try {
             String logsJson = objectMapper.writeValueAsString(logs);
             String promptText = String.format(InterviewPromptTemplates.GENERATE_FINAL_REPORT_PROMPT, pos, lvl, focusScore, attireScore, logsJson);
-            String rawResponse = callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText);
+            String rawResponse = callLlmContent(InterviewPromptTemplates.CAREER_COACH_AGENT_PROMPT, promptText);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null) {
                 // Ép buộc dùng điểm số toán học thực tế từ logs, AI chỉ đóng góp nhận xét văn bản
@@ -465,29 +455,12 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_SCENARIO_BEHAVIORAL_PROMPT,
                     pos, lvl, techStr, projStr, pos, pos);
             CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
-                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+                    callLlmContent(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText)
             );
             String rawResponse = future.get(5, TimeUnit.SECONDS);
-            JsonNode root = parseJsonSafely(rawResponse);
-            if (root != null && root.has("questions") && root.get("questions").isArray()) {
-                List<GeneratedQuestionDto> result = new ArrayList<>();
-                for (JsonNode qNode : root.get("questions")) {
-                    result.add(GeneratedQuestionDto.builder()
-                            .orderIndex(qNode.path("orderIndex").asInt(result.size() + 1))
-                            .content(qNode.path("content").asText())
-                            .questionType(qNode.path("questionType").asText("SITUATIONAL"))
-                            .category(qNode.path("category").asText("Tình huống & Kỹ năng mềm"))
-                            .expectedKeywords(qNode.path("expectedKeywords").asText())
-                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
-                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
-                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
-                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
-                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
-                            .build());
-                }
-                if (result.size() >= 2) {
-                    return result;
-                }
+            List<GeneratedQuestionDto> result = parseQuestionNodes(parseJsonSafely(rawResponse), "SITUATIONAL", "Tình huống & Kỹ năng mềm");
+            if (result.size() >= 2) {
+                return result;
             }
         } catch (TimeoutException te) {
             log.info(">>> [InterviewAiEngine] LLM quá 5s khi tạo câu hỏi tình huống, tự động dùng Expert Blueprint.");
@@ -496,6 +469,28 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         }
 
         return getFallbackScenarioAndBehavioralQuestions(pos, lvl, techStacks, detectedProjects);
+    }
+
+    private List<GeneratedQuestionDto> parseQuestionNodes(JsonNode root, String defaultQuestionType, String defaultCategory) {
+        if (root == null || !root.has("questions") || !root.get("questions").isArray()) {
+            return Collections.emptyList();
+        }
+        List<GeneratedQuestionDto> result = new ArrayList<>();
+        for (JsonNode qNode : root.get("questions")) {
+            result.add(GeneratedQuestionDto.builder()
+                    .orderIndex(qNode.path("orderIndex").asInt(result.size() + 1))
+                    .content(qNode.path("content").asText())
+                    .questionType(qNode.path("questionType").asText(defaultQuestionType))
+                    .category(qNode.path("category").asText(defaultCategory))
+                    .expectedKeywords(qNode.path("expectedKeywords").asText())
+                    .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
+                    .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
+                    .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
+                    .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                    .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
+                    .build());
+        }
+        return result;
     }
 
     @Override
@@ -564,7 +559,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             );
 
             CompletableFuture<String> future = CompletableFuture.supplyAsync(() ->
-                    callLlmContent(InterviewPromptTemplates.INTERVIEWER_SYSTEM_PROMPT, promptText)
+                    callLlmWithTools(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText, context.getTools())
             );
             String rawResponse = future.get(8, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
@@ -596,11 +591,6 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                                 .category(qNode.path("category").asText(mod.name()))
                                 .difficulty(qNode.path("difficulty").asText(lvl.contains("INTERN") ? "CƠ BẢN" : "TRUNG BÌNH"))
                                 .expectedKeywords(qNode.path("expectedKeywords").asText())
-                            .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
-                            .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
-                            .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
-                            .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
-                            .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes") ? qNode.path("estimatedDurationMinutes").asDouble() : 3.0)
                                 .sampleAnswer(qNode.path("sampleAnswer").asText(""))
                                 .rubric(qNode.path("rubric").asText("1đ: Chưa đạt; 3đ: Đạt cơ bản; 5đ: Xuất sắc"))
                                 .estimatedDurationMinutes(qNode.path("estimatedDurationMinutes").asDouble(mod.getEstimatedDuration(lvl)))

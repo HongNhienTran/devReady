@@ -10,15 +10,22 @@ interface Props {
 export const ResumeSectionGeneral: React.FC<Props> = ({ data, onChange }) => {
   const inputClass =
     'w-full pl-9 pr-3.5 py-2.5 rounded-xl text-sm font-medium bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400/80 transition-all';
-  const labelClass = 'text-xs font-medium text-slate-600 dark:text-slate-400';
+  const labelClass = 'text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200';
 
   return (
-    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
-      <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-        <User className="w-4.5 h-4.5 text-slate-700 dark:text-slate-300 stroke-[2.2]" />
-        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
-          Thông Tin Cá Nhân & Liên Hệ
-        </h3>
+    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] space-y-5">
+      <div className="flex items-center gap-3 border-b-2 border-slate-100 dark:border-slate-800 pb-4">
+        <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 flex items-center justify-center shrink-0">
+          <User className="w-4.5 h-4.5 stroke-[2.2]" />
+        </div>
+        <div>
+          <h3 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
+            Thông tin cá nhân &amp; Liên hệ
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Thông tin đầu trang hiển thị trên bản in CV
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -46,7 +53,7 @@ export const ResumeSectionGeneral: React.FC<Props> = ({ data, onChange }) => {
               type="text"
               value={data.title || ''}
               onChange={(e) => onChange({ title: e.target.value })}
-              placeholder="Senior Backend Developer"
+              placeholder="Fresher Backend Developer"
               className={inputClass}
             />
           </div>

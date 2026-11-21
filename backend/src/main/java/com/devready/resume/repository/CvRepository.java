@@ -18,8 +18,6 @@ public interface CvRepository extends JpaRepository<Cv, UUID> {
 
     Optional<Cv> findByIdAndCandidateId(UUID id, UUID candidateId);
 
-    Optional<Cv> findByCandidateIdAndIsDefaultTrue(UUID candidateId);
-
     long countByCandidateId(UUID candidateId);
 
     @Modifying

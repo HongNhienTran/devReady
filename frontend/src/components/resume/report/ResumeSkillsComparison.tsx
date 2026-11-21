@@ -96,15 +96,32 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
   const renderTable = (title: string, rows: SkillRowItem[]) => {
     if (!rows.length) return null;
 
+    const matchedCount = rows.filter((r) => r.isMatched).length;
+    const missingCount = rows.length - matchedCount;
+
     return (
       <div className="space-y-3">
-        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-          {title}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+            {title}
+          </h3>
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-0.5">
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+              {matchedCount} đã có
+            </span>
+            {missingCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 px-2.5 py-0.5">
+                <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                {missingCount} cần bổ sung
+              </span>
+            )}
+          </div>
+        </div>
 
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+        <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
           {/* Table Header */}
-          <div className="grid grid-cols-12 bg-slate-100/70 dark:bg-slate-800/60 px-4 sm:px-6 py-3 text-xs font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+          <div className="grid grid-cols-12 items-center bg-slate-100 dark:bg-slate-800/90 px-4 sm:px-6 py-3.5 text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100 border-b-2 border-slate-200 dark:border-slate-700">
             <div className="col-span-8 sm:col-span-9">Kỹ năng</div>
             <div className="col-span-3 sm:col-span-2 text-center">CV của bạn</div>
             <div className="col-span-1 text-right"></div>
@@ -204,22 +221,44 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
     );
   };
 
+  const totalSkills = techRows.length + softRows.length;
+  const totalMatched =
+    techRows.filter((r) => r.isMatched).length +
+    softRows.filter((r) => r.isMatched).length;
+
   return (
-    <div className="space-y-6">
+    <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+            Đối chiếu kỹ năng
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            So sánh từ khóa kỹ năng trong CV của bạn với yêu cầu từ vị trí ứng tuyển.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
+          <span>Khớp yêu cầu:</span>
+          <span className="text-emerald-600 dark:text-emerald-400 font-black tabular-nums">
+            {totalMatched}/{totalSkills}
+          </span>
+        </div>
+      </div>
+
       {/* 1. Bảng Kỹ năng chuyên môn */}
       {hasTech && renderTable('Kỹ năng chuyên môn', techRows)}
 
       {/* 2. Bảng Kỹ năng mềm */}
       {hasSoft && renderTable('Kỹ năng mềm', softRows)}
 
-      {/* 3. Dòng Gợi ý (Tip) chuẩn xác như ảnh mẫu */}
-      <div className="flex items-start gap-2 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-        <Info className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+      {/* 3. Dòng Gợi ý (Tip) */}
+      <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 p-3.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <strong>Tip:</strong> Hãy bổ sung các kỹ năng còn thiếu (đánh dấu ✖) vào CV sao cho phù hợp với mô tả công việc, đặc biệt là những kỹ năng bắt buộc. ATS thường ưu tiên các từ khóa này để đánh giá mức độ phù hợp của bạn.
         </p>
       </div>
-    </div>
+    </section>
   );
 };
 

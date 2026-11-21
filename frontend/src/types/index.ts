@@ -63,7 +63,7 @@ export interface PageResponse<T> {
   isLast: boolean;
 }
 
-export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR';
+export type CandidateLevel = 'INTERN' | 'FRESHER';
 
 export interface InterviewSessionItem {
   id: string;

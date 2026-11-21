@@ -1,9 +1,13 @@
 package com.devready.interview.service;
 
+import com.devready.common.enums.InterviewModule;
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 public interface InterviewQuestionBankService {
 
@@ -31,21 +35,28 @@ public interface InterviewQuestionBankService {
     /**
      * Tìm câu hỏi thay thế theo level (CƠ BẢN hoặc TRUNG BÌNH) từ Ngân hàng câu hỏi
      */
-    InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, java.util.Set<String> excludedQuestions);
+    InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, Set<String> excludedQuestions);
 
     /**
      * Phân loại câu hỏi trong Ngân hàng vào một trong 8 Module phỏng vấn
      */
-    com.devready.common.enums.InterviewModule classifyQuestionModule(InterviewQuestionBank question);
+    InterviewModule classifyQuestionModule(InterviewQuestionBank question);
 
     /**
      * Tìm kiếm và phân nhóm câu hỏi theo từng module phù hợp từ Question Bank
      */
-    java.util.Map<com.devready.common.enums.InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
+    Map<InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
             String position,
             String level,
             String topic,
             String cvSkills,
-            java.util.Set<com.devready.common.enums.InterviewModule> enabledModules
+            Set<InterviewModule> enabledModules
     );
+
+    /**
+     * Truy xuất Barem đáp án chuẩn gần nghĩa nhất từ Ngân hàng câu hỏi bằng Hybrid RAG (TF-IDF Cosine + Keyword Overlap)
+     */
+    default Optional<InterviewQuestionBank> retrieveBestGroundTruthByRag(String position, String questionText) {
+        return Optional.empty();
+    }
 }

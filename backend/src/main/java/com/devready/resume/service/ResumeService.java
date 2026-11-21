@@ -1,6 +1,8 @@
 package com.devready.resume.service;
 
+import com.devready.ai.cv.dto.CvStructuredContentDto;
 import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.request.ReEvaluateCvRequest;
 import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.dto.response.CvDataResponse;
 import com.devready.resume.dto.response.CvResponse;
@@ -27,9 +29,9 @@ public interface ResumeService {
 
     void deleteCv(UUID candidateId, UUID cvId);
 
-    com.devready.ai.cv.dto.CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId);
+    CvStructuredContentDto getStructuredCv(UUID candidateId, UUID cvId);
 
-    com.devready.ai.cv.dto.CvStructuredContentDto updateStructuredCv(UUID candidateId, UUID cvId, com.devready.ai.cv.dto.CvStructuredContentDto structuredContent);
+    CvStructuredContentDto updateStructuredCv(UUID candidateId, UUID cvId, CvStructuredContentDto structuredContent);
 
-    CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, com.devready.resume.dto.request.ReEvaluateCvRequest request);
+    CvAnalysisResponse reEvaluateStructuredCv(UUID candidateId, UUID cvId, ReEvaluateCvRequest request);
 }

@@ -13,7 +13,7 @@ public class EvaluateCvRequest {
     @NotBlank(message = "Vui lòng chọn vị trí mục tiêu (ví dụ: Frontend Developer, Backend Developer)")
     private String targetPosition;
 
-    @NotBlank(message = "Vui lòng chọn cấp bậc (ví dụ: Intern, Fresher, Junior, Middle)")
+    @NotBlank(message = "Vui lòng chọn cấp bậc (ví dụ: Intern, Fresher)")
     private String targetLevel;
 
     private String targetTechStack;

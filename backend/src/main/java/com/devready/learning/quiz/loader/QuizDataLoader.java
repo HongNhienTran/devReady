@@ -4,6 +4,8 @@ import com.devready.common.enums.Position;
 import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.entity.QuizOption;
 import com.devready.learning.quiz.entity.QuizQuestion;
+import com.devready.learning.quiz.repository.QuizAttemptAnswerRepository;
+import com.devready.learning.quiz.repository.QuizAttemptRepository;
 import com.devready.learning.quiz.repository.QuizOptionRepository;
 import com.devready.learning.quiz.repository.QuizQuestionRepository;
 import com.devready.learning.quiz.repository.QuizRepository;
@@ -39,8 +41,8 @@ public class QuizDataLoader implements ApplicationRunner {
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository questionRepository;
     private final QuizOptionRepository optionRepository;
-    private final com.devready.learning.quiz.repository.QuizAttemptRepository attemptRepository;
-    private final com.devready.learning.quiz.repository.QuizAttemptAnswerRepository attemptAnswerRepository;
+    private final QuizAttemptRepository attemptRepository;
+    private final QuizAttemptAnswerRepository attemptAnswerRepository;
     private final ObjectMapper objectMapper;
 
     @Override

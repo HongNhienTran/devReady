@@ -43,19 +43,26 @@ export const ResumeSectionSummary: React.FC<Props> = ({ data, onChange }) => {
   };
 
   return (
-    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
-        <div className="flex items-center gap-2.5">
-          <FileText className="w-4.5 h-4.5 text-slate-700 dark:text-slate-300 stroke-[2.2]" />
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
-            Tóm Tắt Nghề Nghiệp (Summary)
-          </h3>
+    <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] space-y-5">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 flex items-center justify-center shrink-0">
+            <FileText className="w-4.5 h-4.5 stroke-[2.2]" />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
+              Tóm tắt nghề nghiệp (Summary)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Đoạn giới thiệu ngắn gọn giúp nhà tuyển dụng và ATS nắm bắt nhanh thế mạnh
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={handleInsertTemplate}
-          className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 flex items-center gap-1 hover:underline cursor-pointer"
+          className="px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 flex items-center gap-1.5 cursor-pointer shrink-0 transition"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Gợi ý mẫu AI</span>

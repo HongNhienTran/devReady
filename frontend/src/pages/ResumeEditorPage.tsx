@@ -10,6 +10,7 @@ import { ResumeSectionExperience } from '@/components/resume/editor/ResumeSectio
 import { ResumeSectionEducation } from '@/components/resume/editor/ResumeSectionEducation';
 import { ResumeAiCopilotPanel } from '@/components/resume/editor/ResumeAiCopilotPanel';
 import { ResumePdfPreview } from '@/components/resume/editor/ResumePdfPreview';
+import { formatPositionToVietnamese } from '@/utils/positionUtils';
 import { ArrowLeft, Save, Eye, Edit3, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const ResumeEditorPage: React.FC = () => {
@@ -297,77 +298,81 @@ export const ResumeEditorPage: React.FC = () => {
       </div>
 
       {/* Top Bar Header Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-7 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         
         {/* Left: Title & Target Info */}
-        <div className="space-y-1">
-          <div className="flex items-center flex-wrap gap-2.5">
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              Chỉnh Sửa & Tối Ưu CV Trực Tiếp
+        <div className="space-y-2.5">
+          <div className="flex items-center flex-wrap gap-3">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+              CV Studio — Tối Ưu &amp; Chỉnh Sửa
             </h1>
             {currentAnalysis && (
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                {currentAnalysis.targetPosition} ({currentAnalysis.targetLevel})
+              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                {formatPositionToVietnamese(currentAnalysis.targetPosition)} • {currentAnalysis.targetLevel}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="h-1 w-24 rounded-full bg-gradient-to-r from-primary via-violet-500 to-cyan-500" />
+          <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
             Chỉnh sửa nội dung từng phần, áp dụng gợi ý chuẩn Google XYZ và xem trước bản in khổ A4
           </p>
         </div>
 
-        {/* Center: Tab Switcher */}
-        <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start md:self-auto border border-slate-200/60 dark:border-slate-700/60">
-          <button
-            type="button"
-            onClick={() => setActiveTab('edit')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              activeTab === 'edit'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Nội Dung & Trợ Lý ATS</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('preview')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              activeTab === 'preview'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Bản In A4 (ATS Preview)</span>
-          </button>
-        </div>
-
-        {/* Right: Status & Save */}
-        <div className="flex items-center gap-3">
-          <div className="text-xs">
-            {hasUnsavedChanges ? (
-              <span className="text-amber-600 dark:text-amber-400 font-medium">
-                ● Thay đổi chưa lưu
-              </span>
-            ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Đã lưu</span>
-              </span>
-            )}
+        {/* Center & Right Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 shrink-0">
+          {/* Tab Switcher */}
+          <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start sm:self-auto border border-slate-200/80 dark:border-slate-700/80">
+            <button
+              type="button"
+              onClick={() => setActiveTab('edit')}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
+                activeTab === 'edit'
+                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Nội Dung &amp; Trợ Lý ATS</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('preview')}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
+                activeTab === 'preview'
+                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Eye className="w-4 h-4" />
+              <span>Bản In A4</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={handleSave}
-            className="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Đang lưu...' : 'Lưu nội dung'}</span>
-          </button>
+          {/* Right: Status & Save */}
+          <div className="flex items-center gap-3">
+            <div className="text-xs font-bold">
+              {hasUnsavedChanges ? (
+                <span className="text-amber-600 dark:text-amber-400">
+                  ● Chưa lưu
+                </span>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Đã lưu</span>
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={handleSave}
+              className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] transition flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? 'Đang lưu...' : 'Lưu nội dung'}</span>
+            </button>
+          </div>
         </div>
 
       </div>
@@ -396,7 +401,7 @@ export const ResumeEditorPage: React.FC = () => {
           </p>
         </div>
       ) : activeTab === 'preview' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 shadow-xs">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-6 sm:p-10 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)]">
           <ResumePdfPreview data={structuredData} />
         </div>
       ) : (
@@ -419,7 +424,7 @@ export const ResumeEditorPage: React.FC = () => {
 
           {/* Right Column (5 cols): AI Copilot Panel (Sticky) */}
           <div className="lg:col-span-5 sticky top-24">
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+            <div className="rounded-2xl border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)]">
               <ResumeAiCopilotPanel
                 analysis={currentAnalysis}
                 structuredData={structuredData}

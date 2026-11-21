@@ -34,3 +34,5 @@ public class Candidate {
     @Column(name = "reengagement_sent_at")
     private Instant reengagementSentAt;
 }
+
+

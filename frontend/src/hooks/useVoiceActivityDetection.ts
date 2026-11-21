@@ -64,6 +64,11 @@ export const useVoiceActivityDetection = ({
   const silenceStartTimestampRef = useRef<number | null>(null);
   const onSilenceCompleteRef = useRef(onSilenceComplete);
 
+  // Bộ lọc tiếng ồn môi trường tự thích ứng (Adaptive Noise Floor) & chống xung nhiễu ngắn (Debounce)
+  const noiseFloorRef = useRef<number>(8);
+  const loudSinceTimestampRef = useRef<number | null>(null);
+  const lastVolumeResetTranscriptLenRef = useRef<number>(-1);
+
   useEffect(() => {
     onSilenceCompleteRef.current = onSilenceComplete;
   }, [onSilenceComplete]);
@@ -84,6 +89,8 @@ export const useVoiceActivityDetection = ({
       hasSpokenRef.current = false;
       setHasCandidateSpoken(false);
       lastTranscriptRef.current = '';
+      loudSinceTimestampRef.current = null;
+      lastVolumeResetTranscriptLenRef.current = -1;
       resetSilenceTimer();
     } else {
       if (!hasSpokenRef.current && transcriptText.trim().length > 3) {
@@ -96,34 +103,63 @@ export const useVoiceActivityDetection = ({
   // Nếu bị disabled (ví dụ AI đang nói hoặc đang nộp), dọn dẹp timer
   useEffect(() => {
     if (!enabled) {
+      loudSinceTimestampRef.current = null;
       resetSilenceTimer();
     }
   }, [enabled, resetSilenceTimer]);
 
-  // Vòng lặp giám sát âm thanh và nhận diện ngừng nói
+  // Vòng lặp giám sát âm thanh và nhận diện ngừng nói có lọc tiếng gió / tiếng quạt
   useEffect(() => {
     if (!enabled) return;
 
-    const isSpeakingByVolume = micVolume > volumeThreshold;
-    const isTranscriptGrowing = transcriptText.length > lastTranscriptRef.current.length;
+    const now = Date.now();
+    const trimmedLen = transcriptText.trim().length;
+    const isTranscriptGrowing = trimmedLen > lastTranscriptRef.current.trim().length;
 
     if (isTranscriptGrowing) {
       lastTranscriptRef.current = transcriptText;
       hasSpokenRef.current = true;
       setHasCandidateSpoken(true);
+      // Khi có chữ mới nhận diện từ STT, cho phép reset bộ đếm bình thường
+      lastVolumeResetTranscriptLenRef.current = -1;
+    } else {
+      // Cập nhật nền tiếng ồn môi trường (quạt/gió đều) khi không có chữ mới
+      if (micVolume < noiseFloorRef.current + 18) {
+        noiseFloorRef.current = Math.min(28, Math.max(4, noiseFloorRef.current * 0.95 + micVolume * 0.05));
+      }
     }
 
-    if (isSpeakingByVolume || isTranscriptGrowing) {
-      // Ứng viên đang cất tiếng nói -> HỦY BỎ ĐẾM NGƯỢC NGAY LẬP TỨC (Chống ngắt lời oan)
+    // Ngưỡng giọng nói thực tế phải vượt trên nền tiếng ồn môi trường tối thiểu 14 đơn vị
+    const effectiveThreshold = Math.max(volumeThreshold, Math.round(noiseFloorRef.current + 14));
+    const isAboveVoiceThreshold = micVolume > effectiveThreshold;
+
+    if (isAboveVoiceThreshold) {
+      if (loudSinceTimestampRef.current === null) {
+        loudSinceTimestampRef.current = now;
+      }
+    } else {
+      loudSinceTimestampRef.current = null;
+    }
+
+    // Chỉ coi là giọng nói thực sự nếu âm lượng vượt ngưỡng liên tục >= 400ms (loại bỏ tiếng gõ phím, tiếng gió thổi thoáng qua)
+    const sustainedVoiceMs = loudSinceTimestampRef.current !== null ? now - loudSinceTimestampRef.current : 0;
+    const isSustainedVoice =
+      sustainedVoiceMs >= 400 &&
+      lastVolumeResetTranscriptLenRef.current !== trimmedLen;
+
+    if (isTranscriptGrowing || isSustainedVoice) {
+      if (isSustainedVoice && !isTranscriptGrowing) {
+        // Đánh dấu đã gia hạn 1 lần tại độ dài câu này; nếu sau đó vẫn không có chữ mới (chỉ là tiếng gió/ồn lớn) thì không reset lặp vô tận
+        lastVolumeResetTranscriptLenRef.current = trimmedLen;
+      }
       if (countdownTimerRef.current || silenceStartTimestampRef.current !== null) {
         resetSilenceTimer();
       }
-    } else {
-      // Âm lượng ở dưới ngưỡng -> Người dùng đang dừng nói / im lặng
-      // Chỉ kích hoạt đếm ngược khi ứng viên đã thực sự nói gì đó (độ dài > 6 ký tự)
+    } else if (!isAboveVoiceThreshold || lastVolumeResetTranscriptLenRef.current === trimmedLen) {
+      // Âm lượng ở dưới ngưỡng (hoặc chỉ là tiếng ồn nền không sinh ra chữ mới) -> Đếm ngược khoảng lặng 8s
       const canStartCountdown =
         hasSpokenRef.current &&
-        transcriptText.trim().length >= 6 &&
+        trimmedLen >= 6 &&
         !countdownTimerRef.current;
 
       if (canStartCountdown) {

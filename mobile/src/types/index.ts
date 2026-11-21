@@ -1,5 +1,5 @@
 export type Role = 'CANDIDATE' | 'RECRUITER' | 'ADMIN';
-export type CandidateLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR';
+export type CandidateLevel = 'INTERN' | 'FRESHER';
 
 export interface User {
   id: string;

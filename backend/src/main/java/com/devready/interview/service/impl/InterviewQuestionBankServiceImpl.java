@@ -1,5 +1,6 @@
 package com.devready.interview.service.impl;
 
+import com.devready.ai.nlp.RagRetriever;
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.common.enums.InterviewModule;
@@ -412,13 +413,83 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             }
         }
 
+        // 4. Re-ranking bằng Hybrid RAG (TF-IDF Cosine + Keyword Overlap) theo ngữ cảnh CV Skills & Vị trí
+        if (result.size() > 1 && skills != null && !skills.isEmpty()) {
+            String ragQuery = String.join(" ", skills) + " " + normalizedPos + " " + (level != null ? level : "");
+            List<RagRetriever.RagDocument<InterviewQuestionBank>> docs = new ArrayList<>(result.size());
+            for (InterviewQuestionBank q : result) {
+                String docText = (q.getCategory() != null ? q.getCategory() : "") + " "
+                        + (q.getTags() != null ? q.getTags() : "") + " "
+                        + (q.getQuestion() != null ? q.getQuestion() : "");
+                docs.add(new RagRetriever.RagDocument<>(
+                        q.getId() != null ? q.getId().toString() : "",
+                        docText,
+                        q
+                ));
+            }
+            List<RagRetriever.ScoredDocument<InterviewQuestionBank>> ranked =
+                    RagRetriever.retrieveTopK(ragQuery, docs, result.size(), 0.0);
+            if (!ranked.isEmpty()) {
+                List<InterviewQuestionBank> reranked = new ArrayList<>(result.size());
+                Set<InterviewQuestionBank> seen = new HashSet<>();
+                for (RagRetriever.ScoredDocument<InterviewQuestionBank> sd : ranked) {
+                    if (seen.add(sd.payload())) {
+                        reranked.add(sd.payload());
+                    }
+                }
+                for (InterviewQuestionBank q : result) {
+                    if (seen.add(q)) {
+                        reranked.add(q);
+                    }
+                }
+                return reranked;
+            }
+        }
+
         return result;
+    }
+
+    @Override
+    public Optional<InterviewQuestionBank> retrieveBestGroundTruthByRag(String position, String questionText) {
+        if (questionText == null || questionText.isBlank()) {
+            return Optional.empty();
+        }
+        String normalizedPos = normalizePositionKey(position);
+        List<InterviewQuestionBank> candidates = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, "CƠ BẢN", null);
+        List<InterviewQuestionBank> mediumCandidates = questionBankRepository.findByPositionAndExactLevelAndSkillKeyword(normalizedPos, "TRUNG BÌNH", null);
+
+        List<InterviewQuestionBank> pool = new ArrayList<>();
+        if (candidates != null) pool.addAll(candidates);
+        if (mediumCandidates != null) pool.addAll(mediumCandidates);
+        if (pool.isEmpty()) {
+            return Optional.empty();
+        }
+
+        List<RagRetriever.RagDocument<InterviewQuestionBank>> docs = new ArrayList<>(pool.size());
+        for (InterviewQuestionBank q : pool) {
+            if (q.getAnswerDetail() == null || q.getAnswerDetail().isBlank()) continue;
+            String docText = (q.getQuestion() != null ? q.getQuestion() : "") + " "
+                    + (q.getCategory() != null ? q.getCategory() : "") + " "
+                    + (q.getTags() != null ? q.getTags() : "");
+            docs.add(new RagRetriever.RagDocument<>(
+                    q.getId() != null ? q.getId().toString() : "",
+                    docText,
+                    q
+            ));
+        }
+
+        List<RagRetriever.ScoredDocument<InterviewQuestionBank>> top =
+                RagRetriever.retrieveTopK(questionText, docs, 1, 0.25);
+        if (!top.isEmpty()) {
+            return Optional.of(top.get(0).payload());
+        }
+        return Optional.empty();
     }
 
     @Override
     public InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, Set<String> excludedQuestions) {
         String normalizedPos = normalizePositionKey(position);
-        String searchLevel = (targetLevel != null && (targetLevel.equalsIgnoreCase("TRUNG BÌNH") || targetLevel.equalsIgnoreCase("JUNIOR") || targetLevel.equalsIgnoreCase("MEDIUM")))
+        String searchLevel = (targetLevel != null && (targetLevel.equalsIgnoreCase("TRUNG BÌNH") || targetLevel.equalsIgnoreCase("FRESHER") || targetLevel.equalsIgnoreCase("INTERMEDIATE") || targetLevel.equalsIgnoreCase("MEDIUM")))
                 ? "TRUNG BÌNH" : "CƠ BẢN";
 
         // 1. Tìm câu hỏi theo đúng vị trí, đúng level và category/keyword

@@ -126,7 +126,7 @@ export const CvEvaluationsPage: React.FC = () => {
     { header: 'Email ứng viên', key: 'candidateEmail' },
     { header: 'Tên File CV', key: 'fileName' },
     { header: 'Vị trí mục tiêu', key: 'targetPosition', formatter: (r) => r.targetPosition || 'N/A' },
-    { header: 'Cấp bậc mục tiêu', key: 'targetLevel', formatter: (r) => r.targetLevel || 'Junior' },
+    { header: 'Cấp bậc mục tiêu', key: 'targetLevel', formatter: (r) => r.targetLevel || 'Fresher' },
     {
       header: 'Điểm ATS (/100)',
       key: 'score',

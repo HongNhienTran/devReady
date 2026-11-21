@@ -2,11 +2,15 @@ package com.devready.interview.service.impl;
 
 import com.devready.ai.interview.InterviewAiEngine;
 import com.devready.ai.interview.dto.AnswerEvaluationResult;
+import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
+import com.devready.ai.interview.dto.QuestionGenerationContext;
+import com.devready.ai.service.AiTool;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
+import com.devready.common.enums.InterviewModule;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.dto.InterviewBlueprintDto;
@@ -14,6 +18,7 @@ import com.devready.interview.dto.request.FinishInterviewRequest;
 import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
+import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewQuestionResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
@@ -28,25 +33,21 @@ import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewQuestionRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.interview.service.ContextualTransitionService;
 import com.devready.interview.service.InterviewQuestionBankService;
+import com.devready.interview.service.InterviewQuestionPlanner;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStateMachine;
 import com.devready.interview.service.InterviewStreamingService;
-import com.devready.interview.service.ContextualTransitionService;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import com.devready.interview.service.QuestionDeduplicator;
+import com.devready.interview.service.TextToSpeechService;
+import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.entity.CvData;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvDataRepository;
 import com.devready.resume.service.ResumeService;
-import com.devready.resume.dto.response.CvAnalysisResponse;
-import com.devready.resume.dto.request.EvaluateCvRequest;
-import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
-import com.devready.ai.interview.dto.QuestionGenerationContext;
-import com.devready.common.enums.InterviewModule;
-import com.devready.interview.service.InterviewQuestionPlanner;
-import com.devready.interview.service.QuestionDeduplicator;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,7 +56,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.devready.interview.service.TextToSpeechService;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -246,6 +248,7 @@ public class InterviewServiceImpl implements InterviewService {
                         .techStacks(matchedTechStacks)
                         .detectedProjects(detectedProjects)
                         .existingQuestionContentsToAvoid(new ArrayList<>(chosenQuestionContents))
+                        .tools(buildInterviewPlanningTools(candidateId, request.getPosition()))
                         .build();
 
                 GeneratedQuestionBatchResult batchResult = aiEngine.generateMissingModuleQuestions(genContext);
@@ -464,16 +467,18 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // === PRE-WARM TTS REDIS: Nạp sẵn giọng đọc vào Redis cho các câu hỏi của phiên phỏng vấn ===
+        // === PRE-WARM TTS REDIS: Nạp sẵn giọng đọc cho 2 câu hỏi đầu tiên để câu #1 phát tức thì không bị nghẽn ===
         if (textToSpeechService != null && !questions.isEmpty()) {
             List<String> questionContents = questions.stream()
+                    .filter(q -> !Boolean.TRUE.equals(q.getIsReserve()))
                     .map(InterviewQuestion::getContent)
                     .filter(c -> c != null && !c.isBlank())
+                    .limit(2)
                     .toList();
             CompletableFuture.runAsync(() -> {
                 for (String qText : questionContents) {
                     try {
-                        textToSpeechService.synthesizeSpeech(qText, null, null, null);
+                        textToSpeechService.synthesizeSpeech(qText, "vi-VN-HoaiMyNeural", null, null);
                     } catch (Exception ex) {
                         log.debug(">>> [TTS Pre-warm] Error caching question: {}", ex.getMessage());
                     }
@@ -579,6 +584,16 @@ public class InterviewServiceImpl implements InterviewService {
                             groundTruthDetail = b.getAnswerDetail();
                             groundTruthCode = b.getCodeExamples();
                             break;
+                        }
+                    }
+
+                    // 2.3 Ưu tiên 3: Truy xuất Barem gần nghĩa nhất qua Hybrid RAG (TF-IDF Cosine + Keyword Overlap)
+                    if ((groundTruthDetail == null || groundTruthDetail.isBlank()) && questionBankService != null) {
+                        Optional<InterviewQuestionBank> ragMatched =
+                                questionBankService.retrieveBestGroundTruthByRag(session.getPosition(), qContent);
+                        if (ragMatched.isPresent()) {
+                            groundTruthDetail = ragMatched.get().getAnswerDetail();
+                            groundTruthCode = ragMatched.get().getCodeExamples();
                         }
                     }
                 }
@@ -1177,13 +1192,13 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional(readOnly = true)
-    public com.devready.interview.dto.response.InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position) {
+    public InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position) {
         List<InterviewSession> allSessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
         String filterPos = (position != null && !position.isBlank() && !"ALL".equalsIgnoreCase(position.trim()))
                 ? position.trim() : null;
 
         if (allSessions.isEmpty()) {
-            return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+            return InterviewProgressionResponse.builder()
                     .selectedPosition(filterPos != null ? filterPos : "ALL")
                     .availablePositions(Collections.emptyList())
                     .totalSessions(0)
@@ -1231,7 +1246,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .toList();
 
         if (matchedSessions.isEmpty()) {
-            return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+            return InterviewProgressionResponse.builder()
                     .selectedPosition(filterPos != null ? filterPos : "ALL")
                     .availablePositions(availablePositions)
                     .totalSessions(0)
@@ -1251,7 +1266,7 @@ public class InterviewServiceImpl implements InterviewService {
 
         List<InterviewSession> sessionsForStats = !realEvaluatedSessions.isEmpty() ? realEvaluatedSessions : matchedSessions;
 
-        List<com.devready.interview.dto.response.InterviewProgressionResponse.SessionTimelinePoint> timeline = new ArrayList<>();
+        List<InterviewProgressionResponse.SessionTimelinePoint> timeline = new ArrayList<>();
         double totalOverall = 0.0;
         double highest = 0.0;
         int hireCount = 0;
@@ -1279,7 +1294,7 @@ public class InterviewServiceImpl implements InterviewService {
                 }
             }
 
-            timeline.add(com.devready.interview.dto.response.InterviewProgressionResponse.SessionTimelinePoint.builder()
+            timeline.add(InterviewProgressionResponse.SessionTimelinePoint.builder()
                     .sessionId(s.getId())
                     .sessionIndex(i + 1)
                     .position(s.getPosition())
@@ -1348,7 +1363,7 @@ public class InterviewServiceImpl implements InterviewService {
                     .forEach(persistentStrengths::add);
         }
 
-        return com.devready.interview.dto.response.InterviewProgressionResponse.builder()
+        return InterviewProgressionResponse.builder()
                 .selectedPosition(filterPos != null ? filterPos : "ALL")
                 .availablePositions(availablePositions)
                 .totalSessions(sessionsForStats.size())
@@ -2069,5 +2084,54 @@ public class InterviewServiceImpl implements InterviewService {
             sb.append(b.getCodeExamples().trim());
         }
         return sb.toString();
+    }
+
+    /**
+     * Kết nối dữ liệu DB vào các hàm {@code @Tool} được định nghĩa tập trung trong {@link AiTool}.
+     */
+    private List<AiTool> buildInterviewPlanningTools(UUID candidateId, String position) {
+        return AiTool.createInterviewTools(
+                () -> fetchCandidatePastWeaknessesJson(candidateId),
+                topicQuery -> fetchQuestionBankRubricJson(position, topicQuery)
+        );
+    }
+
+    private String fetchCandidatePastWeaknessesJson(UUID candidateId) {
+        if (candidateId == null || sessionRepository == null || reportRepository == null) {
+            return "{\"weaknesses\": []}";
+        }
+        List<UUID> recentSessionIds = Optional.ofNullable(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId))
+                .orElse(Collections.emptyList())
+                .stream()
+                .map(InterviewSession::getId)
+                .filter(Objects::nonNull)
+                .limit(5)
+                .toList();
+        if (recentSessionIds.isEmpty()) {
+            return "{\"weaknesses\": []}";
+        }
+        List<String> pastWeaknesses = Optional.ofNullable(reportRepository.findBySessionIdIn(recentSessionIds))
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(r -> r != null && r.getOverallScore() != null && r.getOverallScore() > 0)
+                .flatMap(r -> readJsonList(r.getWeaknesses()).stream())
+                .filter(w -> !isNonSkillOrEmptyDiagnostic(w))
+                .distinct()
+                .limit(4)
+                .toList();
+        return writeJsonString(Map.of("weaknesses", pastWeaknesses));
+    }
+
+    private String fetchQuestionBankRubricJson(String position, String topicQuery) {
+        if (questionBankService == null || topicQuery == null || topicQuery.isBlank()) {
+            return "{}";
+        }
+        return questionBankService.retrieveBestGroundTruthByRag(position, topicQuery)
+                .map(q -> writeJsonString(Map.of(
+                        "referenceQuestion", Objects.requireNonNullElse(q.getQuestion(), ""),
+                        "category", Objects.requireNonNullElse(q.getCategory(), ""),
+                        "expectedAnswerSummary", Objects.requireNonNullElse(q.getAnswerDetail(), "")
+                )))
+                .orElse("{}");
     }
 }

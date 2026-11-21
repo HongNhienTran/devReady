@@ -4,62 +4,76 @@
  */
 
 export const FLASHCARD_POSITION_VI_MAP: Record<string, string> = {
-  FRONTEND_DEVELOPER: 'Lập trình viên Frontend',
-  BACKEND_DEVELOPER: 'Lập trình viên Backend',
-  FULLSTACK_DEVELOPER: 'Lập trình viên Fullstack',
-  MOBILE_DEVELOPER: 'Lập trình viên Mobile',
-  DEVOPS_ENGINEER: 'Kỹ sư DevOps',
-  DATA_ENGINEER: 'Kỹ sư Dữ liệu',
-  AI_ENGINEER: 'Kỹ sư AI',
-  QA_AUTOMATION: 'Kỹ sư QA Tự động',
-  QA_QC_ENGINEER: 'Kỹ sư QA / QC',
+  FRONTEND_DEVELOPER: 'Frontend Developer',
+  BACKEND_DEVELOPER: 'Backend Developer',
+  FULLSTACK_DEVELOPER: 'Fullstack Developer',
+  MOBILE_DEVELOPER: 'Mobile Developer',
+  DEVOPS_ENGINEER: 'DevOps / Cloud Engineer',
+  DATA_ENGINEER: 'Data Engineer',
+  AI_ENGINEER: 'AI / Machine Learning Engineer',
+  QA_AUTOMATION: 'QA / Automation Tester',
   ALL: 'Tất cả vị trí',
-  OTHER: 'Khác',
 };
 
 export const POSITION_VI_MAP = FLASHCARD_POSITION_VI_MAP;
 
 /**
- * Chuyển đổi mã Position enum (VD: 'FRONTEND_DEVELOPER') sang tên tiếng Việt có ngữ nghĩa tự nhiên.
- * Tránh hiển thị dạng mã UPPERCASE thô ráp trên giao diện.
+ * Chuẩn hóa chuỗi vị trí bất kỳ (tên tiếng Anh, tiếng Việt hoặc mã Enum) về đúng 1 trong 8 mã Enum Position chuẩn.
+ * Trả về chuỗi rỗng '' nếu không khớp với vị trí nào.
+ */
+export function normalizeToPositionEnum(rawPosition?: string | null): string {
+  if (!rawPosition) return '';
+  const clean = rawPosition.trim().toUpperCase();
+  if (!clean || clean === 'ALL') return '';
+
+  if (FLASHCARD_POSITION_VI_MAP[clean]) {
+    return clean;
+  }
+
+  if (clean.includes('FRONTEND') || clean.includes('FRONT_END') || clean.includes('FRONT-END')) {
+    return 'FRONTEND_DEVELOPER';
+  }
+  if (clean.includes('BACKEND') || clean.includes('BACK_END') || clean.includes('BACK-END')) {
+    return 'BACKEND_DEVELOPER';
+  }
+  if (clean.includes('FULLSTACK') || clean.includes('FULL_STACK') || clean.includes('FULL-STACK')) {
+    return 'FULLSTACK_DEVELOPER';
+  }
+  if (clean.includes('MOBILE') || clean.includes('ANDROID') || clean.includes('IOS') || clean.includes('FLUTTER')) {
+    return 'MOBILE_DEVELOPER';
+  }
+  if (clean.includes('DEVOPS') || clean.includes('CLOUD')) {
+    return 'DEVOPS_ENGINEER';
+  }
+  if (clean.includes('DATA')) {
+    return 'DATA_ENGINEER';
+  }
+  if (clean.includes('AI') || clean.includes('MACHINE LEARNING') || clean.includes('KỸ SƯ AI')) {
+    return 'AI_ENGINEER';
+  }
+  if (clean.includes('QA') || clean.includes('QC') || clean.includes('TEST')) {
+    return 'QA_AUTOMATION';
+  }
+
+  return '';
+}
+
+/**
+ * Chuyển đổi mã Position enum (VD: 'FRONTEND_DEVELOPER') sang nhãn hiển thị chuẩn đồng nhất với trang Phỏng vấn.
  */
 export function formatPositionToVietnamese(position?: string): string {
   if (!position) return 'Chung cho mọi vị trí';
 
-  const cleanKey = position.trim().toUpperCase();
+  const norm = normalizeToPositionEnum(position);
+  if (norm && FLASHCARD_POSITION_VI_MAP[norm]) {
+    return FLASHCARD_POSITION_VI_MAP[norm];
+  }
 
-  // Kiểm tra bảng map trực tiếp
+  const cleanKey = position.trim().toUpperCase();
   if (FLASHCARD_POSITION_VI_MAP[cleanKey]) {
     return FLASHCARD_POSITION_VI_MAP[cleanKey];
   }
 
-  // Khớp theo từ khóa thông dụng nếu có biến thể từ backend
-  if (cleanKey.includes('FRONTEND') || cleanKey.includes('FRONT_END')) {
-    return 'Lập trình viên Frontend';
-  }
-  if (cleanKey.includes('BACKEND') || cleanKey.includes('BACK_END')) {
-    return 'Lập trình viên Backend';
-  }
-  if (cleanKey.includes('FULLSTACK') || cleanKey.includes('FULL_STACK')) {
-    return 'Lập trình viên Fullstack';
-  }
-  if (cleanKey.includes('MOBILE') || cleanKey.includes('ANDROID') || cleanKey.includes('IOS')) {
-    return 'Lập trình viên Mobile';
-  }
-  if (cleanKey.includes('DEVOPS') || cleanKey.includes('CLOUD')) {
-    return 'Kỹ sư DevOps';
-  }
-  if (cleanKey.includes('DATA')) {
-    return 'Kỹ sư Dữ liệu';
-  }
-  if (cleanKey.includes('AI') || cleanKey.includes('ML')) {
-    return 'Kỹ sư AI';
-  }
-  if (cleanKey.includes('QA') || cleanKey.includes('TEST')) {
-    return 'Kỹ sư QA / QC';
-  }
-
-  // Fallback định dạng chữ hoa đầu từ: 'JAVA_DEV' -> 'Java Dev'
   return position
     .split('_')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
@@ -67,20 +81,18 @@ export function formatPositionToVietnamese(position?: string): string {
 }
 
 /**
- * Danh sách vị trí chuẩn cho dropdown bộ lọc / lựa chọn tại phân hệ Flashcard & Quiz
+ * Danh sách 8 vị trí chuẩn đồng nhất với trang Luyện phỏng vấn cho dropdown bộ lọc tại phân hệ Flashcard & Quiz
  */
 export const FLASHCARD_POSITION_OPTIONS = [
   { value: 'ALL', label: 'Tất cả vị trí' },
-  { value: 'BACKEND_DEVELOPER', label: 'Lập trình viên Backend' },
-  { value: 'FRONTEND_DEVELOPER', label: 'Lập trình viên Frontend' },
-  { value: 'FULLSTACK_DEVELOPER', label: 'Lập trình viên Fullstack' },
-  { value: 'MOBILE_DEVELOPER', label: 'Lập trình viên Mobile' },
-  { value: 'DEVOPS_ENGINEER', label: 'Kỹ sư DevOps' },
-  { value: 'DATA_ENGINEER', label: 'Kỹ sư Dữ liệu' },
-  { value: 'AI_ENGINEER', label: 'Kỹ sư AI' },
-  { value: 'QA_AUTOMATION', label: 'Kỹ sư QA Tự động' },
-  { value: 'QA_QC_ENGINEER', label: 'Kỹ sư QA / QC' },
-  { value: 'OTHER', label: 'Khác' },
+  { value: 'FRONTEND_DEVELOPER', label: 'Frontend Developer' },
+  { value: 'BACKEND_DEVELOPER', label: 'Backend Developer' },
+  { value: 'FULLSTACK_DEVELOPER', label: 'Fullstack Developer' },
+  { value: 'MOBILE_DEVELOPER', label: 'Mobile Developer' },
+  { value: 'DEVOPS_ENGINEER', label: 'DevOps / Cloud Engineer' },
+  { value: 'DATA_ENGINEER', label: 'Data Engineer' },
+  { value: 'AI_ENGINEER', label: 'AI / Machine Learning Engineer' },
+  { value: 'QA_AUTOMATION', label: 'QA / Automation Tester' },
 ];
 
 export const POSITION_OPTIONS = FLASHCARD_POSITION_OPTIONS;

@@ -1,8 +1,10 @@
 package com.devready.resume.controller;
 
+import com.devready.ai.cv.dto.CvStructuredContentDto;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
 import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.request.ReEvaluateCvRequest;
 import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.dto.response.CvDataResponse;
 import com.devready.resume.dto.response.CvResponse;
@@ -105,20 +107,20 @@ public class ResumeController {
     @GetMapping("/{id}/structured")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy nội dung cấu trúc của CV để hiển thị trong Trình chỉnh sửa trực tiếp (Live CV Editor)")
-    public ResponseEntity<ApiResponse<com.devready.ai.cv.dto.CvStructuredContentDto>> getStructuredCv(@PathVariable("id") UUID cvId) {
+    public ResponseEntity<ApiResponse<CvStructuredContentDto>> getStructuredCv(@PathVariable("id") UUID cvId) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        com.devready.ai.cv.dto.CvStructuredContentDto response = resumeService.getStructuredCv(currentUserId, cvId);
+        CvStructuredContentDto response = resumeService.getStructuredCv(currentUserId, cvId);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
     @PutMapping("/{id}/structured")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Cập nhật và lưu nội dung CV đã chỉnh sửa từ Trình chỉnh sửa trực tiếp")
-    public ResponseEntity<ApiResponse<com.devready.ai.cv.dto.CvStructuredContentDto>> updateStructuredCv(
+    public ResponseEntity<ApiResponse<CvStructuredContentDto>> updateStructuredCv(
             @PathVariable("id") UUID cvId,
-            @RequestBody com.devready.ai.cv.dto.CvStructuredContentDto structuredContent) {
+            @RequestBody CvStructuredContentDto structuredContent) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        com.devready.ai.cv.dto.CvStructuredContentDto response = resumeService.updateStructuredCv(currentUserId, cvId, structuredContent);
+        CvStructuredContentDto response = resumeService.updateStructuredCv(currentUserId, cvId, structuredContent);
         return ResponseEntity.ok(ApiResponse.ok(response, "Đã lưu nội dung CV thành công"));
     }
 
@@ -127,7 +129,7 @@ public class ResumeController {
     @Operation(summary = "Chấm điểm lại CV trực tiếp sau khi chỉnh sửa hoặc áp dụng gợi ý của AI")
     public ResponseEntity<ApiResponse<CvAnalysisResponse>> reEvaluateResume(
             @PathVariable("id") UUID cvId,
-            @Valid @RequestBody com.devready.resume.dto.request.ReEvaluateCvRequest request) {
+            @Valid @RequestBody ReEvaluateCvRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         CvAnalysisResponse response = resumeService.reEvaluateStructuredCv(currentUserId, cvId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Chấm điểm lại CV thành công"));

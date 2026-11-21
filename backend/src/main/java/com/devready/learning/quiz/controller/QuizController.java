@@ -7,6 +7,7 @@ import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
 import com.devready.learning.quiz.dto.response.QuizResponse;
+import com.devready.learning.quiz.loader.QuizDataLoader;
 import com.devready.learning.quiz.service.QuizService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,7 +39,7 @@ import java.util.List;
 public class QuizController {
 
     private final QuizService quizService;
-    private final com.devready.learning.quiz.loader.QuizDataLoader quizDataLoader;
+    private final QuizDataLoader quizDataLoader;
 
     @GetMapping
     @Operation(summary = "Lấy danh sách Quiz với bộ lọc theo Vị trí, Topic, Level và Từ khóa")

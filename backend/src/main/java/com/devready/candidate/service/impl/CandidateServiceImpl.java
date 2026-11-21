@@ -5,6 +5,7 @@ import com.devready.auth.repository.UserRepository;
 import com.devready.candidate.dto.request.SetCareerGoalRequest;
 import com.devready.candidate.dto.request.UpdateProfileRequest;
 import com.devready.candidate.dto.response.CandidateProfileResponse;
+import com.devready.candidate.dto.response.MatchScoreBreakdownResponse;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
@@ -99,13 +100,13 @@ public class CandidateServiceImpl implements CandidateService {
     @Override
     @Transactional(readOnly = true)
     public Integer calculateMatchScore(UUID candidateId, Position positionGoal) {
-        com.devready.candidate.dto.response.MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(candidateId, positionGoal);
+        MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(candidateId, positionGoal);
         return breakdown != null ? breakdown.getOverallScore() : null;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public com.devready.candidate.dto.response.MatchScoreBreakdownResponse calculateMatchScoreBreakdown(UUID candidateId, Position positionGoal) {
+    public MatchScoreBreakdownResponse calculateMatchScoreBreakdown(UUID candidateId, Position positionGoal) {
         if (candidateId == null || positionGoal == null) {
             return null;
         }
@@ -166,7 +167,7 @@ public class CandidateServiceImpl implements CandidateService {
             evaluationSummary = "Khoảng cách giữa kỹ năng hiện tại và chuẩn vị trí còn khá lớn. Hãy tối ưu lại CV theo chuẩn ATS và luyện tập phỏng vấn thường xuyên.";
         }
 
-        return com.devready.candidate.dto.response.MatchScoreBreakdownResponse.builder()
+        return MatchScoreBreakdownResponse.builder()
                 .overallScore(scoreRounded)
                 .cvScore(cvScore != null ? Math.round(cvScore * 10.0f) / 10.0f : null)
                 .interviewScore(interviewScore != null ? Math.round(interviewScore * 10.0) / 10.0 : null)
@@ -190,7 +191,7 @@ public class CandidateServiceImpl implements CandidateService {
                 : "/devie.svg";
 
         Position positionGoal = candidate != null ? candidate.getPositionGoal() : null;
-        com.devready.candidate.dto.response.MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(user.getId(), positionGoal);
+        MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(user.getId(), positionGoal);
         Integer matchScore = breakdown != null ? breakdown.getOverallScore() : null;
 
         return CandidateProfileResponse.builder()

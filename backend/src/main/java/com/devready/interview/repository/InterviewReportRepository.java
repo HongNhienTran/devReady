@@ -19,9 +19,6 @@ public interface InterviewReportRepository extends JpaRepository<InterviewReport
     @Query("SELECT r FROM InterviewReport r WHERE r.session.id IN :sessionIds")
     List<InterviewReport> findBySessionIdIn(@Param("sessionIds") Collection<UUID> sessionIds);
 
-    @Query("SELECT AVG(r.overallScore) FROM InterviewReport r WHERE r.overallScore IS NOT NULL")
-    Double getAverageOverallScore();
-
     @Query(value = "SELECT " +
             "COALESCE(AVG(overall_score), 0) as avg_overall, " +
             "COALESCE(AVG(technical_score), 0) as avg_technical, " +

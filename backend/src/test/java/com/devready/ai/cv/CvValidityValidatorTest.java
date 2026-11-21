@@ -72,7 +72,7 @@ class CvValidityValidatorTest {
     @DisplayName("CV ứng viên chuẩn có đầy đủ 5/5 phân mục và trong giới hạn 200-1000 từ phải hợp lệ")
     void testValidate_StandardCv_ReturnsValid() {
         String standardCv = """
-                NGUYỄN VĂN AN - SENIOR JAVA BACKEND DEVELOPER
+                NGUYỄN VĂN AN - FRESHER JAVA BACKEND DEVELOPER
                 Email: nguyenvanan.dev@gmail.com | Số điện thoại: 0912345678 | Địa chỉ: Cầu Giấy, Hà Nội
                 LinkedIn: linkedin.com/in/nguyenvanan-dev | GitHub: github.com/nguyenvanan-dev | Portfolio: annguyen.dev
 
@@ -122,7 +122,7 @@ class CvValidityValidatorTest {
     void testValidate_MissingOneLandmark_ReturnsInvalid() {
         // CV đủ từ (trên 400 từ) nhưng THIẾU phân mục Education
         String cvMissingEducation = """
-                NGUYỄN VĂN AN - SENIOR JAVA BACKEND DEVELOPER
+                NGUYỄN VĂN AN - FRESHER JAVA BACKEND DEVELOPER
                 Email: nguyenvanan.dev@gmail.com | Số điện thoại: 0912345678 | Địa chỉ: Cầu Giấy, Hà Nội
                 LinkedIn: linkedin.com/in/nguyenvanan-dev | GitHub: github.com/nguyenvanan-dev
 
@@ -163,7 +163,7 @@ class CvValidityValidatorTest {
     void testValidate_MissingSummary_ReturnsInvalid() {
         // CV đủ từ, có Contact + Skills + Projects + Education nhưng THIẾU Summary
         String cvMissingSummary = """
-                NGUYỄN VĂN AN - SENIOR JAVA BACKEND DEVELOPER
+                NGUYỄN VĂN AN - FRESHER JAVA BACKEND DEVELOPER
                 Email: nguyenvanan.dev@gmail.com | Số điện thoại: 0912345678 | Địa chỉ: Cầu Giấy, Hà Nội
                 LinkedIn: linkedin.com/in/nguyenvanan-dev | GitHub: github.com/nguyenvanan-dev
 
@@ -270,7 +270,7 @@ class CvValidityValidatorTest {
         // Nhân bản nội dung để vượt quá 1000 từ
         StringBuilder longCvBuilder = new StringBuilder();
         longCvBuilder.append("""
-                NGUYỄN VĂN AN - SENIOR JAVA ARCHITECT
+                NGUYỄN VĂN AN - FRESHER JAVA BACKEND DEVELOPER
                 Email: an.nguyen@gmail.com | Điện thoại: 0912345678 | Địa chỉ: Hà Nội
                 GitHub: github.com/an-dev | LinkedIn: linkedin.com/in/an-dev
 

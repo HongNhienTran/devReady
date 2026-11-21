@@ -31,6 +31,8 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -39,7 +41,7 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class TextToSpeechServiceImpl implements TextToSpeechService {
 
-    private static final String DEFAULT_VI_VOICE = "bilingual";
+    private static final String DEFAULT_VI_VOICE = "vi-VN-HoaiMyNeural";
     private static final String DEFAULT_EN_VOICE = "en-US-AriaNeural";
 
     private static final Pattern VIETNAMESE_PATTERN = Pattern.compile(
@@ -64,6 +66,9 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
                 }
             }
     );
+
+    // Chống bắn trùng request TTS đồng thời cho cùng một câu hỏi giữa Pre-warm và Frontend
+    private final Map<String, CompletableFuture<byte[]>> inFlightSyntheses = new ConcurrentHashMap<>();
 
     private Path scriptPath;
     private Path serverScriptPath;
@@ -136,7 +141,8 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
         if (serverScriptPath != null && Files.exists(serverScriptPath)) {
             try {
                 ProcessBuilder pb = new ProcessBuilder("python", serverScriptPath.toString());
-                pb.redirectErrorStream(true);
+                pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                pb.redirectError(ProcessBuilder.Redirect.DISCARD);
                 this.serverProcess = pb.start();
                 log.info(">>> [TTS Daemon] Started high-speed TTS server daemon on 127.0.0.1:5050");
             } catch (Exception ex) {
@@ -151,7 +157,7 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Văn bản cần đọc không được để trống");
         }
 
-        // 1. Chuẩn hóa triệt để tiếng Anh và các thuật ngữ IT
+        // 1. Chuẩn hóa văn bản và đồng bộ khóa voice giữa Pre-warm Backend và Frontend
         String normalizedText = ItSpeechNormalizer.normalize(text);
         String resolvedVoice = resolveOptimalVoice(normalizedText, voice);
         String resolvedRate = (rate != null && !rate.isBlank()) ? rate.trim() : "+0%";
@@ -173,7 +179,7 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
                 String base64Data = redisTemplate.opsForValue().get(redisKey);
                 if (base64Data != null && !base64Data.isBlank()) {
                     byte[] decoded = Base64.getDecoder().decode(base64Data);
-                    audioCache.put(cacheKey, decoded); // nạp lại vào RAM L1
+                    audioCache.put(cacheKey, decoded);
                     log.info(">>> [TTS] Redis L2 Cache HIT for key {} ({} bytes, ~5ms)", redisKey, decoded.length);
                     return decoded;
                 }
@@ -182,32 +188,60 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
             }
         }
 
-        // 4. Ưu tiên gọi Daemon Server trong RAM (tốc độ siêu nhanh ~0.4s, loại bỏ 100% chi phí khởi động Python)
-        byte[] audioBytes = callDaemonServer(normalizedText, resolvedVoice, resolvedRate, resolvedPitch);
-        if (audioBytes == null || audioBytes.length == 0) {
-            // Fallback an toàn sang tiến trình CLI độc lập
-            audioBytes = executeEdgeTtsProcess(normalizedText, resolvedVoice, resolvedRate, resolvedPitch);
+        // 4. Hợp nhất các request đang tổng hợp cùng một câu hỏi (tránh gọi trùng 2 lần vào Python)
+        CompletableFuture<byte[]> existingFuture = inFlightSyntheses.get(cacheKey);
+        if (existingFuture != null) {
+            try {
+                byte[] sharedResult = existingFuture.get(12, TimeUnit.SECONDS);
+                if (sharedResult != null && sharedResult.length > 0) {
+                    return sharedResult;
+                }
+            } catch (Exception ignored) {}
         }
 
-        if (audioBytes != null && audioBytes.length > 0) {
-            // Lưu vào RAM L1
-            audioCache.put(cacheKey, audioBytes);
-
-            // Lưu vào Redis L2 với thời gian sống 24 giờ để các lần đọc/ứng viên sau nhận ngay tức thì
-            if (redisTemplate != null) {
-                try {
-                    String base64 = Base64.getEncoder().encodeToString(audioBytes);
-                    redisTemplate.opsForValue().set(redisKey, base64, Duration.ofHours(24));
-                    log.info(">>> [TTS] Cached audio to Redis (24h TTL) for key: {}", redisKey);
-                } catch (Exception ex) {
-                    log.warn(">>> [TTS] Redis write warning: {}", ex.getMessage());
+        CompletableFuture<byte[]> newFuture = new CompletableFuture<>();
+        CompletableFuture<byte[]> prev = inFlightSyntheses.putIfAbsent(cacheKey, newFuture);
+        if (prev != null) {
+            try {
+                byte[] sharedResult = prev.get(12, TimeUnit.SECONDS);
+                if (sharedResult != null && sharedResult.length > 0) {
+                    return sharedResult;
                 }
+            } catch (Exception ignored) {}
+        }
+
+        try {
+            // 5. Ưu tiên gọi Daemon Server trong RAM
+            byte[] audioBytes = callDaemonServer(normalizedText, resolvedVoice, resolvedRate, resolvedPitch);
+            if (audioBytes == null || audioBytes.length == 0) {
+                audioBytes = executeEdgeTtsProcess(normalizedText, resolvedVoice, resolvedRate, resolvedPitch);
             }
 
-            return audioBytes;
-        }
+            if (audioBytes != null && audioBytes.length > 0) {
+                audioCache.put(cacheKey, audioBytes);
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể tổng hợp giọng đọc AI");
+                if (redisTemplate != null) {
+                    try {
+                        String base64 = Base64.getEncoder().encodeToString(audioBytes);
+                        redisTemplate.opsForValue().set(redisKey, base64, Duration.ofHours(24));
+                        log.info(">>> [TTS] Cached audio to Redis (24h TTL) for key: {}", redisKey);
+                    } catch (Exception ex) {
+                        log.warn(">>> [TTS] Redis write warning: {}", ex.getMessage());
+                    }
+                }
+
+                newFuture.complete(audioBytes);
+                return audioBytes;
+            }
+
+            newFuture.complete(null);
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể tổng hợp giọng đọc AI");
+        } catch (Exception e) {
+            newFuture.completeExceptionally(e);
+            throw e;
+        } finally {
+            inFlightSyntheses.remove(cacheKey, newFuture);
+        }
     }
 
     /**
@@ -215,9 +249,12 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
      */
     private byte[] callDaemonServer(String text, String voice, String rate, String pitch) {
         try {
+            if (serverProcess != null && !serverProcess.isAlive()) {
+                ensureDaemonServerRunning();
+            }
             Map<String, String> payload = Map.of(
                     "text", text,
-                    "voice", voice != null ? voice : "bilingual",
+                    "voice", voice != null ? voice : DEFAULT_VI_VOICE,
                     "rate", rate != null ? rate : "+0%",
                     "pitch", pitch != null ? pitch : "+0Hz"
             );
@@ -225,13 +262,13 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("http://127.0.0.1:5050/tts"))
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(8))
+                    .timeout(Duration.ofSeconds(6))
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                     .build();
 
             HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() == 200 && response.body() != null && response.body().length > 0) {
-                log.info(">>> [TTS Daemon] Ultra-fast synthesis: {} bytes (HTTP 200, ~0.4s)", response.body().length);
+                log.info(">>> [TTS Daemon] Ultra-fast synthesis: {} bytes (HTTP 200)", response.body().length);
                 return response.body();
             }
         } catch (Exception ex) {
@@ -241,11 +278,17 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
     }
 
     /**
-     * Tự động chọn voice phù hợp: nếu văn bản tiếng Việt dùng Hoài My, nếu tiếng Anh thuần dùng Aria
+     * Tự động chọn voice phù hợp và đồng nhất tên voice giữa Backend Pre-warm và Frontend
      */
     private String resolveOptimalVoice(String text, String requestedVoice) {
         if (requestedVoice != null && !requestedVoice.isBlank()) {
-            return requestedVoice.trim();
+            String trimmed = requestedVoice.trim();
+            if ("bilingual".equalsIgnoreCase(trimmed)
+                    || "auto_bilingual".equalsIgnoreCase(trimmed)
+                    || "default".equalsIgnoreCase(trimmed)) {
+                return DEFAULT_VI_VOICE;
+            }
+            return trimmed;
         }
         boolean hasVietnamese = VIETNAMESE_PATTERN.matcher(text).find();
         return hasVietnamese ? DEFAULT_VI_VOICE : DEFAULT_EN_VOICE;

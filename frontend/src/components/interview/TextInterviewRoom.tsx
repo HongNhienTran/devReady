@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Send,
   Bot,
@@ -8,6 +8,8 @@ import {
   Sparkles,
   Check,
   AlertTriangle,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
@@ -16,8 +18,6 @@ import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCode
 interface TextInterviewRoomProps {
   session: InterviewSession;
   currentQuestion: InterviewQuestion | null;
-  streamingText: string;
-  isStreaming: boolean;
   onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK') => Promise<void>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
@@ -25,6 +25,7 @@ interface TextInterviewRoomProps {
   violationCount?: number;
   focusScore?: number;
   isFullscreen?: boolean;
+  isOverlayBlocking?: boolean;
   isTerminated?: boolean;
   transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
   transitionsMap?: Record<string, string>;
@@ -38,11 +39,18 @@ interface ChatMessage {
   isPending?: boolean;
 }
 
+const hasRealAnswer = (q: InterviewQuestion): boolean => {
+  if (!q.answer) return false;
+  if (q.answer.score !== null && q.answer.score !== undefined) return true;
+  if (q.answer.transcriptText && q.answer.transcriptText !== 'Chưa nhận được câu trả lời từ ứng viên.') {
+    return true;
+  }
+  return false;
+};
+
 export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   session,
   currentQuestion,
-  streamingText,
-  isStreaming,
   onSubmitAnswer,
   onFinishInterview,
   isSubmitting,
@@ -50,49 +58,241 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   violationCount = 0,
   focusScore: _focusScore = 100,
   isFullscreen: _isFullscreen = true,
+  isOverlayBlocking = false,
   isTerminated = false,
   transitionData: _transitionData,
   transitionsMap,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const storageKey = `devready_typed_questions_${session.id}`;
+
+  const [typedQuestionIds, setTypedQuestionIds] = useState<Set<string>>(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return new Set<string>(parsed);
+        }
+      }
+    } catch {}
+    return new Set<string>();
+  });
+
+  const [typingText, setTypingText] = useState<string>('');
+  const [optimisticAnswer, setOptimisticAnswer] = useState<{
+    questionId: string;
+    content: string;
+    timestamp: string;
+  } | null>(null);
+
   const [inputText, setInputText] = useState<string>('');
   const [codeSnippet, setCodeSnippet] = useState<string>('');
   const [codeLanguage, setCodeLanguage] = useState<string>('java');
   const [showCodeInput, setShowCodeInput] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
+  const [isListening, setIsListening] = useState<boolean>(false);
+
+  const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef<boolean>(false);
+  const baseInputBeforeVoiceRef = useRef<string>('');
+  const accumulatedVoiceTextRef = useRef<string>('');
+
+  const stopVoiceDictation = useCallback(() => {
+    isListeningRef.current = false;
+    setIsListening(false);
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {}
+      recognitionRef.current = null;
+    }
+  }, []);
+
+  const toggleVoiceDictation = useCallback(() => {
+    if (isListeningRef.current) {
+      stopVoiceDictation();
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Vui lòng sử dụng Google Chrome hoặc Microsoft Edge.');
+      return;
+    }
+
+    baseInputBeforeVoiceRef.current = inputText.trim();
+    accumulatedVoiceTextRef.current = '';
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'vi-VN';
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event: any) => {
+      if (!isListeningRef.current) return;
+      let interim = '';
+      let newlyFinal = '';
+
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        const trans = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          newlyFinal += trans + ' ';
+        } else {
+          interim += trans;
+        }
+      }
+
+      if (newlyFinal) {
+        accumulatedVoiceTextRef.current += newlyFinal;
+      }
+
+      const spokenPart = (accumulatedVoiceTextRef.current + (interim ? ' ' + interim : ''))
+        .replace(/\s+/g, ' ')
+        .trim();
+      const prefix = baseInputBeforeVoiceRef.current;
+      const combined = prefix && spokenPart ? `${prefix} ${spokenPart}` : prefix || spokenPart;
+      setInputText(combined);
+    };
+
+    recognition.onerror = (e: any) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        stopVoiceDictation();
+      }
+    };
+
+    recognition.onend = () => {
+      if (isListeningRef.current) {
+        try {
+          recognition.start();
+        } catch {
+          stopVoiceDictation();
+        }
+      }
+    };
+
+    try {
+      recognitionRef.current = recognition;
+      isListeningRef.current = true;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      stopVoiceDictation();
+    }
+  }, [inputText, stopVoiceDictation]);
+
+  useEffect(() => {
+    return () => {
+      stopVoiceDictation();
+    };
+  }, [stopVoiceDictation]);
+
+  const greetingTimestampRef = useRef<string>(
+    session.startedAt
+      ? new Date(session.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  );
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Synchronize server questions into chat list smoothly
+  const markQuestionTyped = useCallback(
+    (questionId: string) => {
+      setTypedQuestionIds((prev) => {
+        if (prev.has(questionId)) return prev;
+        const next = new Set(prev);
+        next.add(questionId);
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
+        } catch {}
+        return next;
+      });
+    },
+    [storageKey]
+  );
+
+  // Câu hỏi hiện tại chưa trả lời và đã sẵn sàng xuất hiện
+  const activeUnansweredQuestion =
+    currentQuestion && !hasRealAnswer(currentQuestion) && !isPreparingNextQuestion
+      ? currentQuestion
+      : null;
+
+  const isCurrentQuestionTyped = activeUnansweredQuestion
+    ? typedQuestionIds.has(activeUnansweredQuestion.id)
+    : true;
+
+  const isTypingQuestion = Boolean(
+    activeUnansweredQuestion && !isCurrentQuestionTyped && !isOverlayBlocking && !isSubmitting
+  );
+
+  // Hiệu ứng gõ chữ (Typewriter) tuần tự cho câu hỏi mới: gõ đến hết 100% mới hiển thị bong bóng câu hỏi đầy đủ
   useEffect(() => {
-    const list: ChatMessage[] = [];
+    if (!activeUnansweredQuestion || isCurrentQuestionTyped || isOverlayBlocking || isSubmitting) {
+      setTypingText('');
+      return;
+    }
 
-    // 1. Greeting Message from Devie
-    list.push({
-      id: 'greeting',
-      sender: 'DEVIE',
-      content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn từng câu một nhé!`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    });
+    const targetId = activeUnansweredQuestion.id;
+    const fullContent = activeUnansweredQuestion.content || '';
+    if (!fullContent.trim()) {
+      markQuestionTyped(targetId);
+      return;
+    }
 
-    // 2. Loop through session questions sequentially
+    const tokens = fullContent.match(/\S+\s*/g) || [fullContent];
+    const step = tokens.length > 120 ? Math.ceil(tokens.length / 80) : 1;
+    const totalSteps = Math.ceil(tokens.length / step);
+    const intervalMs = Math.max(18, Math.min(32, Math.floor(2200 / Math.max(1, totalSteps))));
+
+    let currentIdx = Math.min(step, tokens.length);
+    setTypingText(tokens.slice(0, currentIdx).join(''));
+
+    const timer = setInterval(() => {
+      if (currentIdx >= tokens.length) {
+        clearInterval(timer);
+        setTypingText('');
+        markQuestionTyped(targetId);
+        return;
+      }
+      currentIdx = Math.min(currentIdx + step, tokens.length);
+      setTypingText(tokens.slice(0, currentIdx).join(''));
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [activeUnansweredQuestion?.id, isCurrentQuestionTyped, isOverlayBlocking, isSubmitting, markQuestionTyped]);
+
+  // Xây dựng danh sách tin nhắn đồng bộ tức thì (không hiển thị câu hỏi đầy đủ khi đang chạy hiệu ứng gõ chữ)
+  const messages = useMemo<ChatMessage[]>(() => {
+    const list: ChatMessage[] = [
+      {
+        id: 'greeting',
+        sender: 'DEVIE',
+        content: `Xin chào! Tôi là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ cho vị trí ${session.position} (${session.level}). Chúng ta sẽ bắt đầu buổi phỏng vấn từng câu một nhé!`,
+        timestamp: greetingTimestampRef.current,
+      },
+    ];
+
     if (session.questions && session.questions.length > 0) {
       for (const q of session.questions) {
-        if (q.answer) {
-          // Question has already been answered
+        if (hasRealAnswer(q) && q.answer) {
           list.push({
             id: `q-${q.id}`,
             sender: 'DEVIE',
             content: q.content,
-            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            timestamp: q.createdAt
+              ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : '',
           });
 
           list.push({
             id: `a-${q.answer.id || q.id}`,
             sender: 'CANDIDATE',
             content: q.answer.transcriptText,
-            timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            timestamp: q.answer.answeredAt
+              ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : '',
           });
 
           const transitionContent = q.answer.transitionText || transitionsMap?.[q.id];
@@ -101,75 +301,114 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               id: `trans-${q.answer.id || q.id}`,
               sender: 'DEVIE',
               content: transitionContent,
-              timestamp: q.answer.answeredAt ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+              timestamp: q.answer.answeredAt
+                ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '',
             });
           }
         } else if (currentQuestion && q.id === currentQuestion.id && !isPreparingNextQuestion) {
-          // Current active unanswered question -> display it ONLY when not waiting for transition
-          list.push({
-            id: `q-${q.id}`,
-            sender: 'DEVIE',
-            content: q.content,
-            timestamp: q.createdAt ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-          });
+          // Chỉ hiển thị câu hỏi đầy đủ sau khi hiệu ứng gõ chữ hoàn tất 100%
+          if (typedQuestionIds.has(q.id)) {
+            list.push({
+              id: `q-${q.id}`,
+              sender: 'DEVIE',
+              content: q.content,
+              timestamp: q.createdAt
+                ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '',
+            });
+
+            if (optimisticAnswer && optimisticAnswer.questionId === q.id) {
+              list.push({
+                id: `temp-${q.id}`,
+                sender: 'CANDIDATE',
+                content: optimisticAnswer.content,
+                timestamp: optimisticAnswer.timestamp,
+                isPending: true,
+              });
+            }
+          }
           break;
         }
       }
     }
 
-    setMessages(list);
-  }, [session.questions, currentQuestion?.id, transitionsMap, isPreparingNextQuestion]);
+    return list;
+  }, [
+    session.position,
+    session.level,
+    session.questions,
+    currentQuestion,
+    transitionsMap,
+    isPreparingNextQuestion,
+    typedQuestionIds,
+    optimisticAnswer,
+  ]);
 
-  // Smooth scroll to bottom whenever messages or typing state changes
-  const scrollToBottom = () => {
+  // Tự động cuộn xuống cuối mượt mà
+  useEffect(() => {
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTo({
         top: chatContainerRef.current.scrollHeight,
-        behavior: 'smooth',
+        behavior: isTypingQuestion ? 'auto' : 'smooth',
       });
     }
-  };
+  }, [messages.length, typingText, isSubmitting, isPreparingNextQuestion, isTypingQuestion]);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages.length, streamingText, isSubmitting]);
-
-  // Question Duration timer
+  // Đặt lại bộ đếm thời gian và tắt mic thu âm khi chuyển câu hỏi mới hoặc bị đình chỉ
   useEffect(() => {
     setQuestionDuration(0);
+    stopVoiceDictation();
+  }, [currentQuestion?.id, isTerminated, stopVoiceDictation]);
+
+  // Chỉ đếm thời gian trả lời sau khi câu hỏi đã hiển thị đầy đủ
+  useEffect(() => {
+    if (!currentQuestion || isPreparingNextQuestion || !isCurrentQuestionTyped || isOverlayBlocking) {
+      return;
+    }
     const timer = setInterval(() => {
       setQuestionDuration((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [currentQuestion?.id]);
+  }, [currentQuestion?.id, isPreparingNextQuestion, isCurrentQuestionTyped, isOverlayBlocking]);
 
   const handleSend = async () => {
+    stopVoiceDictation();
     const textToSend = formatAnswerWithCode(inputText, codeSnippet, codeLanguage);
-    if (!textToSend.trim() || isSubmitting || isPreparingNextQuestion) return;
+    if (
+      !textToSend.trim() ||
+      !currentQuestion ||
+      isSubmitting ||
+      isPreparingNextQuestion ||
+      isTypingQuestion
+    ) {
+      return;
+    }
 
+    const questionId = currentQuestion.id;
     setInputText('');
     setCodeSnippet('');
     setShowCodeInput(false);
 
-    // 1. Optimistic candidate message (Realtime Instant Appearance like Zalo / Messenger)
-    const optimisticMsg: ChatMessage = {
-      id: `temp-${Date.now()}`,
-      sender: 'CANDIDATE',
+    setOptimisticAnswer({
+      questionId,
       content: textToSend,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      isPending: true,
-    };
+    });
 
-    setMessages((prev) => [...prev, optimisticMsg]);
-
-    // 2. Submit to backend
-    await onSubmitAnswer(textToSend, questionDuration, 'MANUAL_CLICK');
+    try {
+      await onSubmitAnswer(textToSend, questionDuration, 'MANUAL_CLICK');
+    } finally {
+      setOptimisticAnswer(null);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      if (!isTypingQuestion) {
+        handleSend();
+      }
     }
   };
 
@@ -249,48 +488,54 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           >
             {/* Avatar */}
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs ${msg.sender === 'DEVIE'
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs ${
+                msg.sender === 'DEVIE'
                   ? 'bg-gradient-to-tr from-brand-600 to-indigo-600 text-white'
                   : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                }`}
+              }`}
             >
               {msg.sender === 'DEVIE' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
             </div>
 
             {/* Message Bubble */}
-            <div className={`space-y-1 max-w-[85%] sm:max-w-[75%]`}>
+            <div className="space-y-1 max-w-[85%] sm:max-w-[75%]">
               <div
-                className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-all ${msg.sender === 'DEVIE'
+                className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-all ${
+                  msg.sender === 'DEVIE'
                     ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs'
                     : 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-br-xs font-medium'
-                  }`}
+                }`}
               >
                 <FormattedInterviewContent content={msg.content} />
               </div>
 
               {msg.timestamp && (
-                <div className={`text-[10px] text-slate-400 px-1 flex items-center gap-1 ${msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`text-[10px] text-slate-400 px-1 flex items-center gap-1 ${
+                    msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
+                  }`}
+                >
                   <span>{msg.timestamp}</span>
-                  {msg.sender === 'CANDIDATE' && (
-                    <Check className="w-3 h-3 text-emerald-500" />
-                  )}
+                  {msg.sender === 'CANDIDATE' && <Check className="w-3 h-3 text-emerald-500" />}
                 </div>
               )}
             </div>
           </div>
         ))}
 
-        {/* Realtime Streaming Typewriter Bubble */}
-        {isStreaming && streamingText && (
-          <div className="flex items-end gap-2.5">
+        {/* Bong bóng gõ chữ câu hỏi hiện tại: chạy hết 100% mới chuyển sang bong bóng câu hỏi đầy đủ */}
+        {isTypingQuestion && (
+          <div className="flex items-end gap-2.5 flex-row">
             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
               <Bot className="w-4 h-4" />
             </div>
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs text-sm leading-relaxed max-w-[85%]">
-              <p className="whitespace-pre-wrap">
-                {streamingText}
-                <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
-              </p>
+            <div className="space-y-1 max-w-[85%] sm:max-w-[75%]">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs text-sm leading-relaxed shadow-xs">
+                <p className="whitespace-pre-wrap">
+                  {typingText}
+                  <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse align-middle" />
+                </p>
+              </div>
             </div>
           </div>
         )}
@@ -338,6 +583,22 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           onToggle={() => setShowCodeInput((prev) => !prev)}
         />
 
+        {isListening && (
+          <div className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              <span>Đang lắng nghe giọng nói của bạn... Hãy nói để chuyển thành văn bản</span>
+            </div>
+            <button
+              type="button"
+              onClick={stopVoiceDictation}
+              className="text-[11px] font-bold underline hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
+            >
+              Dừng thu
+            </button>
+          </div>
+        )}
+
         <div className="flex items-end gap-2">
           {/* Text Area */}
           <textarea
@@ -345,23 +606,55 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             rows={2}
             value={inputText}
             disabled={isSubmitting || isPreparingNextQuestion || isTerminated}
-            onChange={(e) => setInputText(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setInputText(val);
+              if (isListeningRef.current) {
+                baseInputBeforeVoiceRef.current = val.trim();
+                accumulatedVoiceTextRef.current = '';
+              }
+            }}
             onKeyDown={handleKeyDown}
             placeholder={
               isTerminated
-                ? "Buổi phỏng vấn đã bị đình chỉ..."
+                ? 'Buổi phỏng vấn đã bị đình chỉ...'
                 : isPreparingNextQuestion
-                  ? "Devie đang chuẩn bị câu hỏi tiếp theo..."
-                  : "Nhập câu trả lời của bạn... (Nhấn Enter để gửi ngay, Shift+Enter để xuống dòng)"
+                  ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
+                  : isTypingQuestion
+                    ? 'Devie đang đặt câu hỏi...'
+                    : isListening
+                      ? 'Đang thu âm giọng nói... Bạn vẫn có thể gõ hoặc chỉnh sửa trực tiếp tại đây'
+                      : 'Nhập câu trả lời hoặc bấm biểu tượng Micro để nói... (Enter để gửi, Shift+Enter xuống dòng)'
             }
             className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition disabled:opacity-50"
           />
+
+          {/* Voice Dictation Button */}
+          <button
+            type="button"
+            onClick={toggleVoiceDictation}
+            disabled={isSubmitting || isPreparingNextQuestion || isTypingQuestion || isTerminated}
+            title={isListening ? 'Dừng nhập bằng giọng nói' : 'Nhập câu trả lời bằng giọng nói'}
+            className={`p-3 rounded-2xl border transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer ${
+              isListening
+                ? 'bg-rose-500 hover:bg-rose-600 border-rose-500 text-white shadow-md shadow-rose-500/30 animate-pulse'
+                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </button>
 
           {/* Send Button */}
           <button
             type="button"
             onClick={handleSend}
-            disabled={isSubmitting || isPreparingNextQuestion || isTerminated || (!inputText.trim() && !codeSnippet.trim())}
+            disabled={
+              isSubmitting ||
+              isPreparingNextQuestion ||
+              isTypingQuestion ||
+              isTerminated ||
+              (!inputText.trim() && !codeSnippet.trim())
+            }
             className="p-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white shadow-md shadow-brand-500/25 active:scale-95 transition disabled:opacity-50 shrink-0 cursor-pointer"
           >
             {isSubmitting ? (

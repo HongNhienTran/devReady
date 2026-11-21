@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { flashcardService, FlashcardId } from '@/services/flashcardService';
 import { FlashcardFolderCard } from '@/components/flashcard/FlashcardFolderCard';
 import { requestStudyFullscreen } from '@/utils/fullscreen';
+import { normalizeToPositionEnum } from '@/utils/positionUtils';
 
 interface FlashcardSetViewModel {
   id: FlashcardId;
@@ -42,13 +43,21 @@ const getLogoFromTitle = (title: string, topic?: string) => {
 export const FlashcardsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialSearch = searchParams.get('search') || searchParams.get('topic') || searchParams.get('tech') || '';
-  const initialCareer = searchParams.get('career') || searchParams.get('position') || '';
 
-  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
+  const rawPosParam = searchParams.get('position') || searchParams.get('career') || '';
+  const rawTopicParam = searchParams.get('topic') || searchParams.get('tech') || '';
+  const rawSearchParam = searchParams.get('search') || '';
+
+  const posFromSearch = normalizeToPositionEnum(rawSearchParam);
+  const initialNormalizedCareer = normalizeToPositionEnum(rawPosParam) || posFromSearch;
+  const initialSearchText = posFromSearch ? '' : (rawSearchParam || '');
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearchText);
   const [sortBy, setSortBy] = useState<string>('DEFAULT');
-  const [selectedTechs, setSelectedTechs] = useState<string[]>([]);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>(initialCareer ? [initialCareer] : []);
+  const [selectedTechs, setSelectedTechs] = useState<string[]>(rawTopicParam ? [rawTopicParam] : []);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>(
+    initialNormalizedCareer ? [initialNormalizedCareer] : []
+  );
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
   const [level, setLevel] = useState<string>('');
@@ -73,6 +82,24 @@ export const FlashcardsPage: React.FC = () => {
     { value: 'PROGRESS_DESC', label: 'Tiến độ học cao nhất' },
   ];
 
+  // Đồng bộ lại bộ lọc mỗi khi URL query params thay đổi (ví dụ nhảy từ trang Báo cáo phỏng vấn sang)
+  useEffect(() => {
+    const posParam = searchParams.get('position') || searchParams.get('career') || '';
+    const topicParam = searchParams.get('topic') || searchParams.get('tech') || '';
+    const searchParam = searchParams.get('search') || '';
+
+    const detectedPosInSearch = normalizeToPositionEnum(searchParam);
+    const resolvedCareer = normalizeToPositionEnum(posParam) || detectedPosInSearch;
+    const resolvedSearch = detectedPosInSearch ? '' : searchParam;
+
+    setSelectedCareers(resolvedCareer ? [resolvedCareer] : []);
+    setSearchQuery(resolvedSearch);
+    if (topicParam) {
+      setSelectedTechs([topicParam]);
+    }
+    setCurrentPage(1);
+  }, [searchParams]);
+
   useEffect(() => {
     const loadInitialFilterData = async () => {
       try {
@@ -82,15 +109,26 @@ export const FlashcardsPage: React.FC = () => {
 
         setFilterTechOptions(techValues);
         setFilterCareerOptions(careerValues);
-        setSelectedTechs([]);
-        setSelectedCareers([]);
+
+        // Nếu URL truyền topic nhưng topic đó không nằm trong danh mục tag công nghệ hiện có của DB,
+        // tự động chuyển sang ô tìm kiếm từ khóa để vẫn lọc mượt mà mà không bị rỗng kết quả
+        const urlTopic = searchParams.get('topic') || searchParams.get('tech') || '';
+        if (urlTopic && techValues.length > 0) {
+          const matchedTech = techValues.find((t) => t.toLowerCase() === urlTopic.trim().toLowerCase());
+          if (matchedTech) {
+            setSelectedTechs([matchedTech]);
+          } else {
+            setSelectedTechs([]);
+            setSearchQuery((prev) => prev || urlTopic.trim());
+          }
+        }
       } catch (error) {
         console.error('Failed to load flashcard filter options:', error);
       }
     };
 
     loadInitialFilterData();
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     const loadFlashcardSets = async () => {

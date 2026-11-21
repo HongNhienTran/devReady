@@ -1,10 +1,11 @@
 package com.devready.auth.repository;
 
 import com.devready.auth.entity.User;
+import com.devready.common.enums.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,9 +15,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     Optional<User> findByEmail(String email);
 
-    boolean existsByEmail(String email);
-
-    long countByRole(com.devready.common.enums.Role role);
+    long countByRole(Role role);
 
     List<User> findTop5ByOrderByCreatedAtDesc();
 }

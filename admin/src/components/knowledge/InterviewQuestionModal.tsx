@@ -18,7 +18,7 @@ const POSITION_OPTIONS = [
   { value: 'MOBILE_DEVELOPER', label: 'Mobile' },
   { value: 'DEVOPS_ENGINEER', label: 'DevOps' },
   { value: 'AI_ENGINEER', label: 'AI Engineer' },
-  { value: 'QA_QC_ENGINEER', label: 'QA / QC' },
+  { value: 'QA_AUTOMATION', label: 'QA Automation' },
   { value: 'DATA_ENGINEER', label: 'Data Engineer' },
 ];
 
@@ -26,9 +26,8 @@ const LEVEL_OPTIONS = [
   { value: 'ALL', label: 'Tất cả cấp bậc' },
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
-  { value: 'MID', label: 'Middle' },
-  { value: 'SENIOR', label: 'Senior' },
+  { value: 'CƠ BẢN', label: 'Cơ bản (Intern)' },
+  { value: 'TRUNG BÌNH', label: 'Trung bình (Fresher)' },
 ];
 
 const QUESTION_TYPE_OPTIONS = [
