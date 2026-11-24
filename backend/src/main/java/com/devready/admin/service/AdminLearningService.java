@@ -42,7 +42,13 @@ public interface AdminLearningService {
     void deleteFlashcard(Long id);
 
     // Quản lý câu hỏi trắc nghiệm QuizQuestion & QuizOption
-    Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable);
+    Page<AdminQuizQuestionResponse> getQuizQuestions(
+            String search,
+            String tech,
+            String level,
+            String position,
+            Pageable pageable
+    );
 
     AdminQuizQuestionResponse getQuizQuestion(Long id);
 

@@ -44,6 +44,7 @@ export const INTERVIEW_CATEGORY_OPTIONS: SelectOption[] = [
 export const INTERVIEW_LEVEL_OPTIONS: SelectOption[] = [
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
+  { value: 'JUNIOR', label: 'Junior' },
 ];
 
 export const INTERVIEW_QUESTION_TYPE_OPTIONS: SelectOption[] = [

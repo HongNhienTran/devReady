@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Loader2,
   UserRound,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select, SelectOption } from '@/components/ui/Select';
@@ -27,6 +28,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { InterleavedCodeEditor } from '@/components/knowledge/InterleavedCodeEditor';
+import { InterviewQuestionImportModal } from '@/components/knowledge/InterviewQuestionImportModal';
 import {
   INTERVIEW_POSITION_OPTIONS,
   INTERVIEW_CATEGORY_OPTIONS,
@@ -93,6 +95,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const [dynamicCategories, setDynamicCategories] = useState<string[]>([]);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isImportingBatch, setIsImportingBatch] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successModal, setSuccessModal] = useState<{
     title: string;
@@ -176,11 +180,13 @@ export const InterviewQuestionCreatePage: React.FC = () => {
 
         const rawLvl = (q.targetLevel || '').trim().toUpperCase();
         const normalizedLevel =
-          rawLvl === 'FRESHER' || rawLvl === 'TRUNG BÌNH' || rawLvl === 'TRUNG BINH'
-            ? 'FRESHER'
-            : rawLvl === 'INTERN' || rawLvl === 'CƠ BẢN' || rawLvl === 'CO BAN'
-              ? 'INTERN'
-              : '';
+          rawLvl === 'JUNIOR' || rawLvl === 'NÂNG CAO' || rawLvl === 'NANG CAO'
+            ? 'JUNIOR'
+            : rawLvl === 'FRESHER' || rawLvl === 'TRUNG BÌNH' || rawLvl === 'TRUNG BINH'
+              ? 'FRESHER'
+              : rawLvl === 'INTERN' || rawLvl === 'CƠ BẢN' || rawLvl === 'CO BAN'
+                ? 'INTERN'
+                : '';
 
         setForm({
           position: primaryPosition,
@@ -338,6 +344,29 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     }
   };
 
+  const handleBatchImport = async (
+    batchItems: AdminQuestionBankRequest[],
+    overwriteDuplicates: boolean
+  ) => {
+    setIsImportingBatch(true);
+    try {
+      const res = await adminQuestionBankService.importBatch({
+        questions: batchItems,
+        overwriteDuplicates,
+      });
+      const summary = res.data;
+      setIsImportModalOpen(false);
+      setSuccessModal({
+        title: 'Import Excel thành công',
+        message: `Đã xử lý ${summary?.totalReceived ?? batchItems.length} dòng: thêm mới ${summary?.importedCount ?? 0} câu hỏi, cập nhật ${summary?.updatedCount ?? 0} câu hỏi, bỏ qua ${summary?.skippedCount ?? 0} câu trùng. Đang chuyển về danh sách câu hỏi...`,
+      });
+    } catch (err: any) {
+      alert(err?.response?.data?.message || 'Import danh sách câu hỏi thất bại. Vui lòng thử lại.');
+    } finally {
+      setIsImportingBatch(false);
+    }
+  };
+
   return (
     <div className="relative overflow-hidden -m-4 sm:-m-5 lg:-m-6 min-h-[calc(100vh-4rem)] bg-[#F5F9FD] p-5 sm:p-8 lg:p-9">
       {/* Subtle light-blue ambient shapes */}
@@ -352,12 +381,24 @@ export const InterviewQuestionCreatePage: React.FC = () => {
 
       <div className="relative z-10 max-w-[1440px] mx-auto">
         {/* Page Header */}
-        <header className="flex items-center gap-4 sm:gap-5 pb-4 mb-6 border-b-[1.5px] border-[#96BADA]">
+        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 mb-6 border-b-[1.5px] border-[#96BADA]">
           <div className="min-w-0">
             <h1 className="text-[30px] sm:text-[32px] font-bold text-[#152B43]">
               {isEditMode ? 'Chỉnh Sửa Câu Hỏi' : 'Thêm Câu Hỏi'}
             </h1>
           </div>
+
+          {!isEditMode && (
+            <Button
+              type="button"
+              variant="ocean-outline"
+              onClick={() => setIsImportModalOpen(true)}
+              leftIcon={<FileSpreadsheet className="w-[18px] h-[18px]" strokeWidth={2} />}
+              className="h-[44px] px-4 rounded-[10px] text-[14px] font-semibold self-start sm:self-auto"
+            >
+              Import hàng loạt bằng Excel
+            </Button>
+          )}
         </header>
 
         {/* Feedback Banners */}
@@ -565,6 +606,14 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           </form>
         )}
       </div>
+
+      {/* Modal Import hàng loạt bằng Excel */}
+      <InterviewQuestionImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        isSubmitting={isImportingBatch}
+        onConfirmImport={handleBatchImport}
+      />
 
       {/* Modal thông báo thành công & tự động điều hướng về danh sách câu hỏi */}
       <FeedbackModal

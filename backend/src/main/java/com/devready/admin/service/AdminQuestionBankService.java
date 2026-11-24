@@ -1,6 +1,8 @@
 package com.devready.admin.service;
 
+import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
+import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
 import com.devready.admin.dto.response.AdminQuestionBankResponse;
 import com.devready.admin.dto.response.AdminQuestionBankSummaryResponse;
 import org.springframework.data.domain.Page;
@@ -23,6 +25,8 @@ public interface AdminQuestionBankService {
     AdminQuestionBankResponse getQuestionById(UUID id);
 
     AdminQuestionBankResponse createQuestion(AdminQuestionBankRequest request);
+
+    AdminQuestionBankBatchImportResponse importQuestionsBatch(AdminQuestionBankBatchImportRequest request);
 
     AdminQuestionBankResponse updateQuestion(UUID id, AdminQuestionBankRequest request);
 

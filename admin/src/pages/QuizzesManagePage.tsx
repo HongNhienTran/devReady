@@ -68,6 +68,7 @@ export const QuizzesManagePage: React.FC = () => {
   const [allQuestions, setAllQuestions] = useState<QuizQuestionItem[]>([]);
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
   const [qSearchQuery, setQSearchQuery] = useState('');
+  const [debouncedQSearch, setDebouncedQSearch] = useState('');
   const [qSelectedTech, setQSelectedTech] = useState('ALL');
   const [qSelectedLevel, setQSelectedLevel] = useState('ALL');
   const [qSelectedPosition, setQSelectedPosition] = useState('ALL');
@@ -155,10 +156,17 @@ export const QuizzesManagePage: React.FC = () => {
     setSetsCurrentPage(0);
   }, [setSelectedTopic, setSelectedPosition, setSelectedLevel, setSortBy]);
 
-  // Reset Questions pagination when filter / sort changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQSearch(qSearchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [qSearchQuery]);
+
+  // Reset Questions pagination when filter / search / sort changes
   useEffect(() => {
     setQCurrentPage(0);
-  }, [qSelectedTech, qSelectedLevel, qSelectedPosition, qSortBy]);
+  }, [debouncedQSearch, qSelectedTech, qSelectedLevel, qSelectedPosition, qSortBy]);
 
   useEffect(() => {
     loadQuizSets();
@@ -170,19 +178,26 @@ export const QuizzesManagePage: React.FC = () => {
       tech?: string;
       level?: string;
       position?: string;
+      sort?: QuestionSortOption;
       page?: number;
     }) => {
       setIsLoadingQuestions(true);
       try {
+        const searchVal = overrides && overrides.search !== undefined ? overrides.search : debouncedQSearch;
         const techVal = overrides && overrides.tech !== undefined ? overrides.tech : qSelectedTech;
         const lvlVal = overrides && overrides.level !== undefined ? overrides.level : qSelectedLevel;
+        const posVal = overrides && overrides.position !== undefined ? overrides.position : qSelectedPosition;
+        const sortVal = overrides && overrides.sort !== undefined ? overrides.sort : qSortBy;
         const pageVal = overrides && overrides.page !== undefined ? overrides.page : qCurrentPage;
 
         const res = await adminLearningService.getQuizQuestions({
           page: pageVal,
           size: qPageSize,
+          search: searchVal.trim() || undefined,
           tech: !techVal || techVal === 'ALL' ? undefined : techVal,
           level: !lvlVal || lvlVal === 'ALL' ? undefined : lvlVal,
+          position: !posVal || posVal === 'ALL' ? undefined : posVal,
+          sort: sortVal,
         });
 
         if (res.data) {
@@ -198,7 +213,16 @@ export const QuizzesManagePage: React.FC = () => {
         setIsLoadingQuestions(false);
       }
     },
-    [qCurrentPage, qPageSize, qSelectedTech, qSelectedLevel, questionsRefreshKey]
+    [
+      qCurrentPage,
+      qPageSize,
+      debouncedQSearch,
+      qSelectedTech,
+      qSelectedLevel,
+      qSelectedPosition,
+      qSortBy,
+      questionsRefreshKey,
+    ]
   );
 
   useEffect(() => {
@@ -237,45 +261,8 @@ export const QuizzesManagePage: React.FC = () => {
     }
   }, [sets, setSortBy]);
 
-  // Filtering & Sorting Individual Questions
-  const filteredQuestions = useMemo(() => {
-    let list = [...allQuestions];
-    if (qSearchQuery.trim()) {
-      const s = qSearchQuery.toLowerCase().trim();
-      list = list.filter(
-        (q) =>
-          q.questionText.toLowerCase().includes(s) ||
-          (q.technology && q.technology.toLowerCase().includes(s)) ||
-          (q.explanation && q.explanation.toLowerCase().includes(s))
-      );
-    }
-    if (qSelectedPosition !== 'ALL') {
-      list = list.filter(
-        (q) =>
-          q.targetPositions &&
-          q.targetPositions.toLowerCase().includes(qSelectedPosition.toLowerCase())
-      );
-    }
-    switch (qSortBy) {
-      case 'QUESTION_AZ':
-        return list.sort((a, b) => a.questionText.localeCompare(b.questionText, 'vi'));
-      case 'QUESTION_ZA':
-        return list.sort((a, b) => b.questionText.localeCompare(a.questionText, 'vi'));
-      case 'OLDEST':
-        return list.sort((a, b) => {
-          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return tA - tB;
-        });
-      case 'NEWEST':
-      default:
-        return list.sort((a, b) => {
-          const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return tB - tA;
-        });
-    }
-  }, [allQuestions, qSearchQuery, qSelectedPosition, qSortBy]);
+  // Dữ liệu câu hỏi đã được tìm kiếm, lọc và sắp xếp trực tiếp tại Backend DB
+  const filteredQuestions = allQuestions;
 
   // Xóa toàn bộ bộ lọc, từ khóa tìm kiếm, đặt lại sắp xếp và tải lại danh sách Bộ đề thi
   const handleRefreshSets = () => {
@@ -299,6 +286,7 @@ export const QuizzesManagePage: React.FC = () => {
   // Xóa toàn bộ bộ lọc, từ khóa tìm kiếm, đặt lại sắp xếp và tải lại danh sách Câu hỏi lẻ
   const handleRefreshQuestions = () => {
     setQSearchQuery('');
+    setDebouncedQSearch('');
     setQSelectedTech('ALL');
     setQSelectedLevel('ALL');
     setQSelectedPosition('ALL');
@@ -311,6 +299,7 @@ export const QuizzesManagePage: React.FC = () => {
       tech: 'ALL',
       level: 'ALL',
       position: 'ALL',
+      sort: 'NEWEST',
       page: 0,
     });
   };

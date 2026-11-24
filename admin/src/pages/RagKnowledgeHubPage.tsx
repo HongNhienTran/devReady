@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, AlertCircle } from 'lucide-react';
+import { Plus, AlertCircle, FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
 import { KnowledgeStatCards } from '@/components/knowledge/KnowledgeStatCards';
@@ -54,6 +54,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
   // Modals state
   const [isJdModalOpen, setIsJdModalOpen] = useState(false);
   const [editingJd, setEditingJd] = useState<AdminSampleJd | null>(null);
+  const [questionImportTrigger, setQuestionImportTrigger] = useState(0);
 
   const loadSampleJds = useCallback(async (silent = false) => {
     if (!silent) setIsLoadingJds(true);
@@ -194,14 +195,26 @@ export const RagKnowledgeHubPage: React.FC = () => {
             </Button>
           )}
           {activeTab === 'QUESTIONS' && (
-            <Button
-              type="button"
-              onClick={() => navigate('/knowledge/questions/new')}
-              className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex flex-column items-center gap-2 shadow-xs cursor-pointer"
-            >
-              <span> <Plus className="w-4 h-4" />Thêm câu hỏi </span>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setQuestionImportTrigger((prev) => prev + 1)}
+                className="rounded-xl px-4 py-2.5 bg-white border-[1.5px] border-[#1769AA] text-[#1769AA] hover:bg-[#E8F2FC] font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Import Excel</span>
+              </Button>
 
-            </Button>
+              <Button
+                type="button"
+                onClick={() => navigate('/knowledge/questions/new')}
+                className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm câu hỏi</span>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -257,7 +270,12 @@ export const RagKnowledgeHubPage: React.FC = () => {
         />
       )}
 
-      {activeTab === 'QUESTIONS' && <InterviewQuestionsTab />}
+      {activeTab === 'QUESTIONS' && (
+        <InterviewQuestionsTab
+          onQuestionsChanged={loadQuestionStats}
+          openImportTrigger={questionImportTrigger}
+        />
+      )}
 
       {activeTab === 'RUBRICS' && <InterviewRubricsTab />}
 

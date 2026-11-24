@@ -1,6 +1,8 @@
 package com.devready.admin.controller;
 
+import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
+import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
 import com.devready.admin.dto.response.AdminQuestionBankResponse;
 import com.devready.admin.dto.response.AdminQuestionBankSummaryResponse;
 import com.devready.admin.service.AdminQuestionBankService;
@@ -64,6 +66,15 @@ public class AdminQuestionBankController {
     ) {
         AdminQuestionBankResponse response = questionBankService.createQuestion(request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Thêm câu hỏi vào ngân hàng thành công"));
+    }
+
+    @PostMapping("/batch")
+    @Operation(summary = "Import hàng loạt câu hỏi phỏng vấn từ dữ liệu Excel đã chuẩn hóa")
+    public ResponseEntity<ApiResponse<AdminQuestionBankBatchImportResponse>> importQuestionsBatch(
+            @Valid @RequestBody AdminQuestionBankBatchImportRequest request
+    ) {
+        AdminQuestionBankBatchImportResponse response = questionBankService.importQuestionsBatch(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Import danh sách câu hỏi phỏng vấn thành công"));
     }
 
     @PutMapping("/{id}")

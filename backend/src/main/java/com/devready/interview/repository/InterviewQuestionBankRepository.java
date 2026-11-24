@@ -59,4 +59,10 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
 
     @Query("SELECT DISTINCT q.category FROM InterviewQuestionBank q WHERE q.category IS NOT NULL ORDER BY q.category ASC")
     List<String> findDistinctCategories();
+
+    @Query("SELECT DISTINCT UPPER(q.questionType) FROM InterviewQuestionBank q WHERE q.questionType IS NOT NULL ORDER BY UPPER(q.questionType) ASC")
+    List<String> findDistinctQuestionTypes();
+
+    @Query("SELECT DISTINCT q.targetPositions FROM InterviewQuestionBank q WHERE q.targetPositions IS NOT NULL")
+    List<String> findDistinctTargetPositions();
 }

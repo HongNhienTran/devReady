@@ -44,6 +44,9 @@ const QUESTION_TYPE_LABEL_MAP: Record<string, string> = {
 function formatLevelLabel(rawLevel?: string): string {
   if (!rawLevel || !rawLevel.trim()) return 'Intern';
   const upper = rawLevel.trim().toUpperCase();
+  if (upper === 'JUNIOR' || upper === 'NÂNG CAO' || upper === 'NANG CAO') {
+    return 'Junior';
+  }
   if (upper === 'FRESHER' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
     return 'Fresher';
   }
