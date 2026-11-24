@@ -55,8 +55,22 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
       return [{ label: 'Theo dõi Học tập', to: '/learning-monitor', isCurrent: true }];
     }
 
-    if (pathname.startsWith('/knowledge')) {
-      return [{ label: 'Kho Dữ liệu & Tiêu chí', to: '/knowledge', isCurrent: true }];
+    if (pathname.startsWith('/knowledge') || pathname.startsWith('/rag-knowledge-hub')) {
+      const isNewQuestion = pathname.endsWith('/questions/new');
+      const isQuestionDetail = pathname.includes('/questions/') && !isNewQuestion;
+      return [
+        {
+          label: 'Kho Tri Thức & Câu Hỏi',
+          to: '/knowledge?tab=questions',
+          isCurrent: !isNewQuestion && !isQuestionDetail,
+        },
+        ...(isNewQuestion
+          ? [{ label: 'Thêm câu hỏi phỏng vấn', to: pathname, isCurrent: true }]
+          : []),
+        ...(isQuestionDetail
+          ? [{ label: 'Chỉnh sửa câu hỏi phỏng vấn', to: pathname, isCurrent: true }]
+          : []),
+      ];
     }
 
     if (pathname.startsWith('/flashcards')) {

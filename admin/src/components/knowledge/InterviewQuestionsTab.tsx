@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -49,6 +50,7 @@ const QUESTION_TYPES = [
 ];
 
 export const InterviewQuestionsTab: React.FC = () => {
+  const navigate = useNavigate();
   const [questions, setQuestions] = useState<AdminQuestionBankItem[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -109,13 +111,11 @@ export const InterviewQuestionsTab: React.FC = () => {
   };
 
   const handleAddNew = () => {
-    setEditingQuestion(null);
-    setIsModalOpen(true);
+    navigate('/knowledge/questions/new');
   };
 
   const handleEdit = (q: AdminQuestionBankItem) => {
-    setEditingQuestion(q);
-    setIsModalOpen(true);
+    navigate(`/knowledge/questions/${q.id}`);
   };
 
   const handleDelete = async (id: string) => {

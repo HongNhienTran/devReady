@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Plus, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
@@ -13,6 +13,7 @@ import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { AdminSampleJd, AdminSampleJdRequest } from '@/types';
 
 export const RagKnowledgeHubPage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const urlPosition = searchParams.get('position');
@@ -193,6 +194,16 @@ export const RagKnowledgeHubPage: React.FC = () => {
             >
               <Plus className="w-4 h-4" />
               <span>Thêm JD Mẫu Mới</span>
+            </Button>
+          )}
+          {activeTab === 'QUESTIONS' && (
+            <Button
+              type="button"
+              onClick={() => navigate('/knowledge/questions/new')}
+              className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm Câu Hỏi Mới</span>
             </Button>
           )}
         </div>
