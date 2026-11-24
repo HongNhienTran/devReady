@@ -17,18 +17,15 @@ import {
   RotateCcw,
   Save,
   AlertCircle,
-  CheckCircle2,
   Loader2,
   UserRound,
-  ChevronDown,
-  ChevronUp,
-  Braces,
 } from 'lucide-react';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select, SelectOption } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { InterleavedCodeEditor } from '@/components/knowledge/InterleavedCodeEditor';
 import {
   INTERVIEW_POSITION_OPTIONS,
@@ -91,14 +88,30 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const [sampleAnswerBlocks, setSampleAnswerBlocks] = useState<EditorBlock[]>(() => [
     createEmptyTextBlock(''),
   ]);
-  const [showJsonInspector, setShowJsonInspector] = useState(false);
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [dynamicCategories, setDynamicCategories] = useState<string[]>([]);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [successModal, setSuccessModal] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
+
+  const handleBackToQuestionList = () => {
+    setSuccessModal(null);
+    navigate('/knowledge?tab=questions');
+  };
+
+  useEffect(() => {
+    if (!successModal) return;
+    const timer = setTimeout(() => {
+      setSuccessModal(null);
+      navigate('/knowledge?tab=questions');
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [successModal, navigate]);
 
   const defaultInlineLanguage = useMemo(
     () => resolveDefaultCodeLanguage(form.codeLanguage, form.category),
@@ -209,7 +222,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       });
     }
     if (submitError) setSubmitError(null);
-    if (submitSuccess) setSubmitSuccess(null);
   };
 
   const handleContentBlocksChange = (next: EditorBlock[]) => {
@@ -218,7 +230,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       setErrors((prev) => ({ ...prev, content: undefined }));
     }
     if (submitError) setSubmitError(null);
-    if (submitSuccess) setSubmitSuccess(null);
   };
 
   const handleSampleAnswerBlocksChange = (next: EditorBlock[]) => {
@@ -227,7 +238,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       setErrors((prev) => ({ ...prev, sampleAnswer: undefined }));
     }
     if (submitError) setSubmitError(null);
-    if (submitSuccess) setSubmitSuccess(null);
   };
 
   const validateForm = (): boolean => {
@@ -271,14 +281,11 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     setSampleAnswerBlocks([createEmptyTextBlock('')]);
     setErrors({});
     setSubmitError(null);
-    setSubmitSuccess(null);
-    setShowJsonInspector(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
-    setSubmitSuccess(null);
 
     if (!validateForm()) {
       setSubmitError('Vui lòng kiểm tra lại các trường bắt buộc hoặc khung code còn trống.');
@@ -301,15 +308,18 @@ export const InterviewQuestionCreatePage: React.FC = () => {
 
       if (isEditMode && id) {
         await adminQuestionBankService.update(id, payload);
-        setSubmitSuccess('Cập nhật câu hỏi phỏng vấn thành công!');
+        setSuccessModal({
+          title: 'Cập nhật câu hỏi thành công',
+          message:
+            'Thông tin câu hỏi phỏng vấn đã được cập nhật vào ngân hàng câu hỏi. Đang chuyển về danh sách câu hỏi...',
+        });
       } else {
         await adminQuestionBankService.create(payload);
-        setSubmitSuccess('Đã thêm câu hỏi mới vào hệ thống ngân hàng thành công!');
-        setForm(INITIAL_META_STATE);
-        setContentBlocks([createEmptyTextBlock('')]);
-        setSampleAnswerBlocks([createEmptyTextBlock('')]);
-        setErrors({});
-        setShowJsonInspector(false);
+        setSuccessModal({
+          title: 'Thêm câu hỏi thành công',
+          message:
+            'Câu hỏi mới đã được lưu vào ngân hàng câu hỏi phỏng vấn. Đang chuyển về danh sách câu hỏi...',
+        });
       }
     } catch (err: any) {
       setSubmitError(
@@ -350,25 +360,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           >
             <AlertCircle className="w-5 h-5 shrink-0" strokeWidth={2} />
             <span>{submitError}</span>
-          </div>
-        )}
-
-        {submitSuccess && (
-          <div
-            role="status"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-[12px] bg-[#E8F2FC] border border-[#1769AA]/30 text-[#0D477A] text-[14px] font-medium"
-          >
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#1769AA] shrink-0" strokeWidth={2} />
-              <span>{submitSuccess}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/knowledge?tab=questions')}
-              className="text-[13.5px] font-semibold text-[#1769AA] hover:text-[#0D477A] underline underline-offset-2 cursor-pointer"
-            >
-              Quay lại danh sách câu hỏi
-            </button>
           </div>
         )}
 
@@ -566,6 +557,17 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           </form>
         )}
       </div>
+
+      {/* Modal thông báo thành công & tự động điều hướng về danh sách câu hỏi */}
+      <FeedbackModal
+        isOpen={Boolean(successModal)}
+        onClose={handleBackToQuestionList}
+        type="success"
+        title={successModal?.title || 'Lưu thành công'}
+        message={successModal?.message}
+        confirmText="Về danh sách câu hỏi"
+        onConfirm={handleBackToQuestionList}
+      />
     </div>
   );
 };

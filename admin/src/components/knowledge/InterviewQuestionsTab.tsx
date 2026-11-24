@@ -412,7 +412,15 @@ export const InterviewQuestionsTab: React.FC = () => {
 
                         {q.source && (
                           <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-400">
-                            Nguồn: {q.source} • External ID: {q.externalId}
+                            Nguồn:{" "}
+                            <a
+                              href={q.source}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-500 hover:text-blue-600 hover:underline"
+                            >
+                              {q.source}
+                            </a>
                           </div>
                         )}
                       </div>
