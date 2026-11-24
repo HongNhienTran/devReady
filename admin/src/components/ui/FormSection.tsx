@@ -10,7 +10,7 @@ interface FormSectionProps {
 }
 
 /**
- * Reusable section card for admin forms with Ocean Blue header and Warm Yellow left accent.
+ * High-contrast SaaS section card with bold 2px Ocean Blue frame and Warm Yellow header accent.
  */
 export const FormSection: React.FC<FormSectionProps> = ({
   title,
@@ -22,11 +22,11 @@ export const FormSection: React.FC<FormSectionProps> = ({
   return (
     <section
       className={clsx(
-        'bg-[#FFFFFF] border border-[#D8E5F1] rounded-[14px] shadow-[0_2px_10px_rgba(23,105,170,0.05)] overflow-hidden',
+        'bg-[#FFFFFF] border-[1.5px] border-[#84AED1] rounded-[14px] shadow-[0_4px_14px_rgba(23,105,170,0.06)] overflow-visible',
         className
       )}
     >
-      <div className="relative flex items-center gap-3 bg-[#EAF3FB] border-b border-[#D8E5F1] px-5 sm:px-6 py-[15px]">
+      <div className="relative flex items-center gap-3 bg-[#EAF3FB] border-b-[1.5px] border-[#96BADA] px-5 sm:px-6 py-[15px] rounded-t-[12.5px] overflow-hidden">
         <span
           aria-hidden="true"
           className="absolute left-0 top-0 bottom-0 w-[6px] bg-[#F2BD38]"

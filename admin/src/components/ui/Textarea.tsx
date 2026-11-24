@@ -12,7 +12,7 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
 }
 
 /**
- * Reusable Textarea component with Ocean Blue styling and optional character counter.
+ * Reusable Textarea component with high-contrast 2px Ocean Blue border and character counter.
  */
 export const Textarea: React.FC<TextareaProps> = ({
   label,
@@ -53,18 +53,20 @@ export const Textarea: React.FC<TextareaProps> = ({
           maxLength={maxLength}
           aria-required={required}
           className={clsx(
-            'w-full px-[14px] py-3 rounded-[10px] bg-[#FFFFFF] border text-[14.5px] text-[#152B43] placeholder:text-[#91A2B4] outline-none transition duration-150 resize-y',
+            'w-full px-[14px] py-3 rounded-[10px] bg-[#FFFFFF] border-[1.5px] text-[14.5px] text-[#152B43] placeholder:text-[#8296AA] outline-none transition duration-150 resize-y',
             showCount && 'pb-7',
             error
               ? 'border-[#DC4C4C] focus:border-[#DC4C4C] focus:ring-[3px] focus:ring-[#DC4C4C]/15'
-              : 'border-[#D8E5F1] hover:border-[#1769AA]/60 focus:border-[#1769AA] focus:ring-[3px] focus:ring-[#E8F2FC]',
+              : value
+              ? 'border-[#6D9DC5] hover:border-[#1769AA] focus:border-[#1769AA] focus:ring-[3px] focus:ring-[#1769AA]/15'
+              : 'border-[#8CB3D4] hover:border-[#1769AA] focus:border-[#1769AA] focus:ring-[3px] focus:ring-[#1769AA]/15',
             className
           )}
           {...props}
         />
 
         {showCount && (
-          <span className="pointer-events-none absolute right-3.5 bottom-2 text-xs font-medium text-[#91A2B4] tabular-nums">
+          <span className="pointer-events-none absolute right-3.5 bottom-2 text-xs font-medium text-[#6E859C] tabular-nums">
             {value.length}
             {maxLength ? ` / ${maxLength}` : ''}
           </span>
@@ -72,9 +74,8 @@ export const Textarea: React.FC<TextareaProps> = ({
       </div>
 
       {error && (
-        <p className="mt-1.5 text-xs font-medium text-[#DC4C4C]">{error}</p>
+        <p className="mt-1.5 text-xs font-semibold text-[#DC4C4C]">{error}</p>
       )}
     </div>
   );
 };
-

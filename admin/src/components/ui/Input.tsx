@@ -64,7 +64,7 @@ export const Input: React.FC<InputProps> = ({
         <input
           className={clsx(
             isOcean
-              ? 'w-full h-[45px] px-[14px] rounded-[10px] bg-[#FFFFFF] border text-[#152B43] text-[14.5px] placeholder:text-[#91A2B4] outline-none transition duration-150'
+              ? 'w-full h-[45px] px-[14px] rounded-[10px] bg-[#FFFFFF] border-[1.5px] text-[#152B43] text-[14.5px] placeholder:text-[#8296AA] outline-none transition duration-150'
               : 'w-full h-11 px-3.5 rounded-xl bg-white dark:bg-slate-800/90 border text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-2xs',
             leftIcon && 'pl-10',
             rightIcon && 'pr-10',
@@ -73,7 +73,7 @@ export const Input: React.FC<InputProps> = ({
                 ? 'border-[#DC4C4C] focus:border-[#DC4C4C] focus:ring-[3px] focus:ring-[#DC4C4C]/15'
                 : 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
               : isOcean
-              ? 'border-[#D8E5F1] hover:border-[#1769AA]/60 focus:border-[#1769AA] focus:ring-[3px] focus:ring-[#E8F2FC]'
+              ? 'border-[#8CB3D4] hover:border-[#1769AA] focus:border-[#1769AA] focus:ring-[3px] focus:ring-[#1769AA]/15'
               : 'border-slate-300 dark:border-slate-700',
             className
           )}

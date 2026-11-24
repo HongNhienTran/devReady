@@ -34,8 +34,8 @@ export const Button: React.FC<ButtonProps> = ({
     danger: 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-600/30',
     ghost: 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300',
     outline: 'border border-slate-300 dark:border-slate-700 hover:border-brand-500 text-slate-700 dark:text-slate-200 bg-transparent',
-    'ocean-primary': 'bg-[#1769AA] hover:bg-[#0D477A] text-[#FFFFFF] shadow-[0_4px_12px_rgba(23,105,170,0.22)]',
-    'ocean-outline': 'bg-[#FFFFFF] border border-[#1769AA] text-[#1769AA] hover:bg-[#E8F2FC]',
+    'ocean-primary': 'bg-[#1769AA] hover:bg-[#0D477A] border-[1.5px] border-[#0D477A]/60 text-[#FFFFFF] shadow-[0_4px_12px_rgba(23,105,170,0.22)]',
+    'ocean-outline': 'bg-[#FFFFFF] border-[1.5px] border-[#1769AA] text-[#1769AA] hover:bg-[#E8F2FC]',
   };
 
   return (

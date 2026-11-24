@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  Plus,
   Settings,
   FileText,
   BriefcaseBusiness,
@@ -261,28 +260,15 @@ export const InterviewQuestionCreatePage: React.FC = () => {
 
       <div className="relative z-10 max-w-[1440px] mx-auto">
         {/* Page Header */}
-        <header className="flex items-center gap-4 sm:gap-5 pb-5 mb-5 border-b border-[#D8E5F1]">
-          {/* 72x72 Ocean Blue Icon Block with Warm Yellow Rays */}
-          <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#1769AA] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(23,105,170,0.2)]">
-            <Plus className="w-10 h-10 text-[#FFFFFF]" strokeWidth={2.4} />
-            {/* Small Warm Yellow decorative rays */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2.5 -right-2.5 w-6 h-6"
-            >
-              <span className="absolute left-1 top-0.5 w-[3px] h-2.5 rounded-full bg-[#F2BD38] -rotate-12" />
-              <span className="absolute left-3 top-1.5 w-[3px] h-2.5 rounded-full bg-[#F2BD38] rotate-[38deg]" />
-              <span className="absolute left-3.5 top-3.5 w-2.5 h-[3px] rounded-full bg-[#F2BD38] -rotate-12" />
-            </span>
-          </div>
+        <header className="flex items-center gap-4 sm:gap-5 pb-4 mb-6 border-b-[1.5px] border-[#96BADA]">
+
 
           <div className="min-w-0">
-            <h1 className="text-[30px] sm:text-[32px] font-bold text-[#152B43] leading-tight tracking-tight">
+            <h1 className="text-[30px] sm:text-[32px] font-bold text-[#152B43]">
               {isEditMode ? 'Chỉnh Sửa Câu Hỏi' : 'Thêm Câu Hỏi'}
+
             </h1>
-            <p className="text-[15px] text-[#40566D] mt-1">
-              Điền đầy đủ thông tin để thêm câu hỏi vào hệ thống ngân hàng
-            </p>
+
           </div>
         </header>
 
@@ -414,8 +400,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
               title="Nội dung câu hỏi"
               icon={<FileText className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
-              <div className="space-y-5 lg:space-y-6">
-                {/* Row 1 — Question Content (Full Width) */}
+              <div className="flex flex-col space-y-5 lg:space-y-6">
+                {/* 1. Nội dung câu hỏi (Kích thước vừa) */}
                 <Textarea
                   label="Nội dung câu hỏi"
                   required
@@ -427,58 +413,58 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   showCount
                   error={errors.content}
                   disabled={isSubmitting}
-                  className="min-h-[82px]"
+                  className="min-h-[108px]"
                 />
 
-                {/* Row 2 — Sample Answer & Expected Keywords */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-                  <Textarea
-                    label="Đáp án mẫu"
-                    labelIcon={<Lightbulb className="w-[18px] h-[18px]" strokeWidth={2} />}
-                    placeholder="Nhập đáp án mẫu (nếu có)..."
-                    value={form.sampleAnswer}
-                    onChange={(e) => updateField('sampleAnswer', e.target.value)}
-                    maxLength={2000}
-                    showCount
-                    disabled={isSubmitting}
-                    className="min-h-[82px]"
-                  />
+                {/* 2. Đáp án mẫu (Ưu tiên lớn nhất) */}
+                <Textarea
+                  label="Đáp án mẫu"
+                  labelIcon={<Lightbulb className="w-[18px] h-[18px]" strokeWidth={2} />}
+                  placeholder="Nhập đáp án mẫu chi tiết, các ý chính và hướng tiếp cận (nếu có)..."
+                  value={form.sampleAnswer}
+                  onChange={(e) => updateField('sampleAnswer', e.target.value)}
+                  maxLength={2000}
+                  showCount
+                  disabled={isSubmitting}
+                  className="min-h-[196px]"
+                />
 
-                  <Textarea
-                    label="Từ khóa mong đợi"
-                    labelIcon={<Target className="w-[18px] h-[18px]" strokeWidth={2} />}
-                    placeholder="Nhập các từ khóa quan trọng, phân cách bằng dấu phẩy..."
-                    value={form.expectedKeywords}
-                    onChange={(e) => updateField('expectedKeywords', e.target.value)}
-                    maxLength={1000}
-                    showCount
-                    disabled={isSubmitting}
-                    className="min-h-[82px]"
-                  />
-                </div>
+                {/* 3. Đoạn mã mẫu (Ưu tiên lớn nhất) */}
+                <CodeSnippetEditor
+                  label="Đoạn mã mẫu (nếu có)"
+                  value={form.codeSnippet}
+                  onChange={(val) => updateField('codeSnippet', val)}
+                  placeholder="Nhập đoạn mã mẫu minh họa..."
+                  minHeight={196}
+                  minLines={7}
+                  disabled={isSubmitting}
+                />
 
-                {/* Row 3 — Code Snippet & Reference Source */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-start">
-                  <CodeSnippetEditor
-                    label="Đoạn mã mẫu (nếu có)"
-                    value={form.codeSnippet}
-                    onChange={(val) => updateField('codeSnippet', val)}
-                    placeholder="Nhập đoạn mã mẫu..."
-                    disabled={isSubmitting}
-                  />
+                {/* 4. Từ khóa mong đợi (Kích thước vừa) */}
+                <Textarea
+                  label="Từ khóa mong đợi"
+                  labelIcon={<Target className="w-[18px] h-[18px]" strokeWidth={2} />}
+                  placeholder="Nhập các từ khóa quan trọng, phân cách bằng dấu phẩy..."
+                  value={form.expectedKeywords}
+                  onChange={(e) => updateField('expectedKeywords', e.target.value)}
+                  maxLength={1000}
+                  showCount
+                  disabled={isSubmitting}
+                  className="min-h-[100px]"
+                />
 
-                  <Input
-                    variant="ocean"
-                    type="text"
-                    label="Nguồn tham khảo"
-                    labelIcon={<LinkIcon className="w-[18px] h-[18px]" strokeWidth={2} />}
-                    placeholder="Nhập nguồn tham khảo (link, tài liệu, ...)..."
-                    value={form.source}
-                    onChange={(e) => updateField('source', e.target.value)}
-                    disabled={isSubmitting}
-                    rightIcon={<Globe className="w-[18px] h-[18px] text-[#40566D]" strokeWidth={2} />}
-                  />
-                </div>
+                {/* 5. Nguồn tham khảo (1 dòng ở cuối cùng) */}
+                <Input
+                  variant="ocean"
+                  type="text"
+                  label="Nguồn tham khảo"
+                  labelIcon={<LinkIcon className="w-[18px] h-[18px]" strokeWidth={2} />}
+                  placeholder="Nhập nguồn tham khảo (link, tài liệu, ...)..."
+                  value={form.source}
+                  onChange={(e) => updateField('source', e.target.value)}
+                  disabled={isSubmitting}
+                  rightIcon={<Globe className="w-[18px] h-[18px] text-[#40566D]" strokeWidth={2} />}
+                />
               </div>
             </FormSection>
 
@@ -506,8 +492,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                 {isSubmitting
                   ? 'Đang lưu...'
                   : isEditMode
-                  ? 'Cập nhật câu hỏi'
-                  : 'Thêm câu hỏi'}
+                    ? 'Cập nhật câu hỏi'
+                    : 'Thêm câu hỏi'}
               </Button>
             </div>
           </form>
