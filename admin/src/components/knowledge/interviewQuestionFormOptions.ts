@@ -42,11 +42,8 @@ export const INTERVIEW_CATEGORY_OPTIONS: SelectOption[] = [
 ];
 
 export const INTERVIEW_LEVEL_OPTIONS: SelectOption[] = [
-  { value: 'CƠ BẢN', label: 'Cơ bản (Intern)' },
-  { value: 'TRUNG BÌNH', label: 'Trung bình (Fresher)' },
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'ALL', label: 'Tất cả cấp bậc' },
 ];
 
 export const INTERVIEW_QUESTION_TYPE_OPTIONS: SelectOption[] = [

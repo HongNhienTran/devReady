@@ -31,8 +31,6 @@ const LEVELS = [
   { value: 'ALL', label: 'Tất cả cấp bậc' },
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'CƠ BẢN', label: 'Cơ bản (Intern)' },
-  { value: 'TRUNG BÌNH', label: 'Trung bình (Fresher)' },
 ];
 
 const QUESTION_TYPES = [

@@ -174,10 +174,18 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           : '';
         const inferredLang = resolveDefaultCodeLanguage('', q.category || '');
 
+        const rawLvl = (q.targetLevel || '').trim().toUpperCase();
+        const normalizedLevel =
+          rawLvl === 'FRESHER' || rawLvl === 'TRUNG BÌNH' || rawLvl === 'TRUNG BINH'
+            ? 'FRESHER'
+            : rawLvl === 'INTERN' || rawLvl === 'CƠ BẢN' || rawLvl === 'CO BAN'
+              ? 'INTERN'
+              : '';
+
         setForm({
           position: primaryPosition,
           category: q.category || '',
-          level: q.targetLevel || '',
+          level: normalizedLevel,
           questionType: q.questionType || '',
           module_hint: '',
           codeLanguage: '',

@@ -37,16 +37,14 @@ const QUESTION_TYPE_LABEL_MAP: Record<string, string> = {
 };
 
 function formatLevelLabel(rawLevel?: string): string {
-  if (!rawLevel || !rawLevel.trim()) return 'Tất cả';
+  if (!rawLevel || !rawLevel.trim()) return 'Intern';
   const upper = rawLevel.trim().toUpperCase();
-  if (upper === 'FRESHER') return 'Fresher';
-  if (upper === 'INTERN') return 'Intern';
-  if (upper === 'CƠ BẢN' || upper === 'CO BAN') return 'Cơ bản';
-  if (upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') return 'Trung bình';
-  if (upper === 'JUNIOR') return 'Junior';
-  if (upper === 'MIDDLE') return 'Middle';
-  if (upper === 'SENIOR') return 'Senior';
-  if (upper === 'ALL') return 'Tất cả';
+  if (upper === 'FRESHER' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
+    return 'Fresher';
+  }
+  if (upper === 'INTERN' || upper === 'CƠ BẢN' || upper === 'CO BAN') {
+    return 'Intern';
+  }
   return rawLevel.trim();
 }
 
