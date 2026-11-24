@@ -4,6 +4,8 @@ import {
   Pencil,
   Trash2,
   ChevronDown,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { AdminQuestionBankItem } from '@/types';
@@ -11,6 +13,9 @@ import { InterleavedCodeRenderer } from './InterleavedCodeRenderer';
 
 interface InterviewQuestionCardProps {
   question: AdminQuestionBankItem;
+  detail?: AdminQuestionBankItem;
+  isLoadingDetail?: boolean;
+  detailError?: string | null;
   isExpanded: boolean;
   onToggleExpand: () => void;
   onEdit: (question: AdminQuestionBankItem) => void;
@@ -86,6 +91,9 @@ const MAX_VISIBLE_KEYWORDS = 6;
 
 export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
   question: q,
+  detail,
+  isLoadingDetail = false,
+  detailError = null,
   isExpanded,
   onToggleExpand,
   onEdit,
@@ -97,26 +105,33 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
     () =>
       q.targetPositions
         ? q.targetPositions
-          .split(',')
-          .map((p) => p.trim())
-          .filter(Boolean)
+            .split(',')
+            .map((p) => p.trim())
+            .filter(Boolean)
         : [],
     [q.targetPositions]
   );
 
-  const keywords = useMemo(() => parseKeywords(q.tags), [q.tags]);
+  // Chỉ khi mở chi tiết mới nhận được tags (expectedKeywords), answerDetail (sampleAnswer) và codeExamples từ API chi tiết
+  const resolvedAnswer = detail?.answerDetail ?? q.answerDetail;
+  const resolvedCodeExamples = detail?.codeExamples ?? q.codeExamples;
+  const resolvedTags = detail?.tags ?? q.tags;
+  const resolvedSource = detail?.source ?? q.source;
+
+  const keywords = useMemo(() => parseKeywords(resolvedTags), [resolvedTags]);
   const visibleKeywords = showAllKeywords
     ? keywords
     : keywords.slice(0, MAX_VISIBLE_KEYWORDS);
   const hiddenKeywordCount = Math.max(0, keywords.length - MAX_VISIBLE_KEYWORDS);
 
-  const hasAnswerOrCode = Boolean(
-    (q.answerDetail && q.answerDetail.trim()) ||
-    (q.codeExamples && q.codeExamples.trim() && q.codeExamples.trim() !== '[]')
-  );
+  const showDetailTrigger =
+    q.hasDetail !== false ||
+    Boolean(resolvedAnswer?.trim()) ||
+    Boolean(resolvedCodeExamples && resolvedCodeExamples.trim() !== '[]') ||
+    Boolean(resolvedTags?.trim());
 
   const isSourceUrl = Boolean(
-    q.source && /^https?:\/\//i.test(q.source.trim())
+    resolvedSource && /^https?:\/\//i.test(resolvedSource.trim())
   );
 
   return (
@@ -205,10 +220,10 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
 
       {/* 2. Question Content */}
       <div className="mt-4">
-        {q.question.includes('{{code:') ? (
+        {q.question.includes('{{code:') && resolvedCodeExamples ? (
           <InterleavedCodeRenderer
             text={q.question}
-            codeExamples={q.codeExamples}
+            codeExamples={resolvedCodeExamples}
             textClassName="text-[17px] sm:text-[18px] font-semibold text-[#0F1F33] leading-[1.55]"
           />
         ) : q.question.includes('```') ? (
@@ -252,12 +267,12 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
           </div>
         ) : (
           <h4 className="text-[17px] sm:text-[18px] font-semibold text-[#0F1F33] leading-[1.55] whitespace-pre-wrap">
-            {q.question}
+            {q.question.replace(/\{\{code:[a-zA-Z0-9_-]+\}\}/g, '').trim() || q.question}
           </h4>
         )}
       </div>
 
-      {/* 3. Expected Keywords Pills */}
+      {/* 3. Expected Keywords Pills (hiển thị ngay khi chi tiết đã được tải) */}
       {keywords.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {visibleKeywords.map((kw, idx) => (
@@ -292,8 +307,8 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
         </div>
       )}
 
-      {/* 4. Divider & Collapsible Sample Answer + Code */}
-      {hasAnswerOrCode && (
+      {/* 4. Divider & Lazy-loaded Sample Answer + Code + Keywords */}
+      {showDetailTrigger && (
         <div className="mt-5 pt-3.5 border-t border-[#EBF1F7]">
           <button
             type="button"
@@ -316,29 +331,50 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
 
           {isExpanded && (
             <div className="mt-3.5 p-5 rounded-[14px] bg-[#F8FAFD] border border-[#E2ECF6] space-y-3 animate-fadeIn">
-              <InterleavedCodeRenderer
-                text={q.answerDetail}
-                codeExamples={q.codeExamples}
-                renderUnreferencedCodes={!q.question.includes('{{code:')}
-                textClassName="text-[14.5px] text-[#1E334B] leading-relaxed"
-              />
-
-              {q.source && (
-                <div className="pt-2.5 border-t border-[#E2ECF6] text-xs text-[#6E859C]">
-                  Nguồn:{' '}
-                  {isSourceUrl ? (
-                    <a
-                      href={q.source.trim()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#1D63DC] hover:text-[#0D477A] hover:underline font-medium"
-                    >
-                      {q.source}
-                    </a>
-                  ) : (
-                    <span className="text-[#40566D] font-medium">{q.source}</span>
-                  )}
+              {isLoadingDetail ? (
+                <div className="py-4 flex items-center gap-2.5 text-[13.5px] text-[#55697E]">
+                  <Loader2 className="w-4 h-4 text-[#1D63DC] animate-spin shrink-0" />
+                  <span>Đang tải dữ liệu chi tiết câu hỏi...</span>
                 </div>
+              ) : detailError ? (
+                <div className="flex items-center gap-2 text-xs text-[#DC4C4C] font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{detailError}</span>
+                </div>
+              ) : (
+                <>
+                  {(resolvedAnswer?.trim() ||
+                    (resolvedCodeExamples && resolvedCodeExamples.trim() !== '[]')) ? (
+                    <InterleavedCodeRenderer
+                      text={resolvedAnswer}
+                      codeExamples={resolvedCodeExamples}
+                      renderUnreferencedCodes={!q.question.includes('{{code:')}
+                      textClassName="text-[14.5px] text-[#1E334B] leading-relaxed"
+                    />
+                  ) : (
+                    <p className="text-[13.5px] text-[#6E859C] italic">
+                      Chưa có lời giải mẫu cho câu hỏi này.
+                    </p>
+                  )}
+
+                  {resolvedSource && (
+                    <div className="pt-2.5 border-t border-[#E2ECF6] text-xs text-[#6E859C]">
+                      Nguồn:{' '}
+                      {isSourceUrl ? (
+                        <a
+                          href={resolvedSource.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#1D63DC] hover:text-[#0D477A] hover:underline font-medium"
+                        >
+                          {resolvedSource}
+                        </a>
+                      ) : (
+                        <span className="text-[#40566D] font-medium">{resolvedSource}</span>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

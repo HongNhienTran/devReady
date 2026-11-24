@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { AdminQuestionBankItem, AdminQuestionBankRequest } from '@/types';
+import { AdminQuestionBankItem } from '@/types';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
-import { InterviewQuestionModal } from './InterviewQuestionModal';
 import { InterviewQuestionCard } from './InterviewQuestionCard';
+import { QuestionBankPagination } from './QuestionBankPagination';
+
+const PAGE_SIZE = 20;
 
 const POSITIONS = [
   { value: 'ALL', label: 'Tất cả vị trí' },
@@ -44,6 +46,8 @@ const QUESTION_TYPES = [
 
 export const InterviewQuestionsTab: React.FC = () => {
   const navigate = useNavigate();
+  const listTopRef = useRef<HTMLDivElement>(null);
+
   const [questions, setQuestions] = useState<AdminQuestionBankItem[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -51,56 +55,115 @@ export const InterviewQuestionsTab: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
+  // Backend Filters
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedLevel, setSelectedLevel] = useState('ALL');
   const [selectedType, setSelectedType] = useState('ALL');
+  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
 
-  // Expanded card IDs
+  // Lazy-loaded detail cache per question ID (chỉ tải sampleAnswer, codeExamples, expectedKeywords khi mở chi tiết)
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [detailById, setDetailById] = useState<Record<string, AdminQuestionBankItem>>({});
+  const [loadingDetailIds, setLoadingDetailIds] = useState<Record<string, boolean>>({});
+  const [detailErrorById, setDetailErrorById] = useState<Record<string, string | null>>({});
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingQuestion, setEditingQuestion] = useState<AdminQuestionBankItem | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const loadQuestions = useCallback(async (page = 0) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await adminQuestionBankService.getQuestions({
-        search: searchTerm.trim() || undefined,
-        position: selectedPosition !== 'ALL' ? selectedPosition : undefined,
-        level: selectedLevel !== 'ALL' ? selectedLevel : undefined,
-        questionType: selectedType !== 'ALL' ? selectedType : undefined,
-        page,
-        size: 15,
+  // Tải danh sách danh mục cho bộ lọc Backend
+  useEffect(() => {
+    let active = true;
+    adminQuestionBankService
+      .getStats()
+      .then((res) => {
+        if (active && Array.isArray(res.data?.categories)) {
+          setAvailableCategories(
+            res.data.categories.filter((c): c is string => typeof c === 'string' && Boolean(c.trim()))
+          );
+        }
+      })
+      .catch(() => {
+        // Bỏ qua nếu không tải được thống kê danh mục
       });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-      const pageData = res.data;
-      const items = pageData?.content || pageData?.items || [];
-      setQuestions(items);
-      setTotalElements(pageData?.totalElements || 0);
-      setTotalPages(pageData?.totalPages || 1);
-      setCurrentPage(page);
-    } catch (err: any) {
-      console.error('Failed to load questions:', err);
-      setError(err?.response?.data?.message || 'Không thể tải danh sách câu hỏi phỏng vấn.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [searchTerm, selectedPosition, selectedLevel, selectedType]);
-
+  // Debounce từ khóa tìm kiếm trước khi gọi API phân trang ở Backend
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadQuestions(0);
-    }, 250);
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
     return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const loadQuestions = useCallback(
+    async (page: number) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await adminQuestionBankService.getQuestions({
+          search: debouncedSearch || undefined,
+          position: selectedPosition !== 'ALL' ? selectedPosition : undefined,
+          category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
+          level: selectedLevel !== 'ALL' ? selectedLevel : undefined,
+          questionType: selectedType !== 'ALL' ? selectedType : undefined,
+          page,
+          size: PAGE_SIZE,
+        });
+
+        const pageData = res.data;
+        const items = pageData?.content || pageData?.items || [];
+        setQuestions(items);
+        setTotalElements(pageData?.totalElements || 0);
+        setTotalPages(Math.max(1, pageData?.totalPages || 1));
+        setCurrentPage(page);
+      } catch (err: any) {
+        console.error('Failed to load questions:', err);
+        setError(err?.response?.data?.message || 'Không thể tải danh sách câu hỏi phỏng vấn.');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [debouncedSearch, selectedPosition, selectedCategory, selectedLevel, selectedType]
+  );
+
+  // Khi bộ lọc hoặc từ khóa tìm kiếm thay đổi, luôn tải lại từ trang đầu tiên (page = 0)
+  useEffect(() => {
+    loadQuestions(0);
   }, [loadQuestions]);
 
-  const toggleExpand = (id: string) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage < 0 || nextPage >= totalPages || nextPage === currentPage) return;
+    loadQuestions(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleToggleExpand = async (id: string) => {
+    const willExpand = !expandedIds[id];
+    setExpandedIds((prev) => ({ ...prev, [id]: willExpand }));
+
+    if (!willExpand || detailById[id] || loadingDetailIds[id]) {
+      return;
+    }
+
+    setLoadingDetailIds((prev) => ({ ...prev, [id]: true }));
+    setDetailErrorById((prev) => ({ ...prev, [id]: null }));
+
+    try {
+      const res = await adminQuestionBankService.getById(id);
+      if (res.data) {
+        setDetailById((prev) => ({ ...prev, [id]: res.data }));
+      }
+    } catch (err: any) {
+      setDetailErrorById((prev) => ({
+        ...prev,
+        [id]: err?.response?.data?.message || 'Không thể tải chi tiết câu hỏi.',
+      }));
+    } finally {
+      setLoadingDetailIds((prev) => ({ ...prev, [id]: false }));
+    }
   };
 
   const handleAddNew = () => {
@@ -117,35 +180,18 @@ export const InterviewQuestionsTab: React.FC = () => {
     }
     try {
       await adminQuestionBankService.delete(id);
-      loadQuestions(currentPage);
+      const targetPage =
+        questions.length === 1 && currentPage > 0 ? currentPage - 1 : currentPage;
+      loadQuestions(targetPage);
     } catch (err: any) {
       console.error('Failed to delete question:', err);
       alert(err?.response?.data?.message || 'Xóa câu hỏi thất bại.');
     }
   };
 
-  const handleSave = async (payload: AdminQuestionBankRequest, existingId?: string) => {
-    setIsSaving(true);
-    try {
-      if (existingId) {
-        await adminQuestionBankService.update(existingId, payload);
-      } else {
-        await adminQuestionBankService.create(payload);
-      }
-      setIsModalOpen(false);
-      setEditingQuestion(null);
-      loadQuestions(currentPage);
-    } catch (err: any) {
-      console.error('Failed to save question:', err);
-      alert(err?.response?.data?.message || 'Lưu câu hỏi thất bại.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
-    <div className="space-y-4">
-      {/* 1. Header Filter Bar */}
+    <div ref={listTopRef} className="space-y-4">
+      {/* 1. Header Filter Bar (Tìm kiếm kết hợp bộ lọc trực tiếp ở Backend) */}
       <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {/* Search Input */}
@@ -182,7 +228,7 @@ export const InterviewQuestionsTab: React.FC = () => {
           <select
             value={selectedPosition}
             onChange={(e) => setSelectedPosition(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
           >
             {POSITIONS.map((p) => (
               <option key={p.value} value={p.value}>
@@ -191,11 +237,25 @@ export const InterviewQuestionsTab: React.FC = () => {
             ))}
           </select>
 
+          {/* Category */}
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+          >
+            <option value="ALL">Tất cả danh mục</option>
+            {availableCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
           {/* Level */}
           <select
             value={selectedLevel}
             onChange={(e) => setSelectedLevel(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
           >
             {LEVELS.map((l) => (
               <option key={l.value} value={l.value}>
@@ -208,7 +268,7 @@ export const InterviewQuestionsTab: React.FC = () => {
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
           >
             {QUESTION_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
@@ -219,12 +279,12 @@ export const InterviewQuestionsTab: React.FC = () => {
 
           {/* Total Count Pill */}
           <div className="ml-auto text-xs font-semibold text-slate-500">
-            Tìm thấy <strong className="text-blue-600">{totalElements}</strong> câu hỏi
+            Tìm thấy <strong className="text-blue-600">{totalElements.toLocaleString('vi-VN')}</strong> câu hỏi
           </div>
         </div>
       </Card>
 
-      {/* 2. Questions List */}
+      {/* 2. Questions List (20 câu / trang) */}
       {isLoading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 text-sm">
           <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
@@ -249,57 +309,28 @@ export const InterviewQuestionsTab: React.FC = () => {
             <InterviewQuestionCard
               key={q.id}
               question={q}
+              detail={detailById[q.id]}
+              isLoadingDetail={Boolean(loadingDetailIds[q.id])}
+              detailError={detailErrorById[q.id]}
               isExpanded={Boolean(expandedIds[q.id])}
-              onToggleExpand={() => toggleExpand(q.id)}
+              onToggleExpand={() => handleToggleExpand(q.id)}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
           ))}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="pt-4 flex items-center justify-between text-xs text-slate-500">
-              <span>
-                Trang {currentPage + 1} / {totalPages} (Tổng số {totalElements} câu hỏi)
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={currentPage === 0}
-                  onClick={() => loadQuestions(currentPage - 1)}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold"
-                >
-                  Trang trước
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={currentPage >= totalPages - 1}
-                  onClick={() => loadQuestions(currentPage + 1)}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold"
-                >
-                  Trang sau
-                </Button>
-              </div>
-            </div>
-          )}
+          {/* 3. Pagination Bar */}
+          <QuestionBankPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            pageSize={PAGE_SIZE}
+            currentCount={questions.length}
+            isLoading={isLoading}
+            onPageChange={handlePageChange}
+          />
         </div>
       )}
-
-      {/* 3. Modal Form */}
-      <InterviewQuestionModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          if (!isSaving) {
-            setIsModalOpen(false);
-            setEditingQuestion(null);
-          }
-        }}
-        question={editingQuestion}
-        isSaving={isSaving}
-        onSave={handleSave}
-      />
     </div>
   );
 };
