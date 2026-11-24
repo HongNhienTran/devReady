@@ -20,13 +20,16 @@ import {
   CheckCircle2,
   Loader2,
   UserRound,
+  ChevronDown,
+  ChevronUp,
+  Braces,
 } from 'lucide-react';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select, SelectOption } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { CodeSnippetEditor } from '@/components/knowledge/CodeSnippetEditor';
+import { InterleavedCodeEditor } from '@/components/knowledge/InterleavedCodeEditor';
 import {
   INTERVIEW_POSITION_OPTIONS,
   INTERVIEW_CATEGORY_OPTIONS,
@@ -35,36 +38,44 @@ import {
   INTERVIEW_MODULE_HINT_OPTIONS,
   INTERVIEW_CODE_LANGUAGE_OPTIONS,
 } from '@/components/knowledge/interviewQuestionFormOptions';
+import {
+  EditorBlock,
+  createEmptyTextBlock,
+  hydrateQuestionAndAnswerBlocks,
+  resolveDefaultCodeLanguage,
+  serializeQuestionAndAnswer,
+} from '@/utils/interleavedCodeUtils';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { AdminQuestionBankRequest } from '@/types';
 
-interface InterviewQuestionFormState {
+interface InterviewQuestionMetaFormState {
   position: string;
   category: string;
   level: string;
   questionType: string;
   module_hint: string;
   codeLanguage: string;
-  content: string;
-  sampleAnswer: string;
   expectedKeywords: string;
-  codeSnippet: string;
   source: string;
 }
 
-type FormErrors = Partial<Record<keyof InterviewQuestionFormState, string>>;
+interface FormErrors {
+  position?: string;
+  category?: string;
+  level?: string;
+  questionType?: string;
+  content?: string;
+  sampleAnswer?: string;
+}
 
-const INITIAL_FORM_STATE: InterviewQuestionFormState = {
+const INITIAL_META_STATE: InterviewQuestionMetaFormState = {
   position: '',
   category: '',
   level: '',
   questionType: '',
   module_hint: '',
   codeLanguage: '',
-  content: '',
-  sampleAnswer: '',
   expectedKeywords: '',
-  codeSnippet: '',
   source: '',
 };
 
@@ -73,7 +84,15 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const isEditMode = Boolean(id);
 
-  const [form, setForm] = useState<InterviewQuestionFormState>(INITIAL_FORM_STATE);
+  const [form, setForm] = useState<InterviewQuestionMetaFormState>(INITIAL_META_STATE);
+  const [contentBlocks, setContentBlocks] = useState<EditorBlock[]>(() => [
+    createEmptyTextBlock(''),
+  ]);
+  const [sampleAnswerBlocks, setSampleAnswerBlocks] = useState<EditorBlock[]>(() => [
+    createEmptyTextBlock(''),
+  ]);
+  const [showJsonInspector, setShowJsonInspector] = useState(false);
+
   const [errors, setErrors] = useState<FormErrors>({});
   const [dynamicCategories, setDynamicCategories] = useState<string[]>([]);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
@@ -81,7 +100,18 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
-  // Merge preset categories with any custom categories existing in backend question bank
+  const defaultInlineLanguage = useMemo(
+    () => resolveDefaultCodeLanguage(form.codeLanguage, form.category),
+    [form.codeLanguage, form.category]
+  );
+
+  // Tính toán chuỗi văn bản có {{code:code-k}} và mảng JSON codeExamples theo thời gian thực
+  const serialized = useMemo(
+    () => serializeQuestionAndAnswer(contentBlocks, sampleAnswerBlocks),
+    [contentBlocks, sampleAnswerBlocks]
+  );
+
+  // Gộp danh mục mặc định và danh mục từ CSDL
   const categoryOptions = useMemo<SelectOption[]>(() => {
     const map = new Map<string, SelectOption>();
     INTERVIEW_CATEGORY_OPTIONS.forEach((opt) => map.set(opt.value.toLowerCase(), opt));
@@ -108,7 +138,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
         }
       })
       .catch(() => {
-        // Fallback silently to default category options
+        // Fallback silently
       });
     return () => {
       active = false;
@@ -129,6 +159,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
         const primaryPosition = q.targetPositions
           ? q.targetPositions.split(',')[0]?.trim() || ''
           : '';
+        const inferredLang = resolveDefaultCodeLanguage('', q.category || '');
+
         setForm({
           position: primaryPosition,
           category: q.category || '',
@@ -136,12 +168,18 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           questionType: q.questionType || '',
           module_hint: '',
           codeLanguage: '',
-          content: q.question || '',
-          sampleAnswer: q.answerDetail || '',
           expectedKeywords: q.tags || '',
-          codeSnippet: q.codeExamples || '',
           source: q.source || '',
         });
+
+        const hydrated = hydrateQuestionAndAnswerBlocks(
+          q.question,
+          q.answerDetail,
+          q.codeExamples,
+          inferredLang
+        );
+        setContentBlocks(hydrated.contentBlocks);
+        setSampleAnswerBlocks(hydrated.sampleAnswerBlocks);
       })
       .catch((err: any) => {
         if (!active) return;
@@ -158,17 +196,35 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     };
   }, [id]);
 
-  const updateField = <K extends keyof InterviewQuestionFormState>(
+  const updateMetaField = <K extends keyof InterviewQuestionMetaFormState>(
     field: K,
-    value: InterviewQuestionFormState[K]
+    value: InterviewQuestionMetaFormState[K]
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
+    if (field in errors) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next[field];
+        delete next[field as keyof FormErrors];
         return next;
       });
+    }
+    if (submitError) setSubmitError(null);
+    if (submitSuccess) setSubmitSuccess(null);
+  };
+
+  const handleContentBlocksChange = (next: EditorBlock[]) => {
+    setContentBlocks(next);
+    if (errors.content) {
+      setErrors((prev) => ({ ...prev, content: undefined }));
+    }
+    if (submitError) setSubmitError(null);
+    if (submitSuccess) setSubmitSuccess(null);
+  };
+
+  const handleSampleAnswerBlocksChange = (next: EditorBlock[]) => {
+    setSampleAnswerBlocks(next);
+    if (errors.sampleAnswer) {
+      setErrors((prev) => ({ ...prev, sampleAnswer: undefined }));
     }
     if (submitError) setSubmitError(null);
     if (submitSuccess) setSubmitSuccess(null);
@@ -189,8 +245,20 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     if (!form.questionType.trim()) {
       nextErrors.questionType = 'Vui lòng chọn loại câu hỏi.';
     }
-    if (!form.content.trim()) {
+    if (!serialized.contentText.trim()) {
       nextErrors.content = 'Vui lòng nhập nội dung câu hỏi.';
+    }
+
+    if (serialized.emptyCodeIds.length > 0) {
+      const emptyList = serialized.emptyCodeIds.map((cid) => `{{code:${cid}}}`).join(', ');
+      const hasEmptyInContent = contentBlocks.some(
+        (b) => b.type === 'code' && !b.code.trim()
+      );
+      if (hasEmptyInContent) {
+        nextErrors.content = `Khung mã nguồn ${emptyList} đang để trống. Vui lòng nhập code hoặc xóa khung code trống.`;
+      } else {
+        nextErrors.sampleAnswer = `Khung mã nguồn ${emptyList} đang để trống. Vui lòng nhập code hoặc xóa khung code trống.`;
+      }
     }
 
     setErrors(nextErrors);
@@ -198,10 +266,13 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   };
 
   const handleReset = () => {
-    setForm(INITIAL_FORM_STATE);
+    setForm(INITIAL_META_STATE);
+    setContentBlocks([createEmptyTextBlock('')]);
+    setSampleAnswerBlocks([createEmptyTextBlock('')]);
     setErrors({});
     setSubmitError(null);
     setSubmitSuccess(null);
+    setShowJsonInspector(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -210,16 +281,16 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     setSubmitSuccess(null);
 
     if (!validateForm()) {
-      setSubmitError('Vui lòng kiểm tra và điền đầy đủ các trường bắt buộc (*).');
+      setSubmitError('Vui lòng kiểm tra lại các trường bắt buộc hoặc khung code còn trống.');
       return;
     }
 
     setIsSubmitting(true);
     try {
       const payload: AdminQuestionBankRequest = {
-        question: form.content.trim(),
-        answerDetail: form.sampleAnswer.trim() || undefined,
-        codeExamples: form.codeSnippet.trim() || undefined,
+        question: serialized.contentText,
+        answerDetail: serialized.sampleAnswerText || undefined,
+        codeExamples: serialized.codeExamplesJson,
         category: form.category.trim(),
         tags: form.expectedKeywords.trim() || undefined,
         targetPositions: form.position.trim(),
@@ -234,8 +305,11 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       } else {
         await adminQuestionBankService.create(payload);
         setSubmitSuccess('Đã thêm câu hỏi mới vào hệ thống ngân hàng thành công!');
-        setForm(INITIAL_FORM_STATE);
+        setForm(INITIAL_META_STATE);
+        setContentBlocks([createEmptyTextBlock('')]);
+        setSampleAnswerBlocks([createEmptyTextBlock('')]);
         setErrors({});
+        setShowJsonInspector(false);
       }
     } catch (err: any) {
       setSubmitError(
@@ -248,7 +322,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
 
   return (
     <div className="relative overflow-hidden -m-4 sm:-m-5 lg:-m-6 min-h-[calc(100vh-4rem)] bg-[#F5F9FD] p-5 sm:p-8 lg:p-9">
-      {/* Subtle light-blue ambient shapes matching reference layout */}
+      {/* Subtle light-blue ambient shapes */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-20 w-[340px] h-[220px] rounded-full bg-[#E8F2FC]/80"
@@ -261,14 +335,10 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       <div className="relative z-10 max-w-[1440px] mx-auto">
         {/* Page Header */}
         <header className="flex items-center gap-4 sm:gap-5 pb-4 mb-6 border-b-[1.5px] border-[#96BADA]">
-
-
           <div className="min-w-0">
             <h1 className="text-[30px] sm:text-[32px] font-bold text-[#152B43]">
               {isEditMode ? 'Chỉnh Sửa Câu Hỏi' : 'Thêm Câu Hỏi'}
-
             </h1>
-
           </div>
         </header>
 
@@ -303,7 +373,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
         )}
 
         {isLoadingDetail ? (
-          <div className="bg-[#FFFFFF] border border-[#D8E5F1] rounded-[14px] p-16 flex flex-col items-center justify-center gap-3 text-[#40566D]">
+          <div className="bg-[#FFFFFF] border-[1.5px] border-[#84AED1] rounded-[14px] p-16 flex flex-col items-center justify-center gap-3 text-[#40566D]">
             <Loader2 className="w-7 h-7 text-[#1769AA] animate-spin" />
             <span className="text-[14.5px] font-medium">Đang tải dữ liệu câu hỏi...</span>
           </div>
@@ -324,7 +394,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn vị trí..."
                   options={INTERVIEW_POSITION_OPTIONS}
                   value={form.position}
-                  onChange={(val) => updateField('position', val)}
+                  onChange={(val) => updateMetaField('position', val)}
                   error={errors.position}
                   disabled={isSubmitting}
                 />
@@ -337,7 +407,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn danh mục..."
                   options={categoryOptions}
                   value={form.category}
-                  onChange={(val) => updateField('category', val)}
+                  onChange={(val) => updateMetaField('category', val)}
                   error={errors.category}
                   disabled={isSubmitting}
                 />
@@ -352,7 +422,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn mức độ..."
                   options={INTERVIEW_LEVEL_OPTIONS}
                   value={form.level}
-                  onChange={(val) => updateField('level', val)}
+                  onChange={(val) => updateMetaField('level', val)}
                   error={errors.level}
                   disabled={isSubmitting}
                 />
@@ -366,7 +436,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn loại câu hỏi..."
                   options={INTERVIEW_QUESTION_TYPE_OPTIONS}
                   value={form.questionType}
-                  onChange={(val) => updateField('questionType', val)}
+                  onChange={(val) => updateMetaField('questionType', val)}
                   error={errors.questionType}
                   disabled={isSubmitting}
                 />
@@ -378,7 +448,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn module..."
                   options={INTERVIEW_MODULE_HINT_OPTIONS}
                   value={form.module_hint}
-                  onChange={(val) => updateField('module_hint', val)}
+                  onChange={(val) => updateMetaField('module_hint', val)}
                   disabled={isSubmitting}
                 />
 
@@ -389,71 +459,68 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   placeholder="Chọn ngôn ngữ..."
                   options={INTERVIEW_CODE_LANGUAGE_OPTIONS}
                   value={form.codeLanguage}
-                  onChange={(val) => updateField('codeLanguage', val)}
+                  onChange={(val) => updateMetaField('codeLanguage', val)}
                   disabled={isSubmitting}
                 />
               </div>
             </FormSection>
 
-            {/* SECTION 2 — NỘI DUNG CÂU HỎI */}
+            {/* SECTION 2 — NỘI DUNG CÂU HỎI (Xếp dọc 1 cột, hỗ trợ chèn khung Code xen kẽ) */}
             <FormSection
               title="Nội dung câu hỏi"
               icon={<FileText className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
-              <div className="flex flex-col space-y-5 lg:space-y-6">
-                {/* 1. Nội dung câu hỏi (Kích thước vừa) */}
-                <Textarea
+              <div className="flex flex-col space-y-6">
+                {/* 1. Nội dung câu hỏi (Hỗ trợ chèn khung code xen kẽ trực tiếp) */}
+                <InterleavedCodeEditor
                   label="Nội dung câu hỏi"
                   required
                   labelIcon={<Pencil className="w-[18px] h-[18px]" strokeWidth={2} />}
-                  placeholder="Nhập nội dung câu hỏi..."
-                  value={form.content}
-                  onChange={(e) => updateField('content', e.target.value)}
+                  blocks={contentBlocks}
+                  onChange={handleContentBlocksChange}
+                  blockIdMap={serialized.blockIdMap}
+                  allCodeExamples={serialized.codeExamples}
+                  serializedPreviewText={serialized.contentText}
+                  defaultLanguage={defaultInlineLanguage}
+                  placeholder="Nhập nội dung câu hỏi (bấm '+ Chèn khung Code' nếu câu hỏi có kèm đoạn mã)..."
                   maxLength={2000}
-                  showCount
+                  minTextHeight={108}
                   error={errors.content}
                   disabled={isSubmitting}
-                  className="min-h-[108px]"
                 />
 
-                {/* 2. Đáp án mẫu (Ưu tiên lớn nhất) */}
-                <Textarea
+                {/* 2. Đáp án mẫu (Ưu tiên lớn nhất — chèn nhiều khung code xen kẽ văn bản) */}
+                <InterleavedCodeEditor
                   label="Đáp án mẫu"
                   labelIcon={<Lightbulb className="w-[18px] h-[18px]" strokeWidth={2} />}
-                  placeholder="Nhập đáp án mẫu chi tiết, các ý chính và hướng tiếp cận (nếu có)..."
-                  value={form.sampleAnswer}
-                  onChange={(e) => updateField('sampleAnswer', e.target.value)}
-                  maxLength={2000}
-                  showCount
-                  disabled={isSubmitting}
-                  className="min-h-[196px]"
-                />
-
-                {/* 3. Đoạn mã mẫu (Ưu tiên lớn nhất) */}
-                <CodeSnippetEditor
-                  label="Đoạn mã mẫu (nếu có)"
-                  value={form.codeSnippet}
-                  onChange={(val) => updateField('codeSnippet', val)}
-                  placeholder="Nhập đoạn mã mẫu minh họa..."
-                  minHeight={196}
-                  minLines={7}
+                  blocks={sampleAnswerBlocks}
+                  onChange={handleSampleAnswerBlocksChange}
+                  blockIdMap={serialized.blockIdMap}
+                  allCodeExamples={serialized.codeExamples}
+                  serializedPreviewText={serialized.sampleAnswerText}
+                  defaultLanguage={defaultInlineLanguage}
+                  placeholder="Nhập đáp án mẫu chi tiết. Đặt con trỏ tại nơi muốn minh họa mã nguồn rồi bấm '+ Chèn khung Code' (hoặc dán {{code:code-1}})..."
+                  maxLength={4000}
+                  minTextHeight={210}
+                  error={errors.sampleAnswer}
                   disabled={isSubmitting}
                 />
 
-                {/* 4. Từ khóa mong đợi (Kích thước vừa) */}
+
+                {/* 3. Từ khóa mong đợi */}
                 <Textarea
                   label="Từ khóa mong đợi"
                   labelIcon={<Target className="w-[18px] h-[18px]" strokeWidth={2} />}
                   placeholder="Nhập các từ khóa quan trọng, phân cách bằng dấu phẩy..."
                   value={form.expectedKeywords}
-                  onChange={(e) => updateField('expectedKeywords', e.target.value)}
+                  onChange={(e) => updateMetaField('expectedKeywords', e.target.value)}
                   maxLength={1000}
                   showCount
                   disabled={isSubmitting}
                   className="min-h-[100px]"
                 />
 
-                {/* 5. Nguồn tham khảo (1 dòng ở cuối cùng) */}
+                {/* 4. Nguồn tham khảo (1 dòng ở cuối cùng) */}
                 <Input
                   variant="ocean"
                   type="text"
@@ -461,7 +528,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   labelIcon={<LinkIcon className="w-[18px] h-[18px]" strokeWidth={2} />}
                   placeholder="Nhập nguồn tham khảo (link, tài liệu, ...)..."
                   value={form.source}
-                  onChange={(e) => updateField('source', e.target.value)}
+                  onChange={(e) => updateMetaField('source', e.target.value)}
                   disabled={isSubmitting}
                   rightIcon={<Globe className="w-[18px] h-[18px] text-[#40566D]" strokeWidth={2} />}
                 />

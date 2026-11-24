@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card';
 import { AdminQuestionBankItem, AdminQuestionBankRequest } from '@/types';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { InterviewQuestionModal } from './InterviewQuestionModal';
+import { InterleavedCodeRenderer } from './InterleavedCodeRenderer';
 
 const POSITIONS = [
   { value: 'ALL', label: 'Tất cả vị trí' },
@@ -318,7 +319,13 @@ export const InterviewQuestionsTab: React.FC = () => {
 
                 {/* Question Content */}
                 <div>
-                  {q.question.includes('```') ? (
+                  {q.question.includes('{{code:') ? (
+                    <InterleavedCodeRenderer
+                      text={q.question}
+                      codeExamples={q.codeExamples}
+                      textClassName="text-sm sm:text-base font-bold text-slate-900 leading-relaxed"
+                    />
+                  ) : q.question.includes('```') ? (
                     <div className="space-y-2">
                       {q.question.split(/(```[a-zA-Z0-9#+_-]*[\s\S]*?```)/g).map((part, pIdx) => {
                         if (part.startsWith('```') && part.endsWith('```')) {
@@ -334,7 +341,7 @@ export const InterviewQuestionsTab: React.FC = () => {
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-sans font-normal">Đoạn mã câu hỏi</span>
                               </div>
-                              <pre className="p-3.5 overflow-x-auto text-xs font-mono text-emerald-300 leading-relaxed whitespace-pre-wrap">
+                              <pre className="p-3.5 overflow-x-auto text-xs font-mono text-emerald-300 leading-relaxed whitespace-pre [tab-size:4]">
                                 <code>{code}</code>
                               </pre>
                             </div>
@@ -348,7 +355,7 @@ export const InterviewQuestionsTab: React.FC = () => {
                       })}
                     </div>
                   ) : (
-                    <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
+                    <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed whitespace-pre-wrap">
                       {q.question}
                     </h4>
                   )}
@@ -369,7 +376,7 @@ export const InterviewQuestionsTab: React.FC = () => {
                 </div>
 
                 {/* Collapsible Answer & Code Details */}
-                {(q.answerDetail || q.codeExamples) && (
+                {(q.answerDetail || (q.codeExamples && q.codeExamples.trim() !== '[]')) && (
                   <div>
                     <button
                       type="button"
@@ -391,27 +398,17 @@ export const InterviewQuestionsTab: React.FC = () => {
 
                     {isExpanded && (
                       <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm animate-fadeIn">
-                        {q.answerDetail && (
-                          <div>
-                            <span className="font-bold text-slate-700 block mb-1">
-                              Lời giải mẫu / Hướng dẫn trả lời:
-                            </span>
-                            <p className="text-slate-800 leading-relaxed whitespace-pre-wrap font-medium">
-                              {q.answerDetail}
-                            </p>
-                          </div>
-                        )}
-
-                        {q.codeExamples && (
-                          <div>
-                            <span className="font-bold text-slate-700 flex items-center gap-1 mb-1">
-                              <Code className="w-3.5 h-3.5" /> Đoạn code minh họa:
-                            </span>
-                            <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto">
-                              {q.codeExamples}
-                            </pre>
-                          </div>
-                        )}
+                        <div>
+                          <span className="font-bold text-slate-700 block mb-1.5">
+                            Lời giải mẫu / Hướng dẫn trả lời:
+                          </span>
+                          <InterleavedCodeRenderer
+                            text={q.answerDetail}
+                            codeExamples={q.codeExamples}
+                            renderUnreferencedCodes={!q.question.includes('{{code:')}
+                            textClassName="text-slate-800 leading-relaxed font-medium"
+                          />
+                        </div>
 
                         {q.source && (
                           <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-400">
