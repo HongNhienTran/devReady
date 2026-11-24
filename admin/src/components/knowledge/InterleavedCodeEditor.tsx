@@ -60,41 +60,41 @@ const AutoGrowTextSegment: React.FC<{
   onChange,
   onPasteFenceOrMarker,
 }) => {
-  const localRef = useRef<HTMLTextAreaElement | null>(null);
+    const localRef = useRef<HTMLTextAreaElement | null>(null);
 
-  useEffect(() => {
-    const el = localRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
-  }, [value, minHeight]);
+    useEffect(() => {
+      const el = localRef.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+    }, [value, minHeight]);
 
-  return (
-    <textarea
-      ref={(el) => {
-        localRef.current = el;
-        inputRef?.(el);
-      }}
-      value={value}
-      disabled={disabled}
-      placeholder={placeholder}
-      onFocus={onFocus}
-      onClick={(e) => onSelectCursor?.(e.currentTarget.selectionStart)}
-      onKeyUp={(e) => onSelectCursor?.(e.currentTarget.selectionStart)}
-      onChange={(e) => {
-        const nextVal = e.target.value;
-        onSelectCursor?.(e.target.selectionStart);
-        // Nếu người dùng gõ hoặc dán marker {{code:...}} hoặc ```lang...```, tự động chuyển thành khung code trực quan
-        if (onPasteFenceOrMarker && onPasteFenceOrMarker(nextVal)) {
-          return;
-        }
-        onChange(nextVal);
-      }}
-      style={{ minHeight: `${minHeight}px` }}
-      className="w-full px-3.5 py-2.5 bg-transparent text-[14.5px] leading-relaxed text-[#152B43] placeholder:text-[#8296AA] outline-none resize-none overflow-hidden"
-    />
-  );
-};
+    return (
+      <textarea
+        ref={(el) => {
+          localRef.current = el;
+          inputRef?.(el);
+        }}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        onFocus={onFocus}
+        onClick={(e) => onSelectCursor?.(e.currentTarget.selectionStart)}
+        onKeyUp={(e) => onSelectCursor?.(e.currentTarget.selectionStart)}
+        onChange={(e) => {
+          const nextVal = e.target.value;
+          onSelectCursor?.(e.target.selectionStart);
+          // Nếu người dùng gõ hoặc dán marker {{code:...}} hoặc ```lang...```, tự động chuyển thành khung code trực quan
+          if (onPasteFenceOrMarker && onPasteFenceOrMarker(nextVal)) {
+            return;
+          }
+          onChange(nextVal);
+        }}
+        style={{ minHeight: `${minHeight}px` }}
+        className="w-full px-3.5 py-2.5 bg-transparent text-[14.5px] leading-relaxed text-[#152B43] placeholder:text-[#8296AA] outline-none resize-none overflow-hidden"
+      />
+    );
+  };
 
 const InlineCodeBlockFrame: React.FC<{
   codeId: string;
@@ -115,223 +115,223 @@ const InlineCodeBlockFrame: React.FC<{
   onCodeChange,
   onRemove,
 }) => {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [copied, setCopied] = useState(false);
+    const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const [copied, setCopied] = useState(false);
 
-  const normalized = normalizeLineEndings(code);
-  const typedLines = normalized ? normalized.split('\n').length : 1;
-  const lineCount = Math.max(5, typedLines);
+    const normalized = normalizeLineEndings(code);
+    const typedLines = normalized ? normalized.split('\n').length : 1;
+    const lineCount = Math.max(5, typedLines);
 
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.max(140, el.scrollHeight)}px`;
-  }, [code]);
+    useEffect(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(140, el.scrollHeight)}px`;
+    }, [code]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      const el = e.currentTarget;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
 
-    // Phím Tab: Thụt đầu dòng 4 spaces (hoặc thụt nhiều dòng nếu đang bôi đen)
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const indentUnit = '    ';
+      // Phím Tab: Thụt đầu dòng 4 spaces (hoặc thụt nhiều dòng nếu đang bôi đen)
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const indentUnit = '    ';
 
-      if (start !== end && code.slice(start, end).includes('\n')) {
-        const beforeSelection = code.slice(0, start);
-        const lineStart = beforeSelection.lastIndexOf('\n') + 1;
-        const selectedBlock = code.slice(lineStart, end);
+        if (start !== end && code.slice(start, end).includes('\n')) {
+          const beforeSelection = code.slice(0, start);
+          const lineStart = beforeSelection.lastIndexOf('\n') + 1;
+          const selectedBlock = code.slice(lineStart, end);
+
+          if (e.shiftKey) {
+            const unindented = selectedBlock
+              .split('\n')
+              .map((line) => line.replace(/^( {1,4}|\t)/, ''))
+              .join('\n');
+            const nextCode = code.slice(0, lineStart) + unindented + code.slice(end);
+            onCodeChange(nextCode);
+            requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                textareaRef.current.selectionStart = lineStart;
+                textareaRef.current.selectionEnd = lineStart + unindented.length;
+              }
+            });
+          } else {
+            const indented = selectedBlock
+              .split('\n')
+              .map((line) => indentUnit + line)
+              .join('\n');
+            const nextCode = code.slice(0, lineStart) + indented + code.slice(end);
+            onCodeChange(nextCode);
+            requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                textareaRef.current.selectionStart = lineStart;
+                textareaRef.current.selectionEnd = lineStart + indented.length;
+              }
+            });
+          }
+          return;
+        }
 
         if (e.shiftKey) {
-          const unindented = selectedBlock
-            .split('\n')
-            .map((line) => line.replace(/^( {1,4}|\t)/, ''))
-            .join('\n');
-          const nextCode = code.slice(0, lineStart) + unindented + code.slice(end);
-          onCodeChange(nextCode);
-          requestAnimationFrame(() => {
-            if (textareaRef.current) {
-              textareaRef.current.selectionStart = lineStart;
-              textareaRef.current.selectionEnd = lineStart + unindented.length;
-            }
-          });
-        } else {
-          const indented = selectedBlock
-            .split('\n')
-            .map((line) => indentUnit + line)
-            .join('\n');
-          const nextCode = code.slice(0, lineStart) + indented + code.slice(end);
-          onCodeChange(nextCode);
-          requestAnimationFrame(() => {
-            if (textareaRef.current) {
-              textareaRef.current.selectionStart = lineStart;
-              textareaRef.current.selectionEnd = lineStart + indented.length;
-            }
-          });
+          const lineStart = code.lastIndexOf('\n', start - 1) + 1;
+          const currentLinePrefix = code.slice(lineStart, start);
+          const match = currentLinePrefix.match(/^( {1,4}|\t)/);
+          if (match) {
+            const removeLen = match[0].length;
+            const nextCode =
+              code.slice(0, lineStart) + code.slice(lineStart + removeLen);
+            onCodeChange(nextCode);
+            requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                const nextCursor = Math.max(lineStart, start - removeLen);
+                textareaRef.current.selectionStart = nextCursor;
+                textareaRef.current.selectionEnd = nextCursor;
+              }
+            });
+          }
+          return;
         }
+
+        const nextCode = `${code.slice(0, start)}${indentUnit}${code.slice(end)}`;
+        onCodeChange(nextCode);
+        requestAnimationFrame(() => {
+          if (textareaRef.current) {
+            const nextPos = start + indentUnit.length;
+            textareaRef.current.selectionStart = nextPos;
+            textareaRef.current.selectionEnd = nextPos;
+          }
+        });
         return;
       }
 
-      if (e.shiftKey) {
+      // Phím Enter: Tự động giữ mức thụt đầu dòng của dòng hiện tại (và cộng thêm 4 spaces sau dấu { hoặc :)
+      if (e.key === 'Enter') {
+        e.preventDefault();
         const lineStart = code.lastIndexOf('\n', start - 1) + 1;
-        const currentLinePrefix = code.slice(lineStart, start);
-        const match = currentLinePrefix.match(/^( {1,4}|\t)/);
-        if (match) {
-          const removeLen = match[0].length;
-          const nextCode =
-            code.slice(0, lineStart) + code.slice(lineStart + removeLen);
-          onCodeChange(nextCode);
-          requestAnimationFrame(() => {
-            if (textareaRef.current) {
-              const nextCursor = Math.max(lineStart, start - removeLen);
-              textareaRef.current.selectionStart = nextCursor;
-              textareaRef.current.selectionEnd = nextCursor;
-            }
-          });
-        }
-        return;
+        const currentLineBeforeCursor = code.slice(lineStart, start);
+        const leadingSpacesMatch = currentLineBeforeCursor.match(/^[ \t]*/);
+        const currentIndent = leadingSpacesMatch ? leadingSpacesMatch[0] : '';
+        const trimmedBefore = currentLineBeforeCursor.trimEnd();
+        const extraIndent =
+          trimmedBefore.endsWith('{') || trimmedBefore.endsWith(':') ? '    ' : '';
+
+        const insertStr = `\n${currentIndent}${extraIndent}`;
+        const nextCode = `${code.slice(0, start)}${insertStr}${code.slice(end)}`;
+        onCodeChange(nextCode);
+
+        requestAnimationFrame(() => {
+          if (textareaRef.current) {
+            const nextPos = start + insertStr.length;
+            textareaRef.current.selectionStart = nextPos;
+            textareaRef.current.selectionEnd = nextPos;
+          }
+        });
       }
+    };
 
-      const nextCode = `${code.slice(0, start)}${indentUnit}${code.slice(end)}`;
-      onCodeChange(nextCode);
-      requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          const nextPos = start + indentUnit.length;
-          textareaRef.current.selectionStart = nextPos;
-          textareaRef.current.selectionEnd = nextPos;
-        }
-      });
-      return;
-    }
+    const handleCopy = async () => {
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      } catch {
+        // Ignore
+      }
+    };
 
-    // Phím Enter: Tự động giữ mức thụt đầu dòng của dòng hiện tại (và cộng thêm 4 spaces sau dấu { hoặc :)
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const lineStart = code.lastIndexOf('\n', start - 1) + 1;
-      const currentLineBeforeCursor = code.slice(lineStart, start);
-      const leadingSpacesMatch = currentLineBeforeCursor.match(/^[ \t]*/);
-      const currentIndent = leadingSpacesMatch ? leadingSpacesMatch[0] : '';
-      const trimmedBefore = currentLineBeforeCursor.trimEnd();
-      const extraIndent =
-        trimmedBefore.endsWith('{') || trimmedBefore.endsWith(':') ? '    ' : '';
-
-      const insertStr = `\n${currentIndent}${extraIndent}`;
-      const nextCode = `${code.slice(0, start)}${insertStr}${code.slice(end)}`;
-      onCodeChange(nextCode);
-
-      requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          const nextPos = start + insertStr.length;
-          textareaRef.current.selectionStart = nextPos;
-          textareaRef.current.selectionEnd = nextPos;
-        }
-      });
-    }
-  };
-
-  const handleCopy = async () => {
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Ignore
-    }
-  };
-
-  return (
-    <div className="mx-3 my-2 rounded-[10px] bg-[#1E1E1E] border-[1.5px] border-[#334E68] overflow-hidden shadow-[0_3px_10px_rgba(13,71,122,0.10)]">
-      {/* Code Frame Header */}
-      <div className="bg-[#161B22] px-3.5 py-2 border-b border-[#2D3748] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span
-            title="Vị trí marker sẽ lưu xuống CSDL"
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#1769AA]/25 border border-[#1769AA]/60 font-mono text-xs font-semibold text-[#7CC4FA]"
-          >
-            <Code2 className="w-3.5 h-3.5 text-[#7CC4FA]" strokeWidth={2} />
-            <span>{`{{code:${codeId}}}`}</span>
-          </span>
-
-          <select
-            value={language}
-            disabled={disabled}
-            onChange={(e) => onLanguageChange(e.target.value)}
-            aria-label={`Ngôn ngữ cho ${codeId}`}
-            className="h-7 px-2.5 rounded-md bg-[#21262D] border border-[#3B434D] text-xs font-semibold text-[#E6EDF3] focus:border-[#7CC4FA] outline-none cursor-pointer"
-          >
-            {INLINE_CODE_LANGUAGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value} className="bg-[#1E1E1E] text-[#F1F5F9]">
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!code}
-            title="Sao chép mã nguồn"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#2D333B] disabled:opacity-40 transition cursor-pointer"
-          >
-            {copied ? (
-              <Check className="w-3.5 h-3.5 text-[#F2BD38]" strokeWidth={2} />
-            ) : (
-              <Copy className="w-3.5 h-3.5" strokeWidth={2} />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={disabled}
-            title="Xóa khung code này"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-[#F87171] hover:text-[#FFFFFF] hover:bg-[#DC4C4C] transition cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Xóa khung code</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Code Editor Body with Line Numbers & Horizontal Scroll */}
-      <div className="flex">
-        <div
-          aria-hidden="true"
-          className="py-3 pl-3 pr-2.5 text-right font-mono text-[13px] leading-6 bg-[#181818] border-r border-[#2D2D2D] select-none min-w-[44px]"
-        >
-          {Array.from({ length: lineCount }, (_, idx) => (
-            <div
-              key={idx}
-              className={clsx(idx < typedLines ? 'text-[#9CA3AF]' : 'text-[#4B5563]')}
+    return (
+      <div className="mx-3 my-2 rounded-[10px] bg-[#1E1E1E] border-[1.5px] border-[#334E68] overflow-hidden shadow-[0_3px_10px_rgba(13,71,122,0.10)]">
+        {/* Code Frame Header */}
+        <div className="bg-[#161B22] px-3.5 py-2 border-b border-[#2D3748] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span
+              title="Vị trí marker sẽ lưu xuống CSDL"
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#1769AA]/25 border border-[#1769AA]/60 font-mono text-xs font-semibold text-[#7CC4FA]"
             >
-              {idx + 1}
-            </div>
-          ))}
+              <Code2 className="w-3.5 h-3.5 text-[#7CC4FA]" strokeWidth={2} />
+              <span>{`{{code:${codeId}}}`}</span>
+            </span>
+
+            <select
+              value={language}
+              disabled={disabled}
+              onChange={(e) => onLanguageChange(e.target.value)}
+              aria-label={`Ngôn ngữ cho ${codeId}`}
+              className="h-7 px-2.5 rounded-md bg-[#21262D] border border-[#3B434D] text-xs font-semibold text-[#E6EDF3] focus:border-[#7CC4FA] outline-none cursor-pointer"
+            >
+              {INLINE_CODE_LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value} className="bg-[#1E1E1E] text-[#F1F5F9]">
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={!code}
+              title="Sao chép mã nguồn"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#2D333B] disabled:opacity-40 transition cursor-pointer"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-[#F2BD38]" strokeWidth={2} />
+              ) : (
+                <Copy className="w-3.5 h-3.5" strokeWidth={2} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onRemove}
+              disabled={disabled}
+              title="Xóa khung code này"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-[#F87171] hover:text-[#FFFFFF] hover:bg-[#DC4C4C] transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+
+            </button>
+          </div>
         </div>
 
-        <textarea
-          ref={(el) => {
-            textareaRef.current = el;
-            inputRef?.(el);
-          }}
-          value={code}
-          disabled={disabled}
-          onChange={(e) => onCodeChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          spellCheck={false}
-          wrap="off"
-          placeholder={`// Nhập mã nguồn cho ${codeId} (hỗ trợ Enter xuống dòng & phím Tab thụt lề)...`}
-          className="flex-1 min-h-[140px] w-full py-3 px-3.5 bg-transparent font-mono text-[13.5px] leading-6 text-[#F1F5F9] placeholder:text-[#6E7681] outline-none resize-y whitespace-pre overflow-x-auto [tab-size:4]"
-        />
+        {/* Code Editor Body with Line Numbers & Horizontal Scroll */}
+        <div className="flex">
+          <div
+            aria-hidden="true"
+            className="py-3 pl-3 pr-2.5 text-right font-mono text-[13px] leading-6 bg-[#181818] border-r border-[#2D2D2D] select-none min-w-[44px]"
+          >
+            {Array.from({ length: lineCount }, (_, idx) => (
+              <div
+                key={idx}
+                className={clsx(idx < typedLines ? 'text-[#9CA3AF]' : 'text-[#4B5563]')}
+              >
+                {idx + 1}
+              </div>
+            ))}
+          </div>
+
+          <textarea
+            ref={(el) => {
+              textareaRef.current = el;
+              inputRef?.(el);
+            }}
+            value={code}
+            disabled={disabled}
+            onChange={(e) => onCodeChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            spellCheck={false}
+            wrap="off"
+            placeholder={`// Nhập mã nguồn cho ${codeId} (hỗ trợ Enter xuống dòng & phím Tab thụt lề)...`}
+            className="flex-1 min-h-[140px] w-full py-3 px-3.5 bg-transparent font-mono text-[13.5px] leading-6 text-[#F1F5F9] placeholder:text-[#6E7681] outline-none resize-y whitespace-pre overflow-x-auto [tab-size:4]"
+          />
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 /**
  * Trình soạn thảo xen kẽ Văn bản & Khung Code:
@@ -543,7 +543,7 @@ export const InterleavedCodeEditor: React.FC<InterleavedCodeEditorProps> = ({
           >
             <Plus className="w-3.5 h-3.5 text-[#1769AA]" strokeWidth={2.3} />
             <Code2 className="w-3.5 h-3.5 text-[#1769AA]" strokeWidth={2} />
-            <span>Chèn khung Code</span>
+            <span>Chèn Code</span>
           </button>
 
           <button
@@ -603,8 +603,8 @@ export const InterleavedCodeEditor: React.FC<InterleavedCodeEditorProps> = ({
                 const segMinHeight = isOnlyBlock
                   ? minTextHeight
                   : isFirstBlock
-                  ? Math.max(68, Math.round(minTextHeight * 0.55))
-                  : 52;
+                    ? Math.max(68, Math.round(minTextHeight * 0.55))
+                    : 52;
 
                 const segPlaceholder = isFirstBlock
                   ? placeholder
@@ -660,9 +660,9 @@ export const InterleavedCodeEditor: React.FC<InterleavedCodeEditorProps> = ({
         {/* Subtle Footer Info Bar */}
         <div className="px-3.5 py-1.5 bg-[#F5F9FD] border-t border-[#D8E5F1] flex items-center justify-between gap-2 text-xs">
           <span className="text-[#40566D] font-medium truncate">
-            {codeBlockCount > 0
-              ? `Đang nhúng ${codeBlockCount} khung code xen kẽ — tự động lưu vị trí {{code:...}}`
-              : 'Mẹo: Đặt con trỏ tại vị trí bất kỳ và bấm "+ Chèn khung Code" (hoặc gõ {{code:code-1}})'}
+            {codeBlockCount > 0 && (
+              'Mẹo: Đặt con trỏ tại vị trí bất kỳ và bấm "+ Chèn khung Code" hoặc gõ {{code:code-1}}'
+            )}
           </span>
 
           <span className="text-[#6E859C] font-medium tabular-nums shrink-0">

@@ -68,7 +68,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
       console.error('Failed to load sample JDs:', err);
       setJdError(
         err?.response?.data?.message ||
-          'Không thể tải danh sách JD mẫu từ máy chủ. Vui lòng kiểm tra kết nối Backend.'
+        'Không thể tải danh sách JD mẫu từ máy chủ. Vui lòng kiểm tra kết nối Backend.'
       );
     } finally {
       setIsLoadingJds(false);
@@ -172,16 +172,13 @@ export const RagKnowledgeHubPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-              Quản Trị Tri Thức
+              Quản lý tri thức
             </span>
             <span className="text-xs text-slate-400">RAG Knowledge Hub</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-            Trung Tâm Tri Thức & Ngân Hàng Câu Hỏi AI
+            Ngân hàng câu hỏi phỏng vấn
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Quản lý kho JD mẫu, ngân hàng câu hỏi phỏng vấn chuẩn hóa và tiêu chuẩn đánh giá năng lực ứng viên.
-          </p>
         </div>
 
         {/* Global Action */}
@@ -200,10 +197,10 @@ export const RagKnowledgeHubPage: React.FC = () => {
             <Button
               type="button"
               onClick={() => navigate('/knowledge/questions/new')}
-              className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+              className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex flex-column items-center gap-2 shadow-xs cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>Thêm Câu Hỏi Mới</span>
+              <span> <Plus className="w-4 h-4" />Thêm câu hỏi </span>
+
             </Button>
           )}
         </div>
