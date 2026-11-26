@@ -86,21 +86,8 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const response = await authService.loginWithGoogle('mock_google_id_token');
-      if (response.success && response.data) {
-        const { user, accessToken, refreshToken } = response.data;
-        setAuth(user, accessToken, refreshToken);
-        navigate('/dashboard');
-      }
-    } catch (err: any) {
-      setErrorMessage('Đăng nhập Google thất bại, vui lòng thử lại sau.');
-    } finally {
-      setIsLoading(false);
-    }
+  const handleGoogleLogin = () => {
+    setErrorMessage('Đăng nhập Google OAuth chưa được kích hoạt trong môi trường hiện tại. Vui lòng đăng nhập bằng email và mật khẩu.');
   };
 
   return (

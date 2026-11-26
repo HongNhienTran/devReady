@@ -18,10 +18,6 @@ public class InterviewQuestionSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        try {
-            questionBankService.seedQuestionsFromResources();
-        } catch (Exception e) {
-            log.error(">>> [InterviewQuestionSeeder] Lỗi khi kiểm tra ngân hàng câu hỏi khởi tạo: {}", e.getMessage(), e);
-        }
+
     }
 }

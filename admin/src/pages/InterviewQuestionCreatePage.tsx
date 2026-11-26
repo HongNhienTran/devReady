@@ -20,6 +20,10 @@ import {
   Loader2,
   UserRound,
   FileSpreadsheet,
+  Sparkles,
+  SearchCheck,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select, SelectOption } from '@/components/ui/Select';
@@ -27,6 +31,10 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
+import {
+  adminAiService,
+  AdminQuestionDuplicateResponse,
+} from '@/services/adminAiService';
 import { InterleavedCodeEditor } from '@/components/knowledge/InterleavedCodeEditor';
 import { InterviewQuestionImportModal } from '@/components/knowledge/InterviewQuestionImportModal';
 import {
@@ -97,6 +105,12 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isImportingBatch, setIsImportingBatch] = useState(false);
+  const [isGeneratingAiDraft, setIsGeneratingAiDraft] = useState(false);
+  const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
+  const [aiTopicHint, setAiTopicHint] = useState('');
+  const [duplicateResults, setDuplicateResults] = useState<
+    AdminQuestionDuplicateResponse[] | null
+  >(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successModal, setSuccessModal] = useState<{
     title: string;
@@ -106,6 +120,57 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const handleBackToQuestionList = () => {
     setSuccessModal(null);
     navigate('/knowledge?tab=questions');
+  };
+
+  const handleGenerateAiDraft = async () => {
+    setSubmitError(null);
+    setDuplicateResults(null);
+    setIsGeneratingAiDraft(true);
+    try {
+      const res = await adminAiService.generateQuestionDraft({
+        position: form.position || 'Backend',
+        level: form.level || 'MID',
+        questionType: form.questionType || 'TECHNICAL',
+        topicHint: aiTopicHint.trim() || undefined,
+      });
+      const draft = res.data;
+      if (draft.question) {
+        setContentBlocks([createEmptyTextBlock(draft.question)]);
+      }
+      if (draft.answerDetail) {
+        setSampleAnswerBlocks([createEmptyTextBlock(draft.answerDetail)]);
+      }
+      setForm((prev) => ({
+        ...prev,
+        category: prev.category || draft.category || '',
+        expectedKeywords:
+          draft.expectedKeywords?.length > 0
+            ? draft.expectedKeywords.join(', ')
+            : prev.expectedKeywords,
+      }));
+    } catch {
+      setSubmitError('Không thể tạo gợi ý câu hỏi từ AI lúc này.');
+    } finally {
+      setIsGeneratingAiDraft(false);
+    }
+  };
+
+  const handleCheckDuplicate = async () => {
+    const text = serialized.contentText.trim();
+    if (!text) {
+      setSubmitError('Vui lòng nhập nội dung câu hỏi trước khi kiểm tra trùng lặp.');
+      return;
+    }
+    setSubmitError(null);
+    setIsCheckingDuplicate(true);
+    try {
+      const res = await adminAiService.checkDuplicateQuestion(text);
+      setDuplicateResults(res.data || []);
+    } catch {
+      setSubmitError('Không thể kiểm tra trùng lặp RAG lúc này.');
+    } finally {
+      setIsCheckingDuplicate(false);
+    }
   };
 
   useEffect(() => {
@@ -511,6 +576,77 @@ export const InterviewQuestionCreatePage: React.FC = () => {
               icon={<FileText className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
               <div className="flex flex-col space-y-6">
+                {/* AI Copilot & Kiểm tra trùng lặp (RAG) */}
+                <div className="rounded-xl bg-[#F4F9FD] border border-[#CFE2F3] p-4 space-y-3">
+                  <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={aiTopicHint}
+                        onChange={(e) => setAiTopicHint(e.target.value)}
+                        placeholder="Chủ đề gợi ý cho AI (VD: Distributed Lock, React Query, SQL Indexing...)"
+                        disabled={isSubmitting || isGeneratingAiDraft}
+                        className="w-full h-[40px] px-3.5 rounded-[10px] border border-[#B5D6F0] bg-white text-[13.5px] text-[#152B43] placeholder:text-[#7A90A6] focus:outline-none focus:border-[#1769AA]"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Button
+                        type="button"
+                        variant="ocean-outline"
+                        size="sm"
+                        onClick={handleGenerateAiDraft}
+                        isLoading={isGeneratingAiDraft}
+                        disabled={isSubmitting || isGeneratingAiDraft}
+                        leftIcon={<Sparkles className="w-4 h-4" strokeWidth={2} />}
+                        className="h-[40px] px-3.5 rounded-[10px] text-[13.5px] font-semibold"
+                      >
+                        AI Gợi ý Câu hỏi &amp; Barem
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ocean-outline"
+                        size="sm"
+                        onClick={handleCheckDuplicate}
+                        isLoading={isCheckingDuplicate}
+                        disabled={isSubmitting || isCheckingDuplicate}
+                        leftIcon={<SearchCheck className="w-4 h-4" strokeWidth={2} />}
+                        className="h-[40px] px-3.5 rounded-[10px] text-[13.5px] font-semibold"
+                      >
+                        Kiểm tra trùng lặp (RAG)
+                      </Button>
+                    </div>
+                  </div>
+
+                  {duplicateResults !== null && (
+                    duplicateResults.length === 0 ? (
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#DCFCE7] border border-[#86EFAC] text-[#15803D] text-[13px] font-medium">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>Không phát hiện câu hỏi trùng lặp ngữ nghĩa trong ngân hàng hiện có.</span>
+                      </div>
+                    ) : (
+                      <div className="px-3.5 py-2.5 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[13px] space-y-1.5">
+                        <div className="flex items-center gap-2 font-semibold">
+                          <AlertTriangle className="w-4 h-4 shrink-0" />
+                          <span>
+                            Phát hiện {duplicateResults.length} câu hỏi có nội dung tương đồng:
+                          </span>
+                        </div>
+                        <ul className="space-y-1 pl-6 list-disc">
+                          {duplicateResults.map((dup) => (
+                            <li key={dup.id}>
+                              <span className="font-semibold">[{dup.similarityPercent}%]</span>{' '}
+                              {dup.question}{' '}
+                              {dup.category && (
+                                <span className="text-[#B45309]">({dup.category})</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                  )}
+                </div>
+
                 {/* 1. Nội dung câu hỏi (Hỗ trợ chèn khung code xen kẽ trực tiếp) */}
                 <InterleavedCodeEditor
                   label="Nội dung câu hỏi"

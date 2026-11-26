@@ -10,6 +10,8 @@ import {
   X,
   RotateCcw,
   FileSpreadsheet,
+  Eye,
+  Trash2,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Button } from '@/components/ui/Button';
@@ -17,7 +19,6 @@ import { Card } from '@/components/ui/Card';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { AdminQuestionBankItem, AdminQuestionBankRequest } from '@/types';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
-import { InterviewQuestionCard } from './InterviewQuestionCard';
 import { QuestionBankPagination } from './QuestionBankPagination';
 import { InterviewQuestionImportModal } from './InterviewQuestionImportModal';
 
@@ -82,12 +83,6 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
   const [dbCategories, setDbCategories] = useState<string[]>([]);
   const [dbPositions, setDbPositions] = useState<string[]>([]);
   const [dbQuestionTypes, setDbQuestionTypes] = useState<string[]>([]);
-
-  // Cache chi tiết theo từng ID (chỉ tải sampleAnswer, codeExamples, expectedKeywords khi mở chi tiết)
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [detailById, setDetailById] = useState<Record<string, AdminQuestionBankItem>>({});
-  const [loadingDetailIds, setLoadingDetailIds] = useState<Record<string, boolean>>({});
-  const [detailErrorById, setDetailErrorById] = useState<Record<string, string | null>>({});
 
   // Excel Batch Import Modal
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -249,32 +244,6 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
     listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleToggleExpand = async (id: string) => {
-    const willExpand = !expandedIds[id];
-    setExpandedIds((prev) => ({ ...prev, [id]: willExpand }));
-
-    if (!willExpand || detailById[id] || loadingDetailIds[id]) {
-      return;
-    }
-
-    setLoadingDetailIds((prev) => ({ ...prev, [id]: true }));
-    setDetailErrorById((prev) => ({ ...prev, [id]: null }));
-
-    try {
-      const res = await adminQuestionBankService.getById(id);
-      if (res.data) {
-        setDetailById((prev) => ({ ...prev, [id]: res.data }));
-      }
-    } catch (err: any) {
-      setDetailErrorById((prev) => ({
-        ...prev,
-        [id]: err?.response?.data?.message || 'Không thể tải chi tiết câu hỏi.',
-      }));
-    } finally {
-      setLoadingDetailIds((prev) => ({ ...prev, [id]: false }));
-    }
-  };
-
   const handleAddNew = () => {
     navigate('/knowledge/questions/new');
   };
@@ -291,7 +260,6 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
       });
       const summary = res.data;
       setIsImportModalOpen(false);
-      setDetailById({});
       queryQuestionsFromDb(0);
       onQuestionsChanged?.();
 
@@ -502,19 +470,78 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
             isFetching && 'opacity-65 pointer-events-none'
           )}
         >
-          {questions.map((q) => (
-            <InterviewQuestionCard
-              key={q.id}
-              question={q}
-              detail={detailById[q.id]}
-              isLoadingDetail={Boolean(loadingDetailIds[q.id])}
-              detailError={detailErrorById[q.id]}
-              isExpanded={Boolean(expandedIds[q.id])}
-              onToggleExpand={() => handleToggleExpand(q.id)}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-            />
-          ))}
+          {questions.length > 0 && (
+            <Card className="p-0 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      <th className="py-3.5 px-4">Nội dung câu hỏi</th>
+                      <th className="py-3.5 px-4">Vị trí</th>
+                      <th className="py-3.5 px-4">Cấp bậc</th>
+                      <th className="py-3.5 px-4">Loại câu hỏi</th>
+                      <th className="py-3.5 px-4">Chủ đề</th>
+                      <th className="py-3.5 px-4 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                    {questions.map((q) => (
+                      <tr
+                        key={q.id}
+                        onClick={() => handleEdit(q)}
+                        className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                      >
+                        <td className="py-3.5 px-4 max-w-[380px]">
+                          <p className="font-bold text-slate-900 line-clamp-2">{q.question}</p>
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
+                            {POSITION_LABELS[q.targetPositions || ''] || q.targetPositions || 'Tất cả'}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+                            {q.targetLevel || 'ALL'}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">
+                          {(q.questionType && QUESTION_TYPE_LABELS[q.questionType]) || q.questionType || 'Technical'}
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500">
+                          {q.category || 'Chung'}
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(q)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Chi tiết</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(q.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                              title="Xóa câu hỏi"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
 
           {/* 3. Pagination Bar */}
           <QuestionBankPagination

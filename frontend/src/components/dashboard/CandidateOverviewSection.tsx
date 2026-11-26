@@ -5,9 +5,16 @@ import {
   TrendingUp,
   TrendingDown,
   ArrowUpRight,
+  Target,
+  Activity,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import { candidateService, CandidateProfile } from '@/services/candidateService';
+import {
+  candidateService,
+  CandidateProfile,
+  CandidateReadinessOverview,
+} from '@/services/candidateService';
+import { normalizeToPositionEnum } from '@/utils/positionUtils';
 import { interviewService } from '@/services/interviewService';
 import { InterviewHistorySidebar } from '@/components/interview/InterviewHistorySidebar';
 import { InterviewSessionItem } from '@/types';
@@ -30,6 +37,20 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
   // Filter state
   const [selectedPosition, setSelectedPosition] = useState<string>('ALL');
   const [chartTimeRange, setChartTimeRange] = useState<'7D' | '30D' | 'ALL'>('7D');
+  const [readiness, setReadiness] = useState<CandidateReadinessOverview | null>(null);
+
+  useEffect(() => {
+    const posEnum =
+      selectedPosition !== 'ALL'
+        ? normalizeToPositionEnum(selectedPosition) || undefined
+        : undefined;
+    candidateService
+      .getReadinessOverview(posEnum)
+      .then((res) => {
+        if (res?.data) setReadiness(res.data);
+      })
+      .catch(() => {});
+  }, [selectedPosition]);
 
   useEffect(() => {
     if (!profile) {
@@ -696,6 +717,46 @@ export const CandidateOverviewSection: React.FC<CandidateOverviewSectionProps> =
               </div>
             </div>
           </div>
+
+          {/* Mức độ sẵn sàng ứng tuyển & Tag kết luận thống kê */}
+          {readiness && (
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                  <Target className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>Mức độ sẵn sàng ứng tuyển:</span>
+                </div>
+                <span className="text-base font-black text-blue-600 dark:text-blue-400 tabular-nums">
+                  {readiness.overallReadinessScore}%
+                </span>
+                {readiness.trendLabel && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      readiness.overallReadinessScore >= 65 && (readiness.trendSlope ?? 0) >= 0
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                        : readiness.overallReadinessScore < 40 || (readiness.trendSlope ?? 0) <= -2
+                          ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800'
+                    }`}
+                  >
+                    {(readiness.trendSlope ?? 0) >= 2 ? (
+                      <TrendingUp className="w-3 h-3" />
+                    ) : (readiness.trendSlope ?? 0) <= -2 ? (
+                      <TrendingDown className="w-3 h-3" />
+                    ) : (
+                      <Activity className="w-3 h-3" />
+                    )}
+                    {readiness.trendLabel}
+                  </span>
+                )}
+              </div>
+              {readiness.trendConclusion && (
+                <p className="text-[11.5px] font-medium text-slate-600 dark:text-slate-300">
+                  {readiness.trendConclusion}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

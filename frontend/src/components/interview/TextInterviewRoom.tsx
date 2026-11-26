@@ -10,8 +10,13 @@ import {
   AlertTriangle,
   Mic,
   MicOff,
+  Volume2,
+  Lightbulb,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
 
@@ -29,6 +34,10 @@ interface TextInterviewRoomProps {
   isTerminated?: boolean;
   transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
   transitionsMap?: Record<string, string>;
+  coachHint?: { keyPoints: string[]; approachTip: string } | null;
+  isLoadingHint?: boolean;
+  onRequestHint?: () => void;
+  onClearHint?: () => void;
 }
 
 interface ChatMessage {
@@ -62,7 +71,45 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   isTerminated = false,
   transitionData: _transitionData,
   transitionsMap,
+  coachHint,
+  isLoadingHint = false,
+  onRequestHint,
+  onClearHint,
 }) => {
+  const [ttsRate, setTtsRate] = useState<'0.85' | '1.0' | '1.15'>('1.0');
+  const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handlePlayMessageAudio = async (msgId: string, text: string) => {
+    if (!text.trim()) return;
+    if (playingMsgId === msgId && ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      setPlayingMsgId(null);
+      return;
+    }
+    setPlayingMsgId(msgId);
+    try {
+      const rateParam = ttsRate === '0.85' ? '-15%' : ttsRate === '1.15' ? '+15%' : '+0%';
+      const blob = await interviewService.getTtsAudioStream(text, undefined, rateParam);
+      const url = URL.createObjectURL(blob);
+      if (ttsAudioRef.current) {
+        ttsAudioRef.current.pause();
+      }
+      const audio = new Audio(url);
+      ttsAudioRef.current = audio;
+      audio.onended = () => {
+        setPlayingMsgId(null);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setPlayingMsgId(null);
+        URL.revokeObjectURL(url);
+      };
+      await audio.play();
+    } catch {
+      setPlayingMsgId(null);
+    }
+  };
   const storageKey = `devready_typed_questions_${session.id}`;
 
   const [typedQuestionIds, setTypedQuestionIds] = useState<Set<string>>(() => {
@@ -509,16 +556,41 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 <FormattedInterviewContent content={msg.content} />
               </div>
 
-              {msg.timestamp && (
-                <div
-                  className={`text-[10px] text-slate-400 px-1 flex items-center gap-1 ${
-                    msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  <span>{msg.timestamp}</span>
-                  {msg.sender === 'CANDIDATE' && <Check className="w-3 h-3 text-emerald-500" />}
-                </div>
-              )}
+              <div
+                className={`text-[10px] text-slate-400 px-1 flex flex-wrap items-center gap-2 ${
+                  msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
+                }`}
+              >
+                {msg.timestamp && <span>{msg.timestamp}</span>}
+                {msg.sender === 'CANDIDATE' && <Check className="w-3 h-3 text-emerald-500" />}
+                {msg.sender === 'DEVIE' && (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handlePlayMessageAudio(msg.id, msg.content)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/50 text-slate-600 hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
+                      title="Nghe đọc tin nhắn này"
+                    >
+                      <Volume2 className={`w-3 h-3 ${playingMsgId === msg.id ? 'animate-pulse text-sky-600' : ''}`} />
+                      <span>{playingMsgId === msg.id ? 'Dừng' : 'Nghe đọc'}</span>
+                    </button>
+                    {(['0.85', '1.0', '1.15'] as const).map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        onClick={() => setTtsRate(rate)}
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
+                          ttsRate === rate
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200'
+                        }`}
+                      >
+                        {rate}x
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ))}
@@ -570,6 +642,37 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
             <span>Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá số lần cho phép.</span>
+          </div>
+        )}
+
+        {/* AI Coach Hint Banner inside Candidate Input Area */}
+        {coachHint && (
+          <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-950 dark:text-amber-200 flex items-start justify-between gap-2 animate-fadeIn">
+            <div className="space-y-1">
+              <div className="font-bold flex flex-wrap items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span>Gợi ý ý chính:</span>
+                {coachHint.keyPoints.map((kp, i) => (
+                  <span
+                    key={i}
+                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 font-semibold"
+                  >
+                    {kp}
+                  </span>
+                ))}
+              </div>
+              <p className="text-slate-700 dark:text-slate-300">{coachHint.approachTip}</p>
+            </div>
+            {onClearHint && (
+              <button
+                type="button"
+                onClick={onClearHint}
+                className="p-1 rounded hover:bg-amber-200/50 text-amber-700 dark:text-amber-300 shrink-0"
+                title="Đóng gợi ý"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         )}
 
@@ -628,6 +731,23 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             }
             className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition disabled:opacity-50"
           />
+
+          {/* AI Coach Hint Button */}
+          {onRequestHint && currentQuestion && (
+            <button
+              type="button"
+              onClick={onRequestHint}
+              disabled={isSubmitting || isPreparingNextQuestion || isLoadingHint || isTerminated}
+              title="Gợi ý ý chính (AI Coach)"
+              className="p-3 rounded-2xl border bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer"
+            >
+              {isLoadingHint ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Lightbulb className="w-5 h-5" />
+              )}
+            </button>
+          )}
 
           {/* Voice Dictation Button */}
           <button

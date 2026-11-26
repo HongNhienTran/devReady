@@ -5,8 +5,11 @@ import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewProgressionResponse;
+import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.dto.response.InterviewStarRewriteResponse;
+import com.devready.interview.dto.response.QuickDrillConfigResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -50,4 +53,10 @@ public interface InterviewService {
      * Lấy dữ liệu phân tích sự phát triển qua các lần phỏng vấn lọc theo vị trí đã chọn.
      */
     InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position);
+
+    InterviewQuestionHintResponse generateQuestionHint(UUID candidateId, UUID sessionId, UUID questionId);
+
+    InterviewStarRewriteResponse rewriteAnswerWithStar(UUID candidateId, UUID sessionId, UUID questionId);
+
+    QuickDrillConfigResponse getQuickDrillConfig(UUID candidateId);
 }

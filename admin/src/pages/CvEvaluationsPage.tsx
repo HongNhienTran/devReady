@@ -1,24 +1,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { adminCvService } from '@/services/adminCvService';
-import { AdminCvEvaluationItem, AdminCvEvaluationDetail } from '@/types';
+import { AdminCvEvaluationItem } from '@/types';
 import { CvEvaluationFilterBar } from '@/components/cv/CvEvaluationFilterBar';
 import { CvEvaluationAnalyticsChart } from '@/components/cv/CvEvaluationAnalyticsChart';
 import { CvEvaluationTable } from '@/components/cv/CvEvaluationTable';
-import { CvEvaluationDetailModal } from '@/components/cv/CvEvaluationDetailModal';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 import {
-  FileText,
-  Award,
-  TrendingUp,
-  Users,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 
 export const CvEvaluationsPage: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isListView = location.pathname === '/cv-evaluations/list';
   const [evaluations, setEvaluations] = useState<AdminCvEvaluationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,11 +34,6 @@ export const CvEvaluationsPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
 
-  // Detail Modal State
-  const [selectedEvaluation, setSelectedEvaluation] = useState<AdminCvEvaluationDetail | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-
   // Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; fileName: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -47,11 +43,11 @@ export const CvEvaluationsPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await adminCvService.getCvEvaluations({
-        page: currentPage,
-        size: pageSize,
-        search: searchQuery.trim() || undefined,
-        position: positionFilter === 'ALL' ? undefined : positionFilter,
-        level: levelFilter === 'ALL' ? undefined : levelFilter,
+        page: isListView ? currentPage : 0,
+        size: isListView ? pageSize : 500,
+        search: isListView ? (searchQuery.trim() || undefined) : undefined,
+        position: isListView && positionFilter !== 'ALL' ? positionFilter : undefined,
+        level: isListView && levelFilter !== 'ALL' ? levelFilter : undefined,
       });
 
       if (res.data) {
@@ -71,21 +67,6 @@ export const CvEvaluationsPage: React.FC = () => {
   useEffect(() => {
     loadEvaluations();
   }, [loadEvaluations]);
-
-  const handleOpenDetail = async (id: string) => {
-    setIsDetailOpen(true);
-    setIsDetailLoading(true);
-    try {
-      const res = await adminCvService.getCvEvaluationDetail(id);
-      if (res.data) {
-        setSelectedEvaluation(res.data);
-      }
-    } catch (e) {
-      console.error('Failed to fetch CV evaluation detail:', e);
-    } finally {
-      setIsDetailLoading(false);
-    }
-  };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
@@ -192,114 +173,98 @@ export const CvEvaluationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Top Stat Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 bg-white border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng lượt chấm CV</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-1">{totalElements}</h3>
-            </div>
-            <div className="p-3 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100">
-              <FileText className="w-5 h-5" />
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-2">Dữ liệu phân tích AI toàn hệ thống</p>
-        </Card>
+      {!isListView ? (
+        <>
+          {/* Top Stat Overview Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-5">
+              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tổng lượt chấm CV</p>
+              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">{totalElements}</h3>
+            </Card>
 
-        <Card className="p-4 bg-white border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Điểm ATS trung bình</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-1">
+            <Card className="p-5">
+              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Điểm ATS trung bình</p>
+              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">
                 {averageScore}
-                <span className="text-xs font-normal text-slate-400"> / 100</span>
+                <span className="text-sm font-bold text-slate-400"> / 100</span>
               </h3>
-            </div>
-            <div className="p-3 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100">
-              <Award className="w-5 h-5" />
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-2">Đánh giá theo chuẩn ATS quốc tế</p>
-        </Card>
+            </Card>
 
-        <Card className="p-4 bg-white border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Khớp Tech Stack TB</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-1">
+            <Card className="p-5">
+              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Khớp Tech Stack TB</p>
+              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">
                 {averageTechMatch}%
               </h3>
-            </div>
-            <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-              <TrendingUp className="w-5 h-5" />
-            </div>
+            </Card>
+
+            <Card className="p-5">
+              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Ứng viên đã chấm CV</p>
+              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">{uniqueCandidates}</h3>
+            </Card>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">Độ trùng khớp kỹ năng mục tiêu</p>
-        </Card>
 
-        <Card className="p-4 bg-white border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ứng viên đã chấm CV</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-1">{uniqueCandidates}</h3>
-            </div>
-            <div className="p-3 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100">
-              <Users className="w-5 h-5" />
-            </div>
+          {/* CV Evaluation Analytics Charts */}
+          <CvEvaluationAnalyticsChart evaluations={evaluations} />
+
+          {/* Link chuyển sang trang Danh sách chi tiết */}
+          <div className="flex justify-end">
+            <Link
+              to="/cv-evaluations/list"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition"
+            >
+              <span>Xem danh sách lượt phân tích CV ({totalElements})</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">Ứng viên tích cực tối ưu hồ sơ</p>
-        </Card>
-      </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <Link
+              to="/cv-evaluations"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-600 transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại thống kê phân tích CV</span>
+            </Link>
+          </div>
 
-      {/* CV Evaluation Analytics Charts */}
-      <CvEvaluationAnalyticsChart evaluations={evaluations} />
+          {/* Filter Bar */}
+          <CvEvaluationFilterBar
+            totalElements={totalElements}
+            onRefresh={loadEvaluations}
+            searchQuery={searchQuery}
+            onSearchChange={(val) => {
+              setSearchQuery(val);
+              setCurrentPage(0);
+            }}
+            positionFilter={positionFilter}
+            onPositionChange={(val) => {
+              setPositionFilter(val);
+              setCurrentPage(0);
+            }}
+            levelFilter={levelFilter}
+            onLevelChange={(val) => {
+              setLevelFilter(val);
+              setCurrentPage(0);
+            }}
+            onExportExcel={handleExportExcel}
+            onExportCsv={handleExportCsv}
+          />
 
-      {/* Filter Bar */}
-      <CvEvaluationFilterBar
-        totalElements={totalElements}
-        onRefresh={loadEvaluations}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          setCurrentPage(0);
-        }}
-        positionFilter={positionFilter}
-        onPositionChange={(val) => {
-          setPositionFilter(val);
-          setCurrentPage(0);
-        }}
-        levelFilter={levelFilter}
-        onLevelChange={(val) => {
-          setLevelFilter(val);
-          setCurrentPage(0);
-        }}
-        onExportExcel={handleExportExcel}
-        onExportCsv={handleExportCsv}
-      />
-
-      {/* Table */}
-      <CvEvaluationTable
-        evaluations={evaluations}
-        isLoading={isLoading}
-        onViewDetail={handleOpenDetail}
-        onDelete={(id, fileName) => setDeleteTarget({ id, fileName })}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        onPageChange={setCurrentPage}
-      />
-
-      {/* Detail Modal */}
-      <CvEvaluationDetailModal
-        isOpen={isDetailOpen}
-        onClose={() => {
-          setIsDetailOpen(false);
-          setSelectedEvaluation(null);
-        }}
-        evaluation={selectedEvaluation}
-        isLoading={isDetailLoading}
-      />
+          {/* Table */}
+          <CvEvaluationTable
+            evaluations={evaluations}
+            isLoading={isLoading}
+            onViewDetail={(id) => navigate(`/cv-evaluations/${id}`)}
+            onDelete={(id, fileName) => setDeleteTarget({ id, fileName })}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setCurrentPage}
+          />
+        </>
+      )}
 
       {/* Delete Confirmation Modal */}
       <Modal

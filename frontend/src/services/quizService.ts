@@ -236,4 +236,31 @@ export const quizService = {
       return [];
     }
   },
+
+  getWrongQuestions: async (): Promise<
+    Array<{
+      questionId: number;
+      quizId: number;
+      quizTitle: string;
+      content: string;
+      codeSnippet?: string;
+      answerSummary?: string;
+      lastSelectedOptionId?: number;
+      options: Array<{
+        id: number;
+        content: string;
+        isCorrect: boolean;
+        explanation?: string;
+      }>;
+    }>
+  > => {
+    try {
+      const res: any = await apiClient.get('/quiz-attempts/wrong-questions');
+      const payload = res?.data ?? res;
+      return Array.isArray(payload) ? payload : [];
+    } catch (err) {
+      console.warn('>>> Không thể tải Wrong Answer Bank:', err);
+      return [];
+    }
+  },
 };

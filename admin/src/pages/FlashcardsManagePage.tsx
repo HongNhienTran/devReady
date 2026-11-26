@@ -27,7 +27,27 @@ export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Raw Data from Backend
+  // Tab Management: 'SETS' (Quản lý Bộ) vs 'CARDS' (Kho Thẻ Lẻ)
+  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'cards' || location.state?.tab === 'CARDS') return 'CARDS';
+    return 'SETS';
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'cards' || location.state?.tab === 'CARDS') {
+      setActiveTab('CARDS');
+    } else if (tab === 'sets') {
+      setActiveTab('SETS');
+    }
+  }, [location.search, location.state]);
+
+  // ==========================================
+  // FLASHCARD SETS STATE
+  // ==========================================
   const [sets, setSets] = useState<FlashcardSetItem[]>([]);
   const [allCards, setAllCards] = useState<FlashcardItem[]>([]);
   const [isLoadingSets, setIsLoadingSets] = useState(true);

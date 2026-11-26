@@ -7,6 +7,7 @@ import com.devready.ai.interview.dto.GeneratedQuestionDto;
 import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
+import com.devready.ai.service.AiService;
 import com.devready.ai.service.AiTool;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
@@ -19,9 +20,12 @@ import com.devready.interview.dto.request.StartInterviewRequest;
 import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewProgressionResponse;
+import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewQuestionResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.dto.response.InterviewStarRewriteResponse;
+import com.devready.interview.dto.response.QuickDrillConfigResponse;
 import com.devready.interview.entity.InterviewAnswer;
 import com.devready.interview.entity.InterviewQuestion;
 import com.devready.interview.entity.InterviewQuestionBank;
@@ -87,6 +91,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final QuestionDeduplicator questionDeduplicator;
     private final TextToSpeechService textToSpeechService;
     private final ContextualTransitionService contextualTransitionService;
+    private final AiService aiService;
 
     @Override
     @Transactional
@@ -2133,5 +2138,167 @@ public class InterviewServiceImpl implements InterviewService {
                         "expectedAnswerSummary", Objects.requireNonNullElse(q.getAnswerDetail(), "")
                 )))
                 .orElse("{}");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterviewQuestionHintResponse generateQuestionHint(UUID candidateId, UUID sessionId, UUID questionId) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy phiên phỏng vấn"));
+        InterviewQuestion question = questionRepository.findById(questionId)
+                .filter(q -> q.getSession() != null && session.getId().equals(q.getSession().getId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi"));
+
+        if (aiService != null && aiService.isAvailable()) {
+            try {
+                String sys = "Bạn là AI Coach phỏng vấn IT. Ứng viên đang cần gợi ý nhanh để gỡ bí. KHÔNG viết đáp án hoàn chỉnh; chỉ đưa ra 2-3 ý chính (từ khóa ngắn) và 1 câu gợi ý cách tiếp cận theo tiếng Việt. Trả về JSON khớp schema: keyPoints (list string), approachTip (string).";
+                String usr = "Vị trí: " + Objects.requireNonNullElse(session.getPosition(), "Developer")
+                        + "\nCâu hỏi: " + question.getContent()
+                        + "\nTừ khóa tham khảo: " + Objects.requireNonNullElse(question.getExpectedKeywords(), "");
+                InterviewQuestionHintResponse res = aiService.generateStructured(sys, usr, InterviewQuestionHintResponse.class);
+                if (res != null && res.getKeyPoints() != null && !res.getKeyPoints().isEmpty()) {
+                    return res;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] AI hint fallback: {}", e.getMessage());
+            }
+        }
+
+        List<String> fallbackKeys = new ArrayList<>();
+        if (question.getExpectedKeywords() != null && !question.getExpectedKeywords().isBlank()) {
+            Arrays.stream(question.getExpectedKeywords().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isBlank())
+                    .limit(3)
+                    .forEach(fallbackKeys::add);
+        }
+        if (fallbackKeys.isEmpty()) {
+            fallbackKeys.add("Định nghĩa & bản chất cốt lõi");
+            fallbackKeys.add("Ví dụ thực tế / Trade-off");
+            fallbackKeys.add("Tác động hiệu năng hoặc bảo mật");
+        }
+        return InterviewQuestionHintResponse.builder()
+                .keyPoints(fallbackKeys)
+                .approachTip("Hãy trả lời ngắn gọn từ khái niệm cốt lõi, sau đó nêu 1 ví dụ thực tế bạn từng làm hoặc xử lý.")
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterviewStarRewriteResponse rewriteAnswerWithStar(UUID candidateId, UUID sessionId, UUID questionId) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy phiên phỏng vấn"));
+        InterviewQuestion question = questionRepository.findById(questionId)
+                .filter(q -> q.getSession() != null && session.getId().equals(q.getSession().getId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi"));
+
+        InterviewAnswer answer = answerRepository.findByQuestionId(questionId).orElse(null);
+        String originalAnswer = answer != null && answer.getTranscriptText() != null
+                ? answer.getTranscriptText()
+                : "(Ứng viên chưa có câu trả lời chi tiết)";
+
+        if (aiService != null && aiService.isAvailable()) {
+            try {
+                String sys = "Bạn là chuyên gia huấn luyện phỏng vấn IT. Hãy viết lại câu trả lời của ứng viên thành một câu trả lời mẫu thuyết phục, rõ ràng theo cấu trúc STAR (Situation, Task, Action, Result) bằng tiếng Việt (giữ thuật ngữ kỹ thuật tiếng Anh). Trả về JSON khớp schema: improvedAnswer, situation, task, action, result, keyImprovements (list string).";
+                String usr = "Vị trí: " + Objects.requireNonNullElse(session.getPosition(), "Developer")
+                        + "\nCâu hỏi: " + question.getContent()
+                        + "\nĐáp án chuẩn tham khảo: " + Objects.requireNonNullElse(question.getSampleAnswer(), "")
+                        + "\nCâu trả lời gốc của ứng viên: " + originalAnswer;
+                InterviewStarRewriteResponse res = aiService.generateStructured(sys, usr, InterviewStarRewriteResponse.class);
+                if (res != null && res.getImprovedAnswer() != null && !res.getImprovedAnswer().isBlank()) {
+                    return res;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] AI STAR rewrite fallback: {}", e.getMessage());
+            }
+        }
+
+        String sample = question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank()
+                ? question.getSampleAnswer()
+                : "Trình bày rõ bối cảnh bài toán, vai trò cá nhân, giải pháp kỹ thuật đã chọn và kết quả đo lường được.";
+        return InterviewStarRewriteResponse.builder()
+                .improvedAnswer(sample)
+                .situation("Nêu ngắn gọn bối cảnh dự án hoặc sự cố kỹ thuật gặp phải.")
+                .task("Làm rõ trách nhiệm và mục tiêu bạn cần giải quyết.")
+                .action("Mô tả các bước kỹ thuật cụ thể, công cụ và lý do chọn giải pháp.")
+                .result("Đưa ra kết quả cụ thể (tốc độ, độ ổn định, số liệu cải thiện).")
+                .keyImprovements(List.of(
+                        "Bổ sung cấu trúc STAR để câu trả lời mạch lạc hơn",
+                        "Nhấn mạnh hành động cá nhân và kết quả đo lường được"
+                ))
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public QuickDrillConfigResponse getQuickDrillConfig(UUID candidateId) {
+        Candidate candidate = candidateRepository.findById(candidateId).orElse(null);
+        String position = (candidate != null && candidate.getPositionGoal() != null)
+                ? candidate.getPositionGoal().name()
+                : "BACKEND_DEVELOPER";
+        String level = "FRESHER";
+        UUID cvId = null;
+
+        List<String> focusAreas = new ArrayList<>();
+
+        // 1. Lấy kỹ năng thiếu & điểm yếu từ CV gần nhất
+        List<CvAnalysis> analyses = cvAnalysisRepository.findByCandidateIdOrderByAnalyzedAtDesc(candidateId);
+        if (!analyses.isEmpty()) {
+            CvAnalysis latest = analyses.get(0);
+            if (latest.getCv() != null) {
+                cvId = latest.getCv().getId();
+            }
+            if (latest.getTargetPosition() != null && !latest.getTargetPosition().isBlank()) {
+                position = latest.getTargetPosition();
+            }
+            if (latest.getTargetLevel() != null && !latest.getTargetLevel().isBlank()) {
+                level = latest.getTargetLevel();
+            }
+            for (String s : readJsonList(latest.getMissingSkills())) {
+                String clean = s.replaceAll("\\(.*?\\)", "").trim();
+                if (!clean.isBlank() && !focusAreas.contains(clean)) {
+                    focusAreas.add(clean);
+                }
+                if (focusAreas.size() >= 4) break;
+            }
+        }
+
+        // 2. Bổ sung điểm yếu từ các buổi phỏng vấn gần đây
+        List<InterviewSession> recentSessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        if (!recentSessions.isEmpty()) {
+            List<UUID> recentIds = recentSessions.stream()
+                    .map(InterviewSession::getId)
+                    .filter(Objects::nonNull)
+                    .limit(5)
+                    .toList();
+            if (!recentIds.isEmpty()) {
+                for (InterviewReport r : reportRepository.findBySessionIdIn(recentIds)) {
+                    for (String w : readJsonList(r.getWeaknesses())) {
+                        if (!isNonSkillOrEmptyDiagnostic(w) && !focusAreas.contains(w)) {
+                            focusAreas.add(w);
+                        }
+                        if (focusAreas.size() >= 6) break;
+                    }
+                    if (focusAreas.size() >= 6) break;
+                }
+            }
+        }
+
+        if (focusAreas.isEmpty()) {
+            focusAreas.add("Kiến thức nền tảng & Kiến trúc hệ thống");
+            focusAreas.add("Xử lý tình huống thực tế theo chuẩn STAR");
+        }
+
+        String synthesizedJd = "Luyện tập trọng tâm khắc phục các điểm yếu và kỹ năng còn thiếu: "
+                + String.join(", ", focusAreas)
+                + ". Tập trung kiểm tra bản chất kỹ thuật, xử lý sự cố và ví dụ thực tế.";
+
+        return QuickDrillConfigResponse.builder()
+                .position(position)
+                .level(level)
+                .cvId(cvId)
+                .focusAreas(focusAreas)
+                .synthesizedJd(synthesizedJd)
+                .build();
     }
 }
