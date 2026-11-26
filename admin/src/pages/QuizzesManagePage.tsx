@@ -68,20 +68,9 @@ export const QuizzesManagePage: React.FC = () => {
   // Sync URL ?tab=questions when returning from standalone question editor
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-<<<<<<< HEAD
-    if (
-      location.state?.tab === 'QUESTIONS' ||
-      searchParams.get('tab') === 'questions'
-    ) {
-      setSelectedGroupKey(UNASSIGNED_QUIZ_TOPIC_KEY);
-      setSelectedSetId('ALL');
-=======
     const tab = searchParams.get('tab');
     if (location.state?.tab === 'QUESTIONS' || tab === 'questions') {
-      setActiveTab('QUESTIONS');
-    } else if (tab === 'sets') {
-      setActiveTab('SETS');
->>>>>>> dev
+      setSelectedGroupKey(UNASSIGNED_QUIZ_TOPIC_KEY);
     }
   }, [location.state, location.search]);
 

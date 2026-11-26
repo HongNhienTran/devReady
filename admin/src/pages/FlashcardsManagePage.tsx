@@ -27,21 +27,11 @@ export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Tab Management: 'SETS' (Quản lý Bộ) vs 'CARDS' (Kho Thẻ Lẻ)
-  const [activeTab, setActiveTab] = useState<'SETS' | 'CARDS'>(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get('tab');
-    if (tab === 'cards' || location.state?.tab === 'CARDS') return 'CARDS';
-    return 'SETS';
-  });
-
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
     if (tab === 'cards' || location.state?.tab === 'CARDS') {
-      setActiveTab('CARDS');
-    } else if (tab === 'sets') {
-      setActiveTab('SETS');
+      setSelectedGroupKey(UNASSIGNED_TOPIC_KEY);
     }
   }, [location.search, location.state]);
 
