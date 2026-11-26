@@ -18,12 +18,10 @@ public class InterviewQuestionSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        log.info(">>> [InterviewQuestionSeeder] Khởi chạy nạp dữ liệu ngân hàng câu hỏi phỏng vấn...");
         try {
-            int totalSeeded = questionBankService.seedQuestionsFromResources();
-            log.info(">>> [InterviewQuestionSeeder] Hoàn tất nạp {} câu hỏi phỏng vấn chuẩn hóa vào CSDL.", totalSeeded);
+            questionBankService.seedQuestionsFromResources();
         } catch (Exception e) {
-            log.error(">>> [InterviewQuestionSeeder] Lỗi khi nạp câu hỏi khởi tạo: {}", e.getMessage(), e);
+            log.error(">>> [InterviewQuestionSeeder] Lỗi khi kiểm tra ngân hàng câu hỏi khởi tạo: {}", e.getMessage(), e);
         }
     }
 }

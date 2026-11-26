@@ -10,12 +10,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -30,62 +27,14 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     private final ObjectMapper objectMapper;
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public int seedQuestionsFromResources() {
-        log.info(">>> [QuestionBankSeeder] Bắt đầu quét các file câu hỏi phỏng vấn JSON...");
-        int totalImported = 0;
-
-        try {
-            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-            Resource[] resources = resolver.getResources("classpath*:data/interview_questions/**/*.json");
-
-            if (resources.length == 0) {
-                log.warn(">>> [QuestionBankSeeder] Không tìm thấy file JSON nào trong classpath:data/interview_questions/");
-                return 0;
-            }
-
-            // Làm sạch toàn bộ dữ liệu câu hỏi cũ trong CSDL trước khi nạp lại để tránh trùng lặp
-            try {
-                log.info(">>> [QuestionBankSeeder] Đang làm sạch dữ liệu cũ trong bảng interview_question_bank...");
-                questionBankRepository.deleteAllInBatch();
-                log.info(">>> [QuestionBankSeeder] Đã xóa sạch dữ liệu câu hỏi cũ thành công, chuẩn bị nạp mới từ {} file JSON.", resources.length);
-            } catch (Exception ex) {
-                log.warn(">>> [QuestionBankSeeder] Cảnh báo khi làm sạch bảng câu hỏi cũ: {}", ex.getMessage());
-            }
-
-            for (Resource res : resources) {
-                String filename = res.getFilename();
-                String uriStr = "";
-                try {
-                    uriStr = res.getURI().toString().replace('\\', '/').toUpperCase();
-                } catch (Exception ignored) {}
-
-                String folderPosition = "";
-                if (uriStr.contains("/BACKEND_DEVELOPER/")) {
-                    folderPosition = "BACKEND_DEVELOPER";
-                } else if (uriStr.contains("/FRONTEND_DEVELOPER/")) {
-                    folderPosition = "FRONTEND_DEVELOPER";
-                } else if (uriStr.contains("/MOBILE_DEVELOPER/")) {
-                    folderPosition = "MOBILE_DEVELOPER";
-                }
-
-                log.info(">>> [QuestionBankSeeder] Đang nạp file câu hỏi: {} (Vị trí thư mục: {})", filename, folderPosition);
-                try (InputStream is = res.getInputStream()) {
-                    String jsonContent = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-                    int count = importQuestionsFromJson(jsonContent, folderPosition);
-                    totalImported += count;
-                    log.info(">>> [QuestionBankSeeder] Nạp thành công {} câu hỏi từ file {}", count, filename);
-                } catch (Exception e) {
-                    log.error(">>> [QuestionBankSeeder] Lỗi khi đọc file {}: {}", filename, e.getMessage());
-                }
-            }
-
-            log.info(">>> [QuestionBankSeeder] Tổng cộng đã nạp/cập nhật {} câu hỏi vào Ngân hàng câu hỏi.", totalImported);
-        } catch (Exception e) {
-            log.error(">>> [QuestionBankSeeder] Quá trình quét tài nguyên gặp sự cố: {}", e.getMessage());
-        }
-
-        return totalImported;
+        long currentCount = questionBankRepository.count();
+        log.info(
+                ">>> [QuestionBankSeeder] Đã vô hiệu hóa tự động xóa và nạp lại từ file JSON. Giữ nguyên {} câu hỏi hiện có trong CSDL.",
+                currentCount
+        );
+        return 0;
     }
 
     @Override
