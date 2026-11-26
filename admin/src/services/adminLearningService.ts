@@ -324,8 +324,11 @@ export const adminLearningService = {
   async getQuizQuestions(params?: {
     page?: number;
     size?: number;
+    search?: string;
     tech?: string;
     level?: string;
+    position?: string;
+    sort?: string;
   }): Promise<ApiResponse<PageResponse<QuizQuestionItem>>> {
     return apiClient.get('/admin/learning/quizzes', { params });
   },

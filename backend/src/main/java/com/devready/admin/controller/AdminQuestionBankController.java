@@ -1,7 +1,10 @@
 package com.devready.admin.controller;
 
+import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
+import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
 import com.devready.admin.dto.response.AdminQuestionBankResponse;
+import com.devready.admin.dto.response.AdminQuestionBankSummaryResponse;
 import com.devready.admin.service.AdminQuestionBankService;
 import com.devready.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,17 +29,17 @@ public class AdminQuestionBankController {
     private final AdminQuestionBankService questionBankService;
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn phân trang và hỗ trợ bộ lọc")
-    public ResponseEntity<ApiResponse<Page<AdminQuestionBankResponse>>> getQuestions(
+    @Operation(summary = "Lấy danh sách câu hỏi phỏng vấn phân trang (20 câu/trang, chỉ trả trường tóm tắt)")
+    public ResponseEntity<ApiResponse<Page<AdminQuestionBankSummaryResponse>>> getQuestions(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String position,
             @RequestParam(required = false) String level,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String questionType,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size
+            @RequestParam(defaultValue = "20") int size
     ) {
-        Page<AdminQuestionBankResponse> response = questionBankService.getQuestions(
+        Page<AdminQuestionBankSummaryResponse> response = questionBankService.getQuestions(
                 search, position, level, category, questionType, page, size
         );
         return ResponseEntity.ok(ApiResponse.ok(response));
@@ -50,7 +53,7 @@ public class AdminQuestionBankController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Xem chi tiết một câu hỏi phỏng vấn")
+    @Operation(summary = "Xem chi tiết đầy đủ một câu hỏi phỏng vấn (gồm sampleAnswer, codeExamples, expectedKeywords)")
     public ResponseEntity<ApiResponse<AdminQuestionBankResponse>> getQuestionById(@PathVariable UUID id) {
         AdminQuestionBankResponse response = questionBankService.getQuestionById(id);
         return ResponseEntity.ok(ApiResponse.ok(response));
@@ -63,6 +66,15 @@ public class AdminQuestionBankController {
     ) {
         AdminQuestionBankResponse response = questionBankService.createQuestion(request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Thêm câu hỏi vào ngân hàng thành công"));
+    }
+
+    @PostMapping("/batch")
+    @Operation(summary = "Import hàng loạt câu hỏi phỏng vấn từ dữ liệu Excel đã chuẩn hóa")
+    public ResponseEntity<ApiResponse<AdminQuestionBankBatchImportResponse>> importQuestionsBatch(
+            @Valid @RequestBody AdminQuestionBankBatchImportRequest request
+    ) {
+        AdminQuestionBankBatchImportResponse response = questionBankService.importQuestionsBatch(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Import danh sách câu hỏi phỏng vấn thành công"));
     }
 
     @PutMapping("/{id}")
@@ -82,4 +94,3 @@ public class AdminQuestionBankController {
         return ResponseEntity.ok(ApiResponse.ok(null, "Đã xóa câu hỏi khỏi ngân hàng"));
     }
 }
-

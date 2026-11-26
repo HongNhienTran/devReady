@@ -145,14 +145,25 @@ public class AdminLearningController {
     // ==========================================
 
     @GetMapping("/quizzes")
-    @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang và bộ lọc")
+    @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang, tìm kiếm và bộ lọc tại Backend")
     public ResponseEntity<ApiResponse<Page<AdminQuizQuestionResponse>>> getQuizQuestions(
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) String tech,
             @RequestParam(required = false) String level,
+            @RequestParam(required = false) String position,
+            @RequestParam(required = false, defaultValue = "NEWEST") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(tech, level, pageable);
+        Sort sortSpec = switch (sort != null ? sort.toUpperCase() : "NEWEST") {
+            case "OLDEST" -> Sort.by(Sort.Order.asc("id"));
+            case "QUESTION_AZ" -> Sort.by(Sort.Order.asc("content"), Sort.Order.desc("id"));
+            case "QUESTION_ZA" -> Sort.by(Sort.Order.desc("content"), Sort.Order.desc("id"));
+            default -> Sort.by(Sort.Order.desc("id"));
+        };
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size), sortSpec);
+        Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(
+                search, tech, level, position, pageable
+        );
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

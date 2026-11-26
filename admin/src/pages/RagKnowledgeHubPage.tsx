@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Plus, AlertCircle } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Plus, AlertCircle, FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { KnowledgeTopTabs, KnowledgeTabType } from '@/components/knowledge/KnowledgeTopTabs';
 import { KnowledgeStatCards } from '@/components/knowledge/KnowledgeStatCards';
@@ -13,6 +13,7 @@ import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { AdminSampleJd, AdminSampleJdRequest } from '@/types';
 
 export const RagKnowledgeHubPage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const urlPosition = searchParams.get('position');
@@ -53,6 +54,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
   // Modals state
   const [isJdModalOpen, setIsJdModalOpen] = useState(false);
   const [editingJd, setEditingJd] = useState<AdminSampleJd | null>(null);
+  const [questionImportTrigger, setQuestionImportTrigger] = useState(0);
 
   const loadSampleJds = useCallback(async (silent = false) => {
     if (!silent) setIsLoadingJds(true);
@@ -67,7 +69,7 @@ export const RagKnowledgeHubPage: React.FC = () => {
       console.error('Failed to load sample JDs:', err);
       setJdError(
         err?.response?.data?.message ||
-          'Không thể tải danh sách JD mẫu từ máy chủ. Vui lòng kiểm tra kết nối Backend.'
+        'Không thể tải danh sách JD mẫu từ máy chủ. Vui lòng kiểm tra kết nối Backend.'
       );
     } finally {
       setIsLoadingJds(false);
@@ -171,16 +173,13 @@ export const RagKnowledgeHubPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-              Quản Trị Tri Thức
+              Quản lý tri thức
             </span>
             <span className="text-xs text-slate-400">RAG Knowledge Hub</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-            Trung Tâm Tri Thức & Ngân Hàng Câu Hỏi AI
+            Ngân hàng câu hỏi phỏng vấn
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Quản lý kho JD mẫu, ngân hàng câu hỏi phỏng vấn chuẩn hóa và tiêu chuẩn đánh giá năng lực ứng viên.
-          </p>
         </div>
 
         {/* Global Action */}
@@ -194,6 +193,28 @@ export const RagKnowledgeHubPage: React.FC = () => {
               <Plus className="w-4 h-4" />
               <span>Thêm JD Mẫu Mới</span>
             </Button>
+          )}
+          {activeTab === 'QUESTIONS' && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setQuestionImportTrigger((prev) => prev + 1)}
+                className="rounded-xl px-4 py-2.5 bg-white border-[1.5px] border-[#1769AA] text-[#1769AA] hover:bg-[#E8F2FC] font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Import Excel</span>
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => navigate('/knowledge/questions/new')}
+                className="rounded-xl px-4 py-2.5 bg-[#1769AA] hover:bg-[#0D477A] text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm câu hỏi</span>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -249,7 +270,12 @@ export const RagKnowledgeHubPage: React.FC = () => {
         />
       )}
 
-      {activeTab === 'QUESTIONS' && <InterviewQuestionsTab />}
+      {activeTab === 'QUESTIONS' && (
+        <InterviewQuestionsTab
+          onQuestionsChanged={loadQuestionStats}
+          openImportTrigger={questionImportTrigger}
+        />
+      )}
 
       {activeTab === 'RUBRICS' && <InterviewRubricsTab />}
 

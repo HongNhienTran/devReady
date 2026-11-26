@@ -18,6 +18,7 @@ import { QuizQuestionDetailPage } from '@/pages/QuizQuestionDetailPage';
 
 import { LearningActivitiesPage } from '@/pages/LearningActivitiesPage';
 import { RagKnowledgeHubPage } from '@/pages/RagKnowledgeHubPage';
+import { InterviewQuestionCreatePage } from '@/pages/InterviewQuestionCreatePage';
 
 export const AdminRoutes: React.FC = () => {
   return (
@@ -36,9 +37,17 @@ export const AdminRoutes: React.FC = () => {
           <Route path="/interviews/:id" element={<InterviewDetailPage />} />
           <Route path="/learning-monitor" element={<LearningActivitiesPage />} />
           <Route path="/knowledge" element={<RagKnowledgeHubPage />} />
+          <Route path="/knowledge/questions/new" element={<InterviewQuestionCreatePage />} />
+          <Route path="/knowledge/questions/:id" element={<InterviewQuestionCreatePage />} />
           <Route path="/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/rag-knowledge-hub/questions/new" element={<InterviewQuestionCreatePage />} />
+          <Route path="/rag-knowledge-hub/questions/:id" element={<InterviewQuestionCreatePage />} />
           <Route path="/admin/rag-knowledge-hub" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/rag-knowledge-hub/questions/new" element={<InterviewQuestionCreatePage />} />
+          <Route path="/admin/rag-knowledge-hub/questions/:id" element={<InterviewQuestionCreatePage />} />
           <Route path="/admin/knowledge" element={<RagKnowledgeHubPage />} />
+          <Route path="/admin/knowledge/questions/new" element={<InterviewQuestionCreatePage />} />
+          <Route path="/admin/knowledge/questions/:id" element={<InterviewQuestionCreatePage />} />
           <Route path="/flashcards" element={<FlashcardsManagePage />} />
           <Route path="/flashcards/sets/new" element={<FlashcardSetDetailPage />} />
           <Route path="/flashcards/sets/:id" element={<FlashcardSetDetailPage />} />
