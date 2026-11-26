@@ -38,6 +38,8 @@ export const FlashcardsManagePage: React.FC = () => {
     const tab = params.get('tab');
     if (tab === 'cards' || location.state?.tab === 'CARDS') {
       setActiveTab('CARDS');
+    } else if (tab === 'sets') {
+      setActiveTab('SETS');
     }
   }, [location.search, location.state]);
 

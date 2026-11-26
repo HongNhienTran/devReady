@@ -1,12 +1,11 @@
 import React from 'react';
-import { Briefcase, MessageSquare, Award, Database, RefreshCw } from 'lucide-react';
+import { Briefcase, MessageSquare, Database, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
 interface KnowledgeStatCardsProps {
   jdCount: number;
   activeJdCount?: number;
   questionCount: number;
-  rubricCount: number;
   lastSynced?: string;
   onRefresh?: () => void;
   isRefreshing?: boolean;
@@ -16,7 +15,6 @@ export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
   jdCount,
   activeJdCount,
   questionCount,
-  rubricCount,
   lastSynced = 'Vừa xong',
   onRefresh,
   isRefreshing = false,
@@ -24,7 +22,7 @@ export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
   const shownActiveCount = activeJdCount !== undefined ? activeJdCount : jdCount;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {/* 1. JDs Card */}
       <Card className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-blue-200 transition">
         <div className="flex items-center justify-between">
@@ -65,26 +63,7 @@ export const KnowledgeStatCards: React.FC<KnowledgeStatCardsProps> = ({
         </div>
       </Card>
 
-      {/* 3. Interview Rubrics Card */}
-      <Card className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-amber-200 transition">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Tiêu Chuẩn Phỏng Vấn
-          </span>
-          <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Award className="w-4 h-4" />
-          </div>
-        </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-black text-slate-900">{rubricCount}</span>
-          <span className="text-xs font-medium text-slate-400">nhóm năng lực cốt lõi</span>
-        </div>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-amber-700 font-medium">
-          <span>Khung STAR & Kỹ thuật</span>
-        </div>
-      </Card>
-
-      {/* 4. Knowledge Engine Status Card */}
+      {/* 3. Knowledge Engine Status Card */}
       <Card className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-teal-200 transition">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">

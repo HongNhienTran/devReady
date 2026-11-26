@@ -5,8 +5,9 @@ import { QuizSidebar } from '@/components/quiz/QuizSidebar';
 import { quizService, QuizItem } from '@/services/quizService';
 import { QuizFolderCard } from '@/components/quiz/QuizFolderCard';
 import { QuizModeSelectModal } from '@/components/quiz/QuizModeSelectModal';
+import { WrongQuizBankModal } from '@/components/quiz/WrongQuizBankModal';
 import { requestStudyFullscreen } from '@/utils/fullscreen';
-import { ChevronLeft, ChevronRight, RefreshCw, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, BookOpen, RotateCcw } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { formatPositionToVietnamese, normalizeToPositionEnum } from '@/utils/positionUtils';
 
@@ -37,6 +38,9 @@ export const QuizzesPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedQuizForMode, setSelectedQuizForMode] = useState<QuizItem | null>(null);
+  const [isWrongBankOpen, setIsWrongBankOpen] = useState<boolean>(
+    searchParams.get('tab') === 'wrong'
+  );
 
   const QUIZ_LEVEL_OPTIONS = [
     { value: '', label: 'Tất cả mức độ' },
@@ -255,13 +259,23 @@ export const QuizzesPage: React.FC = () => {
 
         {/* Right Column: Quiz Cards Grid */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Danh sách bài trắc nghiệm
             </h3>
-            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-              {isLoading ? 'Đang tải...' : `Hiển thị ${filteredQuizzes.length} đề thi`}
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsWrongBankOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Ôn lại câu đã sai
+              </button>
+              <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                {isLoading ? 'Đang tải...' : `Hiển thị ${filteredQuizzes.length} đề thi`}
+              </span>
+            </div>
           </div>
           {isLoading ? (
             <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
@@ -352,6 +366,11 @@ export const QuizzesPage: React.FC = () => {
           void requestStudyFullscreen();
           handleStartQuiz(quizId, mode);
         }}
+      />
+
+      <WrongQuizBankModal
+        isOpen={isWrongBankOpen}
+        onClose={() => setIsWrongBankOpen(false)}
       />
     </div>
   );

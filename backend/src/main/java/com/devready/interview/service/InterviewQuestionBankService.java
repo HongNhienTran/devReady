@@ -12,17 +12,6 @@ import java.util.Set;
 public interface InterviewQuestionBankService {
 
     /**
-     * Tự động quét và nạp toàn bộ các file JSON trong thư mục data/interview_questions
-     * @return số lượng câu hỏi đã nạp/cập nhật thành công
-     */
-    int seedQuestionsFromResources();
-
-    /**
-     * Parse chuỗi JSON và lưu/cập nhật các câu hỏi vào CSDL
-     */
-    int importQuestionsFromJson(String jsonContent);
-
-    /**
      * Tìm các câu hỏi phù hợp với vị trí, cấp bậc và từ khóa kỹ năng
      */
     List<InterviewQuestionBank> findQuestionsForSession(String position, String level, String topic, String cvSkills, int limit);

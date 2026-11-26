@@ -165,4 +165,46 @@ export const interviewService = {
     );
     return res as unknown as Blob;
   },
+
+  generateQuestionHint: async (
+    sessionId: string,
+    questionId: string
+  ): Promise<{ keyPoints: string[]; approachTip: string }> => {
+    const res: any = await apiClient.post(
+      `/interviews/${sessionId}/questions/${questionId}/hint`,
+      {},
+      { timeout: 30000 }
+    );
+    return res?.data ?? res;
+  },
+
+  rewriteAnswerWithStar: async (
+    sessionId: string,
+    questionId: string
+  ): Promise<{
+    improvedAnswer: string;
+    situation: string;
+    task: string;
+    action: string;
+    result: string;
+    keyImprovements: string[];
+  }> => {
+    const res: any = await apiClient.post(
+      `/interviews/${sessionId}/questions/${questionId}/rewrite-star`,
+      {},
+      { timeout: 45000 }
+    );
+    return res?.data ?? res;
+  },
+
+  getQuickDrillConfig: async (): Promise<{
+    position: string;
+    level: string;
+    cvId?: string | null;
+    focusAreas: string[];
+    synthesizedJd: string;
+  }> => {
+    const res: any = await apiClient.get('/interviews/quick-drill/config');
+    return res?.data ?? res;
+  },
 };

@@ -34,8 +34,11 @@ export const QuizzesManagePage: React.FC = () => {
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-    if (location.state?.tab === 'QUESTIONS' || searchParams.get('tab') === 'questions') {
+    const tab = searchParams.get('tab');
+    if (location.state?.tab === 'QUESTIONS' || tab === 'questions') {
       setActiveTab('QUESTIONS');
+    } else if (tab === 'sets') {
+      setActiveTab('SETS');
     }
   }, [location.state, location.search]);
 

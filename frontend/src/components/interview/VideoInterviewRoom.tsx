@@ -9,6 +9,9 @@ import {
   Clock,
   BrainCircuit,
   AlertTriangle,
+  Lightbulb,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
@@ -33,6 +36,10 @@ interface VideoInterviewRoomProps {
   isTerminated?: boolean;
   transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
   voice?: string;
+  coachHint?: { keyPoints: string[]; approachTip: string } | null;
+  isLoadingHint?: boolean;
+  onRequestHint?: () => void;
+  onClearHint?: () => void;
 }
 
 interface SpeechQueueItem {
@@ -57,6 +64,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   isTerminated = false,
   transitionData,
   voice,
+  coachHint,
+  isLoadingHint = false,
+  onRequestHint,
+  onClearHint,
 }) => {
   const selectedVoice = voice || 'vi-VN-HoaiMyNeural';
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -938,6 +949,36 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 </div>
               )}
 
+              {coachHint && (
+                <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-950 dark:text-amber-200 flex items-start justify-between gap-2 animate-fadeIn">
+                  <div className="space-y-1">
+                    <div className="font-bold flex flex-wrap items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>Gợi ý ý chính:</span>
+                      {coachHint.keyPoints.map((kp, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 font-semibold"
+                        >
+                          {kp}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300">{coachHint.approachTip}</p>
+                  </div>
+                  {onClearHint && (
+                    <button
+                      type="button"
+                      onClick={onClearHint}
+                      className="p-1 rounded hover:bg-amber-200/50 text-amber-700 dark:text-amber-300 shrink-0"
+                      title="Đóng gợi ý"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+
               <textarea
                 rows={3}
                 value={transcriptText}
@@ -966,20 +1007,38 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 onToggle={() => setShowCodeInput((prev) => !prev)}
               />
 
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={toggleMic}
-                  disabled={isSubmitting || isTerminated}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                    isMicOn
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 disabled:opacity-50'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 disabled:opacity-50'
-                  }`}
-                >
-                  {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
-                  <span>{isMicOn ? 'Micro Đang Bật' : 'Micro Đang Tắt'}</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    disabled={isSubmitting || isTerminated}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      isMicOn
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 disabled:opacity-50'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 disabled:opacity-50'
+                    }`}
+                  >
+                    {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+                    <span>{isMicOn ? 'Micro Đang Bật' : 'Micro Đang Tắt'}</span>
+                  </button>
+
+                  {onRequestHint && currentQuestion && (
+                    <button
+                      type="button"
+                      onClick={onRequestHint}
+                      disabled={isSubmitting || isLoadingHint || isTerminated}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isLoadingHint ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Lightbulb className="w-3.5 h-3.5" />
+                      )}
+                      <span>Gợi ý AI Coach</span>
+                    </button>
+                  )}
+                </div>
 
                 <button
                   type="button"

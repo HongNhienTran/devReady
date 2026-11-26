@@ -3,7 +3,6 @@ import { ApiResponse, PageResponse } from '@/types';
 import { CandidateLearningRecord } from '@/components/learning-monitor/LearningMonitorTable';
 
 export interface LearningMonitorStats {
-  activeStreakCandidates: number;
   totalFlashcardsReviewed: number;
   quizzesCompleted: number;
   averageQuizScore: number;
@@ -16,7 +15,6 @@ export interface LearnerDetailData {
   email: string;
   avatar?: string;
   targetPosition: string;
-  streak: number;
   activeDaysInLast28Days: number;
   activityHeatmap: number[];
   studiedSets: {
@@ -41,7 +39,6 @@ export const adminLearningMonitorService = {
 
   async getLearners(params?: {
     search?: string;
-    streakFilter?: string;
     positionFilter?: string;
     page?: number;
     size?: number;

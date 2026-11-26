@@ -144,4 +144,12 @@ export const resumeService = {
   ): Promise<ApiResponse<CvAnalysisResult>> {
     return apiClient.post(`/resumes/${cvId}/re-evaluate`, request);
   },
+
+  async optimizeBullet(payload: {
+    bulletText: string;
+    targetPosition?: string;
+    jobDescription?: string;
+  }): Promise<ApiResponse<{ optimizedText: string; explanation: string }>> {
+    return apiClient.post('/resumes/optimize-bullet', payload, { timeout: 35000 });
+  },
 };

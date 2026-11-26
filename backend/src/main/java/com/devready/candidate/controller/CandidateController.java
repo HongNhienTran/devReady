@@ -3,7 +3,9 @@ package com.devready.candidate.controller;
 import com.devready.candidate.dto.request.SetCareerGoalRequest;
 import com.devready.candidate.dto.request.UpdateProfileRequest;
 import com.devready.candidate.dto.response.CandidateProfileResponse;
+import com.devready.candidate.dto.response.CandidateReadinessResponse;
 import com.devready.candidate.service.CandidateService;
+import com.devready.common.enums.Position;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,5 +51,14 @@ public class CandidateController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         CandidateProfileResponse response = candidateService.setCareerGoals(currentUserId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Thiết lập mục tiêu nghề nghiệp thành công"));
+    }
+
+    @GetMapping("/me/readiness")
+    @PreAuthorize("hasRole('CANDIDATE') or hasRole('ADMIN')")
+    @Operation(summary = "Lấy chỉ số sẵn sàng ứng tuyển (Job Readiness) theo vị trí và nhiệm vụ gợi ý hôm nay")
+    public ResponseEntity<ApiResponse<CandidateReadinessResponse>> getReadinessOverview(
+            @RequestParam(value = "position", required = false) Position position) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(candidateService.getReadinessOverview(currentUserId, position)));
     }
 }

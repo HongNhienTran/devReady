@@ -8,8 +8,11 @@ import com.devready.interview.dto.request.SubmitAnswerRequest;
 import com.devready.interview.dto.request.TtsRequest;
 import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewProgressionResponse;
+import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
+import com.devready.interview.dto.response.InterviewStarRewriteResponse;
+import com.devready.interview.dto.response.QuickDrillConfigResponse;
 import com.devready.interview.dto.response.SampleJdResponse;
 import com.devready.interview.service.InterviewService;
 import com.devready.interview.service.InterviewStreamingService;
@@ -169,5 +172,35 @@ public class InterviewController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         InterviewProgressionResponse response = interviewService.getProgressionAnalytics(currentUserId, position);
         return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PostMapping("/{id}/questions/{questionId}/hint")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "AI Coach gợi ý ý chính (không lộ đáp án) cho câu hỏi đang phỏng vấn")
+    public ResponseEntity<ApiResponse<InterviewQuestionHintResponse>> generateQuestionHint(
+            @PathVariable("id") UUID sessionId,
+            @PathVariable("questionId") UUID questionId
+    ) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(interviewService.generateQuestionHint(currentUserId, sessionId, questionId)));
+    }
+
+    @PostMapping("/{id}/questions/{questionId}/rewrite-star")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "AI viết lại câu trả lời của ứng viên theo chuẩn STAR để tham khảo nâng cấp")
+    public ResponseEntity<ApiResponse<InterviewStarRewriteResponse>> rewriteAnswerWithStar(
+            @PathVariable("id") UUID sessionId,
+            @PathVariable("questionId") UUID questionId
+    ) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(interviewService.rewriteAnswerWithStar(currentUserId, sessionId, questionId)));
+    }
+
+    @GetMapping("/quick-drill/config")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Tổng hợp các điểm yếu, kỹ năng thiếu từ CV & phỏng vấn trước để tạo cấu hình luyện tập nhanh")
+    public ResponseEntity<ApiResponse<QuickDrillConfigResponse>> getQuickDrillConfig() {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(interviewService.getQuickDrillConfig(currentUserId)));
     }
 }

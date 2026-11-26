@@ -38,7 +38,7 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Ô 1: Ứng viên Đăng ký */}
-      <Card className="p-4 sm:p-5 bg-white border-2 border-slate-400 rounded-2xl shadow-2xs hover:border-black transition-all duration-200 flex flex-col justify-between">
+      <Card className="p-4 sm:p-5 flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -67,7 +67,7 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
       </Card>
 
       {/* Ô 2: Tổng Phiên Phỏng vấn */}
-      <Card className="p-4 sm:p-5 bg-white border-2 border-blue-400 rounded-2xl shadow-2xs hover:border-blue-700 transition-all duration-200 flex flex-col justify-between">
+      <Card className="p-4 sm:p-5 flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -95,7 +95,7 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
       </Card>
 
       {/* Ô 3: Lượt Phân tích CV (ATS) */}
-      <Card className="p-4 sm:p-5 bg-white border-2 border-cyan-400 rounded-2xl shadow-2xs hover:border-cyan-600 transition-all duration-200 flex flex-col justify-between">
+      <Card className="p-4 sm:p-5 flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -141,7 +141,7 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
       </Card>
 
       {/* Ô 4: Điểm Đánh giá Trung bình */}
-      <Card className="p-4 sm:p-5 bg-white border-2 border-indigo-400 rounded-2xl shadow-2xs hover:border-indigo-700 transition-all duration-200 flex flex-col justify-between">
+      <Card className="p-4 sm:p-5 flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="flex items-center justify-between">
