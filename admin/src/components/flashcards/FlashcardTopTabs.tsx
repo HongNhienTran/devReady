@@ -27,17 +27,15 @@ export const FlashcardTopTabs: React.FC<FlashcardTopTabsProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('SETS')}
-          className={`flex items-center gap-2 pb-3 pt-1 text-sm transition-all cursor-pointer border-b-2 font-medium ${
-            activeTab === 'SETS'
+          className={`flex items-center gap-2 pb-3 pt-1 text-sm transition-all cursor-pointer border-b-2 font-medium ${activeTab === 'SETS'
               ? 'border-blue-600 text-blue-700 font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-          }`}
+            }`}
         >
           <span>Bộ thẻ Flashcard</span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${
-              activeTab === 'SETS' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
-            }`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${activeTab === 'SETS' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
+              }`}
           >
             {totalSets}
           </span>
@@ -46,17 +44,15 @@ export const FlashcardTopTabs: React.FC<FlashcardTopTabsProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('CARDS')}
-          className={`flex items-center gap-2 pb-3 pt-1 text-sm transition-all cursor-pointer border-b-2 font-medium ${
-            activeTab === 'CARDS'
+          className={`flex items-center gap-2 pb-3 pt-1 text-sm transition-all cursor-pointer border-b-2 font-medium ${activeTab === 'CARDS'
               ? 'border-blue-600 text-blue-700 font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-          }`}
+            }`}
         >
           <span>Kho thẻ lẻ</span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${
-              activeTab === 'CARDS' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
-            }`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${activeTab === 'CARDS' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
+              }`}
           >
             {totalCards}
           </span>

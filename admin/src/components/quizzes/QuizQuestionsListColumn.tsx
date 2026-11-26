@@ -155,7 +155,7 @@ export const QuizQuestionsListColumn: React.FC<QuizQuestionsListColumnProps> = (
   return (
     <section
       aria-label="Danh sách câu hỏi trắc nghiệm"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-blue-400 p-4 flex flex-col min-w-0"
     >
       {/* Active Quiz Set / Group Header */}
       <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#F1F5F9]">
@@ -171,54 +171,7 @@ export const QuizQuestionsListColumn: React.FC<QuizQuestionsListColumnProps> = (
             <h2 className="text-[15px] font-bold text-[#0F172A] leading-snug break-words">
               {headerTitle}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-[#64748B]">
-              {activeSet ? (
-                <>
-                  <span>
-                    Số câu: <strong className="font-medium text-[#475569]">{totalElements} câu</strong>
-                  </span>
-                  <span>
-                    Thời gian:{' '}
-                    <strong className="font-medium text-[#475569]">
-                      {activeSet.durationMinutes || 20} phút
-                    </strong>
-                  </span>
-                  <span>
-                    Điểm đạt:{' '}
-                    <strong className="font-medium text-[#475569]">
-                      {activeSet.passingScore ?? 70}%
-                    </strong>
-                  </span>
-                  <span>
-                    Cấp bậc:{' '}
-                    <strong className="font-medium text-[#475569]">
-                      {formatLevelToVietnamese(activeSet.level)}
-                    </strong>
-                  </span>
-                </>
-              ) : group?.isUnassigned ? (
-                <span>
-                  Số lượng:{' '}
-                  <strong className="font-medium text-[#475569]">
-                    {totalElements} câu hỏi độc lập
-                  </strong>
-                </span>
-              ) : (
-                <>
-                  <span>
-                    Số câu: <strong className="font-medium text-[#475569]">{totalElements} câu</strong>
-                  </span>
-                  {group && (
-                    <span>
-                      Số bộ đề:{' '}
-                      <strong className="font-medium text-[#475569]">
-                        {group.sets.length} bộ đề
-                      </strong>
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
+
           </div>
         </div>
 

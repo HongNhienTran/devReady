@@ -24,7 +24,7 @@ import {
   QuizQuestionSortMode,
 } from '@/components/quizzes/QuizQuestionsListColumn';
 import { QuizQuickPreviewModal } from '@/components/quizzes/QuizQuickPreviewModal';
-
+import QuizStats from "../components/quizzes/detail/QuizStats.jsx";
 const QUESTIONS_PAGE_SIZE = 5;
 
 export const QuizzesManagePage: React.FC = () => {
@@ -481,7 +481,11 @@ export const QuizzesManagePage: React.FC = () => {
           </button>
         </div>
       </header>
-
+      <QuizStats
+        sets={sets}
+        allQuestions={allQuestions}
+        isLoading={isLoadingSets || isLoadingQuestions}
+      />
       {/* Main Workspace: 3 Columns (24% / 27% / 49%) or 2 Columns (24% / 76%) for Kho câu hỏi lẻ */}
       {!isLoadingSets && !isLoadingQuestions && !hasAnyData ? (
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-10 text-center flex flex-col items-center justify-center">

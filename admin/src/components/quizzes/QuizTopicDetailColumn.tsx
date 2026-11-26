@@ -72,7 +72,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
   return (
     <section
       aria-label="Thông tin nhóm đề và danh sách bộ đề Quiz"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-blue-400 p-4 flex flex-col min-w-0"
     >
       {/* Compact Group Header */}
       <div className="flex items-start gap-3 pb-3.5 border-b border-[#F1F5F9]">

@@ -69,7 +69,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <Layers className="w-4 h-4 text-[#2563EB] shrink-0" strokeWidth={2.2} />
           <h2 className="text-[13.5px] font-bold text-[#0F172A] truncate">
-            Bộ thẻ Flashcard
+            Chủ đề bộ Flashcard
           </h2>
         </div>
         <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#EEF4FF] text-[#2563EB] text-[11px] font-bold shrink-0">
@@ -156,7 +156,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
                         : 'bg-[#F1F5F9] text-[#475569] font-semibold'
                     )}
                   >
-                    {group.totalCards}
+                    {group.sets.length}
                   </span>
                   {isSelected && (
                     <ChevronRight className="w-3.5 h-3.5 text-[#2563EB]" />

@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
   X,
-  Play,
   MoreVertical,
   Pencil,
   Trash2,
@@ -14,6 +13,7 @@ import {
   Inbox,
   Plus,
   ArrowUpDown,
+  Eye,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { FlashcardSetItem } from '@/types';
@@ -193,8 +193,7 @@ export const FlashcardCardsListColumn: React.FC<FlashcardCardsListColumnProps> =
               onClick={() => onPreviewCard(sortedCards[0], sortedCards)}
               className="h-8 px-3 rounded-lg bg-[#EEF4FF] hover:bg-[#DBEAFE] text-[#2563EB] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5" strokeWidth={2.2} />
-              <span>Xem trước</span>
+              <Eye className="w-3.5 h-3.5" strokeWidth={2.2} />
             </button>
           )}
         </div>
@@ -297,15 +296,7 @@ export const FlashcardCardsListColumn: React.FC<FlashcardCardsListColumnProps> =
                   className="flex items-center gap-1 shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onPreviewCard(card, sortedCards)}
-                    aria-label="Xem trước thẻ"
-                    title="Xem trước mặt trước và mặt sau"
-                    className="w-8 h-8 max-sm:w-10 max-sm:h-10 rounded-full bg-[#EEF4FF] hover:bg-[#DBEAFE] text-[#2563EB] inline-flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 translate-x-[0.5px]" strokeWidth={2.2} />
-                  </button>
+
 
                   <div className="relative">
                     <button
@@ -327,7 +318,7 @@ export const FlashcardCardsListColumn: React.FC<FlashcardCardsListColumnProps> =
                           }}
                           className="w-full px-3 py-1.5 text-left text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] flex items-center gap-2 cursor-pointer"
                         >
-                          <Play className="w-3.5 h-3.5 text-[#2563EB]" />
+                          <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
                           <span>Xem trước thẻ</span>
                         </button>
 

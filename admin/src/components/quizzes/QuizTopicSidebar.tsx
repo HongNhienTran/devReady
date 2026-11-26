@@ -71,7 +71,7 @@ export const QuizTopicSidebar: React.FC<QuizTopicSidebarProps> = ({
   return (
     <aside
       aria-label="Danh sách nhóm đề Quiz"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-blue-400 p-3.5 flex flex-col min-w-0"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
@@ -165,7 +165,7 @@ export const QuizTopicSidebar: React.FC<QuizTopicSidebarProps> = ({
                         : 'bg-[#F1F5F9] text-[#475569] font-semibold'
                     )}
                   >
-                    {group.totalQuestions}
+                    {group.sets.length}
                   </span>
                   {isSelected && (
                     <ChevronRight className="w-3.5 h-3.5 text-[#2563EB]" />

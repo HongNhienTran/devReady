@@ -20,7 +20,7 @@ import {
   CardListSortMode,
 } from '@/components/flashcards/FlashcardCardsListColumn';
 import { FlashcardQuickPreviewModal } from '@/components/flashcards/FlashcardQuickPreviewModal';
-
+import { FlashcardStats } from '../components/flashcards/detail/FlashcardStats';
 const CARDS_PAGE_SIZE = 5;
 
 export const FlashcardsManagePage: React.FC = () => {
@@ -280,7 +280,16 @@ export const FlashcardsManagePage: React.FC = () => {
     () => topicGroups.find((g) => g.key === selectedGroupKey) || null,
     [topicGroups, selectedGroupKey]
   );
+  // Tổng số bộ flashcard
+  const totalFlashcardSets = sets.length;
 
+  // Tổng số chủ đề, bỏ nhóm "Kho thẻ lẻ"
+  const totalFlashcardTopics = topicGroups.filter(
+    (group) => group.key !== UNASSIGNED_TOPIC_KEY
+  ).length;
+
+  // Tổng số flashcard đã tải
+  const totalFlashcardCards = allCards.length;
   // Ensure selectedSetId remains valid inside activeGroup
   useEffect(() => {
     if (!activeGroup || activeGroup.isUnassigned) {
@@ -496,9 +505,6 @@ export const FlashcardsManagePage: React.FC = () => {
             <h1 className="text-xl sm:text-[22px] font-extrabold tracking-tight text-[#0F172A] leading-tight">
               Kho Flashcard
             </h1>
-            <p className="mt-0.5 text-xs text-[#64748B]">
-              Quản lý bộ thẻ học tập theo chủ đề và xem trước nội dung
-            </p>
           </div>
         </div>
 
@@ -522,7 +528,11 @@ export const FlashcardsManagePage: React.FC = () => {
           </button>
         </div>
       </header>
-
+      <FlashcardStats
+        totalSets={totalFlashcardSets}
+        totalTopics={totalFlashcardTopics}
+        totalCards={totalFlashcardCards}
+      />
       {/* Main 3-Column Workspace: 24% / 27% / 49% */}
       {!isLoadingSets && !isLoadingCards && !hasAnyData ? (
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-10 text-center flex flex-col items-center justify-center">
@@ -556,11 +566,10 @@ export const FlashcardsManagePage: React.FC = () => {
         </section>
       ) : (
         <div
-          className={`grid grid-cols-1 ${
-            activeGroup?.isUnassigned
-              ? 'lg:grid-cols-[24fr_76fr]'
-              : 'lg:grid-cols-[24fr_27fr_49fr]'
-          } gap-3.5 xl:gap-4 items-start`}
+          className={`grid grid-cols-1 ${activeGroup?.isUnassigned
+            ? 'lg:grid-cols-[24fr_76fr]'
+            : 'lg:grid-cols-[24fr_27fr_49fr]'
+            } gap-3.5 xl:gap-4 items-start`}
         >
           {/* Column 1 (24%): Topic Groups */}
           <FlashcardTopicSidebar
