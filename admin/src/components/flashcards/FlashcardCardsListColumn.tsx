@@ -140,12 +140,6 @@ export const FlashcardCardsListColumn: React.FC<FlashcardCardsListColumnProps> =
         ? `Tất cả chủ đề — ${group.name}`
         : 'Danh sách Flashcard';
 
-  const headerSub = activeSet
-    ? `${totalElements} thẻ • ${group?.name || ''}`
-    : group?.isUnassigned
-      ? `${totalElements} thẻ độc lập chưa gán vào bộ thẻ`
-      : `${totalElements} thẻ${group ? ` • ${group.sets.length} chủ đề` : ''}`;
-
   const showSetTagInRow = !activeSet && !group?.isUnassigned;
 
   return (
@@ -163,12 +157,10 @@ export const FlashcardCardsListColumn: React.FC<FlashcardCardsListColumnProps> =
               <FileText className="w-[18px] h-[18px] text-[#2563EB]" strokeWidth={2} />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-bold text-[#0F172A] leading-snug break-words">
-              {headerTitle}
-            </h2>
-            <p className="mt-0.5 text-xs text-[#64748B]">{headerSub}</p>
-          </div>
+          <h2 className="text-[15px] font-bold text-[#0F172A] ">
+            {headerTitle}
+          </h2>
+
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">

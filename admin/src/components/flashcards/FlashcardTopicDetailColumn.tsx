@@ -91,16 +91,16 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
           <h2 className="text-[15px] font-bold text-[#0F172A] leading-snug break-words">
             {group.name} ({group.totalCards} thẻ)
           </h2>
-          <p className="mt-0.5 text-xs text-[#64748B] leading-relaxed">
+          <div className="mt-0.5 text-xs text-[#64748B] leading-relaxed space-y-0.5">
             {group.isUnassigned ? (
-              <span>{group.totalCards} thẻ độc lập chưa gán bộ</span>
+              <p>Số lượng: {group.totalCards} thẻ độc lập</p>
             ) : (
-              <span>
-                Vị trí: {formattedPositions} <br />
-                {group.totalAttempts > 0 ? `${group.totalAttempts} lượt học` : ''}
-              </span>
+              <>
+                <p>Vị trí: {formattedPositions}</p>
+                {group.totalAttempts > 0 && <p>Lượt học: {group.totalAttempts}</p>}
+              </>
             )}
-          </p>
+          </div>
         </div>
       </div>
 
