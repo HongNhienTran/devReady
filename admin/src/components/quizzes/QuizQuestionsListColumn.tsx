@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { QuizSetItem } from '@/types';
-import { formatLevelToVietnamese } from '@/utils/levelUtils';
 import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
 import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 import { QuizDisplayQuestion, QuizTopicGroup } from './quizDashboardTypes';
@@ -318,15 +317,6 @@ export const QuizQuestionsListColumn: React.FC<QuizQuestionsListColumnProps> = (
                   className="flex items-center gap-1 shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onPreviewQuestion(question, sortedQuestions)}
-                    aria-label="Xem trước câu hỏi"
-                    title="Xem trước đáp án và giải thích"
-                    className="w-8 h-8 max-sm:w-10 max-sm:h-10 rounded-full bg-[#EEF4FF] hover:bg-[#DBEAFE] text-[#2563EB] inline-flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 translate-x-[0.5px]" strokeWidth={2.2} />
-                  </button>
 
                   <div className="relative">
                     <button

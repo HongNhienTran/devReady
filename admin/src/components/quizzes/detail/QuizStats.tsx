@@ -1,8 +1,25 @@
+
+// Kiểu dữ liệu của một bộ quiz
+interface QuizSet {
+    topic?: string | null;
+}
+
+// Kiểu dữ liệu của một câu hỏi
+interface QuizQuestion {
+    id?: number | string;
+}
+
+// Props truyền vào component QuizStats
+interface QuizStatsProps {
+    sets?: QuizSet[];
+    allQuestions?: QuizQuestion[];
+    isLoading?: boolean;
+}
 export default function QuizStats({
     sets = [],
     allQuestions = [],
     isLoading = false,
-}) {
+}: QuizStatsProps) {
     // Tổng số bộ quiz
     const totalQuizSets = sets.length;
 

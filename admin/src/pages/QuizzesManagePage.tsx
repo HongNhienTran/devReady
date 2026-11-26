@@ -24,7 +24,7 @@ import {
   QuizQuestionSortMode,
 } from '@/components/quizzes/QuizQuestionsListColumn';
 import { QuizQuickPreviewModal } from '@/components/quizzes/QuizQuickPreviewModal';
-import QuizStats from "../components/quizzes/detail/QuizStats.jsx";
+import QuizStats from "../components/quizzes/detail/QuizStats.tsx";
 const QUESTIONS_PAGE_SIZE = 5;
 
 export const QuizzesManagePage: React.FC = () => {
