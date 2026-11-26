@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Pencil,
-  CheckCircle2,
   Check,
   Copy,
 } from 'lucide-react';
@@ -89,33 +88,33 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
     >
       <div className="space-y-3.5">
         {/* Top Meta Bar */}
-        <div className="flex items-center justify-between gap-2 flex-wrap text-[11.5px]">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#EEF4FF] text-[#2563EB] font-bold">
+        <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+          <div className="flex items-center gap-3 flex-wrap text-slate-600">
+            <span className="font-semibold text-slate-900">
               {currentQuestion.topicName}
             </span>
             {currentQuestion.quizTitle && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569] font-semibold">
-                {currentQuestion.quizTitle}
+              <span>
+                Bộ đề: <strong className="font-medium text-slate-700">{currentQuestion.quizTitle}</strong>
               </span>
             )}
             {currentQuestion.level && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569] font-medium">
-                {formatLevelToVietnamese(currentQuestion.level)}
+              <span>
+                Cấp bậc: <strong className="font-medium text-slate-700">{formatLevelToVietnamese(currentQuestion.level)}</strong>
               </span>
             )}
           </div>
 
-          <span className="font-semibold text-[#64748B]">
-            Câu {currentIndex + 1} / {questions.length}
+          <span className="font-semibold text-slate-500 tabular-nums">
+            {currentIndex + 1} / {questions.length}
           </span>
         </div>
 
         {/* Scrollable Question + Code + Options + Explanation */}
         <div className="max-h-[62vh] overflow-y-auto pr-1 space-y-3">
           {/* Question Prompt */}
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3">
-            <div className="text-[14px] sm:text-[14.5px] font-bold text-[#0F172A] leading-relaxed break-words">
+          <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 px-4 py-3">
+            <div className="text-[14px] sm:text-[14.5px] font-bold text-slate-900 leading-relaxed break-words text-pretty">
               <InlineCodeText
                 text={currentQuestion.questionText || '(Chưa có nội dung câu hỏi)'}
               />
@@ -132,16 +131,16 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopySnippet()}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-300 hover:text-white transition-colors duration-150 cursor-pointer"
                 >
                   {copiedCode ? (
                     <>
-                      <Check className="w-3 h-3 text-emerald-400" />
+                      <Check className="w-3 h-3 text-emerald-400" strokeWidth={2} />
                       <span className="text-emerald-400">Đã chép</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3 h-3" strokeWidth={1.75} />
                       <span>Sao chép</span>
                     </>
                   )}
@@ -153,8 +152,8 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
             </div>
           )}
 
-          {/* Answer Options (Correct Answer Highlighted) */}
-          <div className="space-y-2">
+          {/* Answer Options */}
+          <div className="space-y-1.5">
             {currentQuestion.options.map((opt, optIdx) => {
               const label = OPTION_LABELS[optIdx] || String(optIdx + 1);
               const isCorrect = Boolean(opt.isCorrect);
@@ -163,19 +162,19 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
                 <div
                   key={opt.id || optIdx}
                   className={clsx(
-                    'rounded-xl border px-3.5 py-2.5 flex items-start justify-between gap-3',
+                    'rounded-lg border px-3 py-2.5 flex items-start justify-between gap-3',
                     isCorrect
-                      ? 'bg-[#ECFDF5] border-[#6EE7B7]'
-                      : 'bg-white border-[#E2E8F0]'
+                      ? 'bg-emerald-50/80 border-emerald-300'
+                      : 'bg-white border-slate-200/80'
                   )}
                 >
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <span
                       className={clsx(
-                        'w-6 h-6 rounded-lg text-[11.5px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5',
+                        'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center shrink-0 mt-0.5',
                         isCorrect
-                          ? 'bg-[#10B981] text-white'
-                          : 'bg-[#F1F5F9] text-[#475569]'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 text-slate-600'
                       )}
                     >
                       {label}
@@ -183,10 +182,10 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
 
                     <div
                       className={clsx(
-                        'text-[13px] leading-relaxed break-words min-w-0 flex-1',
+                        'text-[13px] leading-relaxed break-words min-w-0 flex-1 text-pretty',
                         isCorrect
-                          ? 'font-semibold text-[#065F46]'
-                          : 'font-medium text-[#334155]'
+                          ? 'font-semibold text-emerald-950'
+                          : 'font-medium text-slate-700'
                       )}
                     >
                       <InlineCodeText text={opt.content || '(Trống)'} />
@@ -194,9 +193,9 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
                   </div>
 
                   {isCorrect && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#047857] text-[11px] font-bold shrink-0 mt-0.5">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Đáp án đúng</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-semibold shrink-0 mt-0.5">
+                      <Check className="w-3 h-3" strokeWidth={2.2} />
+                      <span>Đúng</span>
                     </span>
                   )}
                 </div>
@@ -206,11 +205,11 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
 
           {/* Explanation / Answer Summary */}
           {currentQuestion.answerSummary.trim() && (
-            <div className="rounded-xl border border-[#DBEAFE] bg-[#EEF4FF]/70 px-3.5 py-2.5 space-y-1">
-              <span className="text-[11px] font-bold text-[#1D4ED8] uppercase tracking-wide">
-                Giải thích đáp án
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Giải thích
               </span>
-              <div className="text-[12.5px] text-[#1E3A8A] leading-relaxed break-words">
+              <div className="text-[12.5px] text-slate-800 leading-relaxed break-words text-pretty">
                 <InlineCodeText text={currentQuestion.answerSummary} />
               </div>
             </div>
@@ -218,17 +217,17 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
         </div>
 
         {/* Footer Controls */}
-        <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2.5 flex-wrap">
           <button
             type="button"
             onClick={() => {
               onClose();
               onEditQuestion(currentQuestion);
             }}
-            className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>Chỉnh sửa câu hỏi</span>
+            <Pencil className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+            <span>Chỉnh sửa</span>
           </button>
 
           <div className="flex items-center gap-1.5">
@@ -239,9 +238,9 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
                 setCurrentIndex((prev) => Math.max(0, prev - 1));
                 setCopiedCode(false);
               }}
-              className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors cursor-pointer"
+              className="h-9 pl-2.5 pr-3 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-[background-color,transform] duration-150 ease-out active:not-disabled:scale-[0.96] cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Trước</span>
             </button>
 
@@ -252,10 +251,10 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
                 setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
                 setCopiedCode(false);
               }}
-              className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors cursor-pointer"
+              className="h-9 pl-3 pr-2.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-[background-color,transform] duration-150 ease-out active:not-disabled:scale-[0.96] cursor-pointer"
             >
               <span>Tiếp</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
         </div>

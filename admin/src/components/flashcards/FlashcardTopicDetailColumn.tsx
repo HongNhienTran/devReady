@@ -1,15 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Folder,
-  Inbox,
-  ListFilter,
-  ChevronRight,
-  MoreVertical,
-  Pencil,
-  Trash2,
-  Plus,
-  BookOpen,
-} from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { FlashcardSetItem } from '@/types';
 import { formatPositionToVietnamese } from '@/utils/positionUtils';
@@ -61,8 +51,8 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
 
   if (!group) {
     return (
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-4 text-center">
-        <p className="text-xs text-[#64748B]">Chọn một bộ thẻ ở cột bên trái để xem chi tiết.</p>
+      <section className="bg-white rounded-2xl border border-slate-300 shadow-sm p-6 text-center">
+        <p className="text-xs text-slate-500">Chọn một bộ thẻ ở cột bên trái.</p>
       </section>
     );
   }
@@ -75,96 +65,97 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
   return (
     <section
       aria-label="Thông tin bộ thẻ và danh sách chủ đề"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-4 flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-slate-300 shadow-sm flex flex-col min-w-0"
     >
-      {/* Compact Group Header */}
-      <div className="flex items-start gap-3 pb-3.5 border-b border-[#F1F5F9]">
-        <div className="w-9 h-9 rounded-xl bg-[#EEF4FF] border border-[#DBEAFE] flex items-center justify-center shrink-0 mt-0.5">
-          {group.isUnassigned ? (
-            <Inbox className="w-[18px] h-[18px] text-[#2563EB]" strokeWidth={2} />
-          ) : (
-            <Folder className="w-[18px] h-[18px] text-[#2563EB] fill-[#2563EB]/15" strokeWidth={2} />
-          )}
+      {/* Group Overview Header */}
+      <div className="px-4 pt-3.5 pb-3 border-b border-slate-200">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-bold text-slate-900 leading-snug break-words text-balance">
+            {group.name}
+          </h2>
+          <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
+            {group.totalCards.toLocaleString('vi-VN')} thẻ
+          </span>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-bold text-[#0F172A] leading-snug break-words">
-            {group.name} ({group.totalCards} thẻ)
-          </h2>
-          <div className="mt-0.5 text-xs text-[#64748B] leading-relaxed space-y-0.5">
-            {group.isUnassigned ? (
-              <p>Số lượng: {group.totalCards} thẻ độc lập</p>
-            ) : (
-              <>
-                <p>Vị trí: {formattedPositions}</p>
-                {group.totalAttempts > 0 && <p>Lượt học: {group.totalAttempts}</p>}
-              </>
-            )}
-          </div>
+        <div className="mt-1 text-xs text-slate-500 leading-relaxed space-y-0.5">
+          {group.isUnassigned ? (
+            <p className="tabular-nums">Số lượng: {group.totalCards} thẻ độc lập</p>
+          ) : (
+            <>
+              <p>
+                Vị trí: <span className="text-slate-700 font-medium">{formattedPositions}</span>
+              </p>
+              {group.totalAttempts > 0 && (
+                <p className="tabular-nums">
+                  Lượt học: <span className="text-slate-700 font-medium">{group.totalAttempts.toLocaleString('vi-VN')}</span>
+                </p>
+              )}
+            </>
+          )}
         </div>
       </div>
 
       {/* Sub-topics / Sets List */}
       {group.isUnassigned ? (
-        <div className="pt-3.5 space-y-3">
-          <p className="text-xs text-[#64748B] leading-relaxed">
-            Quản lý các thẻ học độc lập hoặc tạo thêm thẻ lẻ mới vào kho chung.
+        <div className="p-4 space-y-3">
+          <p className="text-xs text-slate-500 leading-relaxed text-pretty">
+            Các thẻ chưa gán vào bộ. Tạo thêm thẻ lẻ mới hoặc gán vào chủ đề khi soạn thảo.
           </p>
           <button
             type="button"
             onClick={onCreateStandaloneCard}
-            className="w-full h-9 px-3.5 rounded-xl border border-[#BFDBFE] bg-[#EEF4FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full h-9 pl-3 pr-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm thẻ lẻ mới</span>
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Thêm thẻ lẻ</span>
           </button>
         </div>
       ) : (
-        <div className="pt-3.5" ref={menuContainerRef}>
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <ListFilter className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-              <h3 className="text-[12.5px] font-bold text-[#0F172A] truncate">
-                Chủ đề trong bộ thẻ
-              </h3>
-            </div>
+        <div ref={menuContainerRef}>
+          <div className="px-4 pt-3 pb-1.5 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Chủ đề
+            </h3>
 
-            <div className="flex items-center gap-2 shrink-0 text-[11.5px]">
+            <div className="flex items-center gap-2 shrink-0 text-xs">
               {selectedSetId !== 'ALL' ? (
                 <button
                   type="button"
                   onClick={() => onSelectSet('ALL')}
-                  className="font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                  className="font-semibold text-blue-600 hover:text-blue-700 tabular-nums transition-colors duration-150 cursor-pointer"
                 >
                   Tất cả ({group.sets.length})
                 </button>
               ) : (
-                <span className="font-medium text-[#64748B]">
-                  {group.sets.length} chủ đề
+                <span className="font-semibold text-slate-500 tabular-nums">
+                  {group.sets.length}
                 </span>
               )}
             </div>
           </div>
 
           {group.sets.length === 0 ? (
-            <div className="py-6 text-center space-y-2.5">
-              <p className="text-xs text-[#64748B]">Chưa có chủ đề nào trong bộ thẻ này.</p>
+            <div className="px-4 py-6 text-center space-y-2.5">
+              <p className="text-xs text-slate-500">Chưa có chủ đề nào.</p>
               <button
                 type="button"
                 onClick={() => onCreateSetInTopic(group.name)}
-                className="h-8 px-3 rounded-lg bg-[#EEF4FF] text-[#2563EB] text-xs font-semibold hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                className="h-8 pl-2.5 pr-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 inline-flex items-center gap-1 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
               >
-                + Tạo chủ đề mới
+                <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                <span>Tạo chủ đề</span>
               </button>
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="p-2.5 pt-1.5 space-y-1.5">
               {group.sets.map((set) => {
-                const isSelected = selectedSetId === String(set.id);
+                const setIdStr = String(set.id);
+                const isSelected = selectedSetId === setIdStr;
                 const count =
-                  cardCountBySetId[String(set.id)] ?? set.total ?? set.cardsCount ?? 0;
+                  cardCountBySetId[setIdStr] ?? set.total ?? set.cardsCount ?? 0;
                 const canDelete = (set.attemptCount ?? 0) === 0;
-                const isMenuOpen = openMenuSetId === String(set.id);
+                const isMenuOpen = openMenuSetId === setIdStr;
 
                 return (
                   <div
@@ -172,115 +163,98 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
                     className={clsx(
                       'relative group rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors duration-150',
                       isSelected
-                        ? 'bg-[#EEF4FF] border-[#BFDBFE]'
-                        : 'bg-white border-[#F1F5F9] hover:border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                        ? 'bg-blue-50 border-blue-300'
+                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
                     )}
                   >
                     <button
                       type="button"
-                      onClick={() =>
-                        onSelectSet(isSelected ? 'ALL' : String(set.id))
-                      }
-                      className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
+                      onClick={() => onSelectSet(isSelected ? 'ALL' : setIdStr)}
+                      className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
                     >
-                      <div
+                      <span
+                        aria-hidden="true"
                         className={clsx(
-                          'w-7 h-7 rounded-lg flex items-center justify-center shrink-0',
-                          isSelected
-                            ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                            : 'bg-[#F1F5F9] text-[#64748B]'
+                          'w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-150',
+                          isSelected ? 'bg-blue-600' : 'bg-slate-300 group-hover:bg-slate-400'
                         )}
-                      >
-                        <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
-                      </div>
+                      />
 
-                      <div className="min-w-0 flex-1">
-                        <div
+                      <div className="min-w-0 flex-1 text-[13px] leading-snug break-words">
+                        <span
                           className={clsx(
-                            'text-[13px] leading-snug break-words',
                             isSelected
-                              ? 'font-bold text-[#1D4ED8]'
-                              : 'font-semibold text-[#0F172A]'
+                              ? 'font-semibold text-blue-700'
+                              : 'font-medium text-slate-800'
                           )}
                         >
-                          {set.title}{' '}
-                          <span
-                            className={clsx(
-                              'font-medium',
-                              isSelected ? 'text-[#2563EB]' : 'text-[#64748B]'
-                            )}
-                          >
-                            ({count})
-                          </span>
-                        </div>
+                          {set.title}
+                        </span>{' '}
+                        <span
+                          className={clsx(
+                            'tabular-nums text-xs',
+                            isSelected ? 'text-blue-600 font-medium' : 'text-slate-500'
+                          )}
+                        >
+                          ({count})
+                        </span>
                       </div>
                     </button>
 
-                    {/* Compact Actions */}
-                    <div className="flex items-center gap-0.5 shrink-0">
+                    {/* Actions Menu Trigger */}
+                    <div className="relative shrink-0">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setOpenMenuSetId(isMenuOpen ? null : String(set.id));
+                          setOpenMenuSetId(isMenuOpen ? null : setIdStr);
                         }}
                         aria-label={`Tùy chọn cho ${set.title}`}
                         className={clsx(
-                          'w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer',
+                          'relative size-7 after:absolute after:-inset-1 rounded-md inline-flex items-center justify-center transition-colors duration-150 cursor-pointer',
                           isSelected
-                            ? 'text-[#1D4ED8] hover:bg-[#DBEAFE]'
-                            : 'text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#E2E8F0]/60'
+                            ? 'text-blue-600 hover:bg-blue-100/80'
+                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/60'
                         )}
                       >
-                        <MoreVertical className="w-3.5 h-3.5" />
+                        <MoreVertical className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
 
-                      <ChevronRight
-                        onClick={() =>
-                          onSelectSet(isSelected ? 'ALL' : String(set.id))
-                        }
-                        className={clsx(
-                          'w-3.5 h-3.5 cursor-pointer transition-transform',
-                          isSelected ? 'text-[#2563EB] translate-x-0.5' : 'text-[#94A3B8]'
-                        )}
-                      />
+                      {isMenuOpen && (
+                        <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl bg-white border border-slate-300 shadow-lg p-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenMenuSetId(null);
+                              onEditSet(setIdStr);
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+                            <span>Sửa chủ đề</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenMenuSetId(null);
+                              onDeleteSet(set);
+                            }}
+                            className={clsx(
+                              'w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-medium flex items-center gap-2 transition-colors duration-150 cursor-pointer',
+                              canDelete
+                                ? 'text-rose-600 hover:bg-rose-50'
+                                : 'text-slate-400 hover:bg-slate-50'
+                            )}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Xóa chủ đề</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-
-                    {/* Dropdown Menu for Editing / Deleting Set */}
-                    {isMenuOpen && (
-                      <div className="absolute right-2 top-full mt-1 z-30 w-40 rounded-xl bg-white border border-[#E2E8F0] shadow-lg py-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenuSetId(null);
-                            onEditSet(String(set.id));
-                          }}
-                          className="w-full px-3 py-1.5 text-left text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] flex items-center gap-2 cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5 text-[#2563EB]" />
-                          <span>Sửa chủ đề</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenuSetId(null);
-                            onDeleteSet(set);
-                          }}
-                          className={clsx(
-                            'w-full px-3 py-1.5 text-left text-xs font-medium flex items-center gap-2 cursor-pointer',
-                            canDelete
-                              ? 'text-rose-600 hover:bg-rose-50'
-                              : 'text-[#94A3B8] hover:bg-[#F8FAFC]'
-                          )}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Xóa chủ đề</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
                 );
               })}

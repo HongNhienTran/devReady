@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Upload, Plus, HelpCircle } from 'lucide-react';
+import { Upload, Plus } from 'lucide-react';
 import { adminLearningService } from '@/services/adminLearningService';
 import {
   QuizSetItem,
@@ -444,73 +444,65 @@ export const QuizzesManagePage: React.FC = () => {
   const hasAnyData = sets.length > 0 || unassignedQuestions.length > 0;
 
   return (
-    <div className="space-y-3.5 max-w-[1440px] mx-auto">
-      {/* Compact Page Header */}
+    <div className="space-y-5 max-w-[1440px] mx-auto">
+      {/* Page Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] border border-[#DBEAFE] flex items-center justify-center shrink-0">
-            <HelpCircle className="w-5 h-5 text-[#2563EB]" strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-[22px] font-extrabold tracking-tight text-[#0F172A] leading-tight">
-              Ngân hàng câu hỏi trắc nghiệm (Quiz)
-            </h1>
-          </div>
-        </div>
+        <h1 className="text-xl sm:text-[22px] font-bold tracking-tight text-slate-900 leading-tight text-balance">
+          Ngân hàng Quiz
+        </h1>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             type="button"
             onClick={() => setIsImportModalOpen(true)}
-            className="h-9 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] hover:border-[#93C5FD] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-            <span>Import Excel</span>
+            <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+            <span>Nhập Excel</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/quizzes/sets/new')}
-            className="h-9 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>Tạo bộ đề mới</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>Tạo bộ đề</span>
           </button>
         </div>
       </header>
+
       <QuizStats
         sets={sets}
         allQuestions={allQuestions}
         isLoading={isLoadingSets || isLoadingQuestions}
       />
+
       {/* Main Workspace: 3 Columns (24% / 27% / 49%) or 2 Columns (24% / 76%) for Kho câu hỏi lẻ */}
       {!isLoadingSets && !isLoadingQuestions && !hasAnyData ? (
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-10 text-center flex flex-col items-center justify-center">
-          <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] border border-[#DBEAFE] flex items-center justify-center mb-3">
-            <HelpCircle className="w-5 h-5 text-[#2563EB]" />
-          </div>
-          <h2 className="text-[15px] font-bold text-[#0F172A]">
-            Chưa có bộ đề Quiz nào
+        <section className="bg-white rounded-2xl border border-slate-300 shadow-sm p-10 text-center flex flex-col items-center justify-center">
+          <h2 className="text-[15px] font-bold text-slate-900 text-balance">
+            Chưa có dữ liệu Quiz
           </h2>
-          <p className="mt-1 text-xs text-[#64748B] max-w-md">
-            Bắt đầu xây dựng ngân hàng câu hỏi trắc nghiệm bằng cách nhập từ file Excel hoặc tạo bộ đề mới.
+          <p className="mt-1 text-xs text-slate-500 max-w-sm text-pretty">
+            Nhập danh sách câu hỏi từ file Excel hoặc tạo bộ đề đầu tiên.
           </p>
           <div className="mt-4 flex items-center gap-2 flex-wrap justify-center">
             <button
               type="button"
               onClick={() => setIsImportModalOpen(true)}
-              className="h-9 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>Import Excel</span>
+              <Upload className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+              <span>Nhập Excel</span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/quizzes/sets/new')}
-              className="h-9 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tạo bộ đề mới</span>
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Tạo bộ đề</span>
             </button>
           </div>
         </section>

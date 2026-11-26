@@ -1,10 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import {
-  HelpCircle,
   Search,
   Folder,
   Inbox,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   X,
@@ -71,180 +69,180 @@ export const QuizTopicSidebar: React.FC<QuizTopicSidebarProps> = ({
   return (
     <aside
       aria-label="Danh sách nhóm đề Quiz"
-      className="bg-white rounded-2xl border border-blue-400 p-3.5 flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-slate-300 shadow-sm flex flex-col min-w-0"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <HelpCircle className="w-4 h-4 text-[#2563EB] shrink-0" strokeWidth={2.2} />
-          <h2 className="text-[13.5px] font-bold text-[#0F172A] truncate">
-            Bộ đề Quiz
+      {/* Header + Search */}
+      <div className="px-3.5 pt-3.5 pb-3 border-b border-slate-200 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            Chủ đề Quiz
           </h2>
+          <span className="text-xs font-semibold text-slate-500 tabular-nums">
+            {regularGroups.length}
+          </span>
         </div>
-        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#EEF4FF] text-[#2563EB] text-[11px] font-bold shrink-0">
-          {regularGroups.length}
-        </span>
-      </div>
 
-      {/* Compact Search Box */}
-      <div className="relative mb-2">
-        <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm bộ đề..."
-          aria-label="Tìm bộ đề"
-          className="w-full h-8 pl-8 pr-7 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#2563EB] focus:outline-none transition-colors"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            aria-label="Xóa tìm kiếm bộ đề"
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#94A3B8] hover:text-[#0F172A] cursor-pointer"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        )}
+        <div className="relative">
+          <Search
+            className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.75}
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm chủ đề..."
+            aria-label="Tìm chủ đề Quiz"
+            className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-300 bg-slate-50/70 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors duration-150"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Xóa tìm kiếm"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-6 rounded inline-flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors duration-150 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Groups List */}
-      {isLoading && groups.length === 0 ? (
-        <div className="py-10 flex flex-col items-center justify-center gap-2 text-center">
-          <div className="w-5 h-5 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin motion-reduce:animate-none" />
-          <span className="text-[11.5px] font-medium text-[#64748B]">Đang tải bộ đề...</span>
-        </div>
-      ) : visibleRegularGroups.length === 0 && !showUnassigned ? (
-        <div className="py-8 px-2 text-center">
-          <p className="text-xs text-[#64748B]">Không có bộ đề phù hợp.</p>
-        </div>
-      ) : (
-        <nav aria-label="Chọn nhóm công nghệ Quiz" className="space-y-0.5">
-          {visibleRegularGroups.map((group) => {
-            const isSelected = group.key === selectedGroupKey;
-            return (
-              <button
-                key={group.key}
-                type="button"
-                onClick={() => onSelectGroup(group.key)}
-                className={clsx(
-                  'w-full min-h-[38px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors duration-150 cursor-pointer border-l-[3px]',
-                  isSelected
-                    ? 'bg-[#EEF4FF] border-l-[#2563EB] text-[#1D4ED8]'
-                    : 'bg-transparent border-l-transparent text-[#0F172A] hover:bg-[#F8FAFC]'
-                )}
-              >
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <Folder
-                    className={clsx(
-                      'w-4 h-4 shrink-0',
-                      isSelected
-                        ? 'text-[#2563EB] fill-[#2563EB]/15'
-                        : 'text-[#2563EB]'
-                    )}
-                    strokeWidth={1.9}
-                  />
-                  <span
-                    className={clsx(
-                      'text-[13px] leading-snug break-words line-clamp-2',
-                      isSelected ? 'font-bold text-[#1D4ED8]' : 'font-medium text-[#0F172A]'
-                    )}
-                    title={group.name}
-                  >
-                    {group.name}
-                  </span>
-                </div>
+      <div className="p-2">
+        {isLoading && groups.length === 0 ? (
+          <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
+            <div className="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin motion-reduce:animate-none" />
+            <span className="text-xs text-slate-500">Đang tải...</span>
+          </div>
+        ) : visibleRegularGroups.length === 0 && !showUnassigned ? (
+          <div className="py-8 px-2 text-center">
+            <p className="text-xs text-slate-500">Không có chủ đề phù hợp.</p>
+          </div>
+        ) : (
+          <nav aria-label="Chọn chủ đề công nghệ Quiz" className="space-y-1">
+            {visibleRegularGroups.map((group) => {
+              const isSelected = group.key === selectedGroupKey;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => onSelectGroup(group.key)}
+                  className={clsx(
+                    'w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-left transition-colors duration-150 cursor-pointer',
+                    isSelected
+                      ? 'bg-blue-50 border-blue-300 text-blue-700'
+                      : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200 hover:text-slate-900'
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Folder
+                      className={clsx(
+                        'w-4 h-4 shrink-0 transition-colors duration-150',
+                        isSelected
+                          ? 'text-blue-600 fill-blue-600/15'
+                          : 'text-slate-400'
+                      )}
+                      strokeWidth={isSelected ? 2 : 1.75}
+                    />
+                    <span
+                      className={clsx(
+                        'text-[13px] leading-snug break-words line-clamp-2',
+                        isSelected ? 'font-semibold text-blue-700' : 'font-medium'
+                      )}
+                      title={group.name}
+                    >
+                      {group.name}
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-1 shrink-0">
                   <span
                     className={clsx(
-                      'inline-flex items-center justify-center min-w-[26px] px-2 py-0.5 rounded-full text-[11px]',
+                      'text-[11.5px] tabular-nums shrink-0 px-1.5 py-0.5 rounded-md border',
                       isSelected
-                        ? 'bg-[#DBEAFE] text-[#1D4ED8] font-bold'
-                        : 'bg-[#F1F5F9] text-[#475569] font-semibold'
+                        ? 'bg-blue-100/80 border-blue-200 text-blue-700 font-semibold'
+                        : 'bg-slate-100 border-slate-200 text-slate-600 font-medium'
                     )}
                   >
                     {group.sets.length}
                   </span>
-                  {isSelected && (
-                    <ChevronRight className="w-3.5 h-3.5 text-[#2563EB]" />
-                  )}
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
 
-          {/* Unassigned / Standalone Questions Pool Item */}
-          {showUnassigned && unassignedGroup && (
-            <div className="pt-1.5 mt-1.5 border-t border-[#F1F5F9]">
-              {(() => {
-                const isSelected = unassignedGroup.key === selectedGroupKey;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => onSelectGroup(unassignedGroup.key)}
-                    className={clsx(
-                      'w-full min-h-[38px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors duration-150 cursor-pointer border-l-[3px]',
-                      isSelected
-                        ? 'bg-[#EEF4FF] border-l-[#2563EB] text-[#1D4ED8]'
-                        : 'bg-transparent border-l-transparent text-[#0F172A] hover:bg-[#F8FAFC]'
-                    )}
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <Inbox
-                        className={clsx(
-                          'w-4 h-4 shrink-0',
-                          isSelected ? 'text-[#2563EB]' : 'text-[#64748B]'
-                        )}
-                        strokeWidth={1.9}
-                      />
-                      <span
-                        className={clsx(
-                          'text-[13px] leading-snug',
-                          isSelected ? 'font-bold text-[#1D4ED8]' : 'font-medium text-[#334155]'
-                        )}
-                      >
-                        {unassignedGroup.name}
-                      </span>
-                    </div>
-
-                    <span
+            {/* Unassigned / Standalone Questions Pool Item */}
+            {showUnassigned && unassignedGroup && (
+              <div className="pt-2 mt-2 border-t border-slate-200">
+                {(() => {
+                  const isSelected = unassignedGroup.key === selectedGroupKey;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => onSelectGroup(unassignedGroup.key)}
                       className={clsx(
-                        'inline-flex items-center justify-center min-w-[26px] px-2 py-0.5 rounded-full text-[11px] shrink-0',
+                        'w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-left transition-colors duration-150 cursor-pointer',
                         isSelected
-                          ? 'bg-[#DBEAFE] text-[#1D4ED8] font-bold'
-                          : 'bg-[#F1F5F9] text-[#475569] font-semibold'
+                          ? 'bg-blue-50 border-blue-300 text-blue-700'
+                          : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200 hover:text-slate-900'
                       )}
                     >
-                      {unassignedGroup.totalQuestions}
-                    </span>
-                  </button>
-                );
-              })()}
-            </div>
-          )}
-        </nav>
-      )}
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <Inbox
+                          className={clsx(
+                            'w-4 h-4 shrink-0',
+                            isSelected ? 'text-blue-600' : 'text-slate-400'
+                          )}
+                          strokeWidth={isSelected ? 2 : 1.75}
+                        />
+                        <span
+                          className={clsx(
+                            'text-[13px] leading-snug',
+                            isSelected ? 'font-semibold text-blue-700' : 'font-medium'
+                          )}
+                        >
+                          {unassignedGroup.name}
+                        </span>
+                      </div>
+
+                      <span
+                        className={clsx(
+                          'text-[11.5px] tabular-nums shrink-0 px-1.5 py-0.5 rounded-md border',
+                          isSelected
+                            ? 'bg-blue-100/80 border-blue-200 text-blue-700 font-semibold'
+                            : 'bg-slate-100 border-slate-200 text-slate-600 font-medium'
+                        )}
+                      >
+                        {unassignedGroup.totalQuestions}
+                      </span>
+                    </button>
+                  );
+                })()}
+              </div>
+            )}
+          </nav>
+        )}
+      </div>
 
       {/* Expand / Collapse Footer */}
       {canToggleExpand && (
-        <button
-          type="button"
-          onClick={() => setIsExpanded((prev) => !prev)}
-          className="mt-2 pt-2 border-t border-[#F1F5F9] w-full min-h-[34px] inline-flex items-center justify-center gap-1 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors cursor-pointer"
-        >
-          <span>
-            {isExpanded
-              ? 'Thu gọn'
-              : `Xem thêm (${filteredRegularGroups.length - INITIAL_VISIBLE_COUNT})`}
-          </span>
-          {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5" />
-          )}
-        </button>
+        <div className="px-2 pb-2 pt-1 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className="w-full h-8 rounded-lg inline-flex items-center justify-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors duration-150 cursor-pointer"
+          >
+            <span className="tabular-nums">
+              {isExpanded
+                ? 'Thu gọn'
+                : `Xem thêm (${filteredRegularGroups.length - INITIAL_VISIBLE_COUNT})`}
+            </span>
+            {isExpanded ? (
+              <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
       )}
     </aside>
   );
