@@ -531,10 +531,8 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
 
-        if (session.getStatus() == InterviewStatus.COMPLETED || session.getStatus() == InterviewStatus.CANCELLED) {
-            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED);
-        }
-
+        // Chờ lần nộp đang xử lý của cùng câu hỏi (nếu có) hoàn tất trước khi kiểm tra đã trả lời hay chưa
+        questionRepository.lockById(request.getQuestionId());
         InterviewQuestion question = questionRepository.findById(request.getQuestionId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi với ID: " + request.getQuestionId()));
 
@@ -542,9 +540,18 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Câu hỏi không thuộc về phiên phỏng vấn này");
         }
 
+        // Câu đã trả lời: trả lại kết quả cũ, không chấm lại, không đổi tiến trình phiên
+        Optional<InterviewAnswer> existingAnswer = answerRepository.findByQuestionId(question.getId());
+        if (existingAnswer.isPresent()) {
+            return replayAnswer(existingAnswer.get(), question, request.getVoice());
+        }
+
+        if (session.getStatus() == InterviewStatus.COMPLETED || session.getStatus() == InterviewStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED);
+        }
+
         // 1. Lưu câu trả lời của ứng viên
-        InterviewAnswer answer = answerRepository.findByQuestionId(question.getId())
-                .orElseGet(() -> InterviewAnswer.builder().question(question).build());
+        InterviewAnswer answer = InterviewAnswer.builder().question(question).build();
 
         answer.setTranscriptText(request.getAnswerText());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
@@ -569,10 +576,7 @@ public class InterviewServiceImpl implements InterviewService {
                 )
                 : "Cảm ơn bạn. Chúng ta tiếp tục câu hỏi tiếp theo nhé.";
 
-        String requestedVoice = (request.getVoice() != null && !request.getVoice().isBlank())
-                ? request.getVoice().trim()
-                : null;
-        String voiceParam = requestedVoice != null ? "&voice=" + URLEncoder.encode(requestedVoice, StandardCharsets.UTF_8) : "";
+        String voiceParam = voiceParam(request.getVoice());
         String transitionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(transitionText, StandardCharsets.UTF_8) + voiceParam;
 
         // BẮT ĐẦU PHÁT LỜI ĐỆM NGAY LẬP TỨC (<100ms) để AI Devie bắt đầu cất giọng, che giấu hoàn toàn độ trễ chấm điểm của LLM
@@ -826,10 +830,10 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewQuestion nextQFinal = null;
 
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
-        if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
-            nextQFinal = currentQuestions.get(updatedIndex);
+        if (!allQuestionsAnswered) {
+            nextQFinal = nextUnansweredQuestion;
             String nextContent = displayContent(nextQFinal);
-            nextQuestionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(nextContent, StandardCharsets.UTF_8) + voiceParam;
+            nextQuestionAudioUrl = questionAudioUrl(nextContent, voiceParam);
             streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
                     "questionId", nextQFinal.getId().toString(),
                     "orderIndex", nextQFinal.getOrderIndex(),
@@ -843,7 +847,7 @@ public class InterviewServiceImpl implements InterviewService {
             } catch (Exception streamEx) {
                 log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
             }
-        } else if (allQuestionsAnswered) {
+        } else {
             // Khi hỏi xong hết câu hỏi: Tự động hoàn tất và phát tín hiệu chuyển trang báo cáo
             streamingService.sendEvent(sessionId, "SESSION_FINISHED", Map.of(
                     "sessionId", sessionId.toString(),
@@ -865,6 +869,30 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
         return answerResponse;
+    }
+
+    /** Kết quả của câu đã trả lời, kèm câu đầu tiên còn chưa trả lời để client đi tiếp đúng chỗ. */
+    private InterviewAnswerResponse replayAnswer(InterviewAnswer answer, InterviewQuestion question, String voice) {
+        log.info(">>> [InterviewService] Câu hỏi #{} đã được trả lời, trả lại kết quả cũ", question.getOrderIndex());
+        InterviewAnswerResponse response = mapToAnswerResponse(answer, question);
+        questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(question.getSession().getId()).stream()
+                .filter(q -> answerRepository.findByQuestionId(q.getId()).isEmpty())
+                .findFirst()
+                .ifPresent(next -> {
+                    response.setNextQuestion(mapToQuestionResponse(next));
+                    response.setNextQuestionAudioUrl(questionAudioUrl(displayContent(next), voiceParam(voice)));
+                });
+        return response;
+    }
+
+    private static String voiceParam(String voice) {
+        return voice != null && !voice.isBlank()
+                ? "&voice=" + URLEncoder.encode(voice.trim(), StandardCharsets.UTF_8)
+                : "";
+    }
+
+    private static String questionAudioUrl(String content, String voiceParam) {
+        return "/interviews/tts?text=" + URLEncoder.encode(content, StandardCharsets.UTF_8) + voiceParam;
     }
 
     @Override

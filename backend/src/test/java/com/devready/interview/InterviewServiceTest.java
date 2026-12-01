@@ -248,6 +248,41 @@ class InterviewServiceTest {
     }
 
     @Test
+    @DisplayName("Nộp lại câu đã trả lời: trả kết quả cũ, không chấm lại, không tăng chỉ số, câu kế tiếp là câu đầu chưa trả lời")
+    void testResubmitReturnsExistingResult() {
+        testQuestion.setOrderIndex(1);
+        testSession.setCurrentQuestionIndex(1);
+        InterviewQuestion nextQuestion = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu chưa trả lời?").questionType(QuestionType.TECHNICAL).orderIndex(2).build();
+        InterviewAnswer existing = InterviewAnswer.builder().id(UUID.randomUUID()).question(testQuestion)
+                .transcriptText("Câu trả lời đầu tiên").score(75.0f).feedback("Ổn").suggestedAnswer("Mẫu").build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.of(existing));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(testQuestion, nextQuestion));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("Câu trả lời khác").build());
+
+        assertEquals(75.0f, response.getScore());
+        assertEquals("Câu trả lời đầu tiên", response.getTranscriptText());
+        assertEquals("Câu trả lời đầu tiên", existing.getTranscriptText());
+        assertEquals(nextQuestion.getId(), response.getNextQuestion().getId());
+        assertNull(response.getTransitionText());
+        assertEquals(1, testSession.getCurrentQuestionIndex());
+        verifyNoInteractions(aiEngine);
+        verify(answerRepository, never()).save(any());
+        verify(sessionRepository, never()).save(any());
+
+        // Phiên đã kết thúc: nộp lại vẫn nhận kết quả cũ thay vì lỗi
+        testSession.setStatus(InterviewStatus.COMPLETED);
+        assertEquals(75.0f, interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("lần ba").build()).getScore());
+    }
+
+    @Test
     @DisplayName("Should finish interview, generate STAR report, and set session to COMPLETED")
     void testFinishInterview() {
         FinishInterviewRequest request = FinishInterviewRequest.builder()

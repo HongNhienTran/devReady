@@ -206,6 +206,53 @@ class InterviewQuestionBankQueryPostgresIT {
                 "SELECT status FROM interview_sessions WHERE id = ?", String.class, session.getId()));
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @DisplayName("L8: hai lần nộp đồng thời cùng một câu chỉ tạo một đáp án và tăng chỉ số một lần")
+    void concurrentResubmitIsCountedOnce() throws Exception {
+        UUID candidateId = UUID.randomUUID();
+        UUID sessionId = null;
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .position("Backend Developer").level("FRESHER").topic("Kiến thức cốt lõi")
+                    .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            sessionId = session.getId();
+            var evaluations = new java.util.concurrent.atomic.AtomicInteger();
+            when(aiEngine.evaluateAnswer(any(), any(), any(), any(), anyBoolean(), any(), any(), any()))
+                    .thenAnswer(inv -> {
+                        evaluations.incrementAndGet();
+                        Thread.sleep(700); // giữ giao dịch đầu đủ lâu để lần nộp thứ hai chen vào
+                        return AnswerEvaluationResult.builder().score(80f).feedback("ok").suggestedAnswer("ok").build();
+                    });
+            UUID id = sessionId;
+            java.util.concurrent.Callable<com.devready.interview.dto.response.InterviewAnswerResponse> submit =
+                    () -> interviewService.submitAnswer(candidateId, id, SubmitAnswerRequest.builder()
+                            .questionId(session.getQuestions().get(0).getId()).answerText("Trả lời").build());
+
+            var results = pool.invokeAll(List.of(submit, submit));
+
+            assertEquals(results.get(0).get().getId(), results.get(1).get().getId());
+            assertEquals(session.getQuestions().get(1).getId(), results.get(1).get().getNextQuestion().getId());
+            assertEquals(1, evaluations.get());
+            assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM interview_answers WHERE question_id = ?",
+                    Long.class, session.getQuestions().get(0).getId()));
+            assertEquals(1, jdbc.queryForObject("SELECT current_question_index FROM interview_sessions WHERE id = ?",
+                    Integer.class, sessionId));
+        } finally {
+            pool.shutdownNow();
+            // Test này commit thật (trên DB dùng một lần) nên phải tự dọn
+            jdbc.update("DELETE FROM interview_answers WHERE question_id IN "
+                    + "(SELECT id FROM interview_questions WHERE session_id = ?)", sessionId);
+            jdbc.update("DELETE FROM interview_questions WHERE session_id = ?", sessionId);
+            jdbc.update("DELETE FROM interview_sessions WHERE id = ?", sessionId);
+            jdbc.update("DELETE FROM users WHERE id = ?", candidateId);
+            jdbc.update("DELETE FROM interview_question_bank WHERE question LIKE '[IT-QUERY]%'");
+        }
+    }
+
     /** Phiên đã tắt Coding không được chứa câu ngân hàng nào thuộc module CODING. */
     private void assertNoCodingBankQuestion(UUID sessionId) {
         Set<String> contents = new HashSet<>(jdbc.queryForList(

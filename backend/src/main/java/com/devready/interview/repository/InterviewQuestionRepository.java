@@ -1,19 +1,27 @@
 package com.devready.interview.repository;
 
 import com.devready.interview.entity.InterviewQuestion;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface InterviewQuestionRepository extends JpaRepository<InterviewQuestion, UUID> {
 
     List<InterviewQuestion> findBySessionIdOrderByOrderIndexAsc(UUID sessionId);
+
+    /** Khóa dòng câu hỏi đến hết giao dịch, để hai lần nộp đồng thời của cùng một câu được xử lý lần lượt. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT q FROM InterviewQuestion q WHERE q.id = :id")
+    Optional<InterviewQuestion> lockById(@Param("id") UUID id);
 
     /** Chỉ lấy câu hỏi chính (không bao gồm câu dự phòng reserve) */
     @Query("SELECT q FROM InterviewQuestion q WHERE q.session.id = :sessionId AND q.isReserve = false ORDER BY q.orderIndex ASC")
