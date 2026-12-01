@@ -186,6 +186,9 @@ public class InterviewServiceImpl implements InterviewService {
         String candidateLvl = request.getLevel() != null ? request.getLevel().toUpperCase() : "FRESHER";
         boolean isIntern = candidateLvl.contains("INTERN");
 
+        // Số câu đã chọn theo category, dùng để các module không cùng dồn vào một chủ đề
+        Map<String, Integer> categoryUsage = new HashMap<>();
+
         for (Map.Entry<InterviewModule, InterviewQuestionPlanner.ModulePlan> entry : plan.getModulePlans().entrySet()) {
             InterviewModule mod = entry.getKey();
             int targetCount = entry.getValue().getTargetQuestionCount();
@@ -199,8 +202,9 @@ public class InterviewServiceImpl implements InterviewService {
             List<InterviewQuestionBank> availableInBank = bankQuestionsByModule.getOrDefault(mod, Collections.emptyList());
             int pickedCount = 0;
 
-            for (InterviewQuestionBank b : availableInBank) {
-                if (pickedCount >= targetCount) break;
+            List<InterviewQuestionBank> remaining = new ArrayList<>(availableInBank);
+            while (pickedCount < targetCount && !remaining.isEmpty()) {
+                InterviewQuestionBank b = takeLeastUsedCategory(remaining, categoryUsage, cvSkills, request.getTopic());
                 if (!questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents)) {
                     String comp = (targetComps != null && pickedCount < targetComps.size())
                             ? targetComps.get(pickedCount) : mod.getDescription();
@@ -220,6 +224,7 @@ public class InterviewServiceImpl implements InterviewService {
                             .build());
 
                     chosenQuestionContents.add(b.getQuestion());
+                    categoryUsage.merge(categoryKey(b), 1, Integer::sum);
                     pickedCount++;
                 }
             }
@@ -443,7 +448,7 @@ public class InterviewServiceImpl implements InterviewService {
                                 .isReserve(true)          // đánh dấu là câu dự phòng
                                 .parentQuestionId(techQ.getId()) // liên kết với câu gốc tương ứng
                                 .expectedKeywords(reserve.getTags() != null ? reserve.getTags() : reserve.getCategory())
-                                .sampleAnswer(reserve.getAnswerDetail())
+                                .sampleAnswer(formatBankSampleAnswer(reserve))
                                 .build();
                         reserveQuestions.add(reserveQ);
                         log.info(">>> [InterviewService] Pre-fetch câu {} dự phòng cho order#{}: {}",
@@ -472,14 +477,15 @@ public class InterviewServiceImpl implements InterviewService {
         if (!questions.isEmpty()) {
             try {
                 InterviewQuestion firstQ = questions.get(0);
+                String firstContent = displayContent(firstQ);
                 streamingService.sendEvent(session.getId(), "QUESTION_READY", Map.of(
                         "questionId", firstQ.getId().toString(),
                         "orderIndex", firstQ.getOrderIndex(),
-                        "content", firstQ.getContent(),
+                        "content", firstContent,
                         "type", firstQ.getQuestionType().name()
                 ));
                 try {
-                    streamingService.streamTypewriter(session.getId(), "QUESTION_READY", firstQ.getContent());
+                    streamingService.streamTypewriter(session.getId(), "QUESTION_READY", firstContent);
                 } catch (Exception streamEx) {
                     log.debug(">>> Lỗi stream typewriter câu đầu: {}", streamEx.getMessage());
                 }
@@ -643,25 +649,7 @@ public class InterviewServiceImpl implements InterviewService {
         // Lấy câu trả lời mẫu chuẩn xác từ database (cột answer_detail và code_examples của interview_question_bank)
         String optimalAnswer = null;
         if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
-            StringBuilder sb = new StringBuilder(groundTruthDetail.trim());
-            if (groundTruthCode != null && !groundTruthCode.isBlank() && !groundTruthCode.equals("[]")) {
-                try {
-                    com.fasterxml.jackson.databind.JsonNode codeNode = objectMapper.readTree(groundTruthCode);
-                    if (codeNode.isArray() && codeNode.size() > 0) {
-                        for (com.fasterxml.jackson.databind.JsonNode cn : codeNode) {
-                            String lang = cn.path("language").asText("code");
-                            String codeSnippet = cn.path("code").asText("");
-                            if (!codeSnippet.isBlank()) {
-                                sb.append("\n\n*Ví dụ mã nguồn minh họa (").append(lang).append("):*\n```")
-                                  .append(lang.toLowerCase()).append("\n").append(codeSnippet.trim()).append("\n```");
-                            }
-                        }
-                    }
-                } catch (Exception parseEx) {
-                    sb.append("\n\n*Ví dụ mã nguồn:*\n").append(groundTruthCode);
-                }
-            }
-            optimalAnswer = sb.toString();
+            optimalAnswer = CodeExampleFormatter.renderAnswer(groundTruthDetail, question.getContent(), groundTruthCode);
         } else if (question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank() && !isGenericPlaceholder(question.getSampleAnswer())) {
             optimalAnswer = question.getSampleAnswer();
         } else if (evaluation != null && evaluation.getSuggestedAnswer() != null && !evaluation.getSuggestedAnswer().isBlank() && !isGenericPlaceholder(evaluation.getSuggestedAnswer())) {
@@ -753,7 +741,7 @@ public class InterviewServiceImpl implements InterviewService {
                             streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
                                     "questionId", nextTechQuestion.getId().toString(),
                                     "orderIndex", nextTechQuestion.getOrderIndex(),
-                                    "newContent", nextTechQuestion.getContent(),
+                                    "newContent", displayContent(nextTechQuestion),
                                     "level", adaptedDiff.getLegacyLabel(),
                                     "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó " + adaptedDiff.getLabel() + "."
                             ));
@@ -840,17 +828,18 @@ public class InterviewServiceImpl implements InterviewService {
         // Tự động phát sự kiện chuyển sang câu hỏi tiếp theo hoặc hoàn tất
         if (!allQuestionsAnswered && updatedIndex < currentQuestions.size()) {
             nextQFinal = currentQuestions.get(updatedIndex);
-            nextQuestionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(nextQFinal.getContent(), StandardCharsets.UTF_8) + voiceParam;
+            String nextContent = displayContent(nextQFinal);
+            nextQuestionAudioUrl = "/interviews/tts?text=" + URLEncoder.encode(nextContent, StandardCharsets.UTF_8) + voiceParam;
             streamingService.sendEvent(sessionId, "QUESTION_READY", Map.of(
                     "questionId", nextQFinal.getId().toString(),
                     "orderIndex", nextQFinal.getOrderIndex(),
-                    "content", nextQFinal.getContent(),
+                    "content", nextContent,
                     "type", nextQFinal.getQuestionType().name(),
                     "category", nextQFinal.getCategory() != null ? nextQFinal.getCategory() : "Chuyên môn",
                     "audioUrl", nextQuestionAudioUrl
             ));
             try {
-                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextQFinal.getContent());
+                streamingService.streamTypewriter(sessionId, "QUESTION_READY", nextContent);
             } catch (Exception streamEx) {
                 log.debug(">>> Lỗi stream typewriter câu tiếp theo: {}", streamEx.getMessage());
             }
@@ -1788,6 +1777,8 @@ public class InterviewServiceImpl implements InterviewService {
             sampleAnswer = lookupSampleAnswer(q);
         }
 
+        sampleAnswer = displayAnswer(q, sampleAnswer);
+
         if (ansResponse != null && (ansResponse.getSuggestedAnswer() == null || ansResponse.getSuggestedAnswer().isBlank())) {
             ansResponse.setSuggestedAnswer(sampleAnswer);
         }
@@ -1795,7 +1786,7 @@ public class InterviewServiceImpl implements InterviewService {
         return InterviewQuestionResponse.builder()
                 .id(q.getId())
                 .sessionId(q.getSession().getId())
-                .content(q.getContent())
+                .content(displayContent(q))
                 .questionType(q.getQuestionType())
                 .category(q.getCategory())
                 .module(q.getModule())
@@ -1827,7 +1818,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .durationSeconds(a.getDurationSeconds())
                 .score(a.getScore())
                 .feedback(a.getFeedback())
-                .suggestedAnswer(suggestedAnswer)
+                .suggestedAnswer(displayAnswer(q, suggestedAnswer))
                 .answeredAt(a.getAnsweredAt())
                 .build();
     }
@@ -1854,23 +1845,7 @@ public class InterviewServiceImpl implements InterviewService {
                 if (bankOpt.isPresent()) {
                     InterviewQuestionBank b = bankOpt.get();
                     if (b.getAnswerDetail() != null && !b.getAnswerDetail().isBlank()) {
-                        StringBuilder sb = new StringBuilder(b.getAnswerDetail().trim());
-                        if (b.getCodeExamples() != null && !b.getCodeExamples().isBlank() && !b.getCodeExamples().equals("[]")) {
-                            try {
-                                JsonNode codeNode = objectMapper.readTree(b.getCodeExamples());
-                                if (codeNode.isArray() && codeNode.size() > 0) {
-                                    for (JsonNode cn : codeNode) {
-                                        String lang = cn.path("language").asText("code");
-                                        String codeSnippet = cn.path("code").asText("");
-                                        if (!codeSnippet.isBlank()) {
-                                            sb.append("\n\n*Ví dụ mã nguồn minh họa (").append(lang).append("):*\n```")
-                                              .append(lang.toLowerCase()).append("\n").append(codeSnippet.trim()).append("\n```");
-                                        }
-                                    }
-                                }
-                            } catch (Exception ignored) {}
-                        }
-                        return sb.toString();
+                        return formatBankSampleAnswer(b);
                     }
                 }
             } catch (Exception ignored) {}
@@ -2112,6 +2087,34 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     /**
+     * Lấy ra khỏi {@code remaining} câu nên chọn tiếp theo. Mặc định là câu đứng đầu (thứ hạng từ Question Bank);
+     * chỉ đổi sang câu khác khi câu đó cùng độ khó, cùng tình trạng khớp kỹ năng với câu đứng đầu
+     * và thuộc category đang được dùng ít hơn.
+     */
+    private static InterviewQuestionBank takeLeastUsedCategory(List<InterviewQuestionBank> remaining,
+            Map<String, Integer> categoryUsage, String cvSkills, String topic) {
+        InterviewQuestionBank head = remaining.get(0);
+        boolean headMatched = InterviewQuestionBankServiceImpl.matchesAnySkill(head, cvSkills, topic);
+        int bestIndex = 0;
+        int bestUsage = categoryUsage.getOrDefault(categoryKey(head), 0);
+        for (int i = 1; i < remaining.size() && bestUsage > 0; i++) {
+            InterviewQuestionBank candidate = remaining.get(i);
+            int usage = categoryUsage.getOrDefault(categoryKey(candidate), 0);
+            if (usage < bestUsage
+                    && candidate.getDifficultyLevel() == head.getDifficultyLevel()
+                    && InterviewQuestionBankServiceImpl.matchesAnySkill(candidate, cvSkills, topic) == headMatched) {
+                bestIndex = i;
+                bestUsage = usage;
+            }
+        }
+        return remaining.remove(bestIndex);
+    }
+
+    private static String categoryKey(InterviewQuestionBank question) {
+        return question.getCategory() != null ? question.getCategory().trim().toLowerCase(Locale.ROOT) : "";
+    }
+
+    /**
      * Độ khó ban đầu của câu hỏi trong phiên (áp dụng chung cho câu Ngân hàng và câu AI sinh):
      * đọc nhãn difficulty của DTO; không đọc được thì dùng mặc định theo cấp bậc (INTERN: Cơ bản, FRESHER: Trung bình,
      * khớp mặc định của AI engine); kẹp về trần cấp bậc để INTERN không bao giờ mang mức ADVANCED.
@@ -2131,7 +2134,7 @@ public class InterviewServiceImpl implements InterviewService {
         target.setContent(replacement.getQuestion());
         target.setCategory((repBaseCat.isEmpty() ? fallbackCategory : repBaseCat) + " (" + diff.getLabel() + ")");
         target.setDifficultyLevel(diff);
-        target.setSampleAnswer(replacement.getAnswerDetail());
+        target.setSampleAnswer(formatBankSampleAnswer(replacement));
         target.setExpectedKeywords(replacement.getTags() != null ? replacement.getTags() : replacement.getCategory());
         questionRepository.save(target);
     }
@@ -2149,15 +2152,41 @@ public class InterviewServiceImpl implements InterviewService {
 
     private String formatBankSampleAnswer(InterviewQuestionBank b) {
         if (b == null) return "";
-        StringBuilder sb = new StringBuilder();
-        if (b.getAnswerDetail() != null && !b.getAnswerDetail().isBlank()) {
-            sb.append(b.getAnswerDetail().trim());
+        return CodeExampleFormatter.renderAnswer(b.getAnswerDetail(), b.getQuestion(), b.getCodeExamples());
+    }
+
+    /**
+     * Nội dung câu hỏi để hiển thị: thay marker mã nguồn bằng khối code. Bản lưu trong phiên giữ nguyên
+     * vì còn dùng để đối chiếu với Ngân hàng câu hỏi.
+     */
+    private String displayContent(InterviewQuestion q) {
+        String content = q.getContent();
+        if (!CodeExampleFormatter.needsRendering(content)) {
+            return content;
         }
-        if (b.getCodeExamples() != null && !b.getCodeExamples().isBlank()) {
-            if (!sb.isEmpty()) sb.append("\n\nVí dụ code:\n");
-            sb.append(b.getCodeExamples().trim());
+        return CodeExampleFormatter.renderQuestion(content, bankCodeExamples(content));
+    }
+
+    /** Đáp án để hiển thị, kể cả đáp án của các phiên cũ còn lưu marker hoặc JSON thô. */
+    private String displayAnswer(InterviewQuestion q, String stored) {
+        if (!CodeExampleFormatter.needsRendering(stored)) {
+            return stored;
         }
-        return sb.toString();
+        return CodeExampleFormatter.renderStoredAnswer(stored, q != null ? bankCodeExamples(q.getContent()) : null);
+    }
+
+    private String bankCodeExamples(String questionContent) {
+        if (questionBankRepository == null || questionContent == null || questionContent.isBlank()) {
+            return null;
+        }
+        try {
+            return questionBankRepository.findFirstByQuestionTrimmed(questionContent.trim())
+                    .map(InterviewQuestionBank::getCodeExamples)
+                    .orElse(null);
+        } catch (Exception e) {
+            log.warn(">>> [InterviewService] Không tra được mã nguồn minh họa của câu hỏi: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**

@@ -860,7 +860,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
                   {isStreaming ? (
                     <>
-                      <span>{streamingText}</span>
+                      {/* Khối code chỉ hiện sau khi gõ xong, tránh lộ cú pháp ``` giữa chừng */}
+                      <span className="whitespace-pre-line">{streamingText.split('```')[0]}</span>
                       <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
                     </>
                   ) : currentQuestion?.content ? (

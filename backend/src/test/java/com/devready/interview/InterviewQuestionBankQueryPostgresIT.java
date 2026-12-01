@@ -192,6 +192,7 @@ class InterviewQuestionBankQueryPostgresIT {
                 .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).modules(modules).build());
         flushAndClear();
         assertFalse(session.getQuestions().isEmpty());
+        assertNoCodingBankQuestion(session.getId()); // gồm cả câu dự phòng
 
         int index = 0;
         for (InterviewQuestionResponse question : session.getQuestions()) {
@@ -199,9 +200,73 @@ class InterviewQuestionBankQueryPostgresIT {
             interviewService.submitAnswer(candidateId, session.getId(), SubmitAnswerRequest.builder()
                     .questionId(question.getId()).answerText("Câu trả lời kiểm thử của ứng viên.").build());
             flushAndClear();
+            assertNoCodingBankQuestion(session.getId()); // gồm cả câu vừa được thích ứng độ khó
         }
         assertEquals("COMPLETED", jdbc.queryForObject(
                 "SELECT status FROM interview_sessions WHERE id = ?", String.class, session.getId()));
+    }
+
+    /** Phiên đã tắt Coding không được chứa câu ngân hàng nào thuộc module CODING. */
+    private void assertNoCodingBankQuestion(UUID sessionId) {
+        Set<String> contents = new HashSet<>(jdbc.queryForList(
+                "SELECT content FROM interview_questions WHERE session_id = ?", String.class, sessionId));
+        List<String> coding = repository.findAll().stream()
+                .filter(q -> contents.contains(q.getQuestion()))
+                .filter(q -> bankService.classifyQuestionModule(q) == InterviewModule.CODING)
+                .map(com.devready.interview.entity.InterviewQuestionBank::getQuestion)
+                .toList();
+        assertTrue(coding.isEmpty(), coding.toString());
+    }
+
+    @Test
+    @DisplayName("L7: phân loại trên ngân hàng thật nhận mọi câu questionType=CODING và không còn nhầm theo chuỗi con")
+    void classifyRealBank() {
+        var all = repository.findAll();
+        var byModule = all.stream().collect(java.util.stream.Collectors.groupingBy(
+                bankService::classifyQuestionModule, () -> new java.util.EnumMap<>(InterviewModule.class),
+                java.util.stream.Collectors.toList()));
+        byModule.forEach((module, list) -> System.out.println("[IT-L7] " + module + " " + list.size()));
+
+        assertTrue(all.stream().filter(q -> "CODING".equalsIgnoreCase(q.getQuestionType()))
+                .allMatch(q -> bankService.classifyQuestionModule(q) == InterviewModule.CODING));
+        assertTrue(byModule.getOrDefault(InterviewModule.LEARNING_OWNERSHIP, List.of()).stream()
+                .noneMatch(q -> q.getQuestion().contains("startsWith") || q.getQuestion().contains("bất đồng bộ")));
+        byModule.getOrDefault(InterviewModule.CODING, List.of())
+                .forEach(q -> System.out.println("[IT-L7-CODING] " + q.getCategory() + " | " + q.getQuestion()));
+    }
+
+    // ===================== Hiển thị mã nguồn =====================
+
+    @Test
+    @DisplayName("Phiên đã lưu và phiên mới trả về khối mã thay cho marker và JSON thô")
+    void sessionsExposeRenderedCode() {
+        UUID candidateId = UUID.randomUUID();
+        jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+        interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                .position("Frontend Developer").level("FRESHER").topic("Kiến thức cốt lõi")
+                .durationMinutes(60).mode(InterviewMode.TEXT_CHAT).build());
+        flushAndClear();
+
+        int checked = 0;
+        int blocks = 0;
+        for (Map<String, Object> row : jdbc.queryForList("SELECT id, candidate_id FROM interview_sessions")) {
+            InterviewSessionResponse session = interviewService.getInterviewSession(
+                    (UUID) row.get("candidate_id"), (UUID) row.get("id"));
+            for (InterviewQuestionResponse q : session.getQuestions()) {
+                List<String> texts = new ArrayList<>(Arrays.asList(q.getContent(), q.getSampleAnswer()));
+                if (q.getAnswer() != null) {
+                    texts.add(q.getAnswer().getSuggestedAnswer());
+                }
+                for (String text : texts) {
+                    if (text == null) continue;
+                    assertFalse(text.contains("{{code:") || text.contains("Ví dụ code:\n["), text);
+                    blocks += text.split("```", -1).length / 2;
+                    checked++;
+                }
+            }
+        }
+        System.out.println("[IT-CODE] texts=" + checked + " codeBlocks=" + blocks);
+        assertTrue(blocks > 0);
     }
 
     // ===================== Câu dự phòng (reserve) =====================
@@ -478,6 +543,82 @@ class InterviewQuestionBankQueryPostgresIT {
             assertFalse(categories.isEmpty());
             assertTrue(List.of("Golang", "GraphQL").containsAll(categories), categories.toString());
         }
+    }
+
+    // ===================== Đa dạng category trong phiên (L4) =====================
+
+    /** Chạy nhiều phiên trên dữ liệu thật; trả về danh sách category (câu chính lấy từ ngân hàng) của từng phiên. */
+    private List<List<String>> categoriesPerSession(String position, String level, String matchedSkillsJson, int sessions) {
+        List<List<String>> result = new ArrayList<>();
+        for (int attempt = 0; attempt < sessions; attempt++) {
+            UUID candidateId = UUID.randomUUID();
+            jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+            candidateRepository.saveAndFlush(Candidate.builder().id(candidateId).build());
+            UUID cvId = null;
+            if (matchedSkillsJson != null) {
+                com.devready.resume.entity.Cv cv = cvRepository.saveAndFlush(com.devready.resume.entity.Cv.builder()
+                        .candidateId(candidateId).fileName("cv.pdf").fileUrl("it://cv").fileType("application/pdf")
+                        .fileSize(1L).isDefault(true).build());
+                cvAnalysisRepository.saveAndFlush(com.devready.resume.entity.CvAnalysis.builder()
+                        .cv(cv).score(50f).matchedSkills(matchedSkillsJson).build());
+                cvId = cv.getId();
+            }
+            flushAndClear();
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .cvId(cvId).position(position).level(level).topic("Kiến thức cốt lõi")
+                    .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            flushAndClear();
+            result.add(jdbc.queryForList("SELECT b.category FROM interview_questions q "
+                    + "JOIN interview_question_bank b ON b.question = q.content "
+                    + "WHERE q.session_id = ? AND NOT q.is_reserve", String.class, session.getId()));
+        }
+        System.out.println("[IT-L4] " + position + "/" + level + " skills=" + matchedSkillsJson + " -> "
+                + result.stream().flatMap(List::stream).collect(java.util.stream.Collectors.groupingBy(
+                        c -> c, java.util.TreeMap::new, java.util.stream.Collectors.counting())));
+        return result;
+    }
+
+    private static void assertEachSessionCovers(List<List<String>> sessions, int minCategories) {
+        for (List<String> categories : sessions) {
+            int expected = Math.min(minCategories, categories.size());
+            assertTrue(new HashSet<>(categories).size() >= expected,
+                    "Phiên cần ít nhất " + expected + " category, thực tế " + categories);
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"INTERN", "FRESHER"})
+    @DisplayName("L4: CV có 3 kỹ năng thì mỗi phiên trải trên nhiều kỹ năng, không chỉ kỹ năng đầu")
+    void session_spreadsAcrossCvSkills(String level) {
+        List<List<String>> sessions = categoriesPerSession(
+                "Backend Developer", level, "[\"Golang\",\"GraphQL\",\"Python\"]", 10);
+
+        List<String> cvSkills = List.of("Golang", "GraphQL", "Python");
+        for (List<String> categories : sessions) {
+            // Mỗi phiên có ít nhất 2 kỹ năng CV khác nhau
+            long covered = categories.stream().filter(cvSkills::contains).distinct().count();
+            assertTrue(covered >= Math.min(2, categories.size()), categories.toString());
+            // FRESHER đủ câu khớp kỹ năng nên không cần câu bù; INTERN tầng Cơ bản thiếu câu khớp thì được bù
+            if ("FRESHER".equals(level)) {
+                assertTrue(cvSkills.containsAll(categories), categories.toString());
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"INTERN", "FRESHER"})
+    @DisplayName("L4: Mobile không có CV nhận cả React Native lẫn Flutter trong mỗi phiên")
+    void mobileSession_includesBothFrameworks(String level) {
+        assertEachSessionCovers(categoriesPerSession("Mobile Developer", level, null, 10), 2);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "Frontend Developer, INTERN", "Frontend Developer, FRESHER"
+    })
+    @DisplayName("L4: không có CV thì phiên vẫn trải trên ít nhất 3 category (Frontend: danh sách mặc định khớp nhiều category)")
+    void sessionWithoutCv_isDiverse(String position, String level) {
+        assertEachSessionCovers(categoriesPerSession(position, level, null, 10), 3);
     }
 
     /** Mô phỏng ranh giới giữa các request: ghi xuống DB (lộ lỗi SQL/ràng buộc) rồi xóa persistence context. */

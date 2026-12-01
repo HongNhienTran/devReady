@@ -291,6 +291,81 @@ class InterviewServiceTest {
         verify(streamingService, times(1)).completeStream(sessionId);
     }
 
+    private static InterviewQuestionBank diversityBank(String text, String category,
+            com.devready.common.enums.DifficultyLevel difficulty) {
+        return InterviewQuestionBank.builder().id(UUID.randomUUID()).question(text).category(category).tags(category)
+                .targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(difficulty)
+                .questionType("TECHNICAL").build();
+    }
+
+    /** Chạy startInterview với ngân hàng giả lập 2 module; trả về nội dung câu được lấy từ ngân hàng. */
+    private List<String> startWithBank(String topic, List<InterviewQuestionBank> fundamentals,
+            List<InterviewQuestionBank> problemSolving) {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Backend Developer").level("Fresher").topic(topic)
+                .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).type(InterviewType.FULL).build();
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, fundamentals);
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, problemSolving);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder().build());
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        return captor.getAllValues().get(0).stream().map(InterviewQuestion::getContent).toList();
+    }
+
+    /** Mỗi module có nhiều câu Java đứng đầu (đủ lấp hết suất của module), câu khác category đứng sau. */
+    private static List<InterviewQuestionBank> javaHeavy(List<String> javaTexts, InterviewQuestionBank last) {
+        List<InterviewQuestionBank> list = new ArrayList<>(javaTexts.stream()
+                .map(t -> diversityBank(t, "Java", com.devready.common.enums.DifficultyLevel.BASIC)).toList());
+        list.add(last);
+        return list;
+    }
+
+    private static final List<String> JAVA_FUNDAMENTALS = List.of(
+            "Trình bày vòng đời một đối tượng trong JVM?",
+            "Interface khác abstract class ở những điểm nào?",
+            "HashMap xử lý va chạm khóa bằng cơ chế gì?");
+    private static final List<String> JAVA_PROBLEMS = List.of(
+            "Làm sao tránh tràn bộ nhớ khi đọc tệp lớn bằng stream?",
+            "Hai luồng cùng cập nhật số dư tài khoản, đồng bộ ra sao?",
+            "Truy vấn phân trang chậm dần theo offset, cải thiện thế nào?");
+
+    @Test
+    @DisplayName("Chọn câu cho phiên: category chưa dùng được ưu tiên khi còn lựa chọn khớp kỹ năng, cùng độ khó")
+    void testStartInterview_PrefersUnusedCategoryAcrossModules() {
+        var basic = com.devready.common.enums.DifficultyLevel.BASIC;
+        List<String> contents = startWithBank("Java, Golang",
+                javaHeavy(JAVA_FUNDAMENTALS, diversityBank("Slice và array khác nhau ra sao trong Go?", "Golang", basic)),
+                javaHeavy(JAVA_PROBLEMS, diversityBank("Goroutine rò rỉ được phát hiện bằng cách nào?", "Golang", basic)));
+
+        assertTrue(contents.stream().anyMatch(c -> c.contains("Slice") || c.contains("Goroutine")), contents.toString());
+        assertTrue(contents.stream().anyMatch(JAVA_FUNDAMENTALS::contains), contents.toString());
+    }
+
+    @Test
+    @DisplayName("Chọn câu cho phiên: không đổi sang câu bù ngoài kỹ năng hay khác độ khó chỉ để đa dạng")
+    void testStartInterview_DiversityKeepsSkillMatchAndDifficulty() {
+        List<String> contents = startWithBank("Java",
+                javaHeavy(JAVA_FUNDAMENTALS, diversityBank("Goroutine rò rỉ được phát hiện bằng cách nào?", "Golang",
+                        com.devready.common.enums.DifficultyLevel.BASIC)),
+                javaHeavy(JAVA_PROBLEMS, diversityBank("Django ORM xử lý truy vấn N+1 thế nào?", "Java",
+                        com.devready.common.enums.DifficultyLevel.ADVANCED)));
+
+        assertTrue(contents.stream().anyMatch(JAVA_FUNDAMENTALS::contains), contents.toString());
+        assertTrue(contents.stream().noneMatch(c -> c.contains("Goroutine") || c.contains("Django")), contents.toString());
+    }
+
     @Test
     @DisplayName("Adaptive Allocation: Should allocate 4 questions for INTERN in 20 minutes")
     void testStartInterviewInternSparseCv_ShouldAllocate4Questions() {

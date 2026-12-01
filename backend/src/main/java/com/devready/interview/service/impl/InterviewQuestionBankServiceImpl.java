@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -24,6 +26,31 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
     private final InterviewQuestionBankRepository questionBankRepository;
     private final ObjectMapper objectMapper;
+
+    // Mẫu nhận diện module. Tất cả khớp trọn từ: "star" không khớp "startsWith", "test" không khớp "latest".
+    private static final Pattern BEHAVIORAL_TEXT = wholeWords("làm việc nhóm|bất đồng(?!\\s+bộ)|star");
+
+    /** Câu yêu cầu tự viết code. Câu lý thuyết chỉ nhắc tới "viết"/"implement" không tính. */
+    private static final Pattern CODING_TASK_TEXT = Pattern.compile(
+            // Mệnh lệnh ở đầu câu: "Viết decorator...", "Hãy cài đặt hàm...", "Implement ..."
+            "(?:^|[.?!]\\s+)(?:hãy\\s+)?(?:(?:viết|implement)(?![\\p{L}\\p{N}])(?!\\s+(?:unit\\s+)?test)"
+                    + "|cài đặt\\s+(?:hàm|thuật toán|class|hook)(?![\\p{L}\\p{N}]))"
+                    // Yêu cầu tự cài đặt nằm giữa câu
+                    + "|(?<![\\p{L}\\p{N}])(?:hãy\\s+viết|tự cài đặt|cài đặt thuật toán"
+                    + "|tự viết\\s+(?:một\\s+)?(?:hàm|class|decorator|context manager)"
+                    + "|(?:làm sao|làm thế nào để)\\s+(?:viết|cài đặt)\\s+hàm)(?![\\p{L}\\p{N}])",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    private static final Pattern CODE_READING_TEXT = wholeWords(
+            "đoạn (?:code|mã) sau|kết quả in ra|đọc code|in ra màn hình|in ra theo thứ tự|in ra gì|cho (?:ra )?kết quả gì");
+
+    private static final Pattern TESTING_TEXT = wholeWords(
+            "unit tests?|kiểm thử|tests?|testing|test cases?|mocks?|mocking|assert|pytest");
+
+    private static Pattern wholeWords(String alternatives) {
+        return Pattern.compile("(?<![\\p{L}\\p{N}])(?:" + alternatives + ")(?![\\p{L}\\p{N}])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    }
 
     public static String normalizePositionKey(String position) {
         if (position == null || position.isBlank()) {
@@ -104,49 +131,101 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         Set<UUID> addedIds = new HashSet<>();
 
         // Tầng 1 (độ khó chính): INTERN: Cơ bản | FRESHER: Cơ bản + Trung bình
-        List<InterviewQuestionBank> primaryTier = collectTier(
+        TierSelection primaryTier = collectTier(
                 normalizedPos, targetLevel, primaryDifficulties, skills, addedIds, limit);
 
         // Tầng 2 (độ khó mở rộng) chỉ khi tầng 1 chưa đủ: INTERN: Trung bình | FRESHER: Nâng cao
-        List<InterviewQuestionBank> stretchTier = collectTier(
+        TierSelection stretchTier = collectTier(
                 normalizedPos, targetLevel, stretchDifficulties, skills, addedIds, limit - primaryTier.size());
 
         // Không fallback sang cấp bậc khác hay độ khó ngoài 2 tầng trên (INTERN không bao giờ nhận ADVANCED).
         // Nếu ngân hàng thiếu câu, phần còn thiếu được LLM sinh bổ sung ở InterviewServiceImpl.
 
-        // Re-rank Hybrid RAG riêng trong từng tầng để giữ thứ tự ưu tiên giữa các tầng độ khó
+        // Trong mỗi tầng: câu khớp kỹ năng CV đứng trước câu bù; mỗi nhóm được re-rank Hybrid RAG
+        // rồi xen kẽ category để đầu danh sách không dồn vào một chủ đề
         String ragQuery = String.join(" ", skills) + " " + normalizedPos + " " + (level != null ? level : "");
         List<InterviewQuestionBank> result = new ArrayList<>(primaryTier.size() + stretchTier.size());
-        result.addAll(rerankByRag(primaryTier, ragQuery, skills));
-        result.addAll(rerankByRag(stretchTier, ragQuery, skills));
+        for (TierSelection tier : List.of(primaryTier, stretchTier)) {
+            result.addAll(interleaveByCategory(rerankByRag(tier.matched(), ragQuery, skills)));
+            result.addAll(interleaveByCategory(rerankByRag(tier.filler(), ragQuery, skills)));
+        }
         return result;
     }
 
+    /** Câu được chọn của một tầng độ khó: khớp kỹ năng CV và câu bù thêm cho đủ số lượng. */
+    private record TierSelection(List<InterviewQuestionBank> matched, List<InterviewQuestionBank> filler) {
+        int size() {
+            return matched.size() + filler.size();
+        }
+    }
+
     /**
-     * Gom câu hỏi của một tầng độ khó (đúng vị trí + đúng cấp bậc): ưu tiên khớp kỹ năng CV trước,
-     * sau đó lấy thêm câu bất kỳ chủ đề cùng tầng cho đến khi đủ {@code tierLimit}.
+     * Gom câu hỏi của một tầng độ khó (đúng vị trí + đúng cấp bậc) cho đến khi đủ {@code tierLimit}:
+     * chia suất luân phiên giữa các kỹ năng CV (khớp trọn từ trên category / tags), còn thiếu thì bù
+     * bằng câu cùng tầng, xen kẽ giữa các category.
      */
-    private List<InterviewQuestionBank> collectTier(String normalizedPos, TargetLevel targetLevel,
+    private TierSelection collectTier(String normalizedPos, TargetLevel targetLevel,
             List<DifficultyLevel> difficulties, List<String> skills, Set<UUID> addedIds, int tierLimit) {
-        List<InterviewQuestionBank> tier = new ArrayList<>();
+        TierSelection tier = new TierSelection(new ArrayList<>(), new ArrayList<>());
         if (tierLimit <= 0 || difficulties.isEmpty()) {
             return tier;
         }
+        List<InterviewQuestionBank> pool = new ArrayList<>(questionBankRepository
+                .findByPositionLevelDifficultyAndKeyword(normalizedPos, targetLevel, difficulties, null));
+        Collections.shuffle(pool);
+
+        // Mỗi kỹ năng một hàng đợi; bỏ kỹ năng trùng nhau chỉ khác hoa/thường
+        Map<String, Deque<InterviewQuestionBank>> bySkill = new LinkedHashMap<>();
         for (String skill : skills) {
             if (skill.length() < 2)
                 continue;
-            // Truy vấn khớp chuỗi con để lọc thô, sau đó chỉ giữ câu có category/tags chứa trọn kỹ năng
-            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionLevelDifficultyAndKeyword(
-                    normalizedPos, targetLevel, difficulties, skill).stream()
+            bySkill.computeIfAbsent(skill.toLowerCase(Locale.ROOT), key -> pool.stream()
                     .filter(q -> containsWholeTerm(q.getCategory(), skill) || containsWholeTerm(q.getTags(), skill))
-                    .toList();
-            appendShuffled(matched, tier, addedIds, tierLimit);
-            if (tier.size() >= tierLimit)
-                return tier;
+                    .collect(Collectors.toCollection(ArrayDeque::new)));
         }
-        appendShuffled(questionBankRepository.findByPositionLevelDifficultyAndKeyword(
-                normalizedPos, targetLevel, difficulties, null), tier, addedIds, tierLimit);
+        takeRoundRobin(new ArrayList<>(bySkill.values()), tier.matched(), addedIds, tierLimit);
+
+        List<InterviewQuestionBank> rest = pool.stream().filter(q -> !addedIds.contains(q.getId())).toList();
+        takeRoundRobin(groupByCategory(rest), tier.filler(), addedIds, tierLimit - tier.matched().size());
         return tier;
+    }
+
+    /** Lấy luân phiên mỗi hàng đợi một câu chưa chọn, cho đến khi đủ {@code limit} hoặc hết câu. */
+    private static void takeRoundRobin(List<Deque<InterviewQuestionBank>> queues, List<InterviewQuestionBank> target,
+            Set<UUID> addedIds, int limit) {
+        boolean progressed = true;
+        while (progressed && target.size() < limit) {
+            progressed = false;
+            for (Deque<InterviewQuestionBank> queue : queues) {
+                if (target.size() >= limit)
+                    return;
+                InterviewQuestionBank next = queue.poll();
+                while (next != null && !addedIds.add(next.getId())) {
+                    next = queue.poll();
+                }
+                if (next != null) {
+                    target.add(next);
+                    progressed = true;
+                }
+            }
+        }
+    }
+
+    /** Nhóm theo category, giữ thứ tự xuất hiện của category và thứ tự câu trong mỗi category. */
+    private static List<Deque<InterviewQuestionBank>> groupByCategory(List<InterviewQuestionBank> questions) {
+        Map<String, Deque<InterviewQuestionBank>> groups = new LinkedHashMap<>();
+        for (InterviewQuestionBank q : questions) {
+            String key = q.getCategory() != null ? q.getCategory().trim().toLowerCase(Locale.ROOT) : "";
+            groups.computeIfAbsent(key, k -> new ArrayDeque<>()).add(q);
+        }
+        return new ArrayList<>(groups.values());
+    }
+
+    /** Sắp lại danh sách để các category xen kẽ nhau, giữ thứ hạng bên trong mỗi category. */
+    private static List<InterviewQuestionBank> interleaveByCategory(List<InterviewQuestionBank> ranked) {
+        List<InterviewQuestionBank> result = new ArrayList<>(ranked.size());
+        takeRoundRobin(groupByCategory(ranked), result, new HashSet<>(), ranked.size());
+        return result;
     }
 
     /**
@@ -313,22 +392,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
                 : List.of(DifficultyLevel.ADVANCED);
     }
 
-    private static void appendShuffled(List<InterviewQuestionBank> source, List<InterviewQuestionBank> result,
-            Set<UUID> addedIds, int limit) {
-        if (source == null || source.isEmpty() || result.size() >= limit) {
-            return;
-        }
-        List<InterviewQuestionBank> copy = new ArrayList<>(source);
-        Collections.shuffle(copy);
-        for (InterviewQuestionBank q : copy) {
-            if (addedIds.add(q.getId())) {
-                result.add(q);
-                if (result.size() >= limit)
-                    break;
-            }
-        }
-    }
-
     /**
      * Chọn câu chưa dùng tốt nhất trong danh sách (đã cùng cấp bậc, category, độ khó):
      * ưu tiên cùng {@code preferredModule}, sau đó khớp nhiều từ khóa hơn; bằng điểm thì bốc ngẫu nhiên.
@@ -346,7 +409,12 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             if (excludedQuestions != null && excludedQuestions.contains(q.getQuestion())) {
                 continue;
             }
-            int moduleScore = preferredModule != null && classifyQuestionModule(q) == preferredModule ? 1 : 0;
+            InterviewModule module = classifyQuestionModule(q);
+            // Câu yêu cầu viết code chỉ được thay cho câu thuộc module CODING: tránh lọt vào phiên đã tắt Coding
+            if (module == InterviewModule.CODING && preferredModule != InterviewModule.CODING) {
+                continue;
+            }
+            int moduleScore = module == preferredModule ? 1 : 0;
             // Module luôn nặng hơn tổng điểm từ khóa (tối đa 5 từ khóa)
             int score = moduleScore * 100 + countKeywordHits(q, keywordTokens);
             if (score > bestScore) {
@@ -378,6 +446,17 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
         return Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(term.trim()) + "(?![\\p{L}\\p{N}])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text).find();
+    }
+
+    /** Câu hỏi có khớp trọn từ (trên category / tags) với một kỹ năng CV hoặc chủ đề phỏng vấn hay không. */
+    static boolean matchesAnySkill(InterviewQuestionBank question, String cvSkills, String topic) {
+        return Stream.of(cvSkills, topic)
+                .filter(Objects::nonNull)
+                .flatMap(value -> Arrays.stream(value.split("[,;\n/]+")))
+                .map(String::trim)
+                .filter(skill -> skill.length() > 1)
+                .anyMatch(skill -> containsWholeTerm(question.getCategory(), skill)
+                        || containsWholeTerm(question.getTags(), skill));
     }
 
     private List<String> parseSkills(String cvSkills, String topic, String position) {
@@ -476,22 +555,22 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             return InterviewModule.FUNDAMENTALS;
         String text = (question.getQuestion() != null ? question.getQuestion() : "").toLowerCase();
         String cat = (question.getCategory() != null ? question.getCategory() : "").toLowerCase();
-        String tags = (question.getTags() != null ? question.getTags() : "").toLowerCase();
         String type = (question.getQuestionType() != null ? question.getQuestionType() : "").toUpperCase();
 
-        if (type.contains("WARM_UP")) {
+        if (type.contains("WARM_UP") || type.contains("BEHAVIORAL")) {
             return InterviewModule.LEARNING_OWNERSHIP;
         }
-        if (type.contains("BEHAVIORAL") || text.contains("làm việc nhóm") || text.contains("bất đồng")
-                || text.contains("star")) {
-            return InterviewModule.LEARNING_OWNERSHIP;
-        }
-        if (text.contains("viết hàm") || text.contains("cài đặt thuật toán") || text.contains("implement")
-                || text.contains("viết code") || text.contains("viết class")) {
+        // Loại câu hỏi do admin gán được ưu tiên hơn mọi suy đoán từ nội dung
+        if (type.contains("CODING")) {
             return InterviewModule.CODING;
         }
-        if (text.contains("đoạn code sau") || text.contains("đoạn mã sau") || text.contains("kết quả in ra")
-                || text.contains("output") || text.contains("đọc code") || text.contains("in ra màn hình")) {
+        if (BEHAVIORAL_TEXT.matcher(text).find()) {
+            return InterviewModule.LEARNING_OWNERSHIP;
+        }
+        if (CODING_TASK_TEXT.matcher(text).find()) {
+            return InterviewModule.CODING;
+        }
+        if (CODE_READING_TEXT.matcher(text).find()) {
             return InterviewModule.CODE_READING;
         }
         if (text.contains("lỗi gì") || text.contains("debug") || text.contains("sửa lỗi") || text.contains("deadlock")
@@ -499,8 +578,8 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
                 || text.contains("khắc phục") || text.contains("fix bug")) {
             return InterviewModule.DEBUGGING;
         }
-        if (text.contains("unit test") || text.contains("kiểm thử") || cat.contains("test") || tags.contains("test")
-                || text.contains("test case") || text.contains("mock") || text.contains("assert")) {
+        // Không xét tags: tag phụ (vd "bloc_test") không có nghĩa là câu hỏi về kiểm thử
+        if (TESTING_TEXT.matcher(text).find() || TESTING_TEXT.matcher(cat).find()) {
             return InterviewModule.TESTING;
         }
         if (text.contains("dự án") || text.contains("project") || text.contains("đồ án")

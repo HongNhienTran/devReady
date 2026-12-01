@@ -14,8 +14,8 @@ function beautifyCodeSnippet(src: string): string {
   if (!src) return '';
   const trimmed = src.trim();
 
-  // Nếu code đã có nhiều hơn 2 dòng xuống hàng, giữ nguyên cấu trúc gốc
-  if (trimmed.split('\n').length >= 3) {
+  // Giữ nguyên cấu trúc gốc nếu code đã xuống dòng hoặc là câu lệnh ngắn
+  if (trimmed.includes('\n') || trimmed.length <= 80) {
     return trimmed;
   }
 
