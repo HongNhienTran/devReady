@@ -348,7 +348,7 @@ class InterviewServiceTest {
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, fundamentals);
         bankMap.put(InterviewModule.PROBLEM_SOLVING, problemSolving);
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
         when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder().build());
         @SuppressWarnings("unchecked")
         org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
@@ -431,7 +431,7 @@ class InterviewServiceTest {
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankFundamentals);
         bankMap.put(InterviewModule.PROBLEM_SOLVING, bankProblemSolving);
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         // LLM generates 1 missing question for Learning Ownership
         when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder()
@@ -491,7 +491,7 @@ class InterviewServiceTest {
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankQuestions.subList(0, 4));
         bankMap.put(InterviewModule.PROBLEM_SOLVING, bankQuestions.subList(4, 5));
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         // LLM generates 2 missing questions for PROBLEM_SOLVING and DEBUGGING
         List<GeneratedQuestionDto> llmQuestions = List.of(

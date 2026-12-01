@@ -220,7 +220,7 @@ class InterviewQuestionGenerationPipelineTest {
                         InterviewQuestionBank.builder().question("Phân biệt Process và Thread?").category("OS").questionType("TECHNICAL").build()
                 )
         );
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         // LLM cố tình trả về 1 câu CODING (cần bị lọc bỏ) và 1 câu PROBLEM_SOLVING (hợp lệ)
         List<GeneratedQuestionDto> llmQuestions = List.of(
@@ -277,7 +277,7 @@ class InterviewQuestionGenerationPipelineTest {
         bankMap.put(InterviewModule.CODE_READING, List.of(
                 InterviewQuestionBank.builder().question("Đọc hiểu cú pháp async/await và Promise.all?").category("JS").questionType("TECHNICAL").build()
         ));
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         when(questionRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -306,7 +306,7 @@ class InterviewQuestionGenerationPipelineTest {
                 InterviewQuestionBank.builder().question("So sánh giữa TCP và UDP trong mạng máy tính?").category("Network").questionType("TECHNICAL").build(),
                 InterviewQuestionBank.builder().question("Cơ chế xác thực JWT Authentication hoạt động thế nào?").category("Security").questionType("TECHNICAL").build()
         ));
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         ArgumentCaptor<QuestionGenerationContext> contextCaptor = ArgumentCaptor.forClass(QuestionGenerationContext.class);
         when(aiEngine.generateMissingModuleQuestions(contextCaptor.capture())).thenReturn(
@@ -365,7 +365,7 @@ class InterviewQuestionGenerationPipelineTest {
                 .build();
 
         // Bank cung cấp 2 câu
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(Map.of(
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(Map.of(
                 InterviewModule.TESTING, List.of(
                         InterviewQuestionBank.builder().question("Page Object Model (POM) trong Selenium là gì?").category("Selenium").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).build()
                 )

@@ -282,6 +282,31 @@ class InterviewQuestionBankQueryPostgresIT {
                 .forEach(q -> System.out.println("[IT-L7-CODING] " + q.getCategory() + " | " + q.getQuestion()));
     }
 
+    // ===================== Tránh hỏi lại giữa các phiên (L10) =====================
+
+    @ParameterizedTest(name = "{0} / {1}")
+    @CsvSource({"Backend Developer, FRESHER", "Frontend Developer, INTERN", "Mobile Developer, FRESHER"})
+    @DisplayName("L10: sáu phiên liên tiếp của một ứng viên không lặp câu chính lấy từ ngân hàng")
+    void consecutiveSessionsDoNotRepeatQuestions(String position, String level) {
+        UUID candidateId = UUID.randomUUID();
+        jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+        Set<String> asked = new HashSet<>();
+        List<String> repeated = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .position(position).level(level).topic("Kiến thức cốt lõi")
+                    .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            flushAndClear();
+            // Bỏ câu khởi động: nội dung cố định do hệ thống tạo
+            List<String> contents = jdbc.queryForList("SELECT content FROM interview_questions "
+                    + "WHERE session_id = ? AND NOT is_reserve AND order_index > 1", String.class, session.getId());
+            assertFalse(contents.isEmpty());
+            contents.stream().filter(c -> !asked.add(c)).forEach(repeated::add);
+        }
+        System.out.println("[IT-L10] " + position + "/" + level + " asked=" + asked.size() + " repeated=" + repeated.size());
+        assertTrue(repeated.isEmpty(), repeated.toString());
+    }
+
     // ===================== Hiển thị mã nguồn =====================
 
     @Test

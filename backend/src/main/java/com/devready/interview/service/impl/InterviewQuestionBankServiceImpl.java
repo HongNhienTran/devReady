@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -88,7 +89,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     public List<InterviewQuestionBank> findQuestionsForSession(String position, String level, String topic,
             String cvSkills, int limit) {
         List<String> skills = parseSkills(cvSkills, topic, position);
-        return findQuestionsForCvBlueprintInternal(skills, position, level, limit);
+        return findQuestionsForCvBlueprintInternal(skills, position, level, limit, Set.of());
     }
 
     @Override
@@ -109,7 +110,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank
         // (ưu tiên CƠ BẢN trước)
         List<InterviewQuestionBank> prioritizedQuestions = findQuestionsForCvBlueprintInternal(matchedSkills, pos, lvl,
-                10);
+                10, Set.of());
 
         return InterviewBlueprintDto.builder()
                 .candidatePosition(pos)
@@ -122,8 +123,20 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
                 .build();
     }
 
+    /** Chọn câu chưa hỏi gần đây trước; chỉ khi còn thiếu mới lấy lại câu trong {@code recentQuestions}. */
     private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(List<String> skills, String position,
-            String level, int limit) {
+            String level, int limit, Set<String> recentQuestions) {
+        Predicate<InterviewQuestionBank> fresh = q -> !recentQuestions.contains(q.getQuestion());
+        List<InterviewQuestionBank> result = new ArrayList<>(
+                selectByPriority(skills, position, level, limit, fresh));
+        if (!recentQuestions.isEmpty() && result.size() < limit) {
+            result.addAll(selectByPriority(skills, position, level, limit - result.size(), fresh.negate()));
+        }
+        return result;
+    }
+
+    private List<InterviewQuestionBank> selectByPriority(List<String> skills, String position,
+            String level, int limit, Predicate<InterviewQuestionBank> eligible) {
         String normalizedPos = normalizePositionKey(position);
         TargetLevel targetLevel = TargetLevel.fromSessionLevel(level);
         List<DifficultyLevel> primaryDifficulties = primaryDifficultiesFor(targetLevel);
@@ -132,11 +145,12 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
         // Tầng 1 (độ khó chính): INTERN: Cơ bản | FRESHER: Cơ bản + Trung bình
         TierSelection primaryTier = collectTier(
-                normalizedPos, targetLevel, primaryDifficulties, skills, addedIds, limit);
+                normalizedPos, targetLevel, primaryDifficulties, skills, addedIds, limit, eligible);
 
         // Tầng 2 (độ khó mở rộng) chỉ khi tầng 1 chưa đủ: INTERN: Trung bình | FRESHER: Nâng cao
         TierSelection stretchTier = collectTier(
-                normalizedPos, targetLevel, stretchDifficulties, skills, addedIds, limit - primaryTier.size());
+                normalizedPos, targetLevel, stretchDifficulties, skills, addedIds, limit - primaryTier.size(),
+                eligible);
 
         // Không fallback sang cấp bậc khác hay độ khó ngoài 2 tầng trên (INTERN không bao giờ nhận ADVANCED).
         // Nếu ngân hàng thiếu câu, phần còn thiếu được LLM sinh bổ sung ở InterviewServiceImpl.
@@ -165,13 +179,15 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
      * bằng câu cùng tầng, xen kẽ giữa các category.
      */
     private TierSelection collectTier(String normalizedPos, TargetLevel targetLevel,
-            List<DifficultyLevel> difficulties, List<String> skills, Set<UUID> addedIds, int tierLimit) {
+            List<DifficultyLevel> difficulties, List<String> skills, Set<UUID> addedIds, int tierLimit,
+            Predicate<InterviewQuestionBank> eligible) {
         TierSelection tier = new TierSelection(new ArrayList<>(), new ArrayList<>());
         if (tierLimit <= 0 || difficulties.isEmpty()) {
             return tier;
         }
         List<InterviewQuestionBank> pool = new ArrayList<>(questionBankRepository
                 .findByPositionLevelDifficultyAndKeyword(normalizedPos, targetLevel, difficulties, null));
+        pool.removeIf(eligible.negate());
         Collections.shuffle(pool);
 
         // Mỗi kỹ năng một hàng đợi; bỏ kỹ năng trùng nhau chỉ khác hoa/thường
@@ -600,13 +616,16 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             String level,
             String topic,
             String cvSkills,
-            Set<InterviewModule> enabledModules) {
+            Set<InterviewModule> enabledModules,
+            Set<String> recentQuestions) {
         Map<InterviewModule, List<InterviewQuestionBank>> result = new EnumMap<>(InterviewModule.class);
         if (enabledModules == null || enabledModules.isEmpty()) {
             return result;
         }
 
-        List<InterviewQuestionBank> candidateQuestions = findQuestionsForSession(position, level, topic, cvSkills, 40);
+        List<InterviewQuestionBank> candidateQuestions = findQuestionsForCvBlueprintInternal(
+                parseSkills(cvSkills, topic, position), position, level, 40,
+                recentQuestions != null ? recentQuestions : Set.of());
 
         for (InterviewQuestionBank q : candidateQuestions) {
             InterviewModule m = classifyQuestionModule(q);

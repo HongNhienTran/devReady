@@ -47,15 +47,16 @@ public interface InterviewQuestionBankService {
     InterviewModule classifyQuestionModule(InterviewQuestionBank question);
 
     /**
-     * Tìm kiếm và phân nhóm câu hỏi theo từng module phù hợp từ Question Bank
+     * Tìm kiếm và phân nhóm câu hỏi theo từng module phù hợp từ Question Bank.
+     * Câu có nội dung nằm trong {@code recentQuestions} xếp cuối, chỉ được dùng khi thiếu câu mới.
      */
     Map<InterviewModule, List<InterviewQuestionBank>> findQuestionsByModules(
             String position,
             String level,
             String topic,
             String cvSkills,
-            Set<InterviewModule> enabledModules
-    );
+            Set<InterviewModule> enabledModules,
+            Set<String> recentQuestions);
 
     /**
      * Truy xuất Barem đáp án chuẩn gần nghĩa nhất từ Ngân hàng câu hỏi bằng Hybrid RAG (TF-IDF Cosine + Keyword Overlap)

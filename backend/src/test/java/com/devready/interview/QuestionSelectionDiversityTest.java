@@ -1,6 +1,7 @@
 package com.devready.interview;
 
 import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.TargetLevel;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
@@ -134,5 +135,47 @@ class QuestionSelectionDiversityTest {
         assertEquals(16, result.stream().map(InterviewQuestionBank::getId).distinct().count());
         assertTrue(result.subList(0, 6).stream().noneMatch(q -> q.getDifficultyLevel() == DifficultyLevel.ADVANCED));
         assertTrue(result.subList(6, 16).stream().allMatch(q -> q.getDifficultyLevel() == DifficultyLevel.ADVANCED));
+    }
+
+    private List<InterviewQuestionBank> selectByModules(String skills, Set<String> recent) {
+        return service.findQuestionsByModules("Backend Developer", "FRESHER", null, skills,
+                        EnumSet.allOf(InterviewModule.class), recent)
+                .values().stream().flatMap(List::stream).toList();
+    }
+
+    private Set<String> texts(String category) {
+        return bank.stream().filter(q -> category.equals(q.getCategory()))
+                .map(InterviewQuestionBank::getQuestion).collect(Collectors.toSet());
+    }
+
+    @Test
+    @DisplayName("L10: đủ câu mới thì không lấy câu đã hỏi, kể cả khi câu mới thuộc tầng khó hơn hay ngoài kỹ năng CV")
+    void recentQuestionsAreSkippedWhileFreshOnesRemain() {
+        add("Java", 10, DifficultyLevel.BASIC);
+        add("Golang", 30, DifficultyLevel.BASIC);
+        add("Java", 15, DifficultyLevel.ADVANCED);
+        Set<String> recent = bank.stream().filter(q -> q.getCategory().equals("Java")
+                && q.getDifficultyLevel() == DifficultyLevel.BASIC)
+                .map(InterviewQuestionBank::getQuestion).collect(Collectors.toSet());
+
+        List<InterviewQuestionBank> result = selectByModules("Java", recent);
+
+        assertEquals(40, result.size());
+        assertTrue(result.stream().noneMatch(q -> recent.contains(q.getQuestion())));
+    }
+
+    @Test
+    @DisplayName("L10: thiếu câu mới thì dùng lại câu đã hỏi, xếp sau toàn bộ câu mới và không lặp")
+    void recentQuestionsAreReusedLast() {
+        add("Java", 6, DifficultyLevel.BASIC);
+        add("Golang", 4, DifficultyLevel.BASIC);
+        Set<String> recent = texts("Java");
+
+        List<InterviewQuestionBank> result = selectByModules("Java", recent);
+
+        assertEquals(10, result.size());
+        assertEquals(10, result.stream().map(InterviewQuestionBank::getId).distinct().count());
+        assertTrue(result.subList(0, 4).stream().noneMatch(q -> recent.contains(q.getQuestion())));
+        assertEquals(10, selectByModules("Java", texts("Java")).size() , "Dùng lại được toàn bộ khi cần");
     }
 }

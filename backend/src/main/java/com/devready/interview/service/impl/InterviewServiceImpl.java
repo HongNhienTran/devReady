@@ -75,6 +75,9 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class InterviewServiceImpl implements InterviewService {
 
+    /** Số phiên gần nhất của ứng viên được xét để tránh hỏi lại câu cũ. */
+    private static final int RECENT_SESSION_WINDOW = 5;
+
     private final CandidateRepository candidateRepository;
     private final InterviewSessionRepository sessionRepository;
     private final InterviewQuestionRepository questionRepository;
@@ -153,6 +156,9 @@ public class InterviewServiceImpl implements InterviewService {
 
         session = sessionRepository.save(session);
 
+        // Câu đã hỏi ở các phiên gần đây: chỉ hỏi lại khi không còn câu mới phù hợp
+        Set<String> recentQuestions = recentQuestionContents(candidateId, session.getId());
+
         // 2. Truy vấn question bank và chọn các câu hỏi phù hợp cho từng module (Mục 2 - Bước 2)
         Map<InterviewModule, List<InterviewQuestionBank>> bankQuestionsByModule = Collections.emptyMap();
         InterviewBlueprintDto blueprint = null;
@@ -171,7 +177,8 @@ public class InterviewServiceImpl implements InterviewService {
                         request.getLevel(),
                         request.getTopic(),
                         cvSkills,
-                        plan.getEnabledModules()
+                        plan.getEnabledModules(),
+                        recentQuestions
                 );
             } catch (Exception ex) {
                 log.warn(">>> [InterviewService] Lỗi truy vấn câu hỏi theo module từ Question Bank: {}", ex.getMessage());
@@ -204,7 +211,8 @@ public class InterviewServiceImpl implements InterviewService {
 
             List<InterviewQuestionBank> remaining = new ArrayList<>(availableInBank);
             while (pickedCount < targetCount && !remaining.isEmpty()) {
-                InterviewQuestionBank b = takeLeastUsedCategory(remaining, categoryUsage, cvSkills, request.getTopic());
+                InterviewQuestionBank b = takeLeastUsedCategory(remaining, categoryUsage, cvSkills, request.getTopic(),
+                        recentQuestions);
                 if (!questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents)) {
                     String comp = (targetComps != null && pickedCount < targetComps.size())
                             ? targetComps.get(pickedCount) : mod.getDescription();
@@ -260,7 +268,9 @@ public class InterviewServiceImpl implements InterviewService {
                         .targetCompetenciesPerModule(missingCompetenciesPerModule)
                         .techStacks(matchedTechStacks)
                         .detectedProjects(detectedProjects)
-                        .existingQuestionContentsToAvoid(new ArrayList<>(chosenQuestionContents))
+                        .existingQuestionContentsToAvoid(
+                                Stream.concat(chosenQuestionContents.stream(), recentQuestions.stream())
+                                        .distinct().toList())
                         .tools(buildInterviewPlanningTools(candidateId, request.getPosition()))
                         .build();
 
@@ -422,14 +432,15 @@ public class InterviewServiceImpl implements InterviewService {
                         continue; // đã ở trần độ khó của cấp bậc hoặc chưa rõ độ khó
                     }
                     String baseCategory = stripDifficultySuffix(techQ.getCategory());
-                    InterviewQuestionBank reserve = questionBankService.findReplacementQuestion(
+                    InterviewQuestionBank reserve = findUnseenReplacement(
                             request.getPosition(),
                             sessionTargetLevel,
                             harder,
                             InterviewModule.fromString(techQ.getModule()),
                             baseCategory,
                             techQ.getExpectedKeywords(),
-                            allUsed
+                            allUsed,
+                            recentQuestions
                     );
                     if (reserve != null && isHarderReplacement(reserve.getDifficultyLevel(), currentDiff, sessionTargetLevel)) {
                         allUsed.add(reserve.getQuestion()); // tránh trùng nhau giữa các reserve
@@ -729,9 +740,10 @@ public class InterviewServiceImpl implements InterviewService {
                             questionRepository.delete(reserveQ);
                         } else if (questionBankService != null) {
                             // Fallback: tìm on-demand từ Question Bank, đúng cấp bậc & chỉ các độ khó cao hơn
-                            InterviewQuestionBank replacement = questionBankService.findReplacementQuestion(
+                            InterviewQuestionBank replacement = findUnseenReplacement(
                                     session.getPosition(), sessionTargetLevel, harder, nextModule,
-                                    baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions);
+                                    baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions,
+                                    recentQuestionContents(candidateId, sessionId));
                             if (replacement != null
                                     && isHarderReplacement(replacement.getDifficultyLevel(), currentDiff, sessionTargetLevel)) {
                                 adaptedDiff = replacement.getDifficultyLevel();
@@ -759,9 +771,10 @@ public class InterviewServiceImpl implements InterviewService {
                     // Trả lời dưới 70đ: hạ đúng một bậc độ khó (ADVANCED -> INTERMEDIATE -> BASIC), không thấp hơn BASIC
                     DifficultyLevel lowerDiff = currentDiff != null ? currentDiff.oneLevelLower() : null;
                     if (lowerDiff != null && questionBankService != null) {
-                        InterviewQuestionBank lowerReplacement = questionBankService.findReplacementQuestion(
+                        InterviewQuestionBank lowerReplacement = findUnseenReplacement(
                                 session.getPosition(), sessionTargetLevel, List.of(lowerDiff), nextModule,
-                                baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions);
+                                baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions,
+                                recentQuestionContents(candidateId, sessionId));
                         if (lowerReplacement != null && lowerReplacement.getDifficultyLevel() == lowerDiff) {
                             log.info(">>> [InterviewService] Hạ câu hỏi #{} từ {} về {}: {}",
                                     nextTechQuestion.getOrderIndex(), currentDiff, lowerDiff, lowerReplacement.getQuestion());
@@ -2117,10 +2130,10 @@ public class InterviewServiceImpl implements InterviewService {
     /**
      * Lấy ra khỏi {@code remaining} câu nên chọn tiếp theo. Mặc định là câu đứng đầu (thứ hạng từ Question Bank);
      * chỉ đổi sang câu khác khi câu đó cùng độ khó, cùng tình trạng khớp kỹ năng với câu đứng đầu
-     * và thuộc category đang được dùng ít hơn.
+     * và thuộc category đang được dùng ít hơn. Không đổi từ câu mới sang câu đã hỏi gần đây.
      */
     private static InterviewQuestionBank takeLeastUsedCategory(List<InterviewQuestionBank> remaining,
-            Map<String, Integer> categoryUsage, String cvSkills, String topic) {
+            Map<String, Integer> categoryUsage, String cvSkills, String topic, Set<String> recentQuestions) {
         InterviewQuestionBank head = remaining.get(0);
         boolean headMatched = InterviewQuestionBankServiceImpl.matchesAnySkill(head, cvSkills, topic);
         int bestIndex = 0;
@@ -2129,6 +2142,8 @@ public class InterviewServiceImpl implements InterviewService {
             InterviewQuestionBank candidate = remaining.get(i);
             int usage = categoryUsage.getOrDefault(categoryKey(candidate), 0);
             if (usage < bestUsage
+                    && (!recentQuestions.contains(candidate.getQuestion())
+                            || recentQuestions.contains(head.getQuestion()))
                     && candidate.getDifficultyLevel() == head.getDifficultyLevel()
                     && InterviewQuestionBankServiceImpl.matchesAnySkill(candidate, cvSkills, topic) == headMatched) {
                 bestIndex = i;
@@ -2153,6 +2168,38 @@ public class InterviewServiceImpl implements InterviewService {
             diff = targetLevel == TargetLevel.INTERN ? DifficultyLevel.BASIC : DifficultyLevel.INTERMEDIATE;
         }
         return targetLevel.allows(diff) ? diff : targetLevel.maxDifficulty();
+    }
+
+    /** Câu chính đã đưa ra trong các phiên gần nhất của ứng viên (không tính phiên hiện tại). */
+    private Set<String> recentQuestionContents(UUID candidateId, UUID currentSessionId) {
+        List<UUID> recentSessionIds = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId).stream()
+                .map(InterviewSession::getId)
+                .filter(id -> !id.equals(currentSessionId))
+                .limit(RECENT_SESSION_WINDOW)
+                .toList();
+        return recentSessionIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(questionRepository.findActiveContentsBySessionIds(recentSessionIds));
+    }
+
+    /**
+     * Tìm câu thay thế, ưu tiên câu chưa hỏi ở các phiên gần đây; không còn câu mới phù hợp thì
+     * mới dùng lại. Câu trong {@code usedInSession} luôn bị loại.
+     */
+    private InterviewQuestionBank findUnseenReplacement(String position, TargetLevel targetLevel,
+            List<DifficultyLevel> difficulties, InterviewModule module, String category, String keyword,
+            Set<String> usedInSession, Set<String> recentQuestions) {
+        if (!recentQuestions.isEmpty()) {
+            Set<String> excluded = new HashSet<>(usedInSession);
+            excluded.addAll(recentQuestions);
+            InterviewQuestionBank unseen = questionBankService.findReplacementQuestion(
+                    position, targetLevel, difficulties, module, category, keyword, excluded);
+            if (unseen != null) {
+                return unseen;
+            }
+        }
+        return questionBankService.findReplacementQuestion(
+                position, targetLevel, difficulties, module, category, keyword, usedInSession);
     }
 
     /** Ghi đè nội dung câu hỏi trong phiên bằng câu từ Ngân hàng, kèm độ khó thực tế của câu đó. */
