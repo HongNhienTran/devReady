@@ -11,7 +11,9 @@ import com.devready.ai.service.AiService;
 import com.devready.ai.service.AiTool;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
+import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.InterviewModule;
+import com.devready.common.enums.TargetLevel;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.dto.InterviewBlueprintDto;
@@ -208,7 +210,7 @@ public class InterviewServiceImpl implements InterviewService {
                             .competency(comp)
                             .questionType(b.getQuestionType() != null ? b.getQuestionType() : "TECHNICAL")
                             .category(b.getCategory())
-                            .difficulty(b.getTargetLevel() != null ? b.getTargetLevel() : (isIntern ? "CƠ BẢN" : "TRUNG BÌNH"))
+                            .difficulty(b.getDifficultyLevel() != null ? b.getDifficultyLevel().getLegacyLabel() : (isIntern ? "CƠ BẢN" : "TRUNG BÌNH"))
                             .expectedKeywords(b.getTags() != null ? b.getTags() : b.getCategory())
                             .sampleAnswer(formatBankSampleAnswer(b))
                             .rubric("1đ: Chưa đạt/Sai cơ bản; 2đ: Dưới trung bình; 3đ: Đạt chuẩn/Đủ ý cơ bản; 4đ: Phân tích tốt; 5đ: Xuất sắc, giải thích chuyên sâu")
@@ -357,6 +359,7 @@ public class InterviewServiceImpl implements InterviewService {
 
         List<InterviewQuestion> questions = new ArrayList<>();
         int defaultIdx = 1;
+        TargetLevel sessionTargetLevel = TargetLevel.fromSessionLevel(request.getLevel());
         for (GeneratedQuestionDto dto : finalQuestions) {
             String safeContent = dto.getContent() != null && !dto.getContent().isBlank()
                     ? dto.getContent()
@@ -373,6 +376,7 @@ public class InterviewServiceImpl implements InterviewService {
                     .module(dto.getModule() != null ? dto.getModule() : "FUNDAMENTALS")
                     .competency(dto.getCompetency())
                     .category(safeCategory)
+                    .difficultyLevel(resolveInitialDifficulty(dto.getDifficulty(), sessionTargetLevel))
                     .orderIndex(safeOrder)
                     .isFollowUp(false)
                     .expectedKeywords(dto.getExpectedKeywords())
@@ -391,8 +395,9 @@ public class InterviewServiceImpl implements InterviewService {
 
         questions = questionRepository.saveAll(questions);
 
-        // === PRE-FETCH: Lưu sẵn 5 câu hỏi dự phòng TRUNG BÌNH tương ứng với 5 câu cơ bản ===
-        // Mục đích: khi ứng viên đạt >= 85đ, có thể swap ngay lập tức mà không cần DB query bổ sung
+        // === PRE-FETCH: Lưu sẵn câu dự phòng KHÓ HƠN cho từng câu kỹ thuật ===
+        // Mục đích: khi ứng viên đạt >= 85đ, có thể swap ngay lập tức mà không cần DB query bổ sung.
+        // Chỉ nhận câu khó hơn hẳn câu gốc và không vượt trần cấp bậc (INTERN tối đa Trung bình).
         if (questionBankService != null) {
             try {
                 List<InterviewQuestion> techQuestions = questions.stream()
@@ -405,43 +410,54 @@ public class InterviewServiceImpl implements InterviewService {
 
                 List<InterviewQuestion> reserveQuestions = new ArrayList<>();
                 for (InterviewQuestion techQ : techQuestions) {
-                    String baseCategory = techQ.getCategory() != null
-                            ? techQ.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
-                            : "";
+                    DifficultyLevel currentDiff = techQ.getDifficultyLevel();
+                    List<DifficultyLevel> harder = harderDifficultiesFor(currentDiff, sessionTargetLevel);
+                    if (harder.isEmpty()) {
+                        continue; // đã ở trần độ khó của cấp bậc hoặc chưa rõ độ khó
+                    }
+                    String baseCategory = stripDifficultySuffix(techQ.getCategory());
                     InterviewQuestionBank reserve = questionBankService.findReplacementQuestion(
                             request.getPosition(),
-                            "TRUNG BÌNH",
+                            sessionTargetLevel,
+                            harder,
+                            InterviewModule.fromString(techQ.getModule()),
                             baseCategory,
                             techQ.getExpectedKeywords(),
                             allUsed
                     );
-                    if (reserve != null) {
+                    if (reserve != null && isHarderReplacement(reserve.getDifficultyLevel(), currentDiff, sessionTargetLevel)) {
                         allUsed.add(reserve.getQuestion()); // tránh trùng nhau giữa các reserve
+                        DifficultyLevel reserveDiff = reserve.getDifficultyLevel();
+                        String categoryPrefix = !baseCategory.isEmpty()
+                                ? baseCategory
+                                : stripDifficultySuffix(reserve.getCategory());
                         InterviewQuestion reserveQ = InterviewQuestion.builder()
                                 .session(session)
                                 .content(reserve.getQuestion())
                                 .questionType(QuestionType.TECHNICAL)
-                                .category(baseCategory + " (Trung bình)")
-                                .orderIndex(techQ.getOrderIndex()) // cùng orderIndex với câu cơ bản tương ứng
+                                .module(techQ.getModule())
+                                .category(categoryPrefix + " (" + reserveDiff.getLabel() + ")")
+                                .difficultyLevel(reserveDiff)
+                                .orderIndex(techQ.getOrderIndex()) // cùng orderIndex với câu gốc tương ứng
                                 .isFollowUp(false)
                                 .isReserve(true)          // đánh dấu là câu dự phòng
-                                .parentQuestionId(techQ.getId()) // liên kết với câu cơ bản tương ứng
+                                .parentQuestionId(techQ.getId()) // liên kết với câu gốc tương ứng
                                 .expectedKeywords(reserve.getTags() != null ? reserve.getTags() : reserve.getCategory())
                                 .sampleAnswer(reserve.getAnswerDetail())
                                 .build();
                         reserveQuestions.add(reserveQ);
-                        log.info(">>> [InterviewService] Pre-fetch câu Trung bình dự phòng cho order#{}: {}",
-                                techQ.getOrderIndex(), reserve.getQuestion());
+                        log.info(">>> [InterviewService] Pre-fetch câu {} dự phòng cho order#{}: {}",
+                                reserveDiff.getLabel(), techQ.getOrderIndex(), reserve.getQuestion());
                     }
                 }
 
                 if (!reserveQuestions.isEmpty()) {
                     questionRepository.saveAll(reserveQuestions);
-                    log.info(">>> [InterviewService] Đã lưu {} câu dự phòng Trung bình cho session {}",
+                    log.info(">>> [InterviewService] Đã lưu {} câu dự phòng khó hơn cho session {}",
                             reserveQuestions.size(), session.getId());
                 }
             } catch (Exception e) {
-                log.warn(">>> [InterviewService] Pre-fetch câu Trung bình không thành công (không ảnh hưởng phỏng vấn): {}", e.getMessage());
+                log.warn(">>> [InterviewService] Pre-fetch câu dự phòng không thành công (không ảnh hưởng phỏng vấn): {}", e.getMessage());
             }
         }
         // === Kết thúc Pre-fetch ===
@@ -563,9 +579,7 @@ public class InterviewServiceImpl implements InterviewService {
         if (questionBankRepository != null) {
             try {
                 String qContent = question.getContent() != null ? question.getContent().trim() : "";
-                String category = question.getCategory() != null
-                        ? question.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
-                        : "";
+                String category = stripDifficultySuffix(question.getCategory());
 
                 // 2.1 Ưu tiên 1: So khớp chính xác qua DB query (không load toàn bộ bảng)
                 Optional<InterviewQuestionBank> exactMatch = questionBankRepository.findFirstByQuestionTrimmed(qContent);
@@ -661,7 +675,7 @@ public class InterviewServiceImpl implements InterviewService {
         answer.setSuggestedAnswer(optimalAnswer);
         answer = answerRepository.save(answer);
 
-        // 3. Xử lý nâng cấp độ khó câu hỏi kỹ thuật (Cơ bản -> Trung bình) khi trả lời điểm cao
+        // 3. Thích ứng độ khó câu kỹ thuật tiếp theo: >= 85đ nâng lên câu khó hơn, < 70đ hạ đúng một bậc
         // Luôn hỏi đúng 5 câu về tech, không chèn thêm câu hỏi phụ làm nở số lượng câu hỏi
         if (question.getQuestionType() == QuestionType.TECHNICAL && evaluation.getScore() != null) {
             float ansScore = evaluation.getScore();
@@ -680,102 +694,82 @@ public class InterviewServiceImpl implements InterviewService {
                         .map(InterviewQuestion::getContent)
                         .collect(Collectors.toSet());
 
+                TargetLevel sessionTargetLevel = TargetLevel.fromSessionLevel(session.getLevel());
+                // Nguồn dữ liệu chính là difficultyLevel của câu hỏi; không đọc hậu tố trong category.
+                // Câu cũ chưa có difficultyLevel (null) được giữ nguyên, không suy đoán.
+                DifficultyLevel currentDiff = nextTechQuestion.getDifficultyLevel();
+                String baseCategory = stripDifficultySuffix(nextTechQuestion.getCategory());
+                InterviewModule nextModule = InterviewModule.fromString(nextTechQuestion.getModule());
+
                 if (ansScore >= 85.0f) {
-                    // Nếu trả lời điểm cao (>= 85đ): Lấy câu dự phòng TRUNG BÌNH đã pre-fetch sẵn
-                    String baseCategory = nextTechQuestion.getCategory() != null
-                            ? nextTechQuestion.getCategory().replace(" (Trung bình)", "").replace(" (Cơ bản)", "").trim()
-                            : "";
-
-                    // Tìm trong pool reserve đã lưu sẵn (pre-fetched) — không cần DB query mới
-                    List<InterviewQuestion> reservePool = questionRepository.findReserveBySessionIdAndCategory(sessionId, baseCategory);
-                    InterviewQuestion reserveQ = reservePool.stream()
-                            .filter(r -> r.getOrderIndex().equals(nextTechQuestion.getOrderIndex())
-                                    || Objects.equals(r.getParentQuestionId(), nextTechQuestion.getId()))
-                            .findFirst()
-                            .orElse(reservePool.isEmpty() ? null : reservePool.get(0));
-
-                    if (reserveQ != null) {
-                        // Swap: copy nội dung từ câu reserve vào câu chính
-                        log.info(">>> [InterviewService] Swap (pre-fetched) câu #{} lên TRUNG BÌNH: {}",
-                                nextTechQuestion.getOrderIndex(), reserveQ.getContent());
-                        nextTechQuestion.setContent(reserveQ.getContent());
-                        nextTechQuestion.setCategory(reserveQ.getCategory());
-                        nextTechQuestion.setSampleAnswer(reserveQ.getSampleAnswer());
-                        nextTechQuestion.setExpectedKeywords(reserveQ.getExpectedKeywords());
-                        questionRepository.save(nextTechQuestion);
-                        // Xóa câu reserve đã dùng (tránh dùng lại)
-                        questionRepository.delete(reserveQ);
-
-                        streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
-                                "questionId", nextTechQuestion.getId().toString(),
-                                "orderIndex", nextTechQuestion.getOrderIndex(),
-                                "newContent", nextTechQuestion.getContent(),
-                                "level", "TRUNG BÌNH",
-                                "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
-                        ));
+                    // Trả lời điểm cao (>= 85đ): chỉ thay bằng câu KHÓ HƠN HẲN câu hiện tại, không vượt trần cấp bậc
+                    List<DifficultyLevel> harder = harderDifficultiesFor(currentDiff, sessionTargetLevel);
+                    if (harder.isEmpty()) {
+                        log.info(">>> [InterviewService] Giữ nguyên câu #{}: độ khó {} đã ở trần của {} hoặc chưa xác định",
+                                nextTechQuestion.getOrderIndex(), currentDiff, sessionTargetLevel);
                     } else {
-                        // Fallback: reserve pool rỗng, tìm on-demand từ Question Bank
-                        InterviewQuestionBank replacement = questionBankService != null
-                                ? questionBankService.findReplacementQuestion(
-                                        session.getPosition(), "TRUNG BÌNH",
-                                        baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions)
-                                : null;
+                        // Ưu tiên reserve đã pre-fetch đúng cho câu đích (không mượn reserve của câu khác)
+                        List<InterviewQuestion> reservePool = questionRepository.findReserveBySessionIdAndCategory(sessionId, baseCategory);
+                        InterviewQuestion reserveQ = reservePool.stream()
+                                .filter(r -> r.getParentQuestionId() != null
+                                        ? r.getParentQuestionId().equals(nextTechQuestion.getId())
+                                        : Objects.equals(r.getOrderIndex(), nextTechQuestion.getOrderIndex()))
+                                .filter(r -> isHarderReplacement(r.getDifficultyLevel(), currentDiff, sessionTargetLevel))
+                                .findFirst()
+                                .orElse(null);
 
-                        if (replacement != null) {
-                            log.info(">>> [InterviewService] Fallback on-demand: Nâng cấp câu #{} lên TRUNG BÌNH: {}",
-                                    nextTechQuestion.getOrderIndex(), replacement.getQuestion());
-                            nextTechQuestion.setContent(replacement.getQuestion());
-                            nextTechQuestion.setCategory(replacement.getCategory() + " (Trung bình)");
-                            nextTechQuestion.setSampleAnswer(replacement.getAnswerDetail());
-                            nextTechQuestion.setExpectedKeywords(replacement.getTags() != null ? replacement.getTags() : replacement.getCategory());
+                        DifficultyLevel adaptedDiff = null;
+                        if (reserveQ != null) {
+                            adaptedDiff = reserveQ.getDifficultyLevel();
+                            log.info(">>> [InterviewService] Swap (pre-fetched) câu #{} từ {} lên {}: {}",
+                                    nextTechQuestion.getOrderIndex(), currentDiff, adaptedDiff, reserveQ.getContent());
+                            nextTechQuestion.setContent(reserveQ.getContent());
+                            nextTechQuestion.setCategory(reserveQ.getCategory());
+                            nextTechQuestion.setDifficultyLevel(adaptedDiff);
+                            nextTechQuestion.setSampleAnswer(reserveQ.getSampleAnswer());
+                            nextTechQuestion.setExpectedKeywords(reserveQ.getExpectedKeywords());
                             questionRepository.save(nextTechQuestion);
+                            // Xóa câu reserve đã dùng (tránh dùng lại)
+                            questionRepository.delete(reserveQ);
+                        } else if (questionBankService != null) {
+                            // Fallback: tìm on-demand từ Question Bank, đúng cấp bậc & chỉ các độ khó cao hơn
+                            InterviewQuestionBank replacement = questionBankService.findReplacementQuestion(
+                                    session.getPosition(), sessionTargetLevel, harder, nextModule,
+                                    baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions);
+                            if (replacement != null
+                                    && isHarderReplacement(replacement.getDifficultyLevel(), currentDiff, sessionTargetLevel)) {
+                                adaptedDiff = replacement.getDifficultyLevel();
+                                log.info(">>> [InterviewService] Fallback on-demand: Nâng câu #{} từ {} lên {}: {}",
+                                        nextTechQuestion.getOrderIndex(), currentDiff, adaptedDiff, replacement.getQuestion());
+                                applyBankReplacement(nextTechQuestion, replacement, baseCategory);
+                            }
+                        }
 
+                        if (adaptedDiff != null) {
                             streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
                                     "questionId", nextTechQuestion.getId().toString(),
                                     "orderIndex", nextTechQuestion.getOrderIndex(),
                                     "newContent", nextTechQuestion.getContent(),
-                                    "level", "TRUNG BÌNH",
-                                    "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
+                                    "level", adaptedDiff.getLegacyLabel(),
+                                    "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó " + adaptedDiff.getLabel() + "."
                             ));
-                        } else if (evaluation.getFollowUpQuestion() != null && !evaluation.getFollowUpQuestion().isBlank()) {
-                            // Final fallback: dùng câu nâng cao từ AI
-                            log.info(">>> [InterviewService] AI fallback: Thay câu #{} bằng câu AI: {}",
-                                    nextTechQuestion.getOrderIndex(), evaluation.getFollowUpQuestion());
-                            nextTechQuestion.setContent(evaluation.getFollowUpQuestion());
-                            nextTechQuestion.setCategory(question.getCategory() + " (Trung bình)");
-                            nextTechQuestion.setExpectedKeywords("Nguyên lý hoạt động, tối ưu hiệu năng, kiến trúc nâng cao");
-                            questionRepository.save(nextTechQuestion);
-
-                            streamingService.sendEvent(sessionId, "QUESTION_ADAPTED", Map.of(
-                                    "questionId", nextTechQuestion.getId().toString(),
-                                    "orderIndex", nextTechQuestion.getOrderIndex(),
-                                    "newContent", nextTechQuestion.getContent(),
-                                    "level", "TRUNG BÌNH",
-                                    "message", "Ứng viên trả lời xuất sắc (>=85đ). Câu hỏi tiếp theo được nâng lên độ khó Trung bình."
-                            ));
+                        } else {
+                            // Không có câu khó hơn phù hợp: giữ nguyên câu hiện tại, không báo nâng độ khó
+                            log.info(">>> [InterviewService] Không tìm được câu khó hơn cho câu #{}, giữ nguyên câu hiện tại",
+                                    nextTechQuestion.getOrderIndex());
                         }
                     }
                 } else if (ansScore < 70.0f) {
-                    // Nếu trả lời dưới 70đ và câu tiếp theo đang gắn mác nâng cao/trung bình, đưa về lại câu Cơ bản
-                    if (nextTechQuestion.getCategory() != null && (nextTechQuestion.getCategory().contains("Trung bình") || nextTechQuestion.getCategory().contains("Nâng cao"))) {
-                        InterviewQuestionBank basicReplacement = null;
-                        if (questionBankService != null) {
-                            basicReplacement = questionBankService.findReplacementQuestion(
-                                    session.getPosition(),
-                                    "CƠ BẢN",
-                                    nextTechQuestion.getCategory(),
-                                    nextTechQuestion.getExpectedKeywords(),
-                                    usedQuestions
-                            );
-                        }
-                        if (basicReplacement != null) {
-                            log.info(">>> [InterviewService] Hạ câu hỏi {} về mức CƠ BẢN: {}",
-                                    nextTechQuestion.getOrderIndex(), basicReplacement.getQuestion());
-                            nextTechQuestion.setContent(basicReplacement.getQuestion());
-                            nextTechQuestion.setCategory(basicReplacement.getCategory() + " (Cơ bản)");
-                            nextTechQuestion.setSampleAnswer(basicReplacement.getAnswerDetail());
-                            nextTechQuestion.setExpectedKeywords(basicReplacement.getTags() != null ? basicReplacement.getTags() : basicReplacement.getCategory());
-                            questionRepository.save(nextTechQuestion);
+                    // Trả lời dưới 70đ: hạ đúng một bậc độ khó (ADVANCED -> INTERMEDIATE -> BASIC), không thấp hơn BASIC
+                    DifficultyLevel lowerDiff = currentDiff != null ? currentDiff.oneLevelLower() : null;
+                    if (lowerDiff != null && questionBankService != null) {
+                        InterviewQuestionBank lowerReplacement = questionBankService.findReplacementQuestion(
+                                session.getPosition(), sessionTargetLevel, List.of(lowerDiff), nextModule,
+                                baseCategory, nextTechQuestion.getExpectedKeywords(), usedQuestions);
+                        if (lowerReplacement != null && lowerReplacement.getDifficultyLevel() == lowerDiff) {
+                            log.info(">>> [InterviewService] Hạ câu hỏi #{} từ {} về {}: {}",
+                                    nextTechQuestion.getOrderIndex(), currentDiff, lowerDiff, lowerReplacement.getQuestion());
+                            applyBankReplacement(nextTechQuestion, lowerReplacement, baseCategory);
                         }
                     }
                 }
@@ -2076,6 +2070,70 @@ public class InterviewServiceImpl implements InterviewService {
         } catch (Exception e) {
             return Collections.emptyList();
         }
+    }
+
+    /**
+     * Độ khó dùng cho câu dự phòng khi ứng viên trả lời xuất sắc:
+     * INTERN -> Trung bình, FRESHER -> Nâng cao (service tự fallback nếu ngân hàng không đủ câu).
+     */
+    /**
+     * Các độ khó cao hơn hẳn {@code current} mà cấp bậc được phép nhận, ưu tiên mức cao nhất trước
+     * (vd. FRESHER/BASIC -> [ADVANCED, INTERMEDIATE]; INTERN/BASIC -> [INTERMEDIATE]; INTERN/INTERMEDIATE -> []).
+     * Trả về rỗng nếu chưa rõ độ khó hiện tại.
+     */
+    private static List<DifficultyLevel> harderDifficultiesFor(DifficultyLevel current, TargetLevel targetLevel) {
+        if (current == null || targetLevel == null) {
+            return List.of();
+        }
+        List<DifficultyLevel> harder = new ArrayList<>();
+        DifficultyLevel[] all = DifficultyLevel.values();
+        for (int i = all.length - 1; i >= 0; i--) {
+            if (all[i].isHarderThan(current) && targetLevel.allows(all[i])) {
+                harder.add(all[i]);
+            }
+        }
+        return harder;
+    }
+
+    /** Câu thay thế chỉ hợp lệ khi khó hơn hẳn câu hiện tại và không vượt trần cấp bậc. */
+    private static boolean isHarderReplacement(DifficultyLevel candidate, DifficultyLevel current, TargetLevel targetLevel) {
+        return candidate != null && candidate.isHarderThan(current) && targetLevel.allows(candidate);
+    }
+
+    /**
+     * Độ khó ban đầu của câu hỏi trong phiên (áp dụng chung cho câu Ngân hàng và câu AI sinh):
+     * đọc nhãn difficulty của DTO; không đọc được thì dùng mặc định theo cấp bậc (INTERN: Cơ bản, FRESHER: Trung bình,
+     * khớp mặc định của AI engine); kẹp về trần cấp bậc để INTERN không bao giờ mang mức ADVANCED.
+     */
+    private static DifficultyLevel resolveInitialDifficulty(String rawDifficulty, TargetLevel targetLevel) {
+        DifficultyLevel diff = DifficultyLevel.fromStrictOrLabel(rawDifficulty);
+        if (diff == null) {
+            diff = targetLevel == TargetLevel.INTERN ? DifficultyLevel.BASIC : DifficultyLevel.INTERMEDIATE;
+        }
+        return targetLevel.allows(diff) ? diff : targetLevel.maxDifficulty();
+    }
+
+    /** Ghi đè nội dung câu hỏi trong phiên bằng câu từ Ngân hàng, kèm độ khó thực tế của câu đó. */
+    private void applyBankReplacement(InterviewQuestion target, InterviewQuestionBank replacement, String fallbackCategory) {
+        DifficultyLevel diff = replacement.getDifficultyLevel();
+        String repBaseCat = stripDifficultySuffix(replacement.getCategory());
+        target.setContent(replacement.getQuestion());
+        target.setCategory((repBaseCat.isEmpty() ? fallbackCategory : repBaseCat) + " (" + diff.getLabel() + ")");
+        target.setDifficultyLevel(diff);
+        target.setSampleAnswer(replacement.getAnswerDetail());
+        target.setExpectedKeywords(replacement.getTags() != null ? replacement.getTags() : replacement.getCategory());
+        questionRepository.save(target);
+    }
+
+    private static String stripDifficultySuffix(String category) {
+        if (category == null) {
+            return "";
+        }
+        return category
+                .replace(" (Nâng cao)", "")
+                .replace(" (Trung bình)", "")
+                .replace(" (Cơ bản)", "")
+                .trim();
     }
 
     private String formatBankSampleAnswer(InterviewQuestionBank b) {

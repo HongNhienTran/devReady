@@ -1,5 +1,8 @@
 package com.devready.interview.entity;
 
+import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.InterviewModule;
+import com.devready.common.enums.TargetLevel;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -44,11 +47,23 @@ public class InterviewQuestionBank {
     @Builder.Default
     private String targetPositions = "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
 
-    @Column(name = "target_level", length = 50)
-    private String targetLevel;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_level", length = 20, nullable = false)
+    @Builder.Default
+    private TargetLevel targetLevel = TargetLevel.INTERN;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "difficulty_level", length = 20, nullable = false)
+    @Builder.Default
+    private DifficultyLevel difficultyLevel = DifficultyLevel.BASIC;
 
     @Column(name = "question_type", length = 50)
     private String questionType;
+
+    /** Gợi ý module phỏng vấn do người soạn câu hỏi chỉ định (cột module_hint trong file Excel). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "module_hint", length = 50)
+    private InterviewModule moduleHint;
 
     @Column(name = "source", columnDefinition = "TEXT")
     private String source;

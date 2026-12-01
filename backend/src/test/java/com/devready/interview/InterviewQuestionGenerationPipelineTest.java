@@ -367,7 +367,7 @@ class InterviewQuestionGenerationPipelineTest {
         // Bank cung cấp 2 câu
         when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(Map.of(
                 InterviewModule.TESTING, List.of(
-                        InterviewQuestionBank.builder().question("Page Object Model (POM) trong Selenium là gì?").category("Selenium").targetLevel("TRUNG BÌNH").build()
+                        InterviewQuestionBank.builder().question("Page Object Model (POM) trong Selenium là gì?").category("Selenium").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).build()
                 )
         ));
 

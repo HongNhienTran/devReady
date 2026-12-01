@@ -201,6 +201,7 @@ class InterviewServiceTest {
                 .content("Spring Boot Bean Lifecycle hoạt động như thế nào?")
                 .questionType(QuestionType.TECHNICAL)
                 .category("Spring Boot")
+                .difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC)
                 .orderIndex(2)
                 .build();
 
@@ -228,6 +229,7 @@ class InterviewServiceTest {
                 .session(testSession)
                 .content("Câu hỏi trung bình dự phòng")
                 .category("Spring Boot (Trung bình)")
+                .difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE)
                 .orderIndex(2)
                 .isReserve(true)
                 .parentQuestionId(nextQuestion.getId())
@@ -310,11 +312,11 @@ class InterviewServiceTest {
 
         // Question bank has 3 matching questions
         List<InterviewQuestionBank> bankFundamentals = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("HTML Box Model là gì?").category("HTML").targetLevel("CƠ BẢN").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("CSS Flexbox hoạt động ra sao?").category("CSS").targetLevel("CƠ BẢN").questionType("TECHNICAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("HTML Box Model là gì?").category("HTML").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("CSS Flexbox hoạt động ra sao?").category("CSS").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("TECHNICAL").build()
         );
         List<InterviewQuestionBank> bankProblemSolving = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Xử lý layout bị tràn chữ trên mobile?").category("CSS").targetLevel("CƠ BẢN").questionType("SITUATIONAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Xử lý layout bị tràn chữ trên mobile?").category("CSS").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("SITUATIONAL").build()
         );
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankFundamentals);
@@ -341,6 +343,11 @@ class InterviewServiceTest {
         assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
+        // Mọi câu (từ Ngân hàng lẫn câu AI sinh không ghi độ khó) đều có difficultyLevel và Intern không mang ADVANCED
+        for (InterviewQuestion q : activeQuestions) {
+            assertNotNull(q.getDifficultyLevel(), "Thiếu difficultyLevel: " + q.getContent());
+            assertNotEquals(com.devready.common.enums.DifficultyLevel.ADVANCED, q.getDifficultyLevel());
+        }
     }
 
     @Test
@@ -365,11 +372,11 @@ class InterviewServiceTest {
 
         // Question bank provides 4 fundamentals + 1 problem solving
         List<InterviewQuestionBank> bankQuestions = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("OOP trong Java?").category("Java").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Spring IoC và DI?").category("Spring").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("MySQL Indexing B-Tree?").category("Database").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Docker Container lifecycle?").category("DevOps").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Cách giải quyết dead-lock DB?").category("Database").targetLevel("TRUNG BÌNH").questionType("SITUATIONAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("OOP trong Java?").category("Java").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Spring IoC và DI?").category("Spring").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("MySQL Indexing B-Tree?").category("Database").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Docker Container lifecycle?").category("DevOps").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Cách giải quyết dead-lock DB?").category("Database").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("SITUATIONAL").build()
         );
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankQuestions.subList(0, 4));

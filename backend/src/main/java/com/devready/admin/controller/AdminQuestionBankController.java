@@ -33,14 +33,33 @@ public class AdminQuestionBankController {
     public ResponseEntity<ApiResponse<Page<AdminQuestionBankSummaryResponse>>> getQuestions(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String position,
-            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String targetLevel,
+            @RequestParam(required = false) String difficultyLevel,
+            @RequestParam(required = false, name = "level") String legacyLevel,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String questionType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
+        String effectiveTargetLevel = targetLevel;
+        String effectiveDifficultyLevel = difficultyLevel;
+        // Tương thích ngược nếu client cũ gửi tham số "level" khi chưa truyền 2 tham số mới
+        if ((effectiveTargetLevel == null || effectiveTargetLevel.isBlank())
+                && (effectiveDifficultyLevel == null || effectiveDifficultyLevel.isBlank())
+                && legacyLevel != null && !legacyLevel.isBlank() && !legacyLevel.equalsIgnoreCase("ALL")) {
+            if (com.devready.common.enums.TargetLevel.fromStrict(legacyLevel) != null) {
+                effectiveTargetLevel = legacyLevel;
+            } else if (com.devready.common.enums.DifficultyLevel.fromStrictOrLabel(legacyLevel) != null) {
+                effectiveDifficultyLevel = com.devready.common.enums.DifficultyLevel.fromStrictOrLabel(legacyLevel).name();
+            } else if ("JUNIOR".equalsIgnoreCase(legacyLevel.trim())) {
+                effectiveTargetLevel = "FRESHER";
+                effectiveDifficultyLevel = "ADVANCED";
+            } else {
+                effectiveTargetLevel = legacyLevel;
+            }
+        }
         Page<AdminQuestionBankSummaryResponse> response = questionBankService.getQuestions(
-                search, position, level, category, questionType, page, size
+                search, position, effectiveTargetLevel, effectiveDifficultyLevel, category, questionType, page, size
         );
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
@@ -68,13 +87,22 @@ public class AdminQuestionBankController {
         return ResponseEntity.ok(ApiResponse.ok(response, "Thêm câu hỏi vào ngân hàng thành công"));
     }
 
+    @PostMapping("/batch/validate")
+    @Operation(summary = "Kiểm tra dữ liệu Excel trước khi import (không ghi CSDL): cấu trúc 11 cột, lỗi theo dòng/cột, câu trùng")
+    public ResponseEntity<ApiResponse<AdminQuestionBankBatchImportResponse>> validateQuestionsBatch(
+            @Valid @RequestBody AdminQuestionBankBatchImportRequest request
+    ) {
+        AdminQuestionBankBatchImportResponse response = questionBankService.validateQuestionsBatch(request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Kiểm tra dữ liệu Excel hoàn tất"));
+    }
+
     @PostMapping("/batch")
     @Operation(summary = "Import hàng loạt câu hỏi phỏng vấn từ dữ liệu Excel đã chuẩn hóa")
     public ResponseEntity<ApiResponse<AdminQuestionBankBatchImportResponse>> importQuestionsBatch(
             @Valid @RequestBody AdminQuestionBankBatchImportRequest request
     ) {
         AdminQuestionBankBatchImportResponse response = questionBankService.importQuestionsBatch(request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Import danh sách câu hỏi phỏng vấn thành công"));
+        return ResponseEntity.ok(ApiResponse.ok(response, "Import danh sách câu hỏi phỏng vấn hoàn tất"));
     }
 
     @PutMapping("/{id}")

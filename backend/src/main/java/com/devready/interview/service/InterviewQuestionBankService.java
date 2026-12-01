@@ -1,6 +1,8 @@
 package com.devready.interview.service;
 
+import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.InterviewModule;
+import com.devready.common.enums.TargetLevel;
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
 
@@ -22,9 +24,21 @@ public interface InterviewQuestionBankService {
     InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, String cvExperience, String cvMissingSkills);
 
     /**
-     * Tìm câu hỏi thay thế theo level (CƠ BẢN hoặc TRUNG BÌNH) từ Ngân hàng câu hỏi
+     * Tìm câu hỏi thay thế từ Ngân hàng câu hỏi: lọc chính theo cấp bậc của phiên (INTERN/FRESHER)
+     * và độ khó mong muốn (BASIC/INTERMEDIATE/ADVANCED), có fallback độ khó và cấp bậc còn lại.
      */
-    InterviewQuestionBank findReplacementQuestion(String position, String targetLevel, String category, String keyword, Set<String> excludedQuestions);
+    InterviewQuestionBank findReplacementQuestion(String position, TargetLevel targetLevel, DifficultyLevel difficultyLevel,
+            String category, String keyword, Set<String> excludedQuestions);
+
+    /**
+     * Tìm câu hỏi thay thế chỉ trong đúng cấp bậc {@code targetLevel} và đúng tập độ khó {@code allowedDifficulties}
+     * (theo thứ tự ưu tiên). Không bao giờ fallback sang cấp bậc khác hay độ khó ngoài danh sách;
+     * độ khó vượt trần của cấp bậc (vd. ADVANCED với INTERN) bị loại. Trả về null nếu không có câu phù hợp.
+     * Thứ tự ưu tiên: khớp category -> khớp keyword -> bất kỳ chủ đề; trong mỗi bước ưu tiên câu cùng {@code preferredModule}.
+     */
+    InterviewQuestionBank findReplacementQuestion(String position, TargetLevel targetLevel,
+            List<DifficultyLevel> allowedDifficulties, InterviewModule preferredModule,
+            String category, String keyword, Set<String> excludedQuestions);
 
     /**
      * Phân loại câu hỏi trong Ngân hàng vào một trong 8 Module phỏng vấn
