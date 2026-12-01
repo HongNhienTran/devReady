@@ -346,6 +346,106 @@ class InterviewQuestionBankQueryPostgresIT {
         }
     }
 
+    // ===================== Khớp đúng category (L5, L6) =====================
+
+    private InterviewQuestionBank categoryFixture(String text, String category, String tags, DifficultyLevel difficulty) {
+        return repository.saveAndFlush(InterviewQuestionBank.builder()
+                .externalId("it-query-" + UUID.randomUUID()).question(text).category(category).tags(tags)
+                .targetPositions(RESERVE_POSITION_KEY).targetLevel(TargetLevel.INTERN)
+                .difficultyLevel(difficulty).questionType("TECHNICAL").build());
+    }
+
+    @Test
+    @DisplayName("L6: câu thay thế phải đúng category; không khớp chuỗi con, không lấy chủ đề khác")
+    void replacement_requiresExactCategory() {
+        categoryFixture("[IT-QUERY] Closure trong JavaScript?", "JavaScript", "Java, closure", DifficultyLevel.INTERMEDIATE);
+        categoryFixture("[IT-QUERY] Goroutine khác Java thread thế nào?", "Golang", "goroutine", DifficultyLevel.INTERMEDIATE);
+
+        assertNull(bankService.findReplacementQuestion(RESERVE_POSITION, TargetLevel.INTERN,
+                List.of(DifficultyLevel.INTERMEDIATE), InterviewModule.FUNDAMENTALS, "Java", "closure, goroutine", Set.of()));
+        assertNull(bankService.findReplacementQuestion(RESERVE_POSITION, TargetLevel.INTERN,
+                List.of(DifficultyLevel.INTERMEDIATE), null, "", "closure", Set.of()),
+                "Không rõ category thì không được lấy chủ đề bất kỳ");
+
+        categoryFixture("[IT-QUERY] JVM là gì?", "Java", "jvm", DifficultyLevel.INTERMEDIATE);
+        InterviewQuestionBank found = bankService.findReplacementQuestion(RESERVE_POSITION, TargetLevel.INTERN,
+                List.of(DifficultyLevel.INTERMEDIATE), null, " java ", null, Set.of());
+        assertNotNull(found, "So khớp category không phân biệt hoa/thường và khoảng trắng đầu cuối");
+        assertEquals("Java", found.getCategory());
+    }
+
+    @Test
+    @DisplayName("L6: trong cùng category, ưu tiên câu khớp nhiều từ khóa hơn")
+    void replacement_prefersKeywordWithinCategory() {
+        categoryFixture("[IT-QUERY] Java stream?", "Java", "stream", DifficultyLevel.INTERMEDIATE);
+        categoryFixture("[IT-QUERY] Java memory?", "Java", "heap, stack, gc", DifficultyLevel.INTERMEDIATE);
+        for (int i = 0; i < 20; i++) {
+            assertEquals("[IT-QUERY] Java memory?", bankService.findReplacementQuestion(RESERVE_POSITION,
+                    TargetLevel.INTERN, List.of(DifficultyLevel.INTERMEDIATE), null, "Java", "heap, gc", Set.of())
+                    .getQuestion());
+        }
+    }
+
+    @Test
+    @DisplayName("L6: kỹ năng CV 'Java' không khớp nhầm JavaScript khi chọn câu ban đầu")
+    void initialSelection_skillDoesNotMatchSubstring() {
+        categoryFixture("[IT-QUERY] Closure trong JavaScript?", "JavaScript", "javascript, closure", DifficultyLevel.BASIC);
+        categoryFixture("[IT-QUERY] JVM là gì?", "Java", "jvm", DifficultyLevel.BASIC);
+        for (int i = 0; i < 30; i++) {
+            List<InterviewQuestionBank> picked = bankService.findQuestionsForSession(
+                    RESERVE_POSITION, "INTERN", "xyz", "Java", 1);
+            assertEquals("Java", picked.get(0).getCategory());
+        }
+    }
+
+    @Test
+    @DisplayName("L6: không có câu cùng category khó hơn thì giữ nguyên câu hiện tại")
+    void submit_keepsQuestionWhenNoSameCategoryReplacement() {
+        categoryFixture("[IT-QUERY] Closure trong JavaScript?", "JavaScript", "ItQueryCategory", DifficultyLevel.INTERMEDIATE);
+        InterviewSession session = newSession();
+        InterviewQuestion q1 = sessionQuestion(session, 1, QuestionType.TECHNICAL, "Câu 1?", DifficultyLevel.BASIC, null);
+        InterviewQuestion q2 = sessionQuestion(session, 2, QuestionType.TECHNICAL, "Câu 2?", DifficultyLevel.BASIC, null);
+        flushAndClear();
+
+        submit(session, q1, 95f);
+
+        assertEquals("Câu 2?", contentOf(q2));
+        assertEquals("ItQueryCategory", jdbc.queryForObject(
+                "SELECT category FROM interview_questions WHERE id = ?", String.class, q2.getId()));
+    }
+
+    @Test
+    @DisplayName("L5: trên dữ liệu thật, nhãn category của câu dự phòng và câu được đổi khớp category trong ngân hàng")
+    void wholeSession_categoryLabelsMatchBank() {
+        String mismatchSql = "SELECT COUNT(*) FROM interview_questions q "
+                + "JOIN interview_question_bank b ON b.question = q.content "
+                + "WHERE q.session_id = ? AND LOWER(REGEXP_REPLACE(q.category, ' \\((Cơ bản|Trung bình|Nâng cao)\\)$', '')) "
+                + "<> LOWER(b.category)";
+        String crossTopicReserveSql = "SELECT COUNT(*) FROM interview_questions r "
+                + "JOIN interview_questions p ON p.id = r.parent_question_id "
+                + "JOIN interview_question_bank rb ON rb.question = r.content "
+                + "WHERE r.session_id = ? AND r.is_reserve AND LOWER(rb.category) <> LOWER(p.category)";
+        for (int attempt = 0; attempt < 12; attempt++) {
+            UUID candidateId = UUID.randomUUID();
+            jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .position("Frontend Developer").level(attempt % 3 == 0 ? "FRESHER" : "INTERN")
+                    .topic("Kiến thức cốt lõi").durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            flushAndClear();
+            assertEquals(0L, jdbc.queryForObject(crossTopicReserveSql, Long.class, session.getId()),
+                    "Câu dự phòng phải cùng category với câu gốc");
+            assertEquals(0L, jdbc.queryForObject(mismatchSql, Long.class, session.getId()));
+            int index = 0;
+            for (InterviewQuestionResponse question : session.getQuestions()) {
+                score = (attempt + index++ / 3) % 2 == 0 ? 95f : 40f;
+                interviewService.submitAnswer(candidateId, session.getId(), SubmitAnswerRequest.builder()
+                        .questionId(question.getId()).answerText("Câu trả lời kiểm thử.").build());
+                flushAndClear();
+                assertEquals(0L, jdbc.queryForObject(mismatchSql, Long.class, session.getId()));
+            }
+        }
+    }
+
     /** Mô phỏng ranh giới giữa các request: ghi xuống DB (lộ lỗi SQL/ràng buộc) rồi xóa persistence context. */
     private void flushAndClear() {
         entityManager.flush();

@@ -24,17 +24,18 @@ public interface InterviewQuestionBankService {
     InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, String cvExperience, String cvMissingSkills);
 
     /**
-     * Tìm câu hỏi thay thế từ Ngân hàng câu hỏi: lọc chính theo cấp bậc của phiên (INTERN/FRESHER)
-     * và độ khó mong muốn (BASIC/INTERMEDIATE/ADVANCED), có fallback độ khó và cấp bậc còn lại.
+     * Tìm câu hỏi thay thế từ Ngân hàng câu hỏi theo cấp bậc của phiên (INTERN/FRESHER), đúng category
+     * và chuỗi độ khó suy ra từ độ khó mong muốn. Không fallback sang cấp bậc hay category khác.
      */
     InterviewQuestionBank findReplacementQuestion(String position, TargetLevel targetLevel, DifficultyLevel difficultyLevel,
             String category, String keyword, Set<String> excludedQuestions);
 
     /**
-     * Tìm câu hỏi thay thế chỉ trong đúng cấp bậc {@code targetLevel} và đúng tập độ khó {@code allowedDifficulties}
-     * (theo thứ tự ưu tiên). Không bao giờ fallback sang cấp bậc khác hay độ khó ngoài danh sách;
-     * độ khó vượt trần của cấp bậc (vd. ADVANCED với INTERN) bị loại. Trả về null nếu không có câu phù hợp.
-     * Thứ tự ưu tiên: khớp category -> khớp keyword -> bất kỳ chủ đề; trong mỗi bước ưu tiên câu cùng {@code preferredModule}.
+     * Tìm câu hỏi thay thế chỉ trong đúng cấp bậc {@code targetLevel}, đúng {@code category} và đúng tập độ khó
+     * {@code allowedDifficulties} (theo thứ tự ưu tiên). Không bao giờ fallback sang cấp bậc, category hay độ khó khác;
+     * độ khó vượt trần của cấp bậc (vd. ADVANCED với INTERN) bị loại.
+     * Trong cùng category & độ khó: ưu tiên câu cùng {@code preferredModule}, rồi câu khớp nhiều {@code keyword} hơn.
+     * Trả về null nếu không có câu phù hợp (kể cả khi category rỗng) để caller giữ nguyên câu hiện tại.
      */
     InterviewQuestionBank findReplacementQuestion(String position, TargetLevel targetLevel,
             List<DifficultyLevel> allowedDifficulties, InterviewModule preferredModule,

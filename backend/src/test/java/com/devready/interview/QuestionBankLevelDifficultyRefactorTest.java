@@ -143,11 +143,11 @@ class QuestionBankLevelDifficultyRefactorTest {
                 .difficultyLevel(DifficultyLevel.INTERMEDIATE)
                 .build();
 
-        when(questionBankRepository.findByPositionLevelDifficultyAndKeyword(
+        when(questionBankRepository.findByPositionLevelDifficultyAndCategory(
                 eq("BACKEND_DEVELOPER"), eq(TargetLevel.FRESHER),
                 eq(List.of(DifficultyLevel.ADVANCED)), eq("Spring Boot")))
                 .thenReturn(Collections.emptyList());
-        when(questionBankRepository.findByPositionLevelDifficultyAndKeyword(
+        when(questionBankRepository.findByPositionLevelDifficultyAndCategory(
                 eq("BACKEND_DEVELOPER"), eq(TargetLevel.FRESHER),
                 eq(List.of(DifficultyLevel.INTERMEDIATE)), eq("Spring Boot")))
                 .thenReturn(List.of(sameCategoryIntermediate));
@@ -164,8 +164,8 @@ class QuestionBankLevelDifficultyRefactorTest {
         assertNotNull(chosen);
         assertEquals("Spring Boot", chosen.getCategory());
         assertEquals(DifficultyLevel.INTERMEDIATE, chosen.getDifficultyLevel());
-        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndKeyword(
-                anyString(), any(), anyCollection(), isNull());
+        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndCategory(
+                anyString(), any(), anyCollection(), eq("IoC"));
     }
 
     @Test
@@ -174,7 +174,7 @@ class QuestionBankLevelDifficultyRefactorTest {
         InterviewQuestionBankServiceImpl bankService =
                 new InterviewQuestionBankServiceImpl(questionBankRepository, new ObjectMapper());
 
-        when(questionBankRepository.findByPositionLevelDifficultyAndKeyword(
+        when(questionBankRepository.findByPositionLevelDifficultyAndCategory(
                 anyString(), any(), anyCollection(), any()))
                 .thenReturn(Collections.emptyList());
 
@@ -187,7 +187,7 @@ class QuestionBankLevelDifficultyRefactorTest {
                 Set.of()
         );
 
-        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndKeyword(
+        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndCategory(
                 anyString(), any(), eq(List.of(DifficultyLevel.ADVANCED)), any());
     }
 
@@ -217,6 +217,20 @@ class QuestionBankLevelDifficultyRefactorTest {
                             .filter(q -> q.getTargetLevel() == lvl && diffs.contains(q.getDifficultyLevel()))
                             .filter(q -> kw == null || (q.getCategory() + " " + q.getTags() + " " + q.getQuestion())
                                     .toLowerCase().contains(kw.toLowerCase()))
+                            .toList();
+                });
+    }
+
+    /** Giả lập truy vấn đúng category. */
+    private void stubCategoryRepository(List<InterviewQuestionBank> fixture) {
+        lenient().when(questionBankRepository.findByPositionLevelDifficultyAndCategory(any(), any(), anyCollection(), any()))
+                .thenAnswer(inv -> {
+                    TargetLevel lvl = inv.getArgument(1);
+                    Collection<DifficultyLevel> diffs = inv.getArgument(2);
+                    String category = inv.getArgument(3);
+                    return fixture.stream()
+                            .filter(q -> q.getTargetLevel() == lvl && diffs.contains(q.getDifficultyLevel()))
+                            .filter(q -> q.getCategory().equalsIgnoreCase(category))
                             .toList();
                 });
     }
@@ -300,7 +314,7 @@ class QuestionBankLevelDifficultyRefactorTest {
     void testFindReplacementQuestion_NoFallbackToOtherTargetLevel() {
         InterviewQuestionBankServiceImpl bankService =
                 new InterviewQuestionBankServiceImpl(questionBankRepository, new ObjectMapper());
-        stubBankRepository(List.of(
+        stubCategoryRepository(List.of(
                 bq("Java Memory Model?", "Java", TargetLevel.FRESHER, DifficultyLevel.INTERMEDIATE),
                 bq("JVM JIT?", "Java", TargetLevel.FRESHER, DifficultyLevel.ADVANCED)
         ));
@@ -314,9 +328,9 @@ class QuestionBankLevelDifficultyRefactorTest {
         // Wrapper cũ cũng không fallback sang cấp bậc khác
         assertNull(bankService.findReplacementQuestion("Backend Developer", TargetLevel.INTERN,
                 DifficultyLevel.INTERMEDIATE, "Java", "JVM", Set.of()));
-        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndKeyword(
+        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndCategory(
                 any(), eq(TargetLevel.FRESHER), anyCollection(), any());
-        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndKeyword(
+        verify(questionBankRepository, never()).findByPositionLevelDifficultyAndCategory(
                 any(), any(), argThat(c -> c.contains(DifficultyLevel.ADVANCED)), any());
     }
 
@@ -325,7 +339,7 @@ class QuestionBankLevelDifficultyRefactorTest {
     void testFindReplacementQuestion_FresherUpgradeChain() {
         InterviewQuestionBankServiceImpl bankService =
                 new InterviewQuestionBankServiceImpl(questionBankRepository, new ObjectMapper());
-        stubBankRepository(List.of(
+        stubCategoryRepository(List.of(
                 bq("Spring Bean scope?", "Spring Boot", TargetLevel.FRESHER, DifficultyLevel.INTERMEDIATE)
         ));
 

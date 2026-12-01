@@ -50,6 +50,22 @@ public interface InterviewQuestionBankRepository extends JpaRepository<Interview
     );
 
     /**
+     * Tìm câu hỏi theo vị trí, cấp bậc, tập độ khó và ĐÚNG category (không phân biệt hoa/thường, bỏ khoảng trắng đầu cuối).
+     * Dùng khi tìm câu thay thế/dự phòng để không bị đổi chủ đề.
+     */
+    @Query("SELECT q FROM InterviewQuestionBank q WHERE " +
+           "UPPER(q.targetPositions) LIKE UPPER(CONCAT('%', CAST(:position AS string), '%')) AND " +
+           "q.targetLevel = :targetLevel AND " +
+           "q.difficultyLevel IN :difficulties AND " +
+           "LOWER(TRIM(q.category)) = LOWER(TRIM(CAST(:category AS string)))")
+    List<InterviewQuestionBank> findByPositionLevelDifficultyAndCategory(
+            @Param("position") String position,
+            @Param("targetLevel") TargetLevel targetLevel,
+            @Param("difficulties") Collection<DifficultyLevel> difficulties,
+            @Param("category") String category
+    );
+
+    /**
      * Tìm câu hỏi theo vị trí, không phân biệt cấp bậc (dùng cho tra cứu barem RAG).
      */
     @Query("SELECT q FROM InterviewQuestionBank q WHERE " +

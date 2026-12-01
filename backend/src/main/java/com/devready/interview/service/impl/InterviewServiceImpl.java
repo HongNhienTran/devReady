@@ -429,9 +429,8 @@ public class InterviewServiceImpl implements InterviewService {
                     if (reserve != null && isHarderReplacement(reserve.getDifficultyLevel(), currentDiff, sessionTargetLevel)) {
                         allUsed.add(reserve.getQuestion()); // tránh trùng nhau giữa các reserve
                         DifficultyLevel reserveDiff = reserve.getDifficultyLevel();
-                        String categoryPrefix = !baseCategory.isEmpty()
-                                ? baseCategory
-                                : stripDifficultySuffix(reserve.getCategory());
+                        // Nhãn luôn lấy category thật của câu trong Ngân hàng
+                        String categoryPrefix = stripDifficultySuffix(reserve.getCategory());
                         InterviewQuestion reserveQ = InterviewQuestion.builder()
                                 .session(session)
                                 .content(reserve.getQuestion())

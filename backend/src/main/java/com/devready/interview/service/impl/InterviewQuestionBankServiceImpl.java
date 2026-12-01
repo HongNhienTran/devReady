@@ -135,8 +135,12 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         for (String skill : skills) {
             if (skill.length() < 2)
                 continue;
-            appendShuffled(questionBankRepository.findByPositionLevelDifficultyAndKeyword(
-                    normalizedPos, targetLevel, difficulties, skill), tier, addedIds, tierLimit);
+            // Truy vấn khớp chuỗi con để lọc thô, sau đó chỉ giữ câu có category/tags chứa trọn kỹ năng
+            List<InterviewQuestionBank> matched = questionBankRepository.findByPositionLevelDifficultyAndKeyword(
+                    normalizedPos, targetLevel, difficulties, skill).stream()
+                    .filter(q -> containsWholeTerm(q.getCategory(), skill) || containsWholeTerm(q.getTags(), skill))
+                    .toList();
+            appendShuffled(matched, tier, addedIds, tierLimit);
             if (tier.size() >= tierLimit)
                 return tier;
         }
@@ -260,64 +264,23 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             return null;
         }
 
-        String normalizedPos = normalizePositionKey(position);
         String cleanCategory = category != null ? category.trim() : "";
+        if (cleanCategory.isEmpty()) {
+            return null;
+        }
+        String normalizedPos = normalizePositionKey(position);
         List<String> keywordTokens = parseKeywordTokens(keyword, cleanCategory);
 
-        // Ưu tiên 1: Đúng vị trí + Đúng cấp bậc phiên + Khớp chủ đề (category) qua chuỗi độ khó
-        InterviewQuestionBank byCategory = findInDifficultyChainByTopics(
-                normalizedPos, targetLevel, difficultyChain,
-                cleanCategory.isEmpty() ? Collections.emptyList() : List.of(cleanCategory),
-                preferredModule, excludedQuestions);
-        if (byCategory != null) {
-            return byCategory;
-        }
-
-        // Ưu tiên 2: Đúng vị trí + Đúng cấp bậc phiên + Khớp từ khóa chuyên môn (expectedKeywords)
-        InterviewQuestionBank byKeywords = findInDifficultyChainByTopics(
-                normalizedPos, targetLevel, difficultyChain, keywordTokens, preferredModule, excludedQuestions);
-        if (byKeywords != null) {
-            return byKeywords;
-        }
-
-        // Ưu tiên 3: Đúng vị trí + Đúng cấp bậc phiên (bất kỳ chủ đề cùng vị trí)
         for (DifficultyLevel diff : difficultyChain) {
-            InterviewQuestionBank picked = pickFirstNotExcluded(questionBankRepository
-                    .findByPositionLevelDifficultyAndKeyword(normalizedPos, targetLevel, List.of(diff), null),
-                    preferredModule, excludedQuestions);
+            InterviewQuestionBank picked = pickBestCandidate(questionBankRepository
+                    .findByPositionLevelDifficultyAndCategory(normalizedPos, targetLevel, List.of(diff), cleanCategory),
+                    preferredModule, keywordTokens, excludedQuestions);
             if (picked != null) {
                 return picked;
             }
         }
 
-        // Không fallback sang cấp bậc khác: không có câu phù hợp thì trả về null để caller giữ nguyên câu hiện tại
-        return null;
-    }
-
-    private InterviewQuestionBank findInDifficultyChainByTopics(
-            String normalizedPos,
-            TargetLevel level,
-            List<DifficultyLevel> difficultyChain,
-            List<String> topics,
-            InterviewModule preferredModule,
-            Set<String> excludedQuestions) {
-        if (topics == null || topics.isEmpty()) {
-            return null;
-        }
-        for (DifficultyLevel diff : difficultyChain) {
-            List<DifficultyLevel> singleDiff = List.of(diff);
-            for (String topic : topics) {
-                if (topic == null || topic.isBlank()) {
-                    continue;
-                }
-                InterviewQuestionBank picked = pickFirstNotExcluded(questionBankRepository
-                        .findByPositionLevelDifficultyAndKeyword(normalizedPos, level, singleDiff, topic),
-                        preferredModule, excludedQuestions);
-                if (picked != null) {
-                    return picked;
-                }
-            }
-        }
+        // Không fallback sang cấp bậc hay category khác: trả về null để caller giữ nguyên câu hiện tại
         return null;
     }
 
@@ -367,29 +330,54 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     /**
-     * Bốc ngẫu nhiên một câu chưa dùng; nếu có {@code preferredModule} thì ưu tiên câu cùng module,
-     * không có thì lấy câu chưa dùng bất kỳ trong danh sách (vẫn cùng cấp bậc & độ khó).
+     * Chọn câu chưa dùng tốt nhất trong danh sách (đã cùng cấp bậc, category, độ khó):
+     * ưu tiên cùng {@code preferredModule}, sau đó khớp nhiều từ khóa hơn; bằng điểm thì bốc ngẫu nhiên.
      */
-    private InterviewQuestionBank pickFirstNotExcluded(List<InterviewQuestionBank> source,
-            InterviewModule preferredModule, Set<String> excludedQuestions) {
+    private InterviewQuestionBank pickBestCandidate(List<InterviewQuestionBank> source, InterviewModule preferredModule,
+            List<String> keywordTokens, Set<String> excludedQuestions) {
         if (source == null || source.isEmpty()) {
             return null;
         }
         List<InterviewQuestionBank> copy = new ArrayList<>(source);
         Collections.shuffle(copy);
-        InterviewQuestionBank firstAvailable = null;
+        InterviewQuestionBank best = null;
+        int bestScore = -1;
         for (InterviewQuestionBank q : copy) {
             if (excludedQuestions != null && excludedQuestions.contains(q.getQuestion())) {
                 continue;
             }
-            if (preferredModule == null || classifyQuestionModule(q) == preferredModule) {
-                return q;
-            }
-            if (firstAvailable == null) {
-                firstAvailable = q;
+            int moduleScore = preferredModule != null && classifyQuestionModule(q) == preferredModule ? 1 : 0;
+            // Module luôn nặng hơn tổng điểm từ khóa (tối đa 5 từ khóa)
+            int score = moduleScore * 100 + countKeywordHits(q, keywordTokens);
+            if (score > bestScore) {
+                best = q;
+                bestScore = score;
             }
         }
-        return firstAvailable;
+        return best;
+    }
+
+    private static int countKeywordHits(InterviewQuestionBank q, List<String> keywordTokens) {
+        String text = (q.getTags() != null ? q.getTags() : "") + " " + (q.getQuestion() != null ? q.getQuestion() : "");
+        int hits = 0;
+        for (String token : keywordTokens) {
+            if (containsWholeTerm(text, token)) {
+                hits++;
+            }
+        }
+        return hits;
+    }
+
+    /**
+     * {@code term} xuất hiện trọn vẹn trong {@code text} (không phân biệt hoa/thường), không phải một phần của
+     * từ khác: "Java" không khớp "JavaScript", "SQL" không khớp "NoSQL".
+     */
+    private static boolean containsWholeTerm(String text, String term) {
+        if (text == null || term == null || term.isBlank()) {
+            return false;
+        }
+        return Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(term.trim()) + "(?![\\p{L}\\p{N}])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text).find();
     }
 
     private List<String> parseSkills(String cvSkills, String topic, String position) {
