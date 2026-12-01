@@ -4,6 +4,17 @@ import com.devready.ai.interview.InterviewAiEngine;
 import com.devready.ai.interview.dto.AnswerEvaluationResult;
 import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.service.AiService;
+import com.devready.admin.service.AdminInterviewService;
+import com.devready.admin.service.impl.AdminInterviewServiceImpl;
+import com.devready.candidate.entity.Candidate;
+import com.devready.candidate.repository.CandidateRepository;
+import com.devready.interview.entity.InterviewQuestion;
+import com.devready.interview.entity.InterviewSession;
+import com.devready.interview.enums.InterviewStage;
+import com.devready.interview.enums.InterviewStatus;
+import com.devready.interview.enums.QuestionType;
+import com.devready.interview.repository.InterviewQuestionRepository;
+import com.devready.interview.repository.InterviewSessionRepository;
 import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.TargetLevel;
@@ -54,7 +65,7 @@ import static org.mockito.Mockito.when;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({InterviewServiceImpl.class, InterviewQuestionBankServiceImpl.class, InterviewStateMachine.class,
         InterviewQuestionPlanner.class, PositionCompetencyRegistry.class, QuestionDeduplicator.class,
-        ContextualTransitionServiceImpl.class, InterviewQuestionBankQueryPostgresIT.Config.class})
+        ContextualTransitionServiceImpl.class, AdminInterviewServiceImpl.class, InterviewQuestionBankQueryPostgresIT.Config.class})
 @EnabledIfSystemProperty(named = "it.pg.url", matches = ".+")
 class InterviewQuestionBankQueryPostgresIT {
 
@@ -191,6 +202,148 @@ class InterviewQuestionBankQueryPostgresIT {
         }
         assertEquals("COMPLETED", jdbc.queryForObject(
                 "SELECT status FROM interview_sessions WHERE id = ?", String.class, session.getId()));
+    }
+
+    // ===================== Câu dự phòng (reserve) =====================
+
+    private static final String RESERVE_POSITION = "Zzz Fixture";
+    private static final String RESERVE_POSITION_KEY = "ZZZ_FIXTURE";
+
+    @Autowired
+    private InterviewSessionRepository sessionRepository;
+    @Autowired
+    private InterviewQuestionRepository questionRepository;
+    @Autowired
+    private CandidateRepository candidateRepository;
+    @Autowired
+    private AdminInterviewService adminInterviewService;
+
+    private InterviewSession newSession() {
+        UUID candidateId = UUID.randomUUID();
+        jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+        candidateRepository.saveAndFlush(Candidate.builder().id(candidateId).build());
+        return sessionRepository.saveAndFlush(InterviewSession.builder()
+                .candidateId(candidateId).position(RESERVE_POSITION).level("INTERN")
+                .mode(InterviewMode.TEXT_CHAT).status(InterviewStatus.IN_PROGRESS)
+                .currentStage(InterviewStage.WARM_UP).currentQuestionIndex(0).build());
+    }
+
+    private InterviewQuestion sessionQuestion(InterviewSession session, int order, QuestionType type, String content,
+            DifficultyLevel difficulty, UUID reserveOf) {
+        return questionRepository.saveAndFlush(InterviewQuestion.builder()
+                .session(session).content(content).questionType(type).category("ItQueryCategory")
+                .module("FUNDAMENTALS").difficultyLevel(difficulty).orderIndex(order)
+                .isReserve(reserveOf != null).parentQuestionId(reserveOf).build());
+    }
+
+    private void submit(InterviewSession session, InterviewQuestion question, float answerScore) {
+        score = answerScore;
+        interviewService.submitAnswer(session.getCandidateId(), session.getId(), SubmitAnswerRequest.builder()
+                .questionId(question.getId()).answerText("Câu trả lời kiểm thử của ứng viên.").build());
+        flushAndClear();
+    }
+
+    private long countRows(UUID sessionId, boolean reserve) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM interview_questions WHERE session_id = ? AND is_reserve = ?",
+                Long.class, sessionId, reserve);
+    }
+
+    private String contentOf(InterviewQuestion question) {
+        String content = jdbc.queryForObject("SELECT content FROM interview_questions WHERE id = ?",
+                String.class, question.getId());
+        return content;
+    }
+
+    @Test
+    @DisplayName("L2: câu dự phòng còn nguyên sau warm-up, được dùng để nâng độ khó rồi mới bị xóa")
+    void reserveSurvivesAnswersAndIsUsedForUpgrade() {
+        InterviewSession session = newSession();
+        InterviewQuestion warmUp = sessionQuestion(session, 1, QuestionType.WARM_UP, "Warm-up?", DifficultyLevel.BASIC, null);
+        InterviewQuestion q2 = sessionQuestion(session, 2, QuestionType.TECHNICAL, "Câu kỹ thuật 1?", DifficultyLevel.BASIC, null);
+        InterviewQuestion q3 = sessionQuestion(session, 3, QuestionType.TECHNICAL, "Câu kỹ thuật 2?", DifficultyLevel.BASIC, null);
+        sessionQuestion(session, 3, QuestionType.TECHNICAL, "Câu dự phòng cho câu 2?",
+                DifficultyLevel.INTERMEDIATE, q3.getId());
+        flushAndClear();
+
+        submit(session, warmUp, 75f);
+        assertEquals(1, countRows(session.getId(), true), "Reserve không được bị xóa sau warm-up");
+
+        submit(session, q2, 95f);
+        assertEquals("Câu dự phòng cho câu 2?", contentOf(q3));
+        assertEquals("INTERMEDIATE", jdbc.queryForObject(
+                "SELECT difficulty_level FROM interview_questions WHERE id = ?", String.class, q3.getId()));
+        assertEquals(0, countRows(session.getId(), true), "Reserve đã dùng phải bị xóa");
+        assertEquals(3, countRows(session.getId(), false));
+    }
+
+    @Test
+    @DisplayName("L9: câu đang làm dự phòng cho câu khác không được bốc on-demand (tránh lặp câu)")
+    void onDemandReplacementSkipsOtherReserves() {
+        repository.saveAndFlush(InterviewQuestionBank.builder()
+                .externalId("it-query-" + UUID.randomUUID()).question("[IT-QUERY] Câu trung bình duy nhất?")
+                .category("ItQueryCategory").targetPositions(RESERVE_POSITION_KEY)
+                .targetLevel(TargetLevel.INTERN).difficultyLevel(DifficultyLevel.INTERMEDIATE)
+                .questionType("TECHNICAL").build());
+        InterviewSession session = newSession();
+        InterviewQuestion q1 = sessionQuestion(session, 1, QuestionType.TECHNICAL, "Câu kỹ thuật 1?", DifficultyLevel.BASIC, null);
+        InterviewQuestion q2 = sessionQuestion(session, 2, QuestionType.TECHNICAL, "Câu kỹ thuật 2?", DifficultyLevel.BASIC, null);
+        InterviewQuestion q3 = sessionQuestion(session, 3, QuestionType.TECHNICAL, "Câu kỹ thuật 3?", DifficultyLevel.BASIC, null);
+        sessionQuestion(session, 3, QuestionType.TECHNICAL, "[IT-QUERY] Câu trung bình duy nhất?",
+                DifficultyLevel.INTERMEDIATE, q3.getId());
+        flushAndClear();
+
+        submit(session, q1, 95f); // q2 không có reserve riêng, câu trung bình duy nhất đang được giữ cho q3
+        assertEquals("Câu kỹ thuật 2?", contentOf(q2));
+
+        submit(session, q2, 95f); // đến lượt q3 được dùng đúng reserve của mình
+        assertEquals("[IT-QUERY] Câu trung bình duy nhất?", contentOf(q3));
+    }
+
+    @Test
+    @DisplayName("Câu dự phòng không bị đếm/hiển thị ở phiên, lịch sử ứng viên và trang Admin")
+    void reservesHiddenFromSessionHistoryAndAdmin() {
+        InterviewSession session = newSession();
+        InterviewQuestion q1 = sessionQuestion(session, 1, QuestionType.TECHNICAL, "Câu chính?", DifficultyLevel.BASIC, null);
+        sessionQuestion(session, 1, QuestionType.TECHNICAL, "Câu dự phòng ẩn?", DifficultyLevel.INTERMEDIATE, q1.getId());
+        flushAndClear();
+
+        assertEquals(1, interviewService.getInterviewSession(session.getCandidateId(), session.getId())
+                .getQuestions().size());
+        assertEquals(1, interviewService.getCandidateInterviewHistory(session.getCandidateId())
+                .get(0).getTotalQuestions());
+        assertEquals(1, adminInterviewService.getSessionDetail(session.getId()).getQuestions().size());
+        assertEquals(1, adminInterviewService
+                .getInterviewSessions(null, null, null, org.springframework.data.domain.PageRequest.of(0, 200))
+                .stream().filter(r -> r.getId().equals(session.getId())).findFirst().orElseThrow()
+                .getTotalQuestions());
+    }
+
+    @Test
+    @DisplayName("Cả phiên thật (INTERN, điểm cao): reserve không mất hàng loạt và không câu nào lặp")
+    void wholeSession_reservesKeptAndNoDuplicates() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            UUID candidateId = UUID.randomUUID();
+            jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .position("Mobile Developer").level("INTERN").topic("Kiến thức cốt lõi")
+                    .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            flushAndClear();
+            long reservesAtStart = countRows(session.getId(), true);
+            long swaps = 0;
+            for (InterviewQuestionResponse question : session.getQuestions()) {
+                score = 95f;
+                long before = countRows(session.getId(), true);
+                interviewService.submitAnswer(candidateId, session.getId(), SubmitAnswerRequest.builder()
+                        .questionId(question.getId()).answerText("Câu trả lời kiểm thử.").build());
+                flushAndClear();
+                long used = before - countRows(session.getId(), true);
+                assertTrue(used == 0 || used == 1, "Mỗi câu trả lời dùng tối đa 1 reserve, thực tế mất " + used);
+                swaps += used;
+            }
+            assertEquals(reservesAtStart - swaps, countRows(session.getId(), true));
+            assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) - COUNT(DISTINCT content) FROM interview_questions "
+                    + "WHERE session_id = ?", Long.class, session.getId()));
+        }
     }
 
     /** Mô phỏng ranh giới giữa các request: ghi xuống DB (lộ lỗi SQL/ràng buộc) rồi xóa persistence context. */

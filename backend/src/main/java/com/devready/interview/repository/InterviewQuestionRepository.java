@@ -23,6 +23,7 @@ public interface InterviewQuestionRepository extends JpaRepository<InterviewQues
     @Query("SELECT q FROM InterviewQuestion q WHERE q.session.id = :sessionId AND q.isReserve = true AND LOWER(q.category) LIKE LOWER(CONCAT('%', :category, '%'))")
     List<InterviewQuestion> findReserveBySessionIdAndCategory(@Param("sessionId") UUID sessionId, @Param("category") String category);
 
-    @Query("SELECT q.session.id, COUNT(q) FROM InterviewQuestion q WHERE q.session.id IN :sessionIds GROUP BY q.session.id")
+    /** Đếm số câu hỏi chính của từng phiên (không tính câu dự phòng reserve) */
+    @Query("SELECT q.session.id, COUNT(q) FROM InterviewQuestion q WHERE q.session.id IN :sessionIds AND q.isReserve = false GROUP BY q.session.id")
     List<Object[]> countQuestionsBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);
 }

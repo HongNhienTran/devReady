@@ -68,6 +68,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -690,7 +691,11 @@ public class InterviewServiceImpl implements InterviewService {
                     .orElse(null);
 
             if (nextTechQuestion != null) {
-                Set<String> usedQuestions = allQuestions.stream()
+                // Câu đã dùng gồm cả câu chính lẫn câu đang giữ làm reserve cho câu khác,
+                // để tìm on-demand không bốc trùng một câu sẽ còn được swap vào sau đó
+                Set<String> usedQuestions = Stream.concat(
+                                allQuestions.stream(),
+                                questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId).stream())
                         .map(InterviewQuestion::getContent)
                         .collect(Collectors.toSet());
 
@@ -780,11 +785,9 @@ public class InterviewServiceImpl implements InterviewService {
         int updatedIndex = session.getCurrentQuestionIndex() + 1;
         session.setCurrentQuestionIndex(updatedIndex);
 
+        // Không ghi đè session.getQuestions() bằng danh sách câu chính: collection này bật orphanRemoval,
+        // bỏ câu reserve ra khỏi collection sẽ khiến Hibernate xóa chúng khỏi CSDL.
         List<InterviewQuestion> currentQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
-        if (session.getQuestions() != null) {
-            session.getQuestions().clear();
-            session.getQuestions().addAll(currentQuestions);
-        }
 
         // Tìm câu hỏi chưa trả lời tiếp theo trong phiên
         InterviewQuestion nextUnansweredQuestion = currentQuestions.stream()
