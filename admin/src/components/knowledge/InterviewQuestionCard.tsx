@@ -10,6 +10,10 @@ import {
 import clsx from 'clsx';
 import { AdminQuestionBankItem } from '@/types';
 import { InterleavedCodeRenderer } from './InterleavedCodeRenderer';
+import {
+  formatTargetLevelLabel,
+  formatDifficultyLabel,
+} from './interviewQuestionFormOptions';
 
 interface InterviewQuestionCardProps {
   question: AdminQuestionBankItem;
@@ -41,19 +45,15 @@ const QUESTION_TYPE_LABEL_MAP: Record<string, string> = {
   CODING: 'Coding',
 };
 
-function formatLevelLabel(rawLevel?: string): string {
-  if (!rawLevel || !rawLevel.trim()) return 'Intern';
-  const upper = rawLevel.trim().toUpperCase();
-  if (upper === 'JUNIOR' || upper === 'NÂNG CAO' || upper === 'NANG CAO') {
-    return 'Junior';
+function getDifficultyPillClass(rawDifficulty?: string): string {
+  const upper = (rawDifficulty || '').trim().toUpperCase();
+  if (upper === 'ADVANCED' || upper === 'NÂNG CAO' || upper === 'NANG CAO') {
+    return 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]';
   }
-  if (upper === 'FRESHER' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
-    return 'Fresher';
+  if (upper === 'INTERMEDIATE' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
+    return 'bg-[#FFFBEB] border-[#FDE68A] text-[#D97706]';
   }
-  if (upper === 'INTERN' || upper === 'CƠ BẢN' || upper === 'CO BAN') {
-    return 'Intern';
-  }
-  return rawLevel.trim();
+  return 'bg-[#E6F7EE] border-[#C6EBD7] text-[#1A9354]';
 }
 
 function formatPositionLabel(rawPos: string): string {
@@ -159,8 +159,17 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
               className="h-4 w-[1px] bg-[#CBD8E6] shrink-0"
             />
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7EE] border border-[#C6EBD7] text-[#1A9354] text-[13px] font-semibold leading-none">
-              <span>{formatLevelLabel(q.targetLevel)}</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[13px] font-semibold leading-none">
+              <span>{formatTargetLevelLabel(q.targetLevel)}</span>
+            </span>
+
+            <span
+              className={clsx(
+                'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[13px] font-semibold leading-none',
+                getDifficultyPillClass(q.difficultyLevel)
+              )}
+            >
+              <span>{formatDifficultyLabel(q.difficultyLevel)}</span>
             </span>
           </div>
 

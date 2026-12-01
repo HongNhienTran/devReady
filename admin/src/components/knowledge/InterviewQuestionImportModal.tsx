@@ -10,264 +10,155 @@ import {
   Code2,
   Loader2,
   Trash2,
+  Copy,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import clsx from 'clsx';
 import { Button } from '@/components/ui/Button';
-import { AdminQuestionBankRequest } from '@/types';
 import {
-  CodeExampleItem,
-  normalizeCodeLanguage,
-  normalizeLineEndings,
-  resolveDefaultCodeLanguage,
-} from '@/utils/interleavedCodeUtils';
+  adminQuestionBankService,
+  QuestionBankBatchImportResult,
+  QuestionBankImportRowResult,
+} from '@/services/adminQuestionBankService';
 import { InterleavedCodeRenderer } from './InterleavedCodeRenderer';
+import { formatTargetLevelLabel, formatDifficultyLabel } from './interviewQuestionFormOptions';
+import {
+  EXCEL_TEMPLATE_HEADERS,
+  REQUIRED_VALUE_HEADERS,
+  ParsedExcelQuestionRow,
+  parseInterviewQuestionMatrix,
+} from './interviewQuestionExcelImport';
 
-export const EXCEL_TEMPLATE_HEADERS = [
-  'position',
-  'category',
-  'level',
-  'questionType',
-  'module_hint',
-  'content',
-  'sampleAnswer',
-  'expectedKeywords',
-  'codeSnippet',
-  'source',
-] as const;
-
-interface ParsedExcelQuestionRow {
-  rowNumber: number;
-  position: string;
-  category: string;
-  level: string;
-  questionType: string;
-  module_hint: string;
-  content: string;
-  sampleAnswer: string;
-  expectedKeywords: string;
-  codeExamplesJson: string;
-  codeItems: CodeExampleItem[];
-  source: string;
-  isValid: boolean;
-  isDuplicateInFile: boolean;
-  errors: string[];
-}
+export { EXCEL_TEMPLATE_HEADERS } from './interviewQuestionExcelImport';
 
 interface InterviewQuestionImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  isSubmitting: boolean;
-  onConfirmImport: (
-    questions: AdminQuestionBankRequest[],
-    overwriteDuplicates: boolean
-  ) => Promise<void>;
+  /** Gọi sau khi import xong (để màn hình cha tải lại danh sách). */
+  onImported?: (result: QuestionBankBatchImportResult) => void;
 }
 
-const VALID_POSITIONS = new Set([
-  'BACKEND_DEVELOPER',
-  'FRONTEND_DEVELOPER',
-  'FULLSTACK_DEVELOPER',
-  'MOBILE_DEVELOPER',
-  'DEVOPS_ENGINEER',
-  'AI_ENGINEER',
-  'QA_AUTOMATION',
-  'DATA_ENGINEER',
-]);
+type ImportPhase = 'idle' | 'parsing' | 'validating' | 'preview' | 'importing' | 'done';
+type FilterTab = 'ALL' | 'VALID' | 'DUPLICATE' | 'INVALID';
 
-const VALID_QUESTION_TYPES = new Set([
-  'TECHNICAL',
-  'CODING',
-  'SITUATIONAL',
-  'BEHAVIORAL',
-  'WARM_UP',
-]);
+const getErrorMessage = (err: any, fallback: string) =>
+  err?.message || err?.response?.data?.message || fallback;
 
-/**
- * Xử lý ký tự xuống dòng thực tế bị gõ trực tiếp bên trong chuỗi JSON trong ô Excel (Alt+Enter)
- * để JSON.parse không bị lỗi cú pháp, đồng thời bảo toàn tuyệt đối \n và \t trong code.
- */
-function sanitizeExcelJsonString(raw: string): string {
-  let inString = false;
-  let escaped = false;
-  let out = '';
-
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (inString) {
-      if (escaped) {
-        out += ch;
-        escaped = false;
-        continue;
-      }
-      if (ch === '\\') {
-        out += ch;
-        escaped = true;
-        continue;
-      }
-      if (ch === '"') {
-        out += ch;
-        inString = false;
-        continue;
-      }
-      if (ch === '\r') {
-        continue;
-      }
-      if (ch === '\n') {
-        out += '\\n';
-        continue;
-      }
-      if (ch === '\t') {
-        out += '\\t';
-        continue;
-      }
-      out += ch;
-    } else {
-      if (ch === '"') {
-        inString = true;
-      }
-      out += ch;
-    }
-  }
-  return out;
-}
-
-/**
- * Parse cột codeSnippet trong Excel:
- * - Rỗng -> []
- * - JSON mảng chuẩn [{"id":"code-1","language":"CSHARP","code":"..."}]
- * - JSON object đơn {"id":"code-1","language":"CSHARP","code":"..."}
- */
-function parseExcelCodeSnippetCell(
-  rawCell: string,
-  fallbackLang: string
-): { items: CodeExampleItem[]; json: string; error?: string } {
-  const trimmed = rawCell.trim();
-  if (!trimmed || trimmed === '[]') {
-    return { items: [], json: '[]' };
-  }
-
-  const parseCandidate = (str: string) => {
-    const parsed = JSON.parse(str);
-    const rawList = Array.isArray(parsed) ? parsed : [parsed];
-    const items: CodeExampleItem[] = [];
-
-    rawList.forEach((entry, idx) => {
-      if (!entry || typeof entry !== 'object') {
-        throw new Error(`Phần tử thứ ${idx + 1} trong codeSnippet không phải object hợp lệ.`);
-      }
-      const id =
-        typeof entry.id === 'string' && entry.id.trim()
-          ? entry.id.trim()
-          : `code-${idx + 1}`;
-      const language = normalizeCodeLanguage(
-        entry.language || entry.lang || fallbackLang
-      );
-      const code = normalizeLineEndings(
-        typeof entry.code === 'string' ? entry.code : ''
-      );
-      if (!code.trim()) {
-        throw new Error(`Đoạn code '${id}' đang bị trống nội dung 'code'.`);
-      }
-      items.push({ id, language, code });
-    });
-
-    return {
-      items,
-      json: items.length > 0 ? JSON.stringify(items, null, 2) : '[]',
-    };
-  };
-
-  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-    try {
-      return parseCandidate(trimmed);
-    } catch {
-      try {
-        return parseCandidate(sanitizeExcelJsonString(trimmed));
-      } catch (err: any) {
-        return {
-          items: [],
-          json: '[]',
-          error: `JSON trong cột codeSnippet không hợp lệ (${err?.message || 'sai cú pháp JSON'}).`,
-        };
-      }
-    }
-  }
-
-  // Fallback nếu người dùng dán thẳng code thuần vào ô codeSnippet
-  const single: CodeExampleItem = {
-    id: 'code-1',
-    language: normalizeCodeLanguage(fallbackLang),
-    code: normalizeLineEndings(trimmed),
-  };
-  return {
-    items: [single],
-    json: JSON.stringify([single], null, 2),
-  };
-}
-
-function normalizeHeaderKey(rawHeader: unknown): string {
-  return String(rawHeader ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, '');
-}
+const STATUS_BADGE: Record<string, { label: string; className: string }> = {
+  VALID: { label: 'Hợp lệ', className: 'bg-[#E6F7EE] text-[#1A9354]' },
+  IMPORTED: { label: 'Đã thêm', className: 'bg-[#E6F7EE] text-[#1A9354]' },
+  UPDATED: { label: 'Đã ghi đè', className: 'bg-[#E8F2FC] text-[#0D477A]' },
+  DUPLICATE_IN_DB: { label: 'Trùng CSDL', className: 'bg-[#FFF5D6] text-[#9A6B00]' },
+  SKIPPED_DUPLICATE: { label: 'Bỏ qua (trùng)', className: 'bg-[#FFF5D6] text-[#9A6B00]' },
+  INVALID: { label: 'Lỗi', className: 'bg-[#FEE2E2] text-[#DC4C4C]' },
+};
 
 export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModalProps> = ({
   isOpen,
   onClose,
-  isSubmitting,
-  onConfirmImport,
+  onImported,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [phase, setPhase] = useState<ImportPhase>('idle');
   const [fileName, setFileName] = useState<string | null>(null);
+  const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<ParsedExcelQuestionRow[]>([]);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [isParsing, setIsParsing] = useState(false);
+  const [fileErrors, setFileErrors] = useState<string[]>([]);
+  const [validation, setValidation] = useState<QuestionBankBatchImportResult | null>(null);
+  const [importResult, setImportResult] = useState<QuestionBankBatchImportResult | null>(null);
   const [overwriteDuplicates, setOverwriteDuplicates] = useState(false);
-  const [activeFilterTab, setActiveFilterTab] = useState<'ALL' | 'VALID' | 'INVALID'>('ALL');
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [activeFilterTab, setActiveFilterTab] = useState<FilterTab>('ALL');
   const [previewRowNumber, setPreviewRowNumber] = useState<number | null>(null);
 
-  const validRows = useMemo(() => rows.filter((r) => r.isValid), [rows]);
-  const invalidRows = useMemo(() => rows.filter((r) => !r.isValid), [rows]);
-
-  const displayedRows = useMemo(() => {
-    if (activeFilterTab === 'VALID') return validRows;
-    if (activeFilterTab === 'INVALID') return invalidRows;
-    return rows;
-  }, [rows, validRows, invalidRows, activeFilterTab]);
+  const isBusy = phase === 'parsing' || phase === 'validating' || phase === 'importing';
 
   const resetModalState = useCallback(() => {
+    setPhase('idle');
     setFileName(null);
+    setHeaders([]);
     setRows([]);
-    setFileError(null);
+    setFileErrors([]);
+    setValidation(null);
+    setImportResult(null);
+    setOverwriteDuplicates(false);
+    setIsConfirming(false);
     setPreviewRowNumber(null);
     setActiveFilterTab('ALL');
-    setOverwriteDuplicates(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   }, []);
 
-  // Tự động xóa sạch file cũ mỗi khi đóng modal (kể cả khi đóng sau khi import thành công)
   useEffect(() => {
     if (!isOpen) {
       resetModalState();
     }
   }, [isOpen, resetModalState]);
 
+  /** Kết quả theo dòng: sau khi import thì ưu tiên kết quả import, trước đó là kết quả kiểm tra */
+  const rowResultByNumber = useMemo(() => {
+    const source = importResult ?? validation;
+    const map = new Map<number, QuestionBankImportRowResult>();
+    source?.rows?.forEach((r) => map.set(r.rowNumber, r));
+    return map;
+  }, [validation, importResult]);
+
+  const statusOf = useCallback(
+    (rowNumber: number) => rowResultByNumber.get(rowNumber)?.status,
+    [rowResultByNumber]
+  );
+
+  const displayedRows = useMemo(() => {
+    return rows.filter((row) => {
+      const status = statusOf(row.rowNumber);
+      if (activeFilterTab === 'VALID') return status === 'VALID' || status === 'IMPORTED' || status === 'UPDATED';
+      if (activeFilterTab === 'DUPLICATE') return status === 'DUPLICATE_IN_DB' || status === 'SKIPPED_DUPLICATE';
+      if (activeFilterTab === 'INVALID') return status === 'INVALID';
+      return true;
+    });
+  }, [rows, activeFilterTab, statusOf]);
+
+  const importableCount = validation
+    ? validation.validCount + (overwriteDuplicates ? validation.duplicateInDbCount : 0)
+    : 0;
+
+  const runServerValidation = useCallback(
+    async (parsedHeaders: string[], parsedRows: ParsedExcelQuestionRow[], overwrite: boolean) => {
+      setPhase('validating');
+      setIsConfirming(false);
+      try {
+        const res = await adminQuestionBankService.validateBatch({
+          headers: parsedHeaders,
+          questions: parsedRows.map((r) => r.payload),
+          overwriteDuplicates: overwrite,
+        });
+        const result = res.data;
+        if (!result) {
+          throw new Error('Máy chủ không trả về kết quả kiểm tra.');
+        }
+        setValidation(result);
+        setFileErrors(result.headerErrors || []);
+        setPhase('preview');
+      } catch (err: any) {
+        setValidation(null);
+        setFileErrors([getErrorMessage(err, 'Không thể kiểm tra dữ liệu trên máy chủ. Vui lòng thử lại.')]);
+        setPhase('preview');
+      }
+    },
+    []
+  );
+
   if (!isOpen) return null;
 
   const handleClose = () => {
-    if (isSubmitting) return;
+    if (isBusy) return;
     resetModalState();
     onClose();
   };
 
-  /**
-   * Tải xuống file Excel mẫu (.xlsx) với đúng 10 cột chuẩn và 2 dòng mẫu C#
-   */
+  /** Tải xuống file Excel mẫu (.xlsx) đúng 11 cột chuẩn */
   const handleDownloadSampleExcel = () => {
     const sampleRows = [
       [...EXCEL_TEMPLATE_HEADERS],
@@ -275,6 +166,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
         'BACKEND_DEVELOPER',
         'C#',
         'INTERN',
+        'BASIC',
         'TECHNICAL',
         'FUNDAMENTALS',
         'Value type và reference type khác nhau như thế nào trong C#? Hãy nêu rõ cách lưu trữ trên bộ nhớ và hành vi khi gán biến.',
@@ -286,7 +178,8 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
       [
         'BACKEND_DEVELOPER',
         'C#',
-        'INTERN',
+        'FRESHER',
+        'INTERMEDIATE',
         'TECHNICAL',
         'FUNDAMENTALS',
         'Nullable type trong C# là gì, hoạt động như thế nào và khi nào nên sử dụng?',
@@ -301,7 +194,8 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
     ws['!cols'] = [
       { wch: 22 }, // position
       { wch: 15 }, // category
-      { wch: 12 }, // level
+      { wch: 14 }, // targetLevel
+      { wch: 16 }, // difficultyLevel
       { wch: 15 }, // questionType
       { wch: 18 }, // module_hint
       { wch: 46 }, // content
@@ -316,272 +210,150 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
     XLSX.writeFile(wb, 'interview_questions_template.xlsx');
   };
 
-  const parseWorkbookMatrix = (matrix: unknown[][]) => {
-    if (!matrix || matrix.length < 2) {
-      setFileError('File Excel trống hoặc chưa có dòng dữ liệu câu hỏi nào.');
-      setRows([]);
-      return;
-    }
-
-    const headerRow = matrix[0] || [];
-    const headerIndexMap: Record<string, number> = {};
-    headerRow.forEach((cell, idx) => {
-      const normalized = normalizeHeaderKey(cell);
-      if (normalized && headerIndexMap[normalized] === undefined) {
-        headerIndexMap[normalized] = idx;
-      }
-    });
-
-    const getColIndex = (...aliases: string[]): number => {
-      for (const alias of aliases) {
-        const key = normalizeHeaderKey(alias);
-        if (headerIndexMap[key] !== undefined) {
-          return headerIndexMap[key];
-        }
-      }
-      return -1;
-    };
-
-    const colPosition = getColIndex('position', 'targetPositions', 'target_positions');
-    const colCategory = getColIndex('category');
-    const colLevel = getColIndex('level', 'targetLevel', 'target_level');
-    const colQuestionType = getColIndex('questionType', 'question_type', 'type');
-    const colModuleHint = getColIndex('module_hint', 'moduleHint', 'module');
-    const colContent = getColIndex('content', 'question');
-    const colSampleAnswer = getColIndex('sampleAnswer', 'sample_answer', 'answerDetail');
-    const colExpectedKeywords = getColIndex('expectedKeywords', 'expected_keywords', 'tags');
-    const colCodeSnippet = getColIndex('codeSnippet', 'code_snippet', 'codeExamples');
-    const colSource = getColIndex('source', 'references');
-
-    const missingHeaders: string[] = [];
-    if (colPosition < 0) missingHeaders.push('position');
-    if (colCategory < 0) missingHeaders.push('category');
-    if (colLevel < 0) missingHeaders.push('level');
-    if (colQuestionType < 0) missingHeaders.push('questionType');
-    if (colContent < 0) missingHeaders.push('content');
-
-    if (missingHeaders.length > 0) {
-      setFileError(
-        `Thiếu cột bắt buộc trên dòng tiêu đề (dòng 1): ${missingHeaders.join(', ')}. Vui lòng kiểm tra tên cột hoặc tải file Excel mẫu.`
-      );
-      setRows([]);
-      return;
-    }
-
-    const getCell = (row: unknown[], colIdx: number): string => {
-      if (colIdx < 0 || colIdx >= row.length) return '';
-      const val = row[colIdx];
-      return val === null || val === undefined ? '' : String(val);
-    };
-
-    const parsedList: ParsedExcelQuestionRow[] = [];
-    const seenQuestions = new Map<string, number>();
-
-    matrix.slice(1).forEach((rawRow, idx) => {
-      const excelRowNumber = idx + 2;
-      if (!rawRow || rawRow.every((c) => c === null || c === undefined || String(c).trim() === '')) {
-        return;
-      }
-
-      const rowErrors: string[] = [];
-
-      // 1. position
-      const rawPosition = getCell(rawRow, colPosition).trim();
-      const posList = rawPosition
-        .split(',')
-        .map((p) => p.trim().toUpperCase())
-        .filter(Boolean);
-
-      if (posList.length === 0) {
-        rowErrors.push('Thiếu position (VD: BACKEND_DEVELOPER).');
-      } else {
-        const invalidPos = posList.filter((p) => !VALID_POSITIONS.has(p));
-        if (invalidPos.length > 0) {
-          rowErrors.push(`Giá trị position không hợp lệ: ${invalidPos.join(', ')}.`);
-        }
-      }
-      const normalizedPosition = posList.join(',');
-
-      // 2. category
-      const category = getCell(rawRow, colCategory).trim();
-      if (!category) {
-        rowErrors.push('Thiếu category (VD: C#, Java Core, JavaScript).');
-      }
-
-      // 3. level (chấp nhận INTERN / FRESHER / JUNIOR, hỗ trợ chuẩn hóa CƠ BẢN / TRUNG BÌNH / NÂNG CAO)
-      const rawLevel = getCell(rawRow, colLevel).trim().toUpperCase();
-      let normalizedLevel = '';
-      if (rawLevel === 'INTERN' || rawLevel === 'CƠ BẢN' || rawLevel === 'CO BAN') {
-        normalizedLevel = 'INTERN';
-      } else if (
-        rawLevel === 'FRESHER' ||
-        rawLevel === 'TRUNG BÌNH' ||
-        rawLevel === 'TRUNG BINH'
-      ) {
-        normalizedLevel = 'FRESHER';
-      } else if (
-        rawLevel === 'JUNIOR' ||
-        rawLevel === 'NÂNG CAO' ||
-        rawLevel === 'NANG CAO'
-      ) {
-        normalizedLevel = 'JUNIOR';
-      } else if (!rawLevel) {
-        rowErrors.push('Thiếu level (chỉ nhận INTERN, FRESHER hoặc JUNIOR).');
-      } else {
-        rowErrors.push(`Level '${rawLevel}' không hợp lệ (chỉ nhận INTERN, FRESHER hoặc JUNIOR).`);
-      }
-
-      // 4. questionType
-      const rawType = getCell(rawRow, colQuestionType).trim().toUpperCase();
-      const normalizedType = rawType || 'TECHNICAL';
-      if (!VALID_QUESTION_TYPES.has(normalizedType)) {
-        rowErrors.push(
-          `questionType '${rawType}' không hợp lệ (nhận TECHNICAL, CODING, SITUATIONAL, BEHAVIORAL, WARM_UP).`
-        );
-      }
-
-      // 5. module_hint
-      const moduleHint = getCell(rawRow, colModuleHint).trim();
-
-      // 6. content & sampleAnswer
-      const content = normalizeLineEndings(getCell(rawRow, colContent)).trim();
-      if (!content) {
-        rowErrors.push('Thiếu nội dung câu hỏi (content).');
-      }
-
-      let sampleAnswer = normalizeLineEndings(getCell(rawRow, colSampleAnswer)).trim();
-      const expectedKeywords = getCell(rawRow, colExpectedKeywords).trim();
-      const source = getCell(rawRow, colSource).trim();
-
-      // 7. codeSnippet & kiểm tra chéo marker {{code:code-id}}
-      const fallbackLang = resolveDefaultCodeLanguage('', category);
-      const rawCodeCell = getCell(rawRow, colCodeSnippet);
-      const parsedCode = parseExcelCodeSnippetCell(rawCodeCell, fallbackLang);
-
-      if (parsedCode.error) {
-        rowErrors.push(parsedCode.error);
-      }
-
-      // Nếu có đoạn code đơn thuần mà chưa đặt marker {{code:...}} trong content/sampleAnswer, tự gắn vào cuối sampleAnswer
-      if (
-        parsedCode.items.length > 0 &&
-        !/\{\{code:[a-zA-Z0-9_-]+\}\}/.test(content) &&
-        !/\{\{code:[a-zA-Z0-9_-]+\}\}/.test(sampleAnswer)
-      ) {
-        const autoMarkers = parsedCode.items.map((item) => `{{code:${item.id}}}`).join('\n\n');
-        sampleAnswer = sampleAnswer ? `${sampleAnswer}\n\n${autoMarkers}` : autoMarkers;
-      }
-
-      // Kiểm tra mọi marker {{code:...}} xuất hiện trong content và sampleAnswer đều tồn tại trong codeSnippet
-      const validIds = new Set(parsedCode.items.map((i) => i.id));
-      const allMarkers = [
-        ...Array.from(content.matchAll(/\{\{code:([a-zA-Z0-9_-]+)\}\}/g)),
-        ...Array.from(sampleAnswer.matchAll(/\{\{code:([a-zA-Z0-9_-]+)\}\}/g)),
-      ].map((m) => m[1]);
-
-      const missingIds = Array.from(new Set(allMarkers.filter((id) => !validIds.has(id))));
-      if (missingIds.length > 0) {
-        rowErrors.push(
-          `Marker ${missingIds.map((id) => `{{code:${id}}}`).join(', ')} xuất hiện trong văn bản nhưng chưa khai báo trong cột codeSnippet.`
-        );
-      }
-
-      // 8. Kiểm tra trùng lặp nội dung câu hỏi ngay trong cùng file Excel
-      let isDuplicateInFile = false;
-      if (content) {
-        const dedupKey = content.toLowerCase();
-        const firstSeenRow = seenQuestions.get(dedupKey);
-        if (firstSeenRow !== undefined) {
-          isDuplicateInFile = true;
-          rowErrors.push(`Trùng nội dung câu hỏi với dòng ${firstSeenRow} trong cùng file.`);
-        } else {
-          seenQuestions.set(dedupKey, excelRowNumber);
-        }
-      }
-
-      parsedList.push({
-        rowNumber: excelRowNumber,
-        position: normalizedPosition,
-        category,
-        level: normalizedLevel || rawLevel,
-        questionType: normalizedType,
-        module_hint: moduleHint,
-        content,
-        sampleAnswer,
-        expectedKeywords,
-        codeExamplesJson: parsedCode.json,
-        codeItems: parsedCode.items,
-        source,
-        isValid: rowErrors.length === 0,
-        isDuplicateInFile,
-        errors: rowErrors,
-      });
-    });
-
-    if (parsedList.length === 0) {
-      setFileError('Không tìm thấy dòng dữ liệu nào bên dưới dòng tiêu đề.');
-      setRows([]);
-      return;
-    }
-
-    setFileError(null);
-    setRows(parsedList);
-  };
-
   const handleFileSelected = async (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!ext || !['xlsx', 'xls', 'csv'].includes(ext)) {
-      setFileError('Vui lòng chọn file định dạng .xlsx, .xls hoặc .csv.');
+      setFileErrors(['Vui lòng chọn file định dạng .xlsx, .xls hoặc .csv.']);
       return;
     }
 
-    setIsParsing(true);
+    resetModalState();
+    setPhase('parsing');
     setFileName(file.name);
-    setFileError(null);
-    setPreviewRowNumber(null);
 
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
       const firstSheetName = workbook.SheetNames[0];
-      if (!firstSheetName) {
-        setFileError('File Excel không có sheet dữ liệu nào.');
-        setRows([]);
+      const sheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
+      if (!sheet || !sheet['!ref']) {
+        setFileErrors(['File Excel không có sheet dữ liệu nào.']);
+        setPhase('idle');
         return;
       }
-      const sheet = workbook.Sheets[firstSheetName];
+      const firstRowNumber = XLSX.utils.decode_range(sheet['!ref']).s.r + 1;
       const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
         header: 1,
         defval: '',
         raw: false,
+        blankrows: true,
       });
-      parseWorkbookMatrix(matrix);
+
+      const parsed = parseInterviewQuestionMatrix(matrix, firstRowNumber);
+      if (parsed.headerErrors.length > 0) {
+        setFileErrors(parsed.headerErrors);
+        setPhase('idle');
+        return;
+      }
+      if (parsed.rows.length === 0) {
+        setFileErrors(['Không tìm thấy dòng dữ liệu nào bên dưới dòng tiêu đề.']);
+        setPhase('idle');
+        return;
+      }
+
+      setHeaders(parsed.headers);
+      setRows(parsed.rows);
+      await runServerValidation(parsed.headers, parsed.rows, false);
     } catch (err: any) {
-      setFileError(err?.message || 'Không thể đọc file Excel. Vui lòng kiểm tra lại định dạng file.');
+      setFileErrors([getErrorMessage(err, 'Không thể đọc file Excel. Vui lòng kiểm tra lại định dạng file.')]);
       setRows([]);
-    } finally {
-      setIsParsing(false);
+      setPhase('idle');
     }
   };
 
-  const handleConfirm = async () => {
-    if (validRows.length === 0 || isSubmitting) return;
-
-    const payloads: AdminQuestionBankRequest[] = validRows.map((row) => ({
-      question: row.content,
-      answerDetail: row.sampleAnswer || undefined,
-      codeExamples: row.codeExamplesJson,
-      category: row.category,
-      tags: row.expectedKeywords || undefined,
-      targetPositions: row.position,
-      targetLevel: row.level,
-      questionType: row.questionType,
-      source: row.source || undefined,
-    }));
-
-    await onConfirmImport(payloads, overwriteDuplicates);
-    resetModalState();
+  const handleToggleOverwrite = async (checked: boolean) => {
+    setOverwriteDuplicates(checked);
+    if (rows.length > 0 && phase === 'preview') {
+      await runServerValidation(headers, rows, checked);
+    }
   };
+
+  const handleConfirmImport = async () => {
+    if (importableCount === 0 || isBusy) return;
+    setPhase('importing');
+    try {
+      const res = await adminQuestionBankService.importBatch({
+        headers,
+        questions: rows.map((r) => r.payload),
+        overwriteDuplicates,
+      });
+      const result = res.data;
+      if (!result) {
+        throw new Error('Máy chủ không trả về kết quả import.');
+      }
+      setImportResult(result);
+      setFileErrors(result.headerErrors || []);
+      setActiveFilterTab(result.failedCount > 0 ? 'INVALID' : 'ALL');
+      setPhase('done');
+      onImported?.(result);
+    } catch (err: any) {
+      setFileErrors([getErrorMessage(err, 'Import thất bại, chưa có câu hỏi nào được lưu. Vui lòng thử lại.')]);
+      setPhase('preview');
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const handleCopyErrors = () => {
+    const source = importResult ?? validation;
+    if (!source) return;
+    const lines = source.rows
+      .filter((r) => r.errors.length > 0)
+      .flatMap((r) => r.errors.map((e) => `Dòng ${r.rowNumber}\t${e.column ?? '(cả dòng)'}\t${e.message}`));
+    void navigator.clipboard?.writeText(lines.join('\n'));
+  };
+
+  const counts = validation
+    ? {
+        total: validation.totalReceived,
+        valid: validation.validCount,
+        duplicate: validation.duplicateInDbCount,
+        invalid: validation.invalidCount,
+      }
+    : null;
+
+  const renderSummary = () => {
+    if (phase === 'done' && importResult) {
+      return (
+        <div className="rounded-[14px] bg-[#FFFFFF] border-[1.5px] border-[#1A9354]/50 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#152B43]">
+            <CheckCircle2 className="w-5 h-5 text-[#1A9354]" />
+            <span>Import hoàn tất — {fileName}</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <SummaryTile label="Thêm mới thành công" value={importResult.importedCount} tone="green" />
+            <SummaryTile label="Ghi đè" value={importResult.updatedCount} tone="blue" />
+            <SummaryTile label="Bỏ qua (trùng CSDL)" value={importResult.skippedCount} tone="amber" />
+            <SummaryTile label="Thất bại (dòng lỗi)" value={importResult.failedCount} tone="red" />
+          </div>
+        </div>
+      );
+    }
+
+    if (!counts) return null;
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <SummaryTile label="Tổng số dòng" value={counts.total} tone="slate" />
+        <SummaryTile label="Hợp lệ (sẽ thêm mới)" value={counts.valid} tone="green" />
+        <SummaryTile
+          label={overwriteDuplicates ? 'Trùng CSDL (sẽ ghi đè)' : 'Trùng CSDL (sẽ bỏ qua)'}
+          value={counts.duplicate}
+          tone="amber"
+        />
+        <SummaryTile label="Không hợp lệ" value={counts.invalid} tone="red" />
+      </div>
+    );
+  };
+
+  const hasRows = rows.length > 0;
+  const tabCount = (tab: FilterTab) =>
+    rows.filter((r) => {
+      const s = statusOf(r.rowNumber);
+      if (tab === 'VALID') return s === 'VALID' || s === 'IMPORTED' || s === 'UPDATED';
+      if (tab === 'DUPLICATE') return s === 'DUPLICATE_IN_DB' || s === 'SKIPPED_DUPLICATE';
+      if (tab === 'INVALID') return s === 'INVALID';
+      return true;
+    }).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F1F33]/55 backdrop-blur-xs animate-fadeIn">
@@ -592,11 +364,9 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
             <div className="w-10 h-10 rounded-[12px] bg-[#1769AA] text-[#FFFFFF] flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-5 h-5" strokeWidth={2} />
             </div>
-            <div>
-              <h3 className="text-[18px] font-bold text-[#152B43]">
-                Import Hàng Loạt Câu Hỏi Phỏng Vấn (Excel)
-              </h3>
-            </div>
+            <h3 className="text-[18px] font-bold text-[#152B43]">
+              Import Hàng Loạt Câu Hỏi Phỏng Vấn (Excel)
+            </h3>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -612,7 +382,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
             <button
               type="button"
               onClick={handleClose}
-              disabled={isSubmitting}
+              disabled={isBusy}
               aria-label="Đóng"
               className="p-2 rounded-lg text-[#40566D] hover:text-[#152B43] hover:bg-[#D8E8F8] transition cursor-pointer"
             >
@@ -623,16 +393,15 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5 bg-[#F5F9FD]">
-          {/* Upload Dropzone */}
-          {rows.length === 0 ? (
+          {!hasRows ? (
             <div className="space-y-4">
               <div
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !isBusy && fileInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
                   const dropped = e.dataTransfer.files?.[0];
-                  if (dropped) handleFileSelected(dropped);
+                  if (dropped && !isBusy) handleFileSelected(dropped);
                 }}
                 className="rounded-[16px] border-2 border-dashed border-[#7AA6CC] hover:border-[#1769AA] bg-[#FFFFFF] hover:bg-[#FBFDFF] p-10 text-center cursor-pointer transition space-y-3"
               >
@@ -648,7 +417,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                 />
 
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E8F2FC] text-[#1769AA] flex items-center justify-center">
-                  {isParsing ? (
+                  {isBusy ? (
                     <Loader2 className="w-7 h-7 animate-spin" />
                   ) : (
                     <Upload className="w-7 h-7" strokeWidth={2} />
@@ -657,12 +426,17 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
 
                 <div>
                   <p className="text-[15px] font-bold text-[#152B43]">
-                    {isParsing
-                      ? 'Đang phân tích dữ liệu file Excel...'
+                    {phase === 'parsing'
+                      ? 'Đang đọc file Excel...'
                       : 'Kéo thả file Excel vào đây hoặc bấm để chọn file'}
                   </p>
                   <p className="text-xs text-[#55697E] mt-1">
                     Chấp nhận file <strong>.xlsx</strong>, <strong>.xls</strong>, <strong>.csv</strong>
+                    {fileName && phase === 'idle' && (
+                      <>
+                        {' '}• File vừa chọn: <strong>{fileName}</strong>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -670,11 +444,11 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
               {/* Schema Guide Box */}
               <div className="rounded-[14px] bg-[#FFFFFF] border border-[#D8E5F1] p-4 space-y-2.5">
                 <div className="text-xs font-bold text-[#152B43]">
-                  Cấu trúc 10 cột dòng tiêu đề (Row 1) trong file Excel:
+                  Dòng tiêu đề (dòng 1) phải có đúng 11 cột sau (thứ tự tùy ý, không chấp nhận tên cột khác):
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {EXCEL_TEMPLATE_HEADERS.map((col) => {
-                    const isReq = ['position', 'category', 'level', 'questionType', 'content'].includes(col);
+                    const isReq = REQUIRED_VALUE_HEADERS.includes(col);
                     return (
                       <span
                         key={col}
@@ -692,10 +466,25 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                   })}
                 </div>
                 <p className="text-xs text-[#55697E] leading-relaxed">
-                  • <strong>level</strong>: <code className="font-mono">INTERN</code>, <code className="font-mono">FRESHER</code> hoặc <code className="font-mono">JUNIOR</code> •{' '}
-                  <strong>codeSnippet</strong>: để trống nếu không có code, hoặc chuỗi JSON mảng{' '}
-                  <code className="font-mono text-[#1769AA]">{`[{"id":"code-1","language":"CSHARP","code":"..."}]`}</code> khớp với vị trí{' '}
-                  <code className="font-mono text-[#1769AA]">{`{{code:code-1}}`}</code> trong <code className="font-mono">sampleAnswer</code> / <code className="font-mono">content</code>.
+                  <span className="text-[#DC4C4C]">*</span> bắt buộc nhập giá trị; các cột còn lại bắt buộc
+                  có tiêu đề nhưng có thể để trống. • <strong>position</strong>: một hoặc nhiều giá trị, cách nhau
+                  bởi dấu phẩy (VD: <code className="font-mono">BACKEND_DEVELOPER</code>) •{' '}
+                  <strong>targetLevel</strong>: <code className="font-mono">INTERN</code> |{' '}
+                  <code className="font-mono">FRESHER</code> • <strong>difficultyLevel</strong>:{' '}
+                  <code className="font-mono">BASIC</code> | <code className="font-mono">INTERMEDIATE</code> |{' '}
+                  <code className="font-mono">ADVANCED</code> • <strong>questionType</strong>:{' '}
+                  <code className="font-mono">TECHNICAL</code> | <code className="font-mono">CODING</code> |{' '}
+                  <code className="font-mono">SITUATIONAL</code> | <code className="font-mono">BEHAVIORAL</code> |{' '}
+                  <code className="font-mono">WARM_UP</code> • <strong>module_hint</strong>:{' '}
+                  <code className="font-mono">FUNDAMENTALS</code>, <code className="font-mono">PROBLEM_SOLVING</code>,{' '}
+                  <code className="font-mono">CODE_READING</code>, <code className="font-mono">DEBUGGING</code>,{' '}
+                  <code className="font-mono">CODING</code>, <code className="font-mono">TESTING</code>,{' '}
+                  <code className="font-mono">PROJECT_EXPERIENCE</code>,{' '}
+                  <code className="font-mono">LEARNING_OWNERSHIP</code> • <strong>codeSnippet</strong>: để trống
+                  hoặc mảng JSON{' '}
+                  <code className="font-mono text-[#1769AA]">{`[{"id":"code-1","language":"CSHARP","code":"..."}]`}</code>{' '}
+                  khớp marker <code className="font-mono text-[#1769AA]">{`{{code:code-1}}`}</code> trong{' '}
+                  <code className="font-mono">content</code> / <code className="font-mono">sampleAnswer</code>.
                 </p>
               </div>
             </div>
@@ -708,67 +497,67 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#152B43] truncate">{fileName}</p>
                     <p className="text-xs text-[#55697E]">
-                      Tổng cộng <strong>{rows.length}</strong> dòng •{' '}
-                      <strong className="text-[#1A9354]">{validRows.length} hợp lệ</strong> •{' '}
-                      <strong className="text-[#DC4C4C]">{invalidRows.length} lỗi</strong>
+                      {phase === 'validating'
+                        ? 'Máy chủ đang kiểm tra cấu trúc & dữ liệu từng dòng...'
+                        : phase === 'importing'
+                          ? 'Đang import vào CSDL...'
+                          : `${rows.length} dòng dữ liệu`}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  {/* Filter Tabs */}
                   <div className="inline-flex rounded-lg border border-[#CBD8E6] bg-[#F5F9FD] p-0.5 text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setActiveFilterTab('ALL')}
-                      className={clsx(
-                        'px-3 py-1 rounded-md transition cursor-pointer',
-                        activeFilterTab === 'ALL'
-                          ? 'bg-[#1769AA] text-[#FFFFFF]'
-                          : 'text-[#40566D] hover:text-[#152B43]'
-                      )}
-                    >
-                      Tất cả ({rows.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveFilterTab('VALID')}
-                      className={clsx(
-                        'px-3 py-1 rounded-md transition cursor-pointer',
-                        activeFilterTab === 'VALID'
-                          ? 'bg-[#1A9354] text-[#FFFFFF]'
-                          : 'text-[#40566D] hover:text-[#152B43]'
-                      )}
-                    >
-                      Hợp lệ ({validRows.length})
-                    </button>
-                    {invalidRows.length > 0 && (
+                    {(
+                      [
+                        ['ALL', 'Tất cả', 'bg-[#1769AA]'],
+                        ['VALID', 'Hợp lệ', 'bg-[#1A9354]'],
+                        ['DUPLICATE', 'Trùng CSDL', 'bg-[#B7851A]'],
+                        ['INVALID', 'Lỗi', 'bg-[#DC4C4C]'],
+                      ] as [FilterTab, string, string][]
+                    ).map(([tab, label, activeBg]) => (
                       <button
+                        key={tab}
                         type="button"
-                        onClick={() => setActiveFilterTab('INVALID')}
+                        onClick={() => setActiveFilterTab(tab)}
                         className={clsx(
                           'px-3 py-1 rounded-md transition cursor-pointer',
-                          activeFilterTab === 'INVALID'
-                            ? 'bg-[#DC4C4C] text-[#FFFFFF]'
-                            : 'text-[#DC4C4C] hover:bg-[#FEF2F2]'
+                          activeFilterTab === tab
+                            ? `${activeBg} text-[#FFFFFF]`
+                            : 'text-[#40566D] hover:text-[#152B43]'
                         )}
                       >
-                        Lỗi ({invalidRows.length})
+                        {label} ({tabCount(tab)})
                       </button>
-                    )}
+                    ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={resetModalState}
-                    disabled={isSubmitting}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E5F1] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-xs font-semibold text-[#DC4C4C] transition cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Chọn file khác</span>
-                  </button>
+                  {(validation?.invalidCount || importResult?.failedCount) ? (
+                    <button
+                      type="button"
+                      onClick={handleCopyErrors}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E5F1] bg-[#FFFFFF] hover:bg-[#F5F9FD] text-xs font-semibold text-[#40566D] transition cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Sao chép danh sách lỗi</span>
+                    </button>
+                  ) : null}
+
+                  {phase !== 'done' && (
+                    <button
+                      type="button"
+                      onClick={resetModalState}
+                      disabled={isBusy}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E5F1] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-xs font-semibold text-[#DC4C4C] transition cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Chọn file khác</span>
+                    </button>
+                  )}
                 </div>
               </div>
+
+              {renderSummary()}
 
               {/* Preview Table */}
               <div className="rounded-[14px] bg-[#FFFFFF] border border-[#CBD8E6] overflow-hidden">
@@ -778,66 +567,92 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                       <tr>
                         <th className="py-2.5 px-3 font-semibold w-14">Dòng</th>
                         <th className="py-2.5 px-3 font-semibold w-28">Trạng thái</th>
-                        <th className="py-2.5 px-3 font-semibold w-36">Vị trí / Level</th>
-                        <th className="py-2.5 px-3 font-semibold w-28">Danh mục</th>
-                        <th className="py-2.5 px-3 font-semibold min-w-[260px]">Nội dung câu hỏi</th>
-                        <th className="py-2.5 px-3 font-semibold w-24 text-center">Code</th>
+                        <th className="py-2.5 px-3 font-semibold w-44">Vị trí / Cấp bậc & Độ khó</th>
+                        <th className="py-2.5 px-3 font-semibold w-28">Danh mục / Loại</th>
+                        <th className="py-2.5 px-3 font-semibold min-w-[260px]">Nội dung câu hỏi & lỗi</th>
+                        <th className="py-2.5 px-3 font-semibold w-20 text-center">Code</th>
                         <th className="py-2.5 px-3 font-semibold w-24 text-center">Xem thử</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EBF1F7]">
                       {displayedRows.map((row) => {
+                        const result = rowResultByNumber.get(row.rowNumber);
+                        const status = result?.status;
+                        const badge = status ? STATUS_BADGE[status] : undefined;
                         const isPreviewing = previewRowNumber === row.rowNumber;
                         return (
                           <React.Fragment key={row.rowNumber}>
                             <tr
                               className={clsx(
-                                'hover:bg-[#F5F9FD] transition',
-                                !row.isValid && 'bg-[#FEF2F2]/60'
+                                'hover:bg-[#F5F9FD] transition align-top',
+                                status === 'INVALID' && 'bg-[#FEF2F2]/60'
                               )}
                             >
                               <td className="py-2.5 px-3 font-mono font-semibold text-[#40566D]">
                                 #{row.rowNumber}
                               </td>
                               <td className="py-2.5 px-3">
-                                {row.isValid ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F7EE] text-[#1A9354] font-semibold">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span>Hợp lệ</span>
+                                {badge ? (
+                                  <span
+                                    className={clsx(
+                                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap',
+                                      badge.className
+                                    )}
+                                  >
+                                    {status === 'INVALID' ? (
+                                      <AlertCircle className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>{badge.label}</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC4C4C] font-semibold">
-                                    <AlertCircle className="w-3.5 h-3.5" />
-                                    <span>Lỗi</span>
+                                  <span className="text-[#91A2B4]">
+                                    {phase === 'validating' ? 'Đang kiểm tra…' : '—'}
                                   </span>
                                 )}
                               </td>
                               <td className="py-2.5 px-3 text-[#152B43]">
-                                <div className="font-semibold truncate max-w-[140px]">
+                                <div className="font-semibold truncate max-w-[160px]">
                                   {row.position || '—'}
                                 </div>
                                 <div className="text-[11px] text-[#55697E]">
-                                  {row.level || '—'} • {row.questionType}
+                                  {row.targetLevel ? formatTargetLevelLabel(row.targetLevel) : '—'} •{' '}
+                                  {row.difficultyLevel ? formatDifficultyLabel(row.difficultyLevel) : '—'}
                                 </div>
                               </td>
                               <td className="py-2.5 px-3 font-semibold text-[#1769AA]">
                                 <div>{row.category || '—'}</div>
-                                {row.module_hint && (
-                                  <div className="text-[10.5px] font-normal text-[#6E859C]">
-                                    {row.module_hint}
-                                  </div>
-                                )}
+                                <div className="text-[10.5px] font-normal text-[#6E859C]">
+                                  {[row.questionType, row.moduleHint].filter(Boolean).join(' • ')}
+                                </div>
                               </td>
                               <td className="py-2.5 px-3 text-[#152B43]">
                                 <div className="line-clamp-2 font-medium leading-snug">
                                   {row.content || <span className="italic text-[#DC4C4C]">Trống</span>}
                                 </div>
-                                {row.errors.length > 0 && (
-                                  <ul className="mt-1 space-y-0.5 text-[11px] text-[#DC4C4C] font-medium">
-                                    {row.errors.map((err, eIdx) => (
-                                      <li key={eIdx}>• {err}</li>
+                                {result && result.errors.length > 0 && (
+                                  <ul
+                                    className={clsx(
+                                      'mt-1 space-y-0.5 text-[11px] font-medium',
+                                      status === 'INVALID' ? 'text-[#DC4C4C]' : 'text-[#9A6B00]'
+                                    )}
+                                  >
+                                    {result.errors.map((err, eIdx) => (
+                                      <li key={eIdx}>
+                                        • {err.column && <code className="font-mono font-bold">{err.column}</code>}
+                                        {err.column ? ': ' : ''}
+                                        {err.message}
+                                      </li>
                                     ))}
                                   </ul>
+                                )}
+                                {(status === 'DUPLICATE_IN_DB' || status === 'SKIPPED_DUPLICATE') && (
+                                  <div className="mt-1 text-[11px] font-medium text-[#9A6B00]">
+                                    • Nội dung câu hỏi đã tồn tại trong CSDL
+                                    {status === 'DUPLICATE_IN_DB' &&
+                                      (overwriteDuplicates ? ' — sẽ ghi đè.' : ' — sẽ bỏ qua.')}
+                                  </div>
                                 )}
                               </td>
                               <td className="py-2.5 px-3 text-center">
@@ -853,9 +668,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                               <td className="py-2.5 px-3 text-center">
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    setPreviewRowNumber(isPreviewing ? null : row.rowNumber)
-                                  }
+                                  onClick={() => setPreviewRowNumber(isPreviewing ? null : row.rowNumber)}
                                   className={clsx(
                                     'inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition cursor-pointer',
                                     isPreviewing
@@ -869,7 +682,6 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                               </td>
                             </tr>
 
-                            {/* Expanded Live Render Preview */}
                             {isPreviewing && (
                               <tr className="bg-[#F8FAFD]">
                                 <td colSpan={7} className="p-4 border-t border-[#E2ECF6]">
@@ -888,7 +700,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                                     {row.sampleAnswer && (
                                       <div>
                                         <div className="text-[11px] font-bold uppercase text-[#55697E] mb-1">
-                                          Đáp án mẫu & Khung Code hiển thị:
+                                          Đáp án mẫu & code:
                                         </div>
                                         <InterleavedCodeRenderer
                                           text={row.sampleAnswer}
@@ -917,6 +729,12 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                                           ))}
                                       </div>
                                     )}
+
+                                    {row.source && (
+                                      <div className="text-[11.5px] text-[#55697E] break-all">
+                                        <span className="font-bold">Nguồn:</span> {row.source}
+                                      </div>
+                                    )}
                                   </div>
                                 </td>
                               </tr>
@@ -931,54 +749,134 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
             </div>
           )}
 
-          {fileError && (
+          {fileErrors.length > 0 && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-[12px] bg-[#FFF5D6] border border-[#DC4C4C]/40 text-xs font-medium text-[#DC4C4C]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{fileError}</span>
+              <ul className="space-y-1">
+                {fileErrors.map((msg, idx) => (
+                  <li key={idx}>{msg}</li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
 
         {/* Modal Footer */}
         <div className="px-6 py-4 bg-[#FFFFFF] border-t border-[#D8E5F1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#40566D] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={overwriteDuplicates}
-              onChange={(e) => setOverwriteDuplicates(e.target.checked)}
-              disabled={isSubmitting}
-              className="w-4 h-4 rounded border-[#84AED1] text-[#1769AA] focus:ring-[#1769AA]"
-            />
-            <span>Ghi đè cập nhật nếu nội dung câu hỏi đã tồn tại trong CSDL (mặc định: bỏ qua câu trùng)</span>
-          </label>
+          {phase === 'done' ? (
+            <>
+              <span className="text-xs text-[#55697E]">
+                Đã lưu vào CSDL. Danh sách câu hỏi đã được tải lại.
+              </span>
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  type="button"
+                  variant="ocean-outline"
+                  onClick={resetModalState}
+                  className="h-10 px-4 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  Import file khác
+                </Button>
+                <Button
+                  type="button"
+                  variant="ocean-primary"
+                  onClick={handleClose}
+                  className="h-10 px-5 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  Đóng
+                </Button>
+              </div>
+            </>
+          ) : isConfirming ? (
+            <>
+              <span className="text-xs sm:text-sm font-semibold text-[#152B43]">
+                Xác nhận import <strong>{importableCount}</strong> câu hỏi vào CSDL
+                {overwriteDuplicates && validation?.duplicateInDbCount
+                  ? ` (gồm ${validation.duplicateInDbCount} câu ghi đè)`
+                  : ''}
+                {validation?.invalidCount ? `; ${validation.invalidCount} dòng lỗi sẽ không được import` : ''}?
+              </span>
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  type="button"
+                  variant="ocean-outline"
+                  onClick={() => setIsConfirming(false)}
+                  disabled={isBusy}
+                  className="h-10 px-4 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  Quay lại
+                </Button>
+                <Button
+                  type="button"
+                  variant="ocean-primary"
+                  isLoading={phase === 'importing'}
+                  disabled={isBusy}
+                  onClick={handleConfirmImport}
+                  leftIcon={<Upload className="w-4 h-4" strokeWidth={2} />}
+                  className="h-10 px-5 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  {phase === 'importing' ? 'Đang import vào CSDL...' : 'Xác nhận import'}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#40566D] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={overwriteDuplicates}
+                  onChange={(e) => handleToggleOverwrite(e.target.checked)}
+                  disabled={isBusy}
+                  className="w-4 h-4 rounded border-[#84AED1] text-[#1769AA] focus:ring-[#1769AA]"
+                />
+                <span>Ghi đè câu hỏi đã tồn tại trong CSDL (mặc định: bỏ qua câu trùng)</span>
+              </label>
 
-          <div className="flex items-center justify-end gap-2.5">
-            <Button
-              type="button"
-              variant="ocean-outline"
-              onClick={handleClose}
-              disabled={isSubmitting}
-              className="h-10 px-4 text-xs sm:text-sm font-semibold rounded-[10px]"
-            >
-              Hủy
-            </Button>
-
-            <Button
-              type="button"
-              variant="ocean-primary"
-              isLoading={isSubmitting}
-              disabled={isSubmitting || validRows.length === 0}
-              onClick={handleConfirm}
-              leftIcon={<Upload className="w-4 h-4" strokeWidth={2} />}
-              className="h-10 px-5 text-xs sm:text-sm font-semibold rounded-[10px]"
-            >
-              {isSubmitting
-                ? 'Đang import vào CSDL...'
-                : `Import ${validRows.length} câu hỏi hợp lệ`}
-            </Button>
-          </div>
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  type="button"
+                  variant="ocean-outline"
+                  onClick={handleClose}
+                  disabled={isBusy}
+                  className="h-10 px-4 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="button"
+                  variant="ocean-primary"
+                  disabled={isBusy || !validation || importableCount === 0}
+                  isLoading={phase === 'validating'}
+                  onClick={() => setIsConfirming(true)}
+                  leftIcon={<Upload className="w-4 h-4" strokeWidth={2} />}
+                  className="h-10 px-5 text-xs sm:text-sm font-semibold rounded-[10px]"
+                >
+                  {phase === 'validating' ? 'Đang kiểm tra...' : `Import ${importableCount} câu hỏi`}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 };
+
+const TILE_TONES: Record<string, string> = {
+  slate: 'bg-[#F5F9FD] border-[#D8E5F1] text-[#152B43]',
+  green: 'bg-[#E6F7EE] border-[#1A9354]/30 text-[#1A9354]',
+  blue: 'bg-[#E8F2FC] border-[#84AED1] text-[#0D477A]',
+  amber: 'bg-[#FFF5D6] border-[#E2B64B]/50 text-[#9A6B00]',
+  red: 'bg-[#FEF2F2] border-[#DC4C4C]/30 text-[#DC4C4C]',
+};
+
+const SummaryTile: React.FC<{ label: string; value: number; tone: keyof typeof TILE_TONES }> = ({
+  label,
+  value,
+  tone,
+}) => (
+  <div className={clsx('rounded-[12px] border px-3 py-2.5', TILE_TONES[tone])}>
+    <div className="text-[20px] font-bold leading-none">{value}</div>
+    <div className="mt-1 text-[11px] font-semibold opacity-90">{label}</div>
+  </div>
+);

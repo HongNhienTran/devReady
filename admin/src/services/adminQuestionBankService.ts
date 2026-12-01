@@ -4,7 +4,8 @@ import { ApiResponse, PageResponse, AdminQuestionBankItem, AdminQuestionBankRequ
 export interface QuestionBankQueryParams {
   search?: string;
   position?: string;
-  level?: string;
+  targetLevel?: string;
+  difficultyLevel?: string;
   category?: string;
   questionType?: string;
   page?: number;
@@ -16,19 +17,56 @@ export interface QuestionBankStats {
   categories: string[];
   questionTypes?: string[];
   positions?: string[];
+  targetLevels?: string[];
+  difficultyLevels?: string[];
+  targetLevelCounts?: Record<string, number>;
+  difficultyLevelCounts?: Record<string, number>;
 }
 
 export interface QuestionBankBatchImportPayload {
   questions: AdminQuestionBankRequest[];
+  /** Dòng tiêu đề (dòng 1) của file Excel để backend kiểm tra đúng 11 cột */
+  headers: string[];
   overwriteDuplicates?: boolean;
 }
 
+export interface QuestionBankImportFieldError {
+  /** Tên cột Excel; null nếu lỗi cả dòng */
+  column: string | null;
+  message: string;
+}
+
+/** dryRun: VALID | DUPLICATE_IN_DB | INVALID — import: IMPORTED | UPDATED | SKIPPED_DUPLICATE | INVALID */
+export type QuestionBankImportRowStatus =
+  | 'VALID'
+  | 'DUPLICATE_IN_DB'
+  | 'INVALID'
+  | 'IMPORTED'
+  | 'UPDATED'
+  | 'SKIPPED_DUPLICATE';
+
+export interface QuestionBankImportRowResult {
+  rowNumber: number;
+  status: QuestionBankImportRowStatus;
+  errors: QuestionBankImportFieldError[];
+}
+
 export interface QuestionBankBatchImportResult {
+  dryRun: boolean;
   totalReceived: number;
+  validCount: number;
+  duplicateInDbCount: number;
+  invalidCount: number;
   importedCount: number;
   updatedCount: number;
   skippedCount: number;
+  failedCount: number;
+  headerErrors: string[];
+  rows: QuestionBankImportRowResult[];
 }
+
+/** File lớn có thể cần nhiều thời gian hơn timeout mặc định 15s */
+const BATCH_IMPORT_TIMEOUT_MS = 120000;
 
 export const adminQuestionBankService = {
   async getQuestions(
@@ -49,10 +87,21 @@ export const adminQuestionBankService = {
     return apiClient.post('/admin/question-bank', payload);
   },
 
+  /** Kiểm tra dữ liệu Excel trước khi import (không ghi CSDL) */
+  async validateBatch(
+    payload: QuestionBankBatchImportPayload
+  ): Promise<ApiResponse<QuestionBankBatchImportResult>> {
+    return apiClient.post('/admin/question-bank/batch/validate', payload, {
+      timeout: BATCH_IMPORT_TIMEOUT_MS,
+    });
+  },
+
   async importBatch(
     payload: QuestionBankBatchImportPayload
   ): Promise<ApiResponse<QuestionBankBatchImportResult>> {
-    return apiClient.post('/admin/question-bank/batch', payload);
+    return apiClient.post('/admin/question-bank/batch', payload, {
+      timeout: BATCH_IMPORT_TIMEOUT_MS,
+    });
   },
 
   async update(id: string, payload: AdminQuestionBankRequest): Promise<ApiResponse<AdminQuestionBankItem>> {

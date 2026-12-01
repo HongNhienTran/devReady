@@ -40,10 +40,13 @@ import { InterviewQuestionImportModal } from '@/components/knowledge/InterviewQu
 import {
   INTERVIEW_POSITION_OPTIONS,
   INTERVIEW_CATEGORY_OPTIONS,
-  INTERVIEW_LEVEL_OPTIONS,
+  INTERVIEW_TARGET_LEVEL_OPTIONS,
+  INTERVIEW_DIFFICULTY_OPTIONS,
   INTERVIEW_QUESTION_TYPE_OPTIONS,
   INTERVIEW_MODULE_HINT_OPTIONS,
   INTERVIEW_CODE_LANGUAGE_OPTIONS,
+  normalizeTargetLevelValue,
+  normalizeDifficultyValue,
 } from '@/components/knowledge/interviewQuestionFormOptions';
 import {
   EditorBlock,
@@ -58,7 +61,8 @@ import { AdminQuestionBankRequest } from '@/types';
 interface InterviewQuestionMetaFormState {
   position: string;
   category: string;
-  level: string;
+  targetLevel: string;
+  difficultyLevel: string;
   questionType: string;
   module_hint: string;
   codeLanguage: string;
@@ -69,7 +73,8 @@ interface InterviewQuestionMetaFormState {
 interface FormErrors {
   position?: string;
   category?: string;
-  level?: string;
+  targetLevel?: string;
+  difficultyLevel?: string;
   questionType?: string;
   content?: string;
   sampleAnswer?: string;
@@ -78,7 +83,8 @@ interface FormErrors {
 const INITIAL_META_STATE: InterviewQuestionMetaFormState = {
   position: '',
   category: '',
-  level: '',
+  targetLevel: '',
+  difficultyLevel: '',
   questionType: '',
   module_hint: '',
   codeLanguage: '',
@@ -104,7 +110,7 @@ export const InterviewQuestionCreatePage: React.FC = () => {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isImportingBatch, setIsImportingBatch] = useState(false);
+  const [hasImportedBatch, setHasImportedBatch] = useState(false);
   const [isGeneratingAiDraft, setIsGeneratingAiDraft] = useState(false);
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
   const [aiTopicHint, setAiTopicHint] = useState('');
@@ -128,8 +134,9 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     setIsGeneratingAiDraft(true);
     try {
       const res = await adminAiService.generateQuestionDraft({
-        position: form.position || 'Backend',
-        level: form.level || 'MID',
+        position: form.position || 'BACKEND_DEVELOPER',
+        targetLevel: form.targetLevel || undefined,
+        difficultyLevel: form.difficultyLevel || undefined,
         questionType: form.questionType || 'TECHNICAL',
         topicHint: aiTopicHint.trim() || undefined,
       });
@@ -140,13 +147,20 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       if (draft.answerDetail) {
         setSampleAnswerBlocks([createEmptyTextBlock(draft.answerDetail)]);
       }
+      const keywordsStr = Array.isArray(draft.expectedKeywords)
+        ? draft.expectedKeywords.join(', ')
+        : typeof draft.expectedKeywords === 'string'
+          ? draft.expectedKeywords.trim()
+          : '';
+      const aiTargetLevel = normalizeTargetLevelValue(draft.targetLevel);
+      const aiDifficulty = normalizeDifficultyValue(draft.difficultyLevel);
+
       setForm((prev) => ({
         ...prev,
         category: prev.category || draft.category || '',
-        expectedKeywords:
-          draft.expectedKeywords?.length > 0
-            ? draft.expectedKeywords.join(', ')
-            : prev.expectedKeywords,
+        targetLevel: prev.targetLevel || aiTargetLevel || '',
+        difficultyLevel: prev.difficultyLevel || aiDifficulty || '',
+        expectedKeywords: keywordsStr || prev.expectedKeywords,
       }));
     } catch {
       setSubmitError('Không thể tạo gợi ý câu hỏi từ AI lúc này.');
@@ -243,20 +257,17 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           : '';
         const inferredLang = resolveDefaultCodeLanguage('', q.category || '');
 
-        const rawLvl = (q.targetLevel || '').trim().toUpperCase();
-        const normalizedLevel =
-          rawLvl === 'JUNIOR' || rawLvl === 'NÂNG CAO' || rawLvl === 'NANG CAO'
-            ? 'JUNIOR'
-            : rawLvl === 'FRESHER' || rawLvl === 'TRUNG BÌNH' || rawLvl === 'TRUNG BINH'
-              ? 'FRESHER'
-              : rawLvl === 'INTERN' || rawLvl === 'CƠ BẢN' || rawLvl === 'CO BAN'
-                ? 'INTERN'
-                : '';
+        const normalizedTargetLevel = normalizeTargetLevelValue(q.targetLevel) || 'INTERN';
+        const normalizedDifficulty =
+          normalizeDifficultyValue(q.difficultyLevel) ||
+          normalizeDifficultyValue(q.targetLevel) ||
+          'BASIC';
 
         setForm({
           position: primaryPosition,
           category: q.category || '',
-          level: normalizedLevel,
+          targetLevel: normalizedTargetLevel,
+          difficultyLevel: normalizedDifficulty,
           questionType: q.questionType || '',
           module_hint: '',
           codeLanguage: '',
@@ -328,8 +339,11 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     if (!form.category.trim()) {
       nextErrors.category = 'Vui lòng chọn danh mục câu hỏi.';
     }
-    if (!form.level.trim()) {
-      nextErrors.level = 'Vui lòng chọn độ khó phù hợp.';
+    if (!form.targetLevel.trim()) {
+      nextErrors.targetLevel = 'Vui lòng chọn cấp bậc ứng viên (Intern hoặc Fresher).';
+    }
+    if (!form.difficultyLevel.trim()) {
+      nextErrors.difficultyLevel = 'Vui lòng chọn độ khó câu hỏi.';
     }
     if (!form.questionType.trim()) {
       nextErrors.questionType = 'Vui lòng chọn loại câu hỏi.';
@@ -380,7 +394,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
         category: form.category.trim(),
         tags: form.expectedKeywords.trim() || undefined,
         targetPositions: form.position.trim(),
-        targetLevel: form.level.trim(),
+        targetLevel: form.targetLevel.trim(),
+        difficultyLevel: form.difficultyLevel.trim(),
         questionType: form.questionType.trim(),
         source: form.source.trim() || undefined,
       };
@@ -409,26 +424,11 @@ export const InterviewQuestionCreatePage: React.FC = () => {
     }
   };
 
-  const handleBatchImport = async (
-    batchItems: AdminQuestionBankRequest[],
-    overwriteDuplicates: boolean
-  ) => {
-    setIsImportingBatch(true);
-    try {
-      const res = await adminQuestionBankService.importBatch({
-        questions: batchItems,
-        overwriteDuplicates,
-      });
-      const summary = res.data;
-      setIsImportModalOpen(false);
-      setSuccessModal({
-        title: 'Import Excel thành công',
-        message: `Đã xử lý ${summary?.totalReceived ?? batchItems.length} dòng: thêm mới ${summary?.importedCount ?? 0} câu hỏi, cập nhật ${summary?.updatedCount ?? 0} câu hỏi, bỏ qua ${summary?.skippedCount ?? 0} câu trùng. Đang chuyển về danh sách câu hỏi...`,
-      });
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Import danh sách câu hỏi thất bại. Vui lòng thử lại.');
-    } finally {
-      setIsImportingBatch(false);
+  /** Modal tự hiển thị kết quả import; khi đóng modal sau khi đã import thì quay về danh sách câu hỏi */
+  const handleImportModalClose = () => {
+    setIsImportModalOpen(false);
+    if (hasImportedBatch) {
+      handleBackToQuestionList();
     }
   };
 
@@ -518,21 +518,34 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                 />
 
                 <Select
+                  label="Cấp bậc mục tiêu"
+                  required
+                  labelIcon={<Target className="w-[18px] h-[18px]" strokeWidth={2} />}
+                  triggerIcon={<UserRound className="w-4 h-4" strokeWidth={2} />}
+                  placeholder="Chọn cấp bậc..."
+                  options={INTERVIEW_TARGET_LEVEL_OPTIONS}
+                  value={form.targetLevel}
+                  onChange={(val) => updateMetaField('targetLevel', val)}
+                  error={errors.targetLevel}
+                  disabled={isSubmitting}
+                />
+
+                {/* Row 2 */}
+                <Select
                   label="Độ khó"
                   required
                   labelIcon={
                     <ChartNoAxesColumnIncreasing className="w-[18px] h-[18px]" strokeWidth={2} />
                   }
                   triggerIcon={<UserRound className="w-4 h-4" strokeWidth={2} />}
-                  placeholder="Chọn mức độ..."
-                  options={INTERVIEW_LEVEL_OPTIONS}
-                  value={form.level}
-                  onChange={(val) => updateMetaField('level', val)}
-                  error={errors.level}
+                  placeholder="Chọn độ khó..."
+                  options={INTERVIEW_DIFFICULTY_OPTIONS}
+                  value={form.difficultyLevel}
+                  onChange={(val) => updateMetaField('difficultyLevel', val)}
+                  error={errors.difficultyLevel}
                   disabled={isSubmitting}
                 />
 
-                {/* Row 2 */}
                 <Select
                   label="Loại câu hỏi"
                   required
@@ -746,9 +759,8 @@ export const InterviewQuestionCreatePage: React.FC = () => {
       {/* Modal Import hàng loạt bằng Excel */}
       <InterviewQuestionImportModal
         isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        isSubmitting={isImportingBatch}
-        onConfirmImport={handleBatchImport}
+        onClose={handleImportModalClose}
+        onImported={() => setHasImportedBatch(true)}
       />
 
       {/* Modal thông báo thành công & tự động điều hướng về danh sách câu hỏi */}

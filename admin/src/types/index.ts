@@ -114,6 +114,9 @@ export interface AdminSampleJdRequest {
   isActive: boolean;
 }
 
+export type QuestionTargetLevel = 'INTERN' | 'FRESHER';
+export type QuestionDifficultyLevel = 'BASIC' | 'INTERMEDIATE' | 'ADVANCED';
+
 export interface AdminQuestionBankItem {
   id: string;
   externalId: string;
@@ -123,8 +126,10 @@ export interface AdminQuestionBankItem {
   category: string;
   tags?: string;
   targetPositions?: string;
-  targetLevel?: string;
+  targetLevel?: QuestionTargetLevel | string;
+  difficultyLevel?: QuestionDifficultyLevel | string;
   questionType?: string;
+  moduleHint?: string;
   source?: string;
   hasDetail?: boolean;
   createdAt?: string;
@@ -139,9 +144,14 @@ export interface AdminQuestionBankRequest {
   category: string;
   tags?: string;
   targetPositions?: string;
-  targetLevel?: string;
+  targetLevel?: QuestionTargetLevel | string;
+  difficultyLevel?: QuestionDifficultyLevel | string;
   questionType?: string;
   source?: string;
+  /** Cột module_hint khi Import Excel */
+  moduleHint?: string;
+  /** Số dòng Excel (chỉ dùng khi Import hàng loạt để báo lỗi theo dòng) */
+  rowNumber?: number;
 }
 
 export interface AdminInterviewSession {

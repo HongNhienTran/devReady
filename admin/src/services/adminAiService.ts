@@ -33,7 +33,8 @@ export interface AdminQuestionDuplicateResponse {
 
 export interface AdminAiQuestionDraftRequest {
   position: string;
-  level: string;
+  targetLevel?: string;
+  difficultyLevel?: string;
   questionType: string;
   topicHint?: string;
 }
@@ -42,13 +43,17 @@ export interface AdminAiQuestionDraftResponse {
   question: string;
   answerDetail: string;
   category: string;
-  expectedKeywords: string[];
-  codeExamples?: Array<{
-    id?: string;
-    language?: string;
-    title?: string;
-    code?: string;
-  }>;
+  expectedKeywords: string | string[];
+  targetLevel?: string;
+  difficultyLevel?: string;
+  codeExamples?:
+    | string
+    | Array<{
+        id?: string;
+        language?: string;
+        title?: string;
+        code?: string;
+      }>;
 }
 
 export const adminAiService = {

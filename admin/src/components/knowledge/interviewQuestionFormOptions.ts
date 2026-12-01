@@ -41,11 +41,87 @@ export const INTERVIEW_CATEGORY_OPTIONS: SelectOption[] = [
   { value: 'SEO', label: 'SEO' },
 ];
 
-export const INTERVIEW_LEVEL_OPTIONS: SelectOption[] = [
+export const INTERVIEW_TARGET_LEVEL_OPTIONS: SelectOption[] = [
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
 ];
+
+export const INTERVIEW_DIFFICULTY_OPTIONS: SelectOption[] = [
+  { value: 'BASIC', label: 'Cơ bản' },
+  { value: 'INTERMEDIATE', label: 'Trung bình' },
+  { value: 'ADVANCED', label: 'Nâng cao' },
+];
+
+export function formatTargetLevelLabel(rawLevel?: string): string {
+  if (!rawLevel || !rawLevel.trim()) return 'Intern';
+  const upper = rawLevel.trim().toUpperCase();
+  if (upper === 'INTERN' || upper === 'CƠ BẢN' || upper === 'CO BAN' || upper === 'BASIC') {
+    return 'Intern';
+  }
+  if (
+    upper === 'FRESHER' ||
+    upper === 'TRUNG BÌNH' ||
+    upper === 'TRUNG BINH' ||
+    upper === 'INTERMEDIATE' ||
+    upper === 'NÂNG CAO' ||
+    upper === 'NANG CAO' ||
+    upper === 'ADVANCED' ||
+    upper === 'JUNIOR'
+  ) {
+    return 'Fresher';
+  }
+  return 'Intern';
+}
+
+export function formatDifficultyLabel(rawDifficulty?: string): string {
+  if (!rawDifficulty || !rawDifficulty.trim()) return 'Cơ bản';
+  const upper = rawDifficulty.trim().toUpperCase();
+  if (upper === 'ADVANCED' || upper === 'NÂNG CAO' || upper === 'NANG CAO') {
+    return 'Nâng cao';
+  }
+  if (upper === 'INTERMEDIATE' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
+    return 'Trung bình';
+  }
+  return 'Cơ bản';
+}
+
+export function normalizeTargetLevelValue(raw?: string): 'INTERN' | 'FRESHER' | '' {
+  if (!raw || !raw.trim()) return '';
+  const upper = raw.trim().toUpperCase();
+  if (upper === 'INTERN' || upper === 'CƠ BẢN' || upper === 'CO BAN' || upper === 'BASIC') {
+    return 'INTERN';
+  }
+  if (
+    upper === 'FRESHER' ||
+    upper === 'TRUNG BÌNH' ||
+    upper === 'TRUNG BINH' ||
+    upper === 'INTERMEDIATE' ||
+    upper === 'NÂNG CAO' ||
+    upper === 'NANG CAO' ||
+    upper === 'ADVANCED' ||
+    upper === 'JUNIOR'
+  ) {
+    return 'FRESHER';
+  }
+  return '';
+}
+
+export function normalizeDifficultyValue(
+  raw?: string
+): 'BASIC' | 'INTERMEDIATE' | 'ADVANCED' | '' {
+  if (!raw || !raw.trim()) return '';
+  const upper = raw.trim().toUpperCase();
+  if (upper === 'BASIC' || upper === 'CƠ BẢN' || upper === 'CO BAN') {
+    return 'BASIC';
+  }
+  if (upper === 'INTERMEDIATE' || upper === 'TRUNG BÌNH' || upper === 'TRUNG BINH') {
+    return 'INTERMEDIATE';
+  }
+  if (upper === 'ADVANCED' || upper === 'NÂNG CAO' || upper === 'NANG CAO') {
+    return 'ADVANCED';
+  }
+  return '';
+}
 
 export const INTERVIEW_QUESTION_TYPE_OPTIONS: SelectOption[] = [
   { value: 'TECHNICAL', label: 'Chuyên môn Kỹ thuật (Technical Core)' },
