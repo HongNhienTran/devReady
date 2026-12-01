@@ -131,18 +131,6 @@ export const INTERVIEW_QUESTION_TYPE_OPTIONS: SelectOption[] = [
   { value: 'WARM_UP', label: 'Khởi động / Giới thiệu (Warm-up)' },
 ];
 
-export const INTERVIEW_MODULE_HINT_OPTIONS: SelectOption[] = [
-  { value: 'CORE_FUNDAMENTALS', label: 'Kiến thức nền tảng (Core Fundamentals)' },
-  { value: 'DATA_STRUCTURES', label: 'Cấu trúc dữ liệu & Giải thuật' },
-  { value: 'DATABASE_ORM', label: 'Cơ sở dữ liệu & ORM' },
-  { value: 'API_MICROSERVICES', label: 'API & Microservices' },
-  { value: 'CONCURRENCY_ASYNC', label: 'Xử lý bất đồng bộ & Concurrency' },
-  { value: 'SECURITY_AUTH', label: 'Bảo mật & Xác thực' },
-  { value: 'TESTING_DEBUGGING', label: 'Kiểm thử & Gỡ lỗi' },
-  { value: 'ARCHITECTURE_DESIGN', label: 'Kiến trúc & Design Patterns' },
-  { value: 'PERFORMANCE_SCALING', label: 'Tối ưu hiệu năng & Scaling' },
-];
-
 export const INTERVIEW_CODE_LANGUAGE_OPTIONS: SelectOption[] = [
   { value: 'JAVA', label: 'Java' },
   { value: 'CSHARP', label: 'C#' },

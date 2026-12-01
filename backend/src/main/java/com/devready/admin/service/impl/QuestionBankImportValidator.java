@@ -3,7 +3,6 @@ package com.devready.admin.service.impl;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
 import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse.FieldError;
 import com.devready.common.enums.DifficultyLevel;
-import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.Position;
 import com.devready.common.enums.TargetLevel;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,14 +14,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Kiểm tra cấu trúc & dữ liệu file Excel Import Ngân hàng câu hỏi (11 cột chuẩn).
+ * Kiểm tra cấu trúc & dữ liệu file Excel Import Ngân hàng câu hỏi (10 cột chuẩn).
  * Không hỗ trợ định dạng cũ, không alias tên cột, không suy luận hay tự đặt giá trị mặc định cho cấp bậc/độ khó.
  */
 final class QuestionBankImportValidator {
 
-    /** Đúng 11 cột được chấp nhận (thứ tự trong file có thể khác). */
+    /** Đúng 10 cột được chấp nhận (thứ tự trong file có thể khác). */
     static final List<String> EXPECTED_HEADERS = List.of(
-            "position", "category", "targetLevel", "difficultyLevel", "questionType", "module_hint",
+            "position", "category", "targetLevel", "difficultyLevel", "questionType",
             "content", "sampleAnswer", "expectedKeywords", "codeSnippet", "source");
 
     static final Set<String> VALID_QUESTION_TYPES = Set.of("TECHNICAL", "CODING", "SITUATIONAL", "BEHAVIORAL", "WARM_UP");
@@ -49,19 +48,18 @@ final class QuestionBankImportValidator {
             TargetLevel targetLevel,
             DifficultyLevel difficultyLevel,
             String questionType,
-            InterviewModule moduleHint,
             String source,
             String duplicateKey) {
     }
 
     /**
-     * Kiểm tra dòng tiêu đề: phải có đủ và chỉ có đúng 11 cột chuẩn (so khớp không phân biệt hoa/thường),
+     * Kiểm tra dòng tiêu đề: phải có đủ và chỉ có đúng 10 cột chuẩn (so khớp không phân biệt hoa/thường),
      * không trùng tên cột.
      */
     static List<String> validateHeaders(List<String> headers) {
         List<String> errors = new ArrayList<>();
         if (headers == null || headers.isEmpty()) {
-            errors.add("Thiếu dòng tiêu đề (dòng 1). File phải có đúng 11 cột: " + String.join(", ", EXPECTED_HEADERS) + ".");
+            errors.add("Thiếu dòng tiêu đề (dòng 1). File phải có đúng 10 cột: " + String.join(", ", EXPECTED_HEADERS) + ".");
             return errors;
         }
 
@@ -97,7 +95,7 @@ final class QuestionBankImportValidator {
         }
         if (!unknown.isEmpty()) {
             errors.add("Cột không được hỗ trợ: " + String.join(", ", unknown)
-                    + ". Chỉ chấp nhận đúng 11 cột: " + String.join(", ", EXPECTED_HEADERS) + ".");
+                    + ". Chỉ chấp nhận đúng 10 cột: " + String.join(", ", EXPECTED_HEADERS) + ".");
         }
         if (!duplicated.isEmpty()) {
             errors.add("Tên cột bị lặp lại: " + String.join(", ", duplicated) + ".");
@@ -111,7 +109,7 @@ final class QuestionBankImportValidator {
         if (req == null) {
             errors.add(new FieldError(null, "Dòng dữ liệu trống."));
             return new ValidatedRow(rowNumber, errors, null, null, null, null, null, null,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null);
         }
 
         // position (bắt buộc): một hoặc nhiều vị trí, phân tách bằng dấu phẩy
@@ -185,18 +183,6 @@ final class QuestionBankImportValidator {
             questionType = rawType.toUpperCase(Locale.ROOT);
         }
 
-        // module_hint (tùy chọn): nếu nhập phải là một module phỏng vấn hợp lệ
-        InterviewModule moduleHint = null;
-        String rawModule = trimToNull(req.getModuleHint());
-        if (rawModule != null) {
-            String key = rawModule.toUpperCase(Locale.ROOT);
-            moduleHint = Arrays.stream(InterviewModule.values()).filter(m -> m.name().equals(key)).findFirst().orElse(null);
-            if (moduleHint == null) {
-                errors.add(new FieldError("module_hint", "Giá trị '" + rawModule + "' không hợp lệ. Chỉ nhận: "
-                        + Arrays.stream(InterviewModule.values()).map(Enum::name).collect(Collectors.joining(", ")) + "."));
-            }
-        }
-
         // content (bắt buộc)
         String question = trimToNull(req.getQuestion());
         if (question == null) {
@@ -229,7 +215,7 @@ final class QuestionBankImportValidator {
         }
 
         return new ValidatedRow(rowNumber, errors, question, answerDetail, codeExamples, category, tags,
-                targetPositions, targetLevel, difficultyLevel, questionType, moduleHint, source,
+                targetPositions, targetLevel, difficultyLevel, questionType, source,
                 duplicateKey(question));
     }
 

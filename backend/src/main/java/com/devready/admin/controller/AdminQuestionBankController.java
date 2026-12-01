@@ -88,7 +88,7 @@ public class AdminQuestionBankController {
     }
 
     @PostMapping("/batch/validate")
-    @Operation(summary = "Kiểm tra dữ liệu Excel trước khi import (không ghi CSDL): cấu trúc 11 cột, lỗi theo dòng/cột, câu trùng")
+    @Operation(summary = "Kiểm tra dữ liệu Excel trước khi import (không ghi CSDL): cấu trúc 10 cột, lỗi theo dòng/cột, câu trùng")
     public ResponseEntity<ApiResponse<AdminQuestionBankBatchImportResponse>> validateQuestionsBatch(
             @Valid @RequestBody AdminQuestionBankBatchImportRequest request
     ) {

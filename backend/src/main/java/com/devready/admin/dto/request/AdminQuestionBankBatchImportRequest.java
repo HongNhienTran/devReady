@@ -19,7 +19,7 @@ public class AdminQuestionBankBatchImportRequest {
     @NotEmpty(message = "Danh sách câu hỏi import không được để trống")
     private List<AdminQuestionBankRequest> questions;
 
-    /** Dòng tiêu đề (dòng 1) của file Excel, dùng để kiểm tra đúng 11 cột chuẩn. */
+    /** Dòng tiêu đề (dòng 1) của file Excel, dùng để kiểm tra đúng 10 cột chuẩn. */
     private List<String> headers;
 
     @Builder.Default

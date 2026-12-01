@@ -24,7 +24,6 @@ public class AdminQuestionBankResponse {
     private TargetLevel targetLevel;
     private DifficultyLevel difficultyLevel;
     private String questionType;
-    private String moduleHint;
     private String source;
     private Instant createdAt;
     private Instant updatedAt;

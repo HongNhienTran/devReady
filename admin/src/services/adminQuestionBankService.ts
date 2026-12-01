@@ -25,7 +25,7 @@ export interface QuestionBankStats {
 
 export interface QuestionBankBatchImportPayload {
   questions: AdminQuestionBankRequest[];
-  /** Dòng tiêu đề (dòng 1) của file Excel để backend kiểm tra đúng 11 cột */
+  /** Dòng tiêu đề (dòng 1) của file Excel để backend kiểm tra đúng 10 cột */
   headers: string[];
   overwriteDuplicates?: boolean;
 }

@@ -27,7 +27,7 @@ public interface AdminQuestionBankService {
 
     AdminQuestionBankResponse createQuestion(AdminQuestionBankRequest request);
 
-    /** Kiểm tra file Excel import (không ghi CSDL): cấu trúc 11 cột, dữ liệu từng dòng, trùng trong file & CSDL. */
+    /** Kiểm tra file Excel import (không ghi CSDL): cấu trúc 10 cột, dữ liệu từng dòng, trùng trong file & CSDL. */
     AdminQuestionBankBatchImportResponse validateQuestionsBatch(AdminQuestionBankBatchImportRequest request);
 
     AdminQuestionBankBatchImportResponse importQuestionsBatch(AdminQuestionBankBatchImportRequest request);

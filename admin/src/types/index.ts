@@ -129,7 +129,6 @@ export interface AdminQuestionBankItem {
   targetLevel?: QuestionTargetLevel | string;
   difficultyLevel?: QuestionDifficultyLevel | string;
   questionType?: string;
-  moduleHint?: string;
   source?: string;
   hasDetail?: boolean;
   createdAt?: string;
@@ -148,8 +147,6 @@ export interface AdminQuestionBankRequest {
   difficultyLevel?: QuestionDifficultyLevel | string;
   questionType?: string;
   source?: string;
-  /** Cột module_hint khi Import Excel */
-  moduleHint?: string;
   /** Số dòng Excel (chỉ dùng khi Import hàng loạt để báo lỗi theo dòng) */
   rowNumber?: number;
 }

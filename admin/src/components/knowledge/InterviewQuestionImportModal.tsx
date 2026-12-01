@@ -158,7 +158,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
     onClose();
   };
 
-  /** Tải xuống file Excel mẫu (.xlsx) đúng 11 cột chuẩn */
+  /** Tải xuống file Excel mẫu (.xlsx) đúng 10 cột chuẩn */
   const handleDownloadSampleExcel = () => {
     const sampleRows = [
       [...EXCEL_TEMPLATE_HEADERS],
@@ -168,7 +168,6 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
         'INTERN',
         'BASIC',
         'TECHNICAL',
-        'FUNDAMENTALS',
         'Value type và reference type khác nhau như thế nào trong C#? Hãy nêu rõ cách lưu trữ trên bộ nhớ và hành vi khi gán biến.',
         'Value type và reference type khác nhau ở cách biến nắm giữ dữ liệu: biến value type chứa giá trị, biến reference type chứa reference trỏ tới object trên heap.',
         'value type, reference type, stack, heap, struct, class',
@@ -181,7 +180,6 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
         'FRESHER',
         'INTERMEDIATE',
         'TECHNICAL',
-        'FUNDAMENTALS',
         'Nullable type trong C# là gì, hoạt động như thế nào và khi nào nên sử dụng?',
         'Nullable type là kiểu dữ liệu cho phép value type nhận thêm giá trị null, ví dụ int? age = null;. Bên dưới nó là struct Nullable<T> bọc value type lại, nên int? thực chất là Nullable<int>.\n\n{{code:code-1}}',
         'Nullable, int?, Nullable<T>, HasValue, Value, ??',
@@ -197,7 +195,6 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
       { wch: 14 }, // targetLevel
       { wch: 16 }, // difficultyLevel
       { wch: 15 }, // questionType
-      { wch: 18 }, // module_hint
       { wch: 46 }, // content
       { wch: 52 }, // sampleAnswer
       { wch: 36 }, // expectedKeywords
@@ -444,7 +441,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
               {/* Schema Guide Box */}
               <div className="rounded-[14px] bg-[#FFFFFF] border border-[#D8E5F1] p-4 space-y-2.5">
                 <div className="text-xs font-bold text-[#152B43]">
-                  Dòng tiêu đề (dòng 1) phải có đúng 11 cột sau (thứ tự tùy ý, không chấp nhận tên cột khác):
+                  Dòng tiêu đề (dòng 1) phải có đúng 10 cột sau (thứ tự tùy ý, không chấp nhận tên cột khác):
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {EXCEL_TEMPLATE_HEADERS.map((col) => {
@@ -475,12 +472,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                   <code className="font-mono">ADVANCED</code> • <strong>questionType</strong>:{' '}
                   <code className="font-mono">TECHNICAL</code> | <code className="font-mono">CODING</code> |{' '}
                   <code className="font-mono">SITUATIONAL</code> | <code className="font-mono">BEHAVIORAL</code> |{' '}
-                  <code className="font-mono">WARM_UP</code> • <strong>module_hint</strong>:{' '}
-                  <code className="font-mono">FUNDAMENTALS</code>, <code className="font-mono">PROBLEM_SOLVING</code>,{' '}
-                  <code className="font-mono">CODE_READING</code>, <code className="font-mono">DEBUGGING</code>,{' '}
-                  <code className="font-mono">CODING</code>, <code className="font-mono">TESTING</code>,{' '}
-                  <code className="font-mono">PROJECT_EXPERIENCE</code>,{' '}
-                  <code className="font-mono">LEARNING_OWNERSHIP</code> • <strong>codeSnippet</strong>: để trống
+                  <code className="font-mono">WARM_UP</code> • <strong>codeSnippet</strong>: để trống
                   hoặc mảng JSON{' '}
                   <code className="font-mono text-[#1769AA]">{`[{"id":"code-1","language":"CSHARP","code":"..."}]`}</code>{' '}
                   khớp marker <code className="font-mono text-[#1769AA]">{`{{code:code-1}}`}</code> trong{' '}
@@ -624,7 +616,7 @@ export const InterviewQuestionImportModal: React.FC<InterviewQuestionImportModal
                               <td className="py-2.5 px-3 font-semibold text-[#1769AA]">
                                 <div>{row.category || '—'}</div>
                                 <div className="text-[10.5px] font-normal text-[#6E859C]">
-                                  {[row.questionType, row.moduleHint].filter(Boolean).join(' • ')}
+                                  {row.questionType}
                                 </div>
                               </td>
                               <td className="py-2.5 px-3 text-[#152B43]">

@@ -1,7 +1,6 @@
 package com.devready.interview.entity;
 
 import com.devready.common.enums.DifficultyLevel;
-import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.TargetLevel;
 import jakarta.persistence.*;
 import lombok.*;
@@ -59,11 +58,6 @@ public class InterviewQuestionBank {
 
     @Column(name = "question_type", length = 50)
     private String questionType;
-
-    /** Gợi ý module phỏng vấn do người soạn câu hỏi chỉ định (cột module_hint trong file Excel). */
-    @Enumerated(EnumType.STRING)
-    @Column(name = "module_hint", length = 50)
-    private InterviewModule moduleHint;
 
     @Column(name = "source", columnDefinition = "TEXT")
     private String source;

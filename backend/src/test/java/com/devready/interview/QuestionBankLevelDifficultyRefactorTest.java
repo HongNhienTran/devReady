@@ -582,7 +582,7 @@ class QuestionBankLevelDifficultyRefactorTest {
         when(questionBankRepository.findAllIdAndQuestion())
                 .thenReturn(List.<Object[]>of(new Object[]{existing.getId(), existing.getQuestion()}));
 
-        // Import Excel 11 cột: để trống difficultyLevel hoặc nhập giá trị cấp bậc vào difficultyLevel đều là dòng lỗi,
+        // Import Excel 10 cột: để trống difficultyLevel hoặc nhập giá trị cấp bậc vào difficultyLevel đều là dòng lỗi,
         // kể cả khi bật ghi đè -> câu ADVANCED đã có không bị cập nhật
         AdminQuestionBankRequest partialOverwrite = AdminQuestionBankRequest.builder()
                 .rowNumber(2)
@@ -607,7 +607,7 @@ class QuestionBankLevelDifficultyRefactorTest {
                 AdminQuestionBankBatchImportRequest.builder()
                         .overwriteDuplicates(true)
                         .headers(List.of("position", "category", "targetLevel", "difficultyLevel", "questionType",
-                                "module_hint", "content", "sampleAnswer", "expectedKeywords", "codeSnippet", "source"))
+                                "content", "sampleAnswer", "expectedKeywords", "codeSnippet", "source"))
                         .questions(List.of(partialOverwrite, invalidDifficultyRow))
                         .build()
         );

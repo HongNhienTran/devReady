@@ -6,14 +6,13 @@ import {
   resolveDefaultCodeLanguage,
 } from '@/utils/interleavedCodeUtils';
 
-/** Đúng 11 cột được chấp nhận trong file Excel Import (thứ tự cột trong file có thể khác). */
+/** Đúng 10 cột được chấp nhận trong file Excel Import (thứ tự cột trong file có thể khác). */
 export const EXCEL_TEMPLATE_HEADERS = [
   'position',
   'category',
   'targetLevel',
   'difficultyLevel',
   'questionType',
-  'module_hint',
   'content',
   'sampleAnswer',
   'expectedKeywords',
@@ -23,7 +22,7 @@ export const EXCEL_TEMPLATE_HEADERS = [
 
 export type ExcelImportHeader = (typeof EXCEL_TEMPLATE_HEADERS)[number];
 
-/** Cột bắt buộc phải NHẬP giá trị (cả 11 cột đều bắt buộc phải TỒN TẠI trên dòng tiêu đề). */
+/** Cột bắt buộc phải NHẬP giá trị (cả 10 cột đều bắt buộc phải TỒN TẠI trên dòng tiêu đề). */
 export const REQUIRED_VALUE_HEADERS: readonly ExcelImportHeader[] = [
   'position',
   'category',
@@ -40,7 +39,6 @@ export interface ParsedExcelQuestionRow {
   targetLevel: string;
   difficultyLevel: string;
   questionType: string;
-  moduleHint: string;
   content: string;
   sampleAnswer: string;
   expectedKeywords: string;
@@ -178,7 +176,7 @@ const headerKey = (raw: unknown) => String(raw ?? '').trim().toLowerCase();
 const isBlankCell = (c: unknown) => c === null || c === undefined || String(c).trim() === '';
 
 /**
- * Kiểm tra dòng tiêu đề: đủ và chỉ đúng 11 cột chuẩn (không phân biệt hoa/thường, không alias),
+ * Kiểm tra dòng tiêu đề: đủ và chỉ đúng 10 cột chuẩn (không phân biệt hoa/thường, không alias),
  * không trùng tên cột, không có cột chứa dữ liệu mà thiếu tiêu đề.
  */
 function validateHeaderRow(headerRow: unknown[], dataRows: unknown[][]): string[] {
@@ -214,7 +212,7 @@ function validateHeaderRow(headerRow: unknown[], dataRows: unknown[][]): string[
   }
   if (unknown.length > 0) {
     errors.push(
-      `Cột không được hỗ trợ: ${unknown.join(', ')}. Chỉ chấp nhận đúng 11 cột: ${EXCEL_TEMPLATE_HEADERS.join(', ')}.`
+      `Cột không được hỗ trợ: ${unknown.join(', ')}. Chỉ chấp nhận đúng 10 cột: ${EXCEL_TEMPLATE_HEADERS.join(', ')}.`
     );
   }
   if (duplicated.length > 0) {
@@ -264,7 +262,6 @@ export function parseInterviewQuestionMatrix(
     const targetLevel = cell('targetLevel').trim();
     const difficultyLevel = cell('difficultyLevel').trim();
     const questionType = cell('questionType').trim();
-    const moduleHint = cell('module_hint').trim();
     const content = normalizeLineEndings(cell('content')).trim();
     let sampleAnswer = normalizeLineEndings(cell('sampleAnswer')).trim();
     const expectedKeywords = cell('expectedKeywords').trim();
@@ -294,7 +291,6 @@ export function parseInterviewQuestionMatrix(
       targetLevel,
       difficultyLevel,
       questionType,
-      moduleHint,
       content,
       sampleAnswer,
       expectedKeywords,
@@ -307,7 +303,6 @@ export function parseInterviewQuestionMatrix(
         targetLevel,
         difficultyLevel,
         questionType,
-        moduleHint,
         question: content,
         answerDetail: sampleAnswer,
         tags: expectedKeywords,

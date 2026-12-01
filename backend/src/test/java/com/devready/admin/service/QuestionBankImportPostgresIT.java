@@ -66,12 +66,12 @@ class QuestionBankImportPostgresIT {
     }
 
     @Test
-    @DisplayName("Migration V37–V39 trên bản sao dữ liệu thật: tách target/difficulty đúng mapping, có cột module_hint")
+    @DisplayName("Migration V37–V40 trên bản sao dữ liệu: tách target/difficulty đúng mapping, đã bỏ cột module_hint")
     void migrationsOnClonedData() {
         List<Map<String, Object>> applied = jdbc.queryForList(
-                "SELECT version, success FROM flyway_schema_history WHERE version IN ('37','38','39') ORDER BY installed_rank");
+                "SELECT version, success FROM flyway_schema_history WHERE version IN ('37','38','39','40') ORDER BY installed_rank");
         System.out.println("[IT] Flyway: " + applied);
-        assertEquals(3, applied.size());
+        assertEquals(4, applied.size());
         applied.forEach(r -> assertEquals(Boolean.TRUE, r.get("success")));
 
         List<Map<String, Object>> dist = jdbc.queryForList(
@@ -80,13 +80,13 @@ class QuestionBankImportPostgresIT {
         assertEquals(0L, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM interview_question_bank WHERE target_level NOT IN ('INTERN','FRESHER') "
                         + "OR difficulty_level NOT IN ('BASIC','INTERMEDIATE','ADVANCED')", Long.class));
-        assertEquals(1, jdbc.queryForObject(
+        assertEquals(0, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'interview_question_bank' "
                         + "AND column_name = 'module_hint'", Integer.class));
     }
 
     @Test
-    @DisplayName("Import từ file Excel thật (đã parse): lưu đủ 11 trường, không xóa/ghi đè dữ liệu cũ, kiểm tra bằng SQL")
+    @DisplayName("Import từ file Excel thật (đã parse): lưu đủ 10 trường, không xóa/ghi đè dữ liệu cũ, kiểm tra bằng SQL")
     void importFixturesAndVerifyInDatabase() throws Exception {
         long before = bankCount();
         long oldUpdatedBefore = jdbc.queryForObject(
@@ -125,16 +125,15 @@ class QuestionBankImportPostgresIT {
                 "SELECT COUNT(*) FROM interview_question_bank WHERE question NOT LIKE '[IT-FIXTURE]%' AND question NOT LIKE '%[IT-FIXTURE]'",
                 Long.class), "Dữ liệu cũ giữ nguyên");
 
-        // Xác minh bằng SQL: 11 trường & target/difficulty lưu riêng biệt
+        // Xác minh bằng SQL: 10 trường & target/difficulty lưu riêng biệt
         Map<String, Object> row = jdbc.queryForMap(
-                "SELECT target_positions, category, target_level, difficulty_level, question_type, module_hint, "
+                "SELECT target_positions, category, target_level, difficulty_level, question_type, "
                         + "question, answer_detail, tags, code_examples, source FROM interview_question_bank "
                         + "WHERE question LIKE 'Đọc code {{code:c1}}%'");
         System.out.println("[IT] Dòng có code: " + row);
         assertEquals("BACKEND_DEVELOPER", row.get("target_positions"));
         assertEquals("INTERN", row.get("target_level"));
         assertEquals("BASIC", row.get("difficulty_level"));
-        assertEquals("FUNDAMENTALS", row.get("module_hint"));
         assertEquals("println, stdout", row.get("tags"));
         assertTrue(String.valueOf(row.get("code_examples")).contains("System.out.println(a);"));
 
@@ -176,8 +175,8 @@ class QuestionBankImportPostgresIT {
                 + "AND created_at >= NOW() - INTERVAL '1 hour'";
         System.out.println("[IT] user_file theo targetLevel/difficultyLevel: " + jdbc.queryForList(
                 String.format(sqlBase, "target_level, difficulty_level, COUNT(*) n") + " GROUP BY 1, 2 ORDER BY 1, 2"));
-        System.out.println("[IT] user_file theo questionType/module_hint: " + jdbc.queryForList(
-                String.format(sqlBase, "question_type, module_hint, COUNT(*) n") + " GROUP BY 1, 2 ORDER BY 1, 2"));
+        System.out.println("[IT] user_file theo questionType: " + jdbc.queryForList(
+                String.format(sqlBase, "question_type, COUNT(*) n") + " GROUP BY 1 ORDER BY 1"));
         System.out.println("[IT] user_file theo position: " + jdbc.queryForList(
                 String.format(sqlBase, "target_positions, COUNT(*) n") + " GROUP BY 1 ORDER BY 1"));
         System.out.println("[IT] user_file có code / có keywords / có source / có sampleAnswer: " + jdbc.queryForList(

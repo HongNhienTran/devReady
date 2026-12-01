@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   ChartNoAxesColumnIncreasing,
   CircleHelp,
-  Cuboid,
   Code2,
   Pencil,
   Lightbulb,
@@ -43,7 +42,6 @@ import {
   INTERVIEW_TARGET_LEVEL_OPTIONS,
   INTERVIEW_DIFFICULTY_OPTIONS,
   INTERVIEW_QUESTION_TYPE_OPTIONS,
-  INTERVIEW_MODULE_HINT_OPTIONS,
   INTERVIEW_CODE_LANGUAGE_OPTIONS,
   normalizeTargetLevelValue,
   normalizeDifficultyValue,
@@ -64,7 +62,6 @@ interface InterviewQuestionMetaFormState {
   targetLevel: string;
   difficultyLevel: string;
   questionType: string;
-  module_hint: string;
   codeLanguage: string;
   expectedKeywords: string;
   source: string;
@@ -86,7 +83,6 @@ const INITIAL_META_STATE: InterviewQuestionMetaFormState = {
   targetLevel: '',
   difficultyLevel: '',
   questionType: '',
-  module_hint: '',
   codeLanguage: '',
   expectedKeywords: '',
   source: '',
@@ -269,7 +265,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
           targetLevel: normalizedTargetLevel,
           difficultyLevel: normalizedDifficulty,
           questionType: q.questionType || '',
-          module_hint: '',
           codeLanguage: '',
           expectedKeywords: q.tags || '',
           source: q.source || '',
@@ -556,17 +551,6 @@ export const InterviewQuestionCreatePage: React.FC = () => {
                   value={form.questionType}
                   onChange={(val) => updateMetaField('questionType', val)}
                   error={errors.questionType}
-                  disabled={isSubmitting}
-                />
-
-                <Select
-                  label="Gợi ý module"
-                  labelIcon={<Cuboid className="w-[18px] h-[18px]" strokeWidth={2} />}
-                  triggerIcon={<UserRound className="w-4 h-4" strokeWidth={2} />}
-                  placeholder="Chọn module..."
-                  options={INTERVIEW_MODULE_HINT_OPTIONS}
-                  value={form.module_hint}
-                  onChange={(val) => updateMetaField('module_hint', val)}
                   disabled={isSubmitting}
                 />
 

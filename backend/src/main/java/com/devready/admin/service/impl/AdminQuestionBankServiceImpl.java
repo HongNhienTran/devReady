@@ -236,7 +236,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
     }
 
     /**
-     * Kiểm tra (dryRun) hoặc import file Excel 11 cột. Bước import luôn kiểm tra lại toàn bộ trước khi ghi,
+     * Kiểm tra (dryRun) hoặc import file Excel 10 cột. Bước import luôn kiểm tra lại toàn bộ trước khi ghi,
      * chỉ lưu các dòng hợp lệ; dòng lỗi được báo theo dòng/cột và không được ghi.
      * Chống trùng theo nội dung câu hỏi (trim, không phân biệt hoa/thường) trong file và với CSDL.
      */
@@ -358,14 +358,13 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         return created;
     }
 
-    /** Ánh xạ đủ 11 cột Excel vào entity (targetLevel & difficultyLevel lưu riêng biệt). */
+    /** Ánh xạ đủ 10 cột Excel vào entity (targetLevel & difficultyLevel lưu riêng biệt). */
     private static void applyImportedFields(InterviewQuestionBank target, QuestionBankImportValidator.ValidatedRow row) {
         target.setTargetPositions(row.targetPositions());     // position
         target.setCategory(row.category());                   // category
         target.setTargetLevel(row.targetLevel());             // targetLevel
         target.setDifficultyLevel(row.difficultyLevel());     // difficultyLevel
         target.setQuestionType(row.questionType());           // questionType
-        target.setModuleHint(row.moduleHint());               // module_hint
         target.setQuestion(row.question());                   // content
         target.setAnswerDetail(row.answerDetail());           // sampleAnswer
         target.setTags(row.tags());                           // expectedKeywords
@@ -511,7 +510,6 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .targetPositions(entity.getTargetPositions())
                 .targetLevel(entity.getTargetLevel())
                 .difficultyLevel(entity.getDifficultyLevel())
-                .moduleHint(entity.getModuleHint() != null ? entity.getModuleHint().name() : null)
                 .questionType(entity.getQuestionType())
                 .source(entity.getSource())
                 .createdAt(entity.getCreatedAt())

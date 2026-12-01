@@ -7,7 +7,6 @@ import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse.Fiel
 import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse.RowResult;
 import com.devready.admin.service.impl.AdminQuestionBankServiceImpl;
 import com.devready.common.enums.DifficultyLevel;
-import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.TargetLevel;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
@@ -31,7 +30,7 @@ import static org.mockito.Mockito.*;
 class AdminQuestionBankImportTest {
 
     private static final List<String> HEADERS = List.of(
-            "position", "category", "targetLevel", "difficultyLevel", "questionType", "module_hint",
+            "position", "category", "targetLevel", "difficultyLevel", "questionType",
             "content", "sampleAnswer", "expectedKeywords", "codeSnippet", "source");
 
     @Mock
@@ -55,7 +54,6 @@ class AdminQuestionBankImportTest {
                 .targetLevel("INTERN")
                 .difficultyLevel("BASIC")
                 .questionType("TECHNICAL")
-                .moduleHint("FUNDAMENTALS")
                 .question(content)
                 .answerDetail("Đáp án mẫu")
                 .tags("OOP, class")
@@ -92,8 +90,8 @@ class AdminQuestionBankImportTest {
     }
 
     @Test
-    @DisplayName("File đủ 11 cột, thứ tự cột khác: import thành công và map đúng 11 trường, targetLevel/difficultyLevel riêng biệt")
-    void import_fullElevenColumns_reorderedHeaders_mapsAllFields() {
+    @DisplayName("File đủ 10 cột, thứ tự cột khác: import thành công và map đúng 10 trường, targetLevel/difficultyLevel riêng biệt")
+    void import_fullColumns_reorderedHeaders_mapsAllFields() {
         List<String> reordered = new ArrayList<>(HEADERS);
         Collections.reverse(reordered);
         AdminQuestionBankRequest r = validRow(2, "OOP có những tính chất nào?");
@@ -115,7 +113,6 @@ class AdminQuestionBankImportTest {
         assertEquals(TargetLevel.FRESHER, saved.getTargetLevel());
         assertEquals(DifficultyLevel.ADVANCED, saved.getDifficultyLevel());
         assertEquals("TECHNICAL", saved.getQuestionType());
-        assertEquals(InterviewModule.FUNDAMENTALS, saved.getModuleHint());
         assertEquals("OOP có những tính chất nào?", saved.getQuestion());
         assertEquals("Giải thích\n\n{{code:code-1}}", saved.getAnswerDetail());
         assertEquals("OOP, class", saved.getTags());
@@ -140,9 +137,14 @@ class AdminQuestionBankImportTest {
         assertTrue(res2.getHeaderErrors().stream().anyMatch(e -> e.contains("Cột không được hỗ trợ: level")));
 
         List<String> alias = new ArrayList<>(HEADERS);
-        alias.set(alias.indexOf("module_hint"), "moduleHint");
+        alias.set(alias.indexOf("expectedKeywords"), "tags");
         assertFalse(service.validateQuestionsBatch(batch(alias, validRow(2, "Q1?"))).getHeaderErrors().isEmpty(),
                 "Không chấp nhận alias tên cột");
+
+        List<String> removed = new ArrayList<>(HEADERS);
+        removed.add("module_hint");
+        assertTrue(service.validateQuestionsBatch(batch(removed, validRow(2, "Q1?"))).getHeaderErrors().stream()
+                .anyMatch(e -> e.contains("Cột không được hỗ trợ: module_hint")), "Cột module_hint đã bị bỏ");
 
         List<String> dup = new ArrayList<>(HEADERS);
         dup.add("category");
@@ -161,13 +163,12 @@ class AdminQuestionBankImportTest {
         r.setTargetLevel("BASIC");
         r.setDifficultyLevel("Cơ bản");
         r.setQuestionType("QUIZ");
-        r.setModuleHint("ALGORITHMS");
 
         AdminQuestionBankBatchImportResponse res = service.validateQuestionsBatch(batch(HEADERS, r));
 
         RowResult rr = row(res, 5);
         assertEquals("INVALID", rr.getStatus());
-        assertEquals(Set.of("position", "targetLevel", "difficultyLevel", "questionType", "module_hint"), errorColumns(rr));
+        assertEquals(Set.of("position", "targetLevel", "difficultyLevel", "questionType"), errorColumns(rr));
         assertTrue(rr.getErrors().stream().anyMatch(e -> e.getMessage().contains("BACKEND") && "position".equals(e.getColumn())));
         assertEquals(1, res.getInvalidCount());
     }
@@ -177,10 +178,9 @@ class AdminQuestionBankImportTest {
     void rows_blankValues_requiredVsOptional() {
         AdminQuestionBankRequest blank = AdminQuestionBankRequest.builder().rowNumber(3)
                 .targetPositions(" ").category("").targetLevel("").difficultyLevel(" ").questionType("")
-                .moduleHint("").question("  ").answerDetail("").tags("").codeExamples("").source("")
+                .question("  ").answerDetail("").tags("").codeExamples("").source("")
                 .build();
         AdminQuestionBankRequest optionalBlank = validRow(4, "Chỉ có giá trị bắt buộc?");
-        optionalBlank.setModuleHint("");
         optionalBlank.setAnswerDetail("");
         optionalBlank.setTags(" ");
         optionalBlank.setCodeExamples("");
@@ -192,7 +192,6 @@ class AdminQuestionBankImportTest {
                 errorColumns(row(res, 3)));
         assertEquals("IMPORTED", row(res, 4).getStatus());
         InterviewQuestionBank saved = captureSaved().get(0);
-        assertNull(saved.getModuleHint());
         assertNull(saved.getAnswerDetail());
         assertNull(saved.getTags());
         assertNull(saved.getSource());
@@ -253,7 +252,7 @@ class AdminQuestionBankImportTest {
     }
 
     @Test
-    @DisplayName("Ghi đè (chỉ khi bật): khớp đúng 1 câu thì cập nhật đủ 11 trường; khớp nhiều câu thì từ chối")
+    @DisplayName("Ghi đè (chỉ khi bật): khớp đúng 1 câu thì cập nhật đủ 10 trường; khớp nhiều câu thì từ chối")
     void overwrite_singleMatchUpdated_ambiguousRejected() {
         UUID oneId = UUID.randomUUID();
         UUID dupA = UUID.randomUUID();

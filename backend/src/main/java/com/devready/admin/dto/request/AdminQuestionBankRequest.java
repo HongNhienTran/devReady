@@ -36,9 +36,6 @@ public class AdminQuestionBankRequest {
 
     private String source;
 
-    /** Gợi ý module phỏng vấn (cột module_hint khi Import Excel). */
-    private String moduleHint;
-
     /** Số dòng trong file Excel (chỉ dùng khi Import hàng loạt để báo lỗi theo dòng). */
     private Integer rowNumber;
 }
