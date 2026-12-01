@@ -1635,25 +1635,30 @@ public class InterviewServiceImpl implements InterviewService {
         return Character.toUpperCase(cleaned.charAt(0)) + cleaned.substring(1);
     }
 
+    /**
+     * Danh sách kỹ năng (phân tách bằng ", ") dùng để chọn câu hỏi, ưu tiên: kỹ năng khớp từ kết quả phân tích CV
+     * -> category nhận ra trong văn bản CV -> danh sách mặc định theo vị trí. Tên kỹ năng luôn được chuẩn hóa.
+     */
     private String extractCvSkills(UUID cvId, String position) {
         if (cvId != null) {
             try {
                 Optional<CvAnalysis> analysisOpt = cvAnalysisRepository.findFirstByCvIdOrderByAnalyzedAtDesc(cvId);
                 if (analysisOpt.isPresent()) {
-                    CvAnalysis a = analysisOpt.get();
-                    if (a.getMatchedSkills() != null && !a.getMatchedSkills().isBlank()) {
-                        return a.getMatchedSkills();
+                    List<String> matched = CvSkillNormalizer.fromList(analysisOpt.get().getMatchedSkills(), objectMapper);
+                    if (!matched.isEmpty()) {
+                        return String.join(", ", matched);
                     }
                 }
                 Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
                 if (dataOpt.isPresent()) {
                     CvData d = dataOpt.get();
-                    if (d.getSkills() != null && !d.getSkills().isBlank()) {
-                        return d.getSkills();
-                    }
-                    if (d.getExtractedText() != null) {
-                        String raw = d.getExtractedText();
-                        return raw.length() > 500 ? raw.substring(0, 500) : raw;
+                    // cv_data.skills hiện lưu đoạn đầu văn bản CV (không phải danh sách), nên dò category trong toàn văn
+                    String text = d.getExtractedText() != null && !d.getExtractedText().isBlank()
+                            ? d.getExtractedText()
+                            : d.getSkills();
+                    List<String> found = CvSkillNormalizer.fromFreeText(text, questionBankRepository.findDistinctCategories());
+                    if (!found.isEmpty()) {
+                        return String.join(", ", found);
                     }
                 }
             } catch (Exception e) {
@@ -1661,6 +1666,10 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        return String.join(", ", CvSkillNormalizer.fromList(defaultSkillsFor(position), objectMapper));
+    }
+
+    private static String defaultSkillsFor(String position) {
         String norm = position != null ? position.toUpperCase() : "";
         if (norm.contains("BACKEND")) {
             return "Java, Spring Boot, SQL, RESTful API, PostgreSQL, Docker";

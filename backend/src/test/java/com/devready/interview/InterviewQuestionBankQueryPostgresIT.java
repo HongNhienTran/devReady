@@ -446,6 +446,40 @@ class InterviewQuestionBankQueryPostgresIT {
         }
     }
 
+    // ===================== Kỹ năng CV (L3) =====================
+
+    @Autowired
+    private com.devready.resume.repository.CvRepository cvRepository;
+    @Autowired
+    private com.devready.resume.repository.CvAnalysisRepository cvAnalysisRepository;
+
+    @Test
+    @DisplayName("L3: CV có kỹ năng dạng JSON thì câu hỏi từ ngân hàng thuộc đúng các kỹ năng đó")
+    void startWithJsonCvSkills_picksMatchingCategories() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            UUID candidateId = UUID.randomUUID();
+            jdbc.update("INSERT INTO users(id, email) VALUES (?, ?)", candidateId, candidateId + "@it.local");
+            candidateRepository.saveAndFlush(Candidate.builder().id(candidateId).build());
+            com.devready.resume.entity.Cv cv = cvRepository.saveAndFlush(com.devready.resume.entity.Cv.builder()
+                    .candidateId(candidateId).fileName("cv.pdf").fileUrl("it://cv").fileType("application/pdf")
+                    .fileSize(1L).isDefault(true).build());
+            cvAnalysisRepository.saveAndFlush(com.devready.resume.entity.CvAnalysis.builder()
+                    .cv(cv).score(50f).matchedSkills("[\"Golang\",\"GraphQL\"]").build());
+            flushAndClear();
+
+            InterviewSessionResponse session = interviewService.startInterview(candidateId, StartInterviewRequest.builder()
+                    .cvId(cv.getId()).position("Backend Developer").level("FRESHER").topic("Kiến thức cốt lõi")
+                    .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).build());
+            flushAndClear();
+
+            List<String> categories = jdbc.queryForList("SELECT DISTINCT b.category FROM interview_questions q "
+                    + "JOIN interview_question_bank b ON b.question = q.content "
+                    + "WHERE q.session_id = ? AND NOT q.is_reserve", String.class, session.getId());
+            assertFalse(categories.isEmpty());
+            assertTrue(List.of("Golang", "GraphQL").containsAll(categories), categories.toString());
+        }
+    }
+
     /** Mô phỏng ranh giới giữa các request: ghi xuống DB (lộ lỗi SQL/ràng buộc) rồi xóa persistence context. */
     private void flushAndClear() {
         entityManager.flush();
