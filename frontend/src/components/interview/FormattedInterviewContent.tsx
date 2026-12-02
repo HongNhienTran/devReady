@@ -333,7 +333,7 @@ const InlineTextRenderer: React.FC<{ text: string }> = ({ text }) => {
 const CodeBlockItem: React.FC<{ rawCodeBlock: string; defaultLang?: string; caption?: string }> = ({
   rawCodeBlock,
   defaultLang,
-  caption = 'Đoạn mã câu hỏi',
+  caption = 'Đoạn mã mẫu',
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -405,15 +405,15 @@ const CodeBlockItem: React.FC<{ rawCodeBlock: string; defaultLang?: string; capt
       </div>
 
       {/* Code Body (#E5E7EB) */}
-      <div className="bg-[#E5E7EB] dark:bg-[#0d131f] p-4 sm:px-5 sm:py-4 overflow-x-auto custom-scrollbar font-mono text-xs sm:text-[13.5px] leading-7">
+      <div className="bg-[#E5E7EB] dark:bg-[#0d131f] p-4 sm:px-5 sm:py-4 overflow-x-auto custom-scrollbar font-mono text-xs sm:text-[13.5px] leading-5">
         <table className="border-collapse w-full">
           <tbody>
             {codeLines.map((line, lineIdx) => (
               <tr key={lineIdx} className="hover:bg-[#DCE0E6] dark:hover:bg-slate-800/30 transition-colors">
-                <td className="pr-4 pl-1 py-0.5 text-right select-none text-[#596579] dark:text-slate-500 text-xs w-8 align-top tabular-nums">
+                <td className="pr-4 pl-1 text-right select-none text-[#596579] dark:text-slate-500 text-xs w-8 align-top tabular-nums">
                   {lineIdx + 1}
                 </td>
-                <td className="py-0.5 pl-4 border-l border-[#64748B]/45 dark:border-slate-800 text-[#111827] dark:text-slate-100 whitespace-pre">
+                <td className="pl-4 border-l border-[#64748B]/45 dark:border-slate-800 text-[#111827] dark:text-slate-100 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <code>{renderHighlightedCodeLine(line)}</code>
                 </td>
               </tr>

@@ -529,6 +529,75 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
+    @Transactional
+    public InterviewSessionResponse replayInterviewSession(UUID candidateId, UUID sourceSessionId) {
+        InterviewSession source = sessionRepository.findByIdAndCandidateId(sourceSessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND,
+                        "Không tìm thấy phiên phỏng vấn với ID: " + sourceSessionId));
+
+        if (source.getStatus() != InterviewStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Chỉ có thể phỏng vấn lại phiên đã hoàn thành");
+        }
+
+        List<InterviewQuestion> sourceQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sourceSessionId);
+        if (sourceQuestions == null || sourceQuestions.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Phiên phỏng vấn cũ không có câu hỏi để luyện lại");
+        }
+
+        InterviewSession replay = InterviewSession.builder()
+                .candidateId(source.getCandidateId())
+                .cvId(source.getCvId())
+                .mode(source.getMode())
+                .type(source.getType())
+                .position(source.getPosition())
+                .level(source.getLevel())
+                .topic(source.getTopic())
+                .durationMinutes(source.getDurationMinutes())
+                .activeModules(source.getActiveModules())
+                .unassessedCompetencies(source.getUnassessedCompetencies())
+                .status(InterviewStatus.IN_PROGRESS)
+                .currentStage(InterviewStage.WARM_UP)
+                .currentQuestionIndex(0)
+                .startedAt(Instant.now())
+                .fixedQuestions(true)
+                .sourceSessionId(source.getId())
+                .build();
+        InterviewSession savedReplay = sessionRepository.save(replay);
+
+        // Sao chép nguyên vẹn câu hỏi chính; không chép câu trả lời cũ và không pre-fetch câu reserve
+        List<InterviewQuestion> clonedQuestions = sourceQuestions.stream()
+                .map(q -> InterviewQuestion.builder()
+                        .session(savedReplay)
+                        .orderIndex(q.getOrderIndex())
+                        .content(q.getContent())
+                        .questionType(q.getQuestionType())
+                        .module(q.getModule())
+                        .competency(q.getCompetency())
+                        .category(q.getCategory())
+                        .difficultyLevel(q.getDifficultyLevel())
+                        .isFollowUp(Boolean.TRUE.equals(q.getIsFollowUp()))
+                        .expectedKeywords(q.getExpectedKeywords())
+                        .sampleAnswer(q.getSampleAnswer())
+                        .rubric(q.getRubric())
+                        .estimatedDurationMinutes(q.getEstimatedDurationMinutes())
+                        .isReserve(false)
+                        .parentQuestionId(null)
+                        .build())
+                .toList();
+        List<InterviewQuestion> savedQuestions = questionRepository.saveAll(clonedQuestions);
+
+        // Không thay instance collection để tránh lỗi Hibernate orphanRemoval
+        savedReplay.getQuestions().clear();
+        savedReplay.getQuestions().addAll(savedQuestions);
+
+        log.info(">>> [Interview] Phỏng vấn lại phiên {} -> phiên mới {} với {} câu hỏi cố định",
+                sourceSessionId, savedReplay.getId(), savedQuestions.size());
+
+        return mapToSessionResponse(savedReplay);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public InterviewSessionResponse getInterviewSession(UUID candidateId, UUID sessionId) {
         InterviewSession session = sessionRepository.findByIdAndCandidateIdWithQuestions(sessionId, candidateId)
@@ -681,7 +750,9 @@ public class InterviewServiceImpl implements InterviewService {
 
         // 3. Thích ứng độ khó câu kỹ thuật tiếp theo: >= 85đ nâng lên câu khó hơn, < 70đ hạ đúng một bậc
         // Luôn hỏi đúng 5 câu về tech, không chèn thêm câu hỏi phụ làm nở số lượng câu hỏi
-        if (question.getQuestionType() == QuestionType.TECHNICAL && evaluation.getScore() != null) {
+        // Phiên phỏng vấn lại (fixed replay) giữ nguyên bộ câu hỏi đã sao chép, không nâng/hạ độ khó
+        if (!session.isFixedQuestions()
+                && question.getQuestionType() == QuestionType.TECHNICAL && evaluation.getScore() != null) {
             float ansScore = evaluation.getScore();
             List<InterviewQuestion> allQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
 

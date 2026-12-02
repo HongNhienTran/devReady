@@ -25,6 +25,12 @@ public interface InterviewService {
     InterviewSessionResponse startInterview(UUID candidateId, StartInterviewRequest request);
 
     /**
+     * Phỏng vấn lại một phiên cũ: tạo phiên mới với đúng bộ câu hỏi chính của phiên gốc,
+     * không chép câu trả lời và không nâng/hạ độ khó trong lúc làm.
+     */
+    InterviewSessionResponse replayInterviewSession(UUID candidateId, UUID sourceSessionId);
+
+    /**
      * Lấy thông tin chi tiết phiên phỏng vấn, trạng thái FSM hiện tại và danh sách câu hỏi.
      */
     InterviewSessionResponse getInterviewSession(UUID candidateId, UUID sessionId);

@@ -140,8 +140,6 @@ export const InterviewReportPage: React.FC = () => {
       {/* 4. Chi tiết từng câu hỏi & Khung STAR */}
       <InterviewQuestionsTranscript
         sessionId={session?.id}
-        position={session?.position}
-        level={session?.level}
         questions={session?.questions}
       />
 

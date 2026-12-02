@@ -108,9 +108,9 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
     () =>
       q.targetPositions
         ? q.targetPositions
-            .split(',')
-            .map((p) => p.trim())
-            .filter(Boolean)
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean)
         : [],
     [q.targetPositions]
   );

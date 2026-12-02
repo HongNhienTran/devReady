@@ -31,6 +31,14 @@ export const interviewService = {
   },
 
   /**
+   * Phỏng vấn lại một phiên cũ với đúng bộ câu hỏi; kết quả lưu thành phiên mới
+   */
+  replayInterviewSession: async (sessionId: string): Promise<InterviewSession> => {
+    const res: any = await apiClient.post(`/interviews/${sessionId}/replay`);
+    return res?.data ?? res;
+  },
+
+  /**
    * Lấy thông tin chi tiết và danh sách câu hỏi của một phiên phỏng vấn
    */
   getInterviewSession: async (sessionId: string): Promise<InterviewSession> => {

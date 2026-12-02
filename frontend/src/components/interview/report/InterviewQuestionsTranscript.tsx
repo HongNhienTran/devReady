@@ -5,18 +5,15 @@ import { InterviewQuestion, StarRewriteData } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
 import { StarRewriteCard } from './StarRewriteCard';
+import { InterviewReplayConfirmModal } from './InterviewReplayConfirmModal';
 
 interface InterviewQuestionsTranscriptProps {
   sessionId?: string;
-  position?: string;
-  level?: string;
   questions?: InterviewQuestion[];
 }
 
 export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscriptProps> = ({
   sessionId,
-  position,
-  level,
   questions = [],
 }) => {
   const navigate = useNavigate();
@@ -28,6 +25,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   const [visibleStarIds, setVisibleStarIds] = useState<Record<string, boolean>>({});
   // Đánh dấu câu đã bấm "Thử lại với AI" nhưng vẫn chỉ nhận được gợi ý mặc định
   const [stillFallbackIds, setStillFallbackIds] = useState<Record<string, boolean>>({});
+  const [isReplayModalOpen, setIsReplayModalOpen] = useState<boolean>(false);
+  const [isReplaying, setIsReplaying] = useState<boolean>(false);
+  const [replayError, setReplayError] = useState<string | null>(null);
 
   // Cho phép mở đồng thời nhiều thẻ câu hỏi; thẻ nào đã mở sẽ giữ nguyên cho đến khi người dùng tự đóng
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
@@ -70,14 +70,31 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
     }
   };
 
-  const handlePracticeQuestion = (q: InterviewQuestion) => {
-    navigate('/interview', {
-      state: {
-        position: position || '',
-        level: level || '',
-        jobDescription: `Tập trung phỏng vấn lại chủ đề: ${q.category || 'Chuyên môn'}.\nCâu hỏi cần luyện tập: ${q.content}`,
-      },
-    });
+  const openReplayModal = () => {
+    setReplayError(null);
+    setIsReplayModalOpen(true);
+  };
+
+  const closeReplayModal = () => {
+    if (isReplaying) return;
+    setIsReplayModalOpen(false);
+    setReplayError(null);
+  };
+
+  const handleConfirmReplay = async () => {
+    if (!sessionId || isReplaying) return;
+    setIsReplaying(true);
+    setReplayError(null);
+    try {
+      const newSession = await interviewService.replayInterviewSession(sessionId);
+      navigate(`/interview/room/${newSession.id}`);
+    } catch (err: any) {
+      const message =
+        (!err?.isAxiosError && err?.message) ||
+        'Không thể bắt đầu phỏng vấn lại lúc này. Vui lòng thử lại.';
+      setReplayError(message);
+      setIsReplaying(false);
+    }
   };
 
   const getScoreBadgeClass = (score: number) => {
@@ -296,14 +313,6 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                 </span>
                               </button>
                             )}
-
-                            <button
-                              type="button"
-                              onClick={() => handlePracticeQuestion(q)}
-                              className="inline-flex items-center px-4 py-2 rounded-xl bg-white hover:bg-[#F2F6FC] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1F3352] dark:text-slate-200 border border-[#D4E1F2] dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              Luyện lại chủ đề này với AI
-                            </button>
                           </div>
 
                           {starErrors[q.id] && (
@@ -379,6 +388,26 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
           })}
         </div>
       )}
+
+      {/*phỏng vấn lại toàn bộ phiên */}
+      {sessionId && (
+        <button
+          type="button"
+          onClick={openReplayModal}
+          className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold shadow-lg shadow-blue-900/20 active:scale-[0.98] transition cursor-pointer animate-scaleUp"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>Phỏng vấn lại phiên này</span>
+        </button>
+      )}
+
+      <InterviewReplayConfirmModal
+        isOpen={isReplayModalOpen}
+        onClose={closeReplayModal}
+        onConfirm={handleConfirmReplay}
+        isLoading={isReplaying}
+        error={replayError}
+      />
     </section>
   );
 };
