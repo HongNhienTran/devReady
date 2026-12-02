@@ -2379,6 +2379,7 @@ public class InterviewServiceImpl implements InterviewService {
                         + "\nCâu trả lời gốc của ứng viên: " + originalAnswer;
                 InterviewStarRewriteResponse res = aiService.generateStructured(sys, usr, InterviewStarRewriteResponse.class);
                 if (res != null && res.getImprovedAnswer() != null && !res.getImprovedAnswer().isBlank()) {
+                    res.setFallback(false);
                     return res;
                 }
             } catch (Exception e) {
@@ -2399,6 +2400,7 @@ public class InterviewServiceImpl implements InterviewService {
                         "Bổ sung cấu trúc STAR để câu trả lời mạch lạc hơn",
                         "Nhấn mạnh hành động cá nhân và kết quả đo lường được"
                 ))
+                .fallback(true)
                 .build();
     }
 

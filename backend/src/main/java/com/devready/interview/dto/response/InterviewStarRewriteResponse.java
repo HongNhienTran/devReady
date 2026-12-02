@@ -18,4 +18,5 @@ public class InterviewStarRewriteResponse {
     private String action;
     private String result;
     private List<String> keyImprovements;
+    private boolean fallback;
 }

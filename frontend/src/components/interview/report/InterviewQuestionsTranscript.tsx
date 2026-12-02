@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -12,18 +13,10 @@ import {
   RotateCcw,
   Loader2,
 } from 'lucide-react';
-import { InterviewQuestion } from '@/types';
+import { InterviewQuestion, StarRewriteData } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
-
-interface StarRewriteData {
-  improvedAnswer: string;
-  situation: string;
-  task: string;
-  action: string;
-  result: string;
-  keyImprovements: string[];
-}
+import { StarRewriteCard } from './StarRewriteCard';
 
 interface InterviewQuestionsTranscriptProps {
   sessionId?: string;
@@ -42,7 +35,11 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   // Mặc định ẩn toàn bộ phần chi tiết để giữ bố cục trang báo cáo gọn gàng
   const [isSectionOpen, setIsSectionOpen] = useState<boolean>(false);
   const [starRewrites, setStarRewrites] = useState<Record<string, StarRewriteData>>({});
-  const [rewritingId, setRewritingId] = useState<string | null>(null);
+  const [loadingStarIds, setLoadingStarIds] = useState<Record<string, boolean>>({});
+  const [starErrors, setStarErrors] = useState<Record<string, string | null>>({});
+  const [visibleStarIds, setVisibleStarIds] = useState<Record<string, boolean>>({});
+  // Đánh dấu câu đã bấm "Thử lại với AI" nhưng vẫn chỉ nhận được gợi ý mặc định
+  const [stillFallbackIds, setStillFallbackIds] = useState<Record<string, boolean>>({});
 
   const [expandedId, setExpandedId] = useState<string | null>(
     questions && questions.length > 0 ? questions[0].id : null
@@ -58,16 +55,30 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
-  const handleRewriteStar = async (questionId: string) => {
-    if (!sessionId || starRewrites[questionId]) return;
-    setRewritingId(questionId);
+  const handleRewriteStar = async (questionId: string, forceRefresh = false) => {
+    if (!sessionId || loadingStarIds[questionId]) return;
+    if (starRewrites[questionId] && !forceRefresh) {
+      setVisibleStarIds((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
+      return;
+    }
+
+    setLoadingStarIds((prev) => ({ ...prev, [questionId]: true }));
+    setStarErrors((prev) => ({ ...prev, [questionId]: null }));
+    setStillFallbackIds((prev) => ({ ...prev, [questionId]: false }));
+    const wasFallback = Boolean(starRewrites[questionId]?.fallback);
     try {
       const res = await interviewService.rewriteAnswerWithStar(sessionId, questionId);
       setStarRewrites((prev) => ({ ...prev, [questionId]: res }));
-    } catch {
-      // Ignore silently
+      setVisibleStarIds((prev) => ({ ...prev, [questionId]: true }));
+      setStillFallbackIds((prev) => ({ ...prev, [questionId]: wasFallback && res.fallback }));
+    } catch (err: any) {
+      // apiClient reject thẳng body lỗi của server; lỗi mạng/timeout là AxiosError (message tiếng Anh)
+      const message =
+        (!err?.isAxiosError && err?.message) ||
+        'Không thể tải gợi ý STAR lúc này. Vui lòng thử lại.';
+      setStarErrors((prev) => ({ ...prev, [questionId]: message }));
     } finally {
-      setRewritingId(null);
+      setLoadingStarIds((prev) => ({ ...prev, [questionId]: false }));
     }
   };
 
@@ -289,58 +300,66 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                 <button
                                   type="button"
                                   onClick={() => handleRewriteStar(q.id)}
-                                  disabled={rewritingId === q.id}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-colors disabled:opacity-60"
+                                  disabled={Boolean(loadingStarIds[q.id])}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
                                 >
-                                  {rewritingId === q.id ? (
+                                  {loadingStarIds[q.id] ? (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                   ) : (
                                     <Sparkles className="w-3.5 h-3.5" />
                                   )}
-                                  {starRewrites[q.id]
-                                    ? 'Đã tạo gợi ý nâng cấp STAR'
-                                    : 'AI Gợi ý trả lời chuẩn STAR'}
+                                  <span>
+                                    {starRewrites[q.id]
+                                      ? visibleStarIds[q.id]
+                                        ? 'Ẩn gợi ý STAR'
+                                        : 'Xem gợi ý STAR'
+                                      : 'AI Gợi ý trả lời chuẩn STAR'}
+                                  </span>
                                 </button>
                               )}
 
                               <button
                                 type="button"
                                 onClick={() => handlePracticeQuestion(q)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 Luyện lại chủ đề này với AI
                               </button>
                             </div>
 
-                            {starRewrites[q.id] && (
-                              <div className="p-4 sm:p-5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
-                                <div className="flex items-center gap-2 text-indigo-900 dark:text-indigo-200 font-extrabold text-xs uppercase tracking-wider">
-                                  <Sparkles className="w-4 h-4 text-indigo-600" />
-                                  <span>Phiên bản nâng cấp theo chuẩn STAR</span>
+                            {starErrors[q.id] && (
+                              <div
+                                role="alert"
+                                className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-[13px] font-medium text-rose-700 dark:text-rose-300"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <AlertCircle className="w-4 h-4 shrink-0" />
+                                  <span>{starErrors[q.id]}</span>
                                 </div>
-                                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
-                                  {starRewrites[q.id].improvedAnswer}
-                                </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">S (Situation): </span>
-                                    {starRewrites[q.id].situation}
-                                  </div>
-                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">T (Task): </span>
-                                    {starRewrites[q.id].task}
-                                  </div>
-                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">A (Action): </span>
-                                    {starRewrites[q.id].action}
-                                  </div>
-                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
-                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">R (Result): </span>
-                                    {starRewrites[q.id].result}
-                                  </div>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRewriteStar(q.id, true)}
+                                  disabled={Boolean(loadingStarIds[q.id])}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100/70 dark:bg-slate-900 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-transform active:scale-[0.96] disabled:opacity-60 cursor-pointer shrink-0"
+                                >
+                                  {loadingStarIds[q.id] ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>Thử lại</span>
+                                </button>
                               </div>
+                            )}
+
+                            {starRewrites[q.id] && visibleStarIds[q.id] && (
+                              <StarRewriteCard
+                                data={starRewrites[q.id]}
+                                isRetrying={Boolean(loadingStarIds[q.id])}
+                                retryStillFallback={Boolean(stillFallbackIds[q.id])}
+                                onRetryAi={() => handleRewriteStar(q.id, true)}
+                              />
                             )}
                           </div>
                         </>

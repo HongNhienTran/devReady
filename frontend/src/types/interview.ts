@@ -174,6 +174,16 @@ export interface InterviewProgressionAnalytics {
 }
 
 
+export interface StarRewriteData {
+  improvedAnswer: string;
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+  keyImprovements: string[];
+  fallback: boolean;
+}
+
 export interface SampleJd {
   id: string;
   title: string;

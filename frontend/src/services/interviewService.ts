@@ -8,6 +8,7 @@ import {
   StartInterviewRequest,
   SubmitAnswerRequest,
   FinishInterviewRequest,
+  StarRewriteData,
   SampleJd,
 } from '@/types';
 
@@ -181,14 +182,7 @@ export const interviewService = {
   rewriteAnswerWithStar: async (
     sessionId: string,
     questionId: string
-  ): Promise<{
-    improvedAnswer: string;
-    situation: string;
-    task: string;
-    action: string;
-    result: string;
-    keyImprovements: string[];
-  }> => {
+  ): Promise<StarRewriteData> => {
     const res: any = await apiClient.post(
       `/interviews/${sessionId}/questions/${questionId}/rewrite-star`,
       {},
