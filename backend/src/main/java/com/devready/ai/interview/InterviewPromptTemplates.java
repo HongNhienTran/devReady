@@ -164,6 +164,8 @@ public final class InterviewPromptTemplates {
             Câu trả lời của ứng viên: "%s"
             Loại câu hỏi: %s
 
+            Quy tắc trung thực: không yêu cầu cấu trúc STAR nếu câu hỏi không hỏi về hành vi hoặc kinh nghiệm thực tế; polishedAnswer không được thêm trải nghiệm, thành tích hay số liệu mà ứng viên không nói.
+
             Quy tắc chấm điểm & rẽ nhánh câu hỏi:
             - Trả lời đúng, đủ ý, có phân tích: Chấm 70.0 - 95.0 điểm.
             - Trả lời ngắn (< 20 từ) hoặc sơ sài: Chấm 25.0 - 45.0 điểm.
@@ -191,6 +193,8 @@ public final class InterviewPromptTemplates {
             Câu trả lời ứng viên: "%s"
             Loại câu hỏi: %s
             Barem cốt lõi: %s
+
+            Quy tắc trung thực: không yêu cầu cấu trúc STAR nếu câu hỏi không hỏi về hành vi hoặc kinh nghiệm thực tế; polishedAnswer không được thêm trải nghiệm, thành tích hay số liệu mà ứng viên không nói.
 
             Quy tắc chấm điểm & rẽ nhánh câu hỏi:
             - Khớp > 70%% ý cốt lõi: 75.0 - 95.0 điểm.
@@ -227,7 +231,7 @@ public final class InterviewPromptTemplates {
             QUY TẮC TÍNH ĐIỂM CHI TIẾT TỪNG PHẦN (WEIGHTED CALCULATION):
             1. technicalScore (0-100): Đánh giá riêng từ các câu hỏi kiến thức chuyên môn & kinh nghiệm dự án kỹ thuật (TECHNICAL, FOLLOW_UP; các module FUNDAMENTALS, CODE_READING, CODING, TESTING, PROJECT_EXPERIENCE). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
             2. problemSolvingScore (0-100): Đánh giá năng lực phân tích tình huống & khắc phục sự cố thực tế (SITUATIONAL; các module PROBLEM_SOLVING, DEBUGGING). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
-            3. communicationScore (0-100): Đánh giá khả năng diễn đạt rõ ràng, có cấu trúc, giới thiệu bản thân và lập luận STAR từ các câu hỏi khởi động & hành vi (WARM_UP, BEHAVIORAL; module LEARNING_OWNERSHIP). Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
+            3. communicationScore (0-100): Đánh giá khả năng diễn đạt rõ ràng, có cấu trúc, giới thiệu bản thân từ các câu hỏi khởi động & hành vi (WARM_UP, BEHAVIORAL; module LEARNING_OWNERSHIP). Chỉ xét cấu trúc STAR với câu hành vi hoặc kinh nghiệm thực tế, chú trọng phần Action; không yêu cầu STAR cho câu khác. Nếu bỏ qua hoặc chưa trả lời -> điểm câu đó = 0.
             4. NẾU ỨNG VIÊN CHƯA TRẢ LỜI CÂU NÀO TRONG PHIÊN: BẮT BUỘC toàn bộ điểm = 0.0 và recommendation = "NO_HIRE". Tuyệt đối không tự bịa điểm.
             5. overallScore (0-100): BẮT BUỘC tính theo trung bình có trọng số chuẩn:
                - Nếu phỏng vấn Video (Focus/Attire > 0): overallScore = technicalScore * 0.45 + problemSolvingScore * 0.25 + communicationScore * 0.15 + focusScore * 0.075 + attireScore * 0.075

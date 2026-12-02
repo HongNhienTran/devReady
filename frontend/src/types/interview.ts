@@ -64,6 +64,7 @@ export interface InterviewAnswer {
 }
 
 export interface InterviewQuestion {
+  starApplicable?: boolean;
   id: string;
   sessionId: string;
   content: string;
@@ -182,6 +183,10 @@ export interface StarRewriteData {
   result: string;
   keyImprovements: string[];
   fallback: boolean;
+  starApplicable: boolean;
+  insufficientAnswer: boolean;
+  removedUnverifiedNumbers: boolean;
+  missingDetails?: string[];
 }
 
 export interface SampleJd {

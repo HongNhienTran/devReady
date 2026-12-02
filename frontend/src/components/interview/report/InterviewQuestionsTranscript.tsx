@@ -75,7 +75,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
       // apiClient reject thẳng body lỗi của server; lỗi mạng/timeout là AxiosError (message tiếng Anh)
       const message =
         (!err?.isAxiosError && err?.message) ||
-        'Không thể tải gợi ý STAR lúc này. Vui lòng thử lại.';
+        'Không thể tải gợi ý lúc này. Vui lòng thử lại.';
       setStarErrors((prev) => ({ ...prev, [questionId]: message }));
     } finally {
       setLoadingStarIds((prev) => ({ ...prev, [questionId]: false }));
@@ -311,9 +311,11 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                   <span>
                                     {starRewrites[q.id]
                                       ? visibleStarIds[q.id]
-                                        ? 'Ẩn gợi ý STAR'
-                                        : 'Xem gợi ý STAR'
-                                      : 'AI Gợi ý trả lời chuẩn STAR'}
+                                        ? 'Ẩn gợi ý'
+                                        : 'Xem gợi ý'
+                                      : q.starApplicable
+                                        ? 'AI Gợi ý trả lời chuẩn STAR'
+                                        : 'AI Gợi ý cải thiện câu trả lời'}
                                   </span>
                                 </button>
                               )}

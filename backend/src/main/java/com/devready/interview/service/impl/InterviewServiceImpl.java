@@ -62,6 +62,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.devready.interview.service.StarRewritePolicy;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -1840,6 +1841,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .expectedKeywords(q.getExpectedKeywords())
                 .sampleAnswer(sampleAnswer)
                 .answer(ansResponse)
+                .starApplicable(StarRewritePolicy.isStarApplicable(q.getQuestionType(), q.getModule(), q.getContent()))
                 .createdAt(q.getCreatedAt())
                 .build();
     }
@@ -2366,42 +2368,34 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy câu hỏi"));
 
         InterviewAnswer answer = answerRepository.findByQuestionId(questionId).orElse(null);
-        String originalAnswer = answer != null && answer.getTranscriptText() != null
-                ? answer.getTranscriptText()
-                : "(Ứng viên chưa có câu trả lời chi tiết)";
+        String originalAnswer = answer != null ? answer.getTranscriptText() : null;
+        boolean starApplicable = StarRewritePolicy.isStarApplicable(
+                question.getQuestionType(), question.getModule(), question.getContent());
+
+        if (!StarRewritePolicy.hasUsableAnswer(originalAnswer)) {
+            return StarRewritePolicy.insufficientAnswer(starApplicable);
+        }
 
         if (aiService != null && aiService.isAvailable()) {
             try {
-                String sys = "Bạn là chuyên gia huấn luyện phỏng vấn IT. Hãy viết lại câu trả lời của ứng viên thành một câu trả lời mẫu thuyết phục, rõ ràng theo cấu trúc STAR (Situation, Task, Action, Result) bằng tiếng Việt (giữ thuật ngữ kỹ thuật tiếng Anh). Trả về JSON khớp schema: improvedAnswer, situation, task, action, result, keyImprovements (list string).";
+                // Không gửi đáp án mẫu cho câu STAR: model dễ chép trải nghiệm trong đó thành của ứng viên
+                String reference = starApplicable ? ""
+                        : "\nĐáp án chuẩn tham khảo: " + Objects.requireNonNullElse(question.getSampleAnswer(), "");
                 String usr = "Vị trí: " + Objects.requireNonNullElse(session.getPosition(), "Developer")
                         + "\nCâu hỏi: " + question.getContent()
-                        + "\nĐáp án chuẩn tham khảo: " + Objects.requireNonNullElse(question.getSampleAnswer(), "")
+                        + reference
                         + "\nCâu trả lời gốc của ứng viên: " + originalAnswer;
-                InterviewStarRewriteResponse res = aiService.generateStructured(sys, usr, InterviewStarRewriteResponse.class);
+                InterviewStarRewriteResponse res = aiService.generateStructured(
+                        StarRewritePolicy.systemPrompt(starApplicable), usr, InterviewStarRewriteResponse.class);
                 if (res != null && res.getImprovedAnswer() != null && !res.getImprovedAnswer().isBlank()) {
-                    res.setFallback(false);
-                    return res;
+                    return StarRewritePolicy.enforce(res, starApplicable, question.getContent(), originalAnswer);
                 }
             } catch (Exception e) {
                 log.warn(">>> [InterviewService] AI STAR rewrite fallback: {}", e.getMessage());
             }
         }
 
-        String sample = question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank()
-                ? question.getSampleAnswer()
-                : "Trình bày rõ bối cảnh bài toán, vai trò cá nhân, giải pháp kỹ thuật đã chọn và kết quả đo lường được.";
-        return InterviewStarRewriteResponse.builder()
-                .improvedAnswer(sample)
-                .situation("Nêu ngắn gọn bối cảnh dự án hoặc sự cố kỹ thuật gặp phải.")
-                .task("Làm rõ trách nhiệm và mục tiêu bạn cần giải quyết.")
-                .action("Mô tả các bước kỹ thuật cụ thể, công cụ và lý do chọn giải pháp.")
-                .result("Đưa ra kết quả cụ thể (tốc độ, độ ổn định, số liệu cải thiện).")
-                .keyImprovements(List.of(
-                        "Bổ sung cấu trúc STAR để câu trả lời mạch lạc hơn",
-                        "Nhấn mạnh hành động cá nhân và kết quả đo lường được"
-                ))
-                .fallback(true)
-                .build();
+        return StarRewritePolicy.systemFallback(starApplicable);
     }
 
     @Override

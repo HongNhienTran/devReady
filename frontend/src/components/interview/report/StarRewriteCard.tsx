@@ -34,26 +34,38 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
   const isFallback = Boolean(data.fallback);
   const improvedAnswer = (data.improvedAnswer || '').trim();
 
-  const starSteps: StarStepItem[] = (
-    [
-      { badge: 'S' as const, label: 'Situation · Bối cảnh', content: (data.situation || '').trim() },
-      { badge: 'T' as const, label: 'Task · Nhiệm vụ', content: (data.task || '').trim() },
-      { badge: 'A' as const, label: 'Action · Hành động', content: (data.action || '').trim() },
-      { badge: 'R' as const, label: 'Result · Kết quả', content: (data.result || '').trim() },
-    ]
-  ).filter((step) => step.content.length > 0);
+  const isInsufficient = Boolean(data.insufficientAnswer);
+  const isStar = Boolean(data.starApplicable);
 
-  const improvements = (data.keyImprovements || [])
-    .map((item) => (item || '').trim())
-    .filter((item) => item.length > 0);
+  // Câu STAR luôn hiện đủ bốn bước để ứng viên thấy phần nào mình chưa kể
+  const starSteps: StarStepItem[] =
+    isStar && !isInsufficient
+      ? [
+          { badge: 'S', label: 'Situation · Bối cảnh', content: (data.situation || '').trim() },
+          { badge: 'T', label: 'Task · Nhiệm vụ', content: (data.task || '').trim() },
+          { badge: 'A', label: 'Action · Hành động', content: (data.action || '').trim() },
+          { badge: 'R', label: 'Result · Kết quả', content: (data.result || '').trim() },
+        ]
+      : [];
 
-  if (!improvedAnswer && starSteps.length === 0 && improvements.length === 0) {
-    return null;
+  const cleanList = (items?: string[]) =>
+    (items || []).map((item) => (item || '').trim()).filter((item) => item.length > 0);
+  const improvements = cleanList(data.keyImprovements);
+  const missingDetails = cleanList(data.missingDetails);
+
+  let title = isStar ? 'Phiên bản nâng cấp theo chuẩn STAR' : 'Gợi ý cải thiện câu trả lời';
+  if (isInsufficient) {
+    title = 'Chưa đủ nội dung để viết lại';
+  } else if (isFallback && isStar) {
+    title = 'Gợi ý khung trả lời STAR';
   }
 
   const copyPayload =
     improvedAnswer ||
-    starSteps.map((step) => `${step.label}: ${step.content}`).join('\n\n');
+    starSteps
+      .filter((step) => step.content)
+      .map((step) => `${step.label}: ${step.content}`)
+      .join('\n\n');
 
   const handleCopy = async () => {
     if (!copyPayload) return;
@@ -73,7 +85,7 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h4 className="font-extrabold text-xs sm:text-[13px] text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">
-              {isFallback ? 'Gợi ý khung trả lời STAR' : 'Phiên bản nâng cấp theo chuẩn STAR'}
+              {title}
             </h4>
             {isFallback && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/90 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/85 dark:border-amber-800">
@@ -133,6 +145,20 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
         )}
       </div>
 
+      {isInsufficient && (
+        <p className="text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
+          Câu trả lời đang trống, đã bỏ qua hoặc quá ngắn. AI không viết thay để tránh bịa trải nghiệm
+          bạn chưa kể. Hãy luyện lại câu này rồi xem gợi ý.
+        </p>
+      )}
+
+      {data.removedUnverifiedNumbers && (
+        <div className="flex items-start gap-2 rounded-lg bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 px-3 py-2 text-xs sm:text-[13px] font-medium text-amber-900 dark:text-amber-200">
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>Đã lược bỏ câu chứa số liệu không có trong câu trả lời gốc của bạn.</span>
+        </div>
+      )}
+
       {/* 2. Câu trả lời hoàn chỉnh */}
       {improvedAnswer && (
         <div className="space-y-2">
@@ -154,6 +180,7 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
           <ol className="space-y-0">
             {starSteps.map((step, idx) => {
               const isLast = idx === starSteps.length - 1;
+              const isAction = step.badge === 'A';
               return (
                 <li key={step.badge} className="relative flex gap-3 sm:gap-3.5">
                   {/* Cột huy hiệu tròn + đường nối dọc */}
@@ -171,13 +198,34 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
 
                   {/* Nội dung từng bước */}
                   <div className={`flex-1 min-w-0 ${isLast ? 'pb-0' : 'pb-3'}`}>
-                    <div className="p-3.5 sm:p-4 rounded-lg bg-white/95 dark:bg-slate-900/85 border border-indigo-100/95 dark:border-indigo-900/60 space-y-1.5">
-                      <div className="text-xs sm:text-[13px] font-bold text-indigo-800 dark:text-indigo-300">
-                        {step.label}
+                    <div
+                      className={`p-3.5 sm:p-4 rounded-lg bg-white/95 dark:bg-slate-900/85 space-y-1.5 border ${
+                        isAction
+                          ? 'border-indigo-400 dark:border-indigo-500 ring-2 ring-indigo-500/15 shadow-sm'
+                          : 'border-indigo-100/95 dark:border-indigo-900/60'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-bold text-indigo-800 dark:text-indigo-300">
+                        <span>{step.label}</span>
+                        {isAction && (
+                          <span className="px-2 py-0.5 rounded-md text-[11px] bg-indigo-600 text-white">
+                            Trọng tâm
+                          </span>
+                        )}
                       </div>
-                      <div className="text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
-                        <FormattedInterviewContent content={step.content} />
-                      </div>
+                      {step.content ? (
+                        <div
+                          className={`font-medium text-slate-800 dark:text-slate-200 leading-relaxed ${
+                            isAction ? 'text-[15px] sm:text-base' : 'text-sm sm:text-[15px]'
+                          }`}
+                        >
+                          <FormattedInterviewContent content={step.content} />
+                        </div>
+                      ) : (
+                        <p className="text-sm italic text-slate-500 dark:text-slate-400">
+                          Câu trả lời của bạn chưa nêu phần này.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -191,7 +239,7 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
       {improvements.length > 0 && (
         <div className="space-y-2">
           <h5 className="text-xs sm:text-[13px] font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider">
-            {isFallback ? 'Gợi ý cải thiện' : 'Điểm đã cải thiện'}
+            {isFallback || isInsufficient ? 'Gợi ý cải thiện' : 'Điểm đã cải thiện'}
           </h5>
           <ul className="p-3.5 sm:p-4 rounded-lg bg-white/95 dark:bg-slate-900/85 border border-indigo-100/95 dark:border-indigo-900/60 space-y-2">
             {improvements.map((item, idx) => (
@@ -202,6 +250,20 @@ export const StarRewriteCard: React.FC<StarRewriteCardProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 5. Thông tin còn thiếu */}
+      {missingDetails.length > 0 && (
+        <div className="space-y-2">
+          <h5 className="text-xs sm:text-[13px] font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider">
+            Nên bổ sung (nếu bạn thực sự có)
+          </h5>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
+            {missingDetails.map((item, idx) => (
+              <li key={idx}>{item}</li>
             ))}
           </ul>
         </div>
