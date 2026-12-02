@@ -301,7 +301,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                   type="button"
                                   onClick={() => handleRewriteStar(q.id)}
                                   disabled={Boolean(loadingStarIds[q.id])}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white shadow-xs text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
                                 >
                                   {loadingStarIds[q.id] ? (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -323,7 +323,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                               <button
                                 type="button"
                                 onClick={() => handlePracticeQuestion(q)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/95 dark:border-slate-700 shadow-2xs text-xs font-bold transition-colors cursor-pointer"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 Luyện lại chủ đề này với AI

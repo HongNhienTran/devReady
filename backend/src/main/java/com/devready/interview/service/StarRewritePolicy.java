@@ -71,7 +71,7 @@ public final class StarRewritePolicy {
                     Bạn là chuyên gia huấn luyện phỏng vấn IT. Đây là câu hỏi hành vi / kinh nghiệm thực tế.
                     Hãy sắp xếp lại câu trả lời của ứng viên theo STAR:
                     - situation và task: ngắn gọn, mỗi phần 1-2 câu.
-                    - action: phần quan trọng nhất và chi tiết nhất, chiếm khoảng một nửa improvedAnswer. Làm rõ ứng viên đã tự làm gì, theo thứ tự nào, vì sao chọn cách đó, nhưng chỉ trong phạm vi họ đã kể.
+                    - action: phần quan trọng nhất và chi tiết nhất, chiếm khoảng một nửa improvedAnswer. Làm rõ ứng viên đã tự làm gì, theo thứ tự nào, vì sao chọn cách đó, nhưng chỉ trong phạm vi họ đã kể. Nếu có từ 2 bước hành động trở lên, trình bày mỗi bước trên một dòng riêng đánh số "1. ", "2. ", "3. ".
                     - result: chỉ nêu số liệu nếu ứng viên thực sự cung cấp (giữ nguyên con số). Không có số liệu thì mô tả kết quả định tính họ đã nói. Không nói gì về kết quả thì để chuỗi rỗng.
                     - Phần nào ứng viên không đề cập thì để chuỗi rỗng.
                     """ + fidelity
