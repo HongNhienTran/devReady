@@ -285,11 +285,12 @@ export const InterviewRoomPage: React.FC = () => {
     durationSeconds: number,
     triggerType: 'VAD_SILENCE' | 'MANUAL_CLICK' = 'VAD_SILENCE',
     voice?: string
-  ) => {
-    if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return;
+  ): Promise<boolean> => {
+    if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return false;
 
     const answeredQuestion = currentQuestion;
     let delayNextQuestion = false;
+    let isAnswerSaved = false;
 
     // Kiểm tra trước nếu đây là câu hỏi chưa trả lời cuối cùng trong danh sách
     const remainingUnanswered = session?.questions?.filter(
@@ -314,6 +315,7 @@ export const InterviewRoomPage: React.FC = () => {
         triggerType,
         voice,
       });
+      isAnswerSaved = true;
 
       if (answerRes?.transitionText) {
         recordTransition(answeredQuestion.id, answerRes.transitionText);
@@ -364,7 +366,7 @@ export const InterviewRoomPage: React.FC = () => {
         }
 
         navigate(`/interview/report/${id}`, { replace: true });
-        return;
+        return true;
       }
 
       // Tìm câu hỏi tiếp theo chưa hoàn thành để chuyển câu mượt mà tại chỗ
@@ -385,7 +387,7 @@ export const InterviewRoomPage: React.FC = () => {
           isSubmittingRef.current = false;
           setIsSubmitting(false);
         }, 1200);
-        return;
+        return true;
       }
 
       if (nextQuestion) {
@@ -393,6 +395,11 @@ export const InterviewRoomPage: React.FC = () => {
         setStreamingText('');
       }
     } catch (err: any) {
+      // Câu cuối gửi lỗi: đóng pop-up tổng hợp kết quả để ứng viên gửi lại
+      if (isLastQuestion && !isAnswerSaved) {
+        setIsFinishConfirmOpen(false);
+        setIsAutoFinish(false);
+      }
       setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
       if (!delayNextQuestion) {
@@ -400,6 +407,7 @@ export const InterviewRoomPage: React.FC = () => {
         setIsSubmitting(false);
       }
     }
+    return isAnswerSaved;
   };
 
   // 4. Finish Interview - Mở Pop-up xác nhận thay thế window.confirm
@@ -547,8 +555,15 @@ export const InterviewRoomPage: React.FC = () => {
         message={actionErrorMessage || ''}
       />
 
-      <div className="w-full max-w-[1600px] 2xl:max-w-[1720px] mx-auto px-2.5 sm:px-4 lg:px-6 py-2 sm:py-3 space-y-4 animate-fadeIn overflow-x-hidden box-border">
-        {session.mode === 'TEXT_CHAT' ? (
+      <div
+        className={
+          session.mode === 'TEXT_CHAT'
+            ? 'min-h-dvh w-full bg-gradient-to-br from-[#DCE9FC] via-[#E1EDFD] to-[#D9E7FB] dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 overflow-x-hidden'
+            : 'w-full overflow-x-hidden'
+        }
+      >
+        <div className="w-full max-w-[1600px] 2xl:max-w-[1720px] mx-auto px-2.5 sm:px-4 lg:px-6 py-2 sm:py-3 space-y-4 animate-fadeIn overflow-x-hidden box-border">
+          {session.mode === 'TEXT_CHAT' ? (
           <TextInterviewRoom
             session={session}
             currentQuestion={currentQuestion}
@@ -588,7 +603,8 @@ export const InterviewRoomPage: React.FC = () => {
             onRequestHint={handleRequestHint}
             onClearHint={() => setCoachHint(null)}
           />
-        )}
+          )}
+        </div>
       </div>
     </>
   );

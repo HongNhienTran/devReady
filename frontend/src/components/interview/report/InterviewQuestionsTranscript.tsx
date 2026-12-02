@@ -41,8 +41,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   // Đánh dấu câu đã bấm "Thử lại với AI" nhưng vẫn chỉ nhận được gợi ý mặc định
   const [stillFallbackIds, setStillFallbackIds] = useState<Record<string, boolean>>({});
 
-  const [expandedId, setExpandedId] = useState<string | null>(
-    questions && questions.length > 0 ? questions[0].id : null
+  // Cho phép mở đồng thời nhiều thẻ câu hỏi; thẻ nào đã mở sẽ giữ nguyên cho đến khi người dùng tự đóng
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
+    questions && questions.length > 0 ? { [questions[0].id]: true } : {}
   );
 
   if (!questions || questions.length === 0) return null;
@@ -52,7 +53,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   ).length;
 
   const toggleExpand = (id: string) => {
-    setExpandedId((prev) => (prev === id ? null : id));
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleRewriteStar = async (questionId: string, forceRefresh = false) => {
@@ -106,7 +107,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   };
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] dark:shadow-none overflow-hidden transition-all duration-200">
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] dark:shadow-none overflow-hidden transition-colors duration-200">
       {/* Clickable Section Header */}
       <button
         type="button"
@@ -139,7 +140,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
         <div className="bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-4 border-t border-slate-200/80 dark:border-slate-800 animate-fadeIn">
           <div className="space-y-4">
             {questions.map((q) => {
-              const isExpanded = expandedId === q.id;
+              const isExpanded = Boolean(expandedIds[q.id]);
               const hasAnswer = Boolean(
                 q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
               );
@@ -157,7 +158,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
               return (
                 <div
                   key={q.id}
-                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                  className={`rounded-2xl border transition-colors duration-200 overflow-hidden [overflow-anchor:none] ${
                     isExpanded
                       ? 'bg-white dark:bg-slate-900 border-blue-300/90 dark:border-blue-800/80 shadow-md ring-1 ring-blue-500/10'
                       : 'bg-white dark:bg-slate-800/40 border-slate-200/95 dark:border-slate-700/80 hover:border-blue-300/80 dark:hover:border-slate-600 shadow-sm'
@@ -166,6 +167,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                   {/* Accordion Question Header */}
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => toggleExpand(q.id)}
                     className={`w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer ${
                       isExpanded

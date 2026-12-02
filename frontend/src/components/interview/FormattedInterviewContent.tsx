@@ -5,6 +5,7 @@ interface FormattedInterviewContentProps {
   content: string;
   className?: string;
   defaultCodeLang?: string;
+  codeCaption?: string;
 }
 
 /**
@@ -127,9 +128,10 @@ const InlineTextRenderer: React.FC<{ text: string }> = ({ text }) => {
 /**
  * Block hiển thị Code Tab chuyên nghiệp
  */
-const CodeBlockItem: React.FC<{ rawCodeBlock: string; defaultLang?: string }> = ({
+const CodeBlockItem: React.FC<{ rawCodeBlock: string; defaultLang?: string; caption?: string }> = ({
   rawCodeBlock,
   defaultLang,
+  caption = 'Đoạn mã câu hỏi',
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -182,7 +184,7 @@ const CodeBlockItem: React.FC<{ rawCodeBlock: string; defaultLang?: string }> = 
             <span>{lang}</span>
           </div>
           <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
-            Đoạn mã câu hỏi
+            {caption}
           </span>
         </div>
 
@@ -232,6 +234,7 @@ export const FormattedInterviewContent: React.FC<FormattedInterviewContentProps>
   content,
   className = '',
   defaultCodeLang,
+  codeCaption,
 }) => {
   if (!content) return null;
 
@@ -247,6 +250,7 @@ export const FormattedInterviewContent: React.FC<FormattedInterviewContentProps>
               key={i}
               rawCodeBlock={part}
               defaultLang={defaultCodeLang}
+              caption={codeCaption}
             />
           );
         }

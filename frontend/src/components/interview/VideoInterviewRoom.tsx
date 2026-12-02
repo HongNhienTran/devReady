@@ -26,7 +26,7 @@ interface VideoInterviewRoomProps {
   currentQuestion: InterviewQuestion | null;
   streamingText: string;
   isStreaming: boolean;
-  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK', voice?: string) => Promise<void>;
+  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK', voice?: string) => Promise<unknown>;
   onFinishInterview: () => Promise<void>;
   isSubmitting: boolean;
   violationCount?: number;

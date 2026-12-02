@@ -82,13 +82,13 @@ export const InterviewCodeSnippetInput: React.FC<InterviewCodeSnippetInputProps>
         <button
           type="button"
           onClick={onToggle}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
             isOpen || hasCode
               ? 'bg-slate-900 text-emerald-400 border-emerald-500/40 shadow-xs'
-              : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              : 'bg-[#E4EEFD] hover:bg-[#D8E6FC] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#162B4D] dark:text-slate-200 border-[#CEDFF9] dark:border-slate-700'
           }`}
         >
-          <Code2 className="w-3.5 h-3.5 text-emerald-500" />
+          <Code2 className="w-3.5 h-3.5 text-[#1D7A63] dark:text-emerald-400" />
           <span>{isOpen ? 'Thu gọn khung Code' : 'Đính kèm Code Snippet'}</span>
           {hasCode && (
             <span className="ml-1 px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold">
@@ -96,9 +96,9 @@ export const InterviewCodeSnippetInput: React.FC<InterviewCodeSnippetInputProps>
             </span>
           )}
           {isOpen ? (
-            <ChevronUp className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+            <ChevronUp className="w-3.5 h-3.5 text-[#4A658E] dark:text-slate-400 ml-0.5" />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#4A658E] dark:text-slate-400 ml-0.5" />
           )}
         </button>
 
