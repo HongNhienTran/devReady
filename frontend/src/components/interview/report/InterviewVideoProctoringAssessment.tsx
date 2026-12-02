@@ -10,9 +10,8 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
   report,
 }) => {
   const getBarColor = (score: number) => {
-    if (score >= 85) return 'bg-emerald-500';
-    if (score >= 70) return 'bg-blue-500';
-    return 'bg-rose-500';
+    if (score >= 70) return 'bg-[#2563EB]';
+    return 'bg-[#6488C4]';
   };
 
   const focusScore = Math.round(report.focusScore || 0);
@@ -77,17 +76,17 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
   const fallbackFocus =
     focusScore <= 0
       ? {
-        details: ['Chưa ghi nhận dữ liệu camera về độ tập trung trong phiên phỏng vấn này.'],
-        tip: 'Bật camera ổn định trong suốt phiên phỏng vấn Video Call để hệ thống phân tích ánh nhìn.',
-      }
+          details: ['Chưa ghi nhận dữ liệu camera về độ tập trung trong phiên phỏng vấn này.'],
+          tip: 'Bật camera ổn định trong suốt phiên phỏng vấn Video Call để hệ thống phân tích ánh nhìn.',
+        }
       : getFocusDetails(focusScore);
 
   const fallbackAttire =
     attireScore <= 0
       ? {
-        details: ['Chưa ghi nhận dữ liệu hình ảnh về tác phong trong phiên phỏng vấn này.'],
-        tip: 'Đảm bảo khung hình đủ sáng và bật webcam khi tham gia phỏng vấn Video Call.',
-      }
+          details: ['Chưa ghi nhận dữ liệu hình ảnh về tác phong trong phiên phỏng vấn này.'],
+          tip: 'Đảm bảo khung hình đủ sáng và bật webcam khi tham gia phỏng vấn Video Call.',
+        }
       : getAttireDetails(attireScore);
 
   const focusInfo = {
@@ -108,105 +107,94 @@ export const InterviewVideoProctoringAssessment: React.FC<InterviewVideoProctori
 
   const videoPillars = [
     {
+      indexLabel: '04',
       title: 'Độ tập trung',
       weight: 'Trọng số 7.5%',
       score: focusScore,
-      imageSrc: '/icons/interview/pillar_focus.png',
       info: focusInfo,
     },
     {
+      indexLabel: '05',
       title: 'Tác phong phỏng vấn',
       weight: 'Trọng số 7.5%',
       score: attireScore,
-      imageSrc: '/icons/interview/pillar_manner.png',
       info: attireInfo,
     },
   ];
 
   return (
-    <div className="space-y-5">
-      {/* 2 Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-        {videoPillars.map((pillar, idx) => {
-          return (
-            <div
-              key={idx}
-              className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] hover:-translate-y-0.5 dark:shadow-none flex flex-col justify-between transition-all duration-200"
-            >
-              <div>
-                {/* 1. Competency Title & Icon */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 shrink-0 flex items-center justify-center">
-                      <img
-                        src={pillar.imageSrc}
-                        alt={pillar.title}
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <h3 className="text-[22px] sm:text-[24px] font-bold text-[#17243A] dark:text-white leading-[1.35]">
-                      {pillar.title}
-                    </h3>
-                  </div>
-                </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      {videoPillars.map((pillar) => (
+        <div
+          key={pillar.indexLabel}
+          className="p-5 rounded-2xl bg-[#F9FBFF] dark:bg-slate-900 border border-[#D8E4F3] dark:border-slate-800 flex flex-col justify-between gap-5"
+        >
+          <div className="space-y-4">
+            {/* 1. Competency Index & Title */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="px-2 py-0.5 rounded-md bg-[#E7F0FC] dark:bg-blue-950/60 text-[#1E4FAD] dark:text-blue-300 text-xs font-bold tabular-nums shrink-0">
+                  {pillar.indexLabel}
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-[#10233F] dark:text-white leading-snug truncate">
+                  {pillar.title}
+                </h3>
+              </div>
+              <span className="text-xs font-medium text-[#556D8C] dark:text-slate-400 shrink-0 tabular-nums">
+                {pillar.weight}
+              </span>
+            </div>
 
-                {/* Score & Progress Bar */}
-                <div className="mt-5 mb-6 space-y-2.5">
-                  <div className="flex items-baseline gap-1 text-[#17243A] dark:text-white">
-                    <span className="text-[52px] sm:text-[54px] font-bold tracking-tight tabular-nums leading-none">
-                      {pillar.score}
-                    </span>
-                    <span className="text-[18px] sm:text-[19px] font-medium text-[#64748B] dark:text-slate-400">
-                      /100
-                    </span>
-                  </div>
-
-                  {/* 2. Progress Bar */}
-                  <div className="w-full h-2 bg-[#E5EBF3] dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${getBarColor(pillar.score)} rounded-full transition-all duration-300`}
-                      style={{
-                        width: `${Math.min(100, Math.max(0, pillar.score))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* 3. NHẬN XÉT Section */}
-                <div className="space-y-3.5">
-                  <div className="text-[15px] sm:text-[16px] font-extrabold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
-                    NHẬN XÉT
-                  </div>
-                  <div className="space-y-4">
-                    {pillar.info.details.map((item, i) => (
-                      <div key={i} className="flex items-start gap-3">
-                        <span className="text-[13px] sm:text-[14px] font-bold text-[#17243A] dark:text-slate-300 tabular-nums shrink-0 pt-0.5">
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
-                        <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#17243A] dark:text-slate-100 font-semibold">
-                          {item}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+            {/* 2. Score & Progress Bar */}
+            <div className="space-y-2">
+              <div className="flex items-baseline gap-1">
+                <span className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-[#10233F] dark:text-white">
+                  {pillar.score}
+                </span>
+                <span className="text-sm font-medium text-[#556D8C] dark:text-slate-400 tabular-nums">
+                  /100
+                </span>
               </div>
 
-              {/* 4. KẾ HOẠCH CẢI THIỆN Section */}
-              <div className="mt-6 pt-5 border-t border-[#D9E2EF] dark:border-slate-800">
-                <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/40 border border-[#D9E2EF] dark:border-slate-800/80 space-y-3.5">
-                  <div className="text-[15px] sm:text-[16px] font-extrabold tracking-wide text-[#17243A] dark:text-slate-100 uppercase">
-                    GỢI Ý CẢI THIỆN
-                  </div>
-                  <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#17243A] dark:text-slate-100 font-semibold">
-                    {pillar.info.tip}
-                  </p>
-                </div>
+              <div className="w-full h-2 bg-[#E3ECF7] dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className={`h-full ${getBarColor(pillar.score)} rounded-full transition-all duration-300`}
+                  style={{ width: `${Math.min(100, Math.max(0, pillar.score))}%` }}
+                />
               </div>
             </div>
-          );
-        })}
-      </div>
+
+            {/* 3. Nhận xét */}
+            <div className="space-y-2.5 pt-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#556D8C] dark:text-slate-400">
+                Nhận xét
+              </div>
+              <div className="space-y-2.5">
+                {pillar.info.details.map((item, i) => (
+                  <div key={i} className="flex items-start gap-2.5">
+                    <span className="text-xs font-semibold text-[#556D8C] dark:text-slate-400 tabular-nums shrink-0 pt-1.5">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <p className="text-[15px] leading-7 text-[#1F3352] dark:text-slate-200 font-normal">
+                      {item}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Gợi ý cải thiện */}
+          <div className="p-4 rounded-xl bg-[#EEF4FC] dark:bg-slate-800/50 border border-[#DAE6F6] dark:border-slate-800 space-y-2">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#1E4B94] dark:text-blue-300">
+              Gợi ý cải thiện
+            </div>
+            <p className="text-[15px] leading-7 text-[#1F3352] dark:text-slate-200 font-normal">
+              {pillar.info.tip}
+            </p>
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

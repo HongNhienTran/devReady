@@ -1,10 +1,5 @@
 import React from 'react';
 import { InterviewReport, InterviewSession } from '@/types';
-import {
-  AlertCircle,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
 
 interface InterviewOverallAssessmentProps {
   report: InterviewReport;
@@ -34,7 +29,7 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
       };
     }
     return {
-      label: 'Chưa Đạt Yêu Cầu',
+      label: 'Cần củng cố thêm',
       title: 'Chưa đáp ứng yêu cầu cho vị trí hiện tại',
       description:
         'Ưu tiên củng cố nền tảng kiến thức cốt lõi, luyện tập các bài tập thực hành và rèn luyện kỹ năng phân tích giải quyết vấn đề.',
@@ -52,110 +47,121 @@ export const InterviewOverallAssessment: React.FC<InterviewOverallAssessmentProp
 
   const strengths = isZeroScoreSession ? [] : (report.strengths || []).slice(0, 2);
   const weaknesses = isZeroScoreSession ? [] : (report.weaknesses || []).slice(0, 2);
-  const maxRows = Math.max(strengths.length, weaknesses.length);
+  const hasFeedbackItems = strengths.length > 0 || weaknesses.length > 0;
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/95 border-b-[3px] border-b-slate-300/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 space-y-4">
+    <section className="rounded-2xl bg-[#F9FBFF] dark:bg-slate-900 border-2 border-[#ADCCF0]  dark:border-slate-800 p-5 sm:p-6 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            Nhận Xét Chung
-          </h2>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-bold text-[#10233F] dark:text-slate-100 tracking-tight">
+          Nhận xét chung
+        </h2>
+        <span
+          className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border ${verdict.isPass
+            ? 'bg-[#E6EFFB] dark:bg-blue-950/50 text-[#1D4B94] dark:text-blue-300 border-[#CFE0F6] dark:border-blue-800'
+            : 'bg-[#F5F1E4] dark:bg-amber-950/40 text-[#6E561B] dark:text-amber-300 border-[#E5DCC4] dark:border-amber-800'
+            }`}
+        >
+          {verdict.label}
+        </span>
       </div>
 
-      {/* Khung Nhận xét & Khuyến nghị (Kết hợp chung) */}
+      {/* Khung tóm tắt đánh giá */}
       <div
-        className={`rounded-xl p-4 sm:p-5 space-y-3 border ${verdict.isPass
-          ? 'bg-blue-50/40 dark:bg-blue-950/20 border-blue-200/80 dark:border-blue-900/40'
-          : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40'
+        className={`rounded-xl p-4 sm:p-5 space-y-2.5 border ${verdict.isPass
+          ? 'bg-[#EDF4FC] dark:bg-blue-950/20 border-[#D5E4F7] dark:border-blue-900/40'
+          : 'bg-[#F7F3EB] dark:bg-amber-950/20 border-[#E6DEC8] dark:border-amber-900/40'
           }`}
       >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            {verdict.isPass ? (
-              <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-            )}
-            <h3
-              className={`text-base sm:text-lg font-extrabold ${verdict.isPass ? 'text-blue-800 dark:text-blue-300' : 'text-rose-800 dark:text-rose-300'
-                }`}
-            >
-              {verdict.title}
-            </h3>
-          </div>
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className={`w-1 h-4 rounded-full shrink-0 ${verdict.isPass ? 'bg-[#2563EB]' : 'bg-[#B5892E]'
+              }`}
+          />
+          <h3
+            className={`text-base font-bold ${verdict.isPass
+              ? 'text-[#163F82] dark:text-blue-300'
+              : 'text-[#6B5319] dark:text-amber-300'
+              }`}
+          >
+            {verdict.title}
+          </h3>
         </div>
 
-        {/* Lời nhận xét */}
-        <p className="text-sm sm:text-[15px] font-semibold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap pl-7">
+        <p className="text-[15px] sm:text-base font-normal text-[#1F3352] dark:text-slate-200 leading-7 whitespace-pre-wrap">
           {summaryContent}
         </p>
       </div>
 
-      {/* Bảng Điểm mạnh & Điểm yếu (Bảng 2 cột gọn gàng, không cầu kỳ) */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
-              <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-emerald-800 dark:text-emerald-300 border-r border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Điểm mạnh</span>
-                </div>
-              </th>
-              <th className="w-1/2 px-4 py-3 text-sm sm:text-base font-bold text-amber-800 dark:text-amber-300">
-                <div className="flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Cần hoàn thiện</span>
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm">
-            {maxRows > 0 ? (
-              Array.from({ length: maxRows }).map((_, idx) => (
-                <tr
-                  key={idx}
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                >
-                  <td className="w-1/2 px-4 py-3 align-top border-r border-slate-200 dark:border-slate-800">
-                    {strengths[idx] ? (
-                      <div className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-2" />
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
-                          {strengths[idx]}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 text-xs italic">—</span>
-                    )}
-                  </td>
-                  <td className="w-1/2 px-4 py-3 align-top">
-                    {weaknesses[idx] ? (
-                      <div className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
-                          {weaknesses[idx]}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 text-xs italic">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))
+      {/* Lưới 2 cột Điểm mạnh / Cần hoàn thiện (Tự động xếp 1 cột trên mobile) */}
+      {hasFeedbackItems ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Điểm mạnh */}
+          <div className="rounded-xl bg-[#D0E4FB] dark:bg-slate-800/50 border border-[#A5C2E4] dark:border-slate-800 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-1 h-3.5 rounded-full bg-[#2563EB] shrink-0" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C4B8F] dark:text-blue-300">
+                Điểm mạnh
+              </h3>
+            </div>
+            {strengths.length > 0 ? (
+              <ul className="space-y-2">
+                {strengths.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 text-[15px] font-normal text-[#1F3352] dark:text-slate-200 leading-7"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0 mt-2.5"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <tr>
-                <td colSpan={2} className="px-4 py-4 text-center text-xs text-slate-500 italic">
-                  Chưa ghi nhận điểm mạnh và điểm yếu cụ thể.
-                </td>
-              </tr>
+              <p className="text-sm italic text-[#556D8C] dark:text-slate-400">
+                Chưa ghi nhận điểm mạnh nổi bật.
+              </p>
             )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </div>
+
+          {/* Cần hoàn thiện */}
+          <div className="rounded-xl bg-[#F4EFD7] dark:bg-slate-800/50 border border-[#E3DFD1] dark:border-slate-800 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-1 h-3.5 rounded-full bg-[#B5892E] shrink-0" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#6B5722] dark:text-amber-300">
+                Cần hoàn thiện
+              </h3>
+            </div>
+            {weaknesses.length > 0 ? (
+              <ul className="space-y-2">
+                {weaknesses.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 text-[15px] font-normal text-[#1F3352] dark:text-slate-200 leading-7"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-[#B5892E] shrink-0 mt-2.5"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm italic text-[#556D8C] dark:text-slate-400">
+                Không có điểm hạn chế lớn được ghi nhận.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl bg-[#F2F6FC] dark:bg-slate-800/40 border border-[#DCE7F5] dark:border-slate-800 px-4 py-3 text-sm text-[#556D8C] dark:text-slate-400 italic">
+          Chưa ghi nhận điểm mạnh và điểm cần hoàn thiện cụ thể.
+        </div>
+      )}
+    </section>
   );
 };

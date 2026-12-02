@@ -49,7 +49,7 @@ export const MainLayout: React.FC = () => {
     <div
       className={`min-h-screen flex flex-col ${
         isInterviewReport
-          ? 'bg-gradient-to-b from-blue-50/45 via-slate-50/30 to-white'
+          ? 'bg-[#EEF4FB]'
           : 'bg-white'
       } dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white transition-colors`}
     >
