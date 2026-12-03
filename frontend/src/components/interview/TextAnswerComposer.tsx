@@ -10,10 +10,12 @@ import {
   MicOff,
   PenLine,
   Send,
+  SkipForward,
   X,
 } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
+import { InterviewQuestionBadges } from './InterviewQuestionBadges';
 import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
 
 interface TextAnswerComposerProps {
@@ -27,6 +29,8 @@ interface TextAnswerComposerProps {
   language: string;
   onChangeLanguage: (language: string) => void;
   onSend: () => void;
+  /** Bỏ qua câu hỏi hiện tại (tính là không trả lời) */
+  onSkip?: () => void;
   isSubmitting: boolean;
   isPreparingNextQuestion: boolean;
   isTerminated: boolean;
@@ -76,6 +80,7 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
   language,
   onChangeLanguage,
   onSend,
+  onSkip,
   isSubmitting,
   isPreparingNextQuestion,
   isTerminated,
@@ -109,6 +114,8 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
   }, [question?.id, isLocked, isQuestionReady]);
   const hasContent = Boolean(text.trim() || code.trim());
   const canSend = hasContent && isQuestionReady && !isLocked;
+  // Bỏ qua không cần nhập nội dung: chỉ cần câu hỏi đã hiển thị và chưa bị khóa
+  const canSkip = Boolean(onSkip) && Boolean(question) && isQuestionReady && !isLocked;
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -154,6 +161,9 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
             <ChevronDown className="w-4 h-4 text-[#2C4B7E] dark:text-slate-400" />
           )}
         </button>
+        {question && isQuestionReady && (
+          <InterviewQuestionBadges question={question} className="mt-2" />
+        )}
         {showQuestion && (
           <div className="mt-2 max-h-32 2xl:max-h-48 overflow-y-auto custom-scrollbar text-sm sm:text-[14.5px] font-medium text-[#14253E] dark:text-slate-100 leading-relaxed break-words">
             {question && isQuestionReady ? (
@@ -294,6 +304,9 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
               ref={textareaRef}
               value={text}
               disabled={isLocked}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
               onChange={(e) => onChangeText(e.target.value)}
               aria-label="Nội dung câu trả lời"
               placeholder={
@@ -339,6 +352,18 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
           {hasContent && <span> • Bản nháp được lưu tự động</span>}
         </div>
         <div className="flex items-center gap-3 ml-auto">
+          {onSkip && (
+            <button
+              type="button"
+              onClick={onSkip}
+              disabled={!canSkip}
+              title="Bỏ qua câu này (tính là không trả lời, 0 điểm)"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold border border-[#CEDFF9] dark:border-slate-700 bg-[#F6FAFF] hover:bg-[#E2EEFD] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#2C466F] dark:text-slate-200 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <SkipForward className="w-4 h-4" />
+              <span>Bỏ qua</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onSend}

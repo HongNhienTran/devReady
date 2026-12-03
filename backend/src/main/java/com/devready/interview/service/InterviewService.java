@@ -46,6 +46,12 @@ public interface InterviewService {
     InterviewReportResponse finishInterview(UUID candidateId, UUID sessionId, FinishInterviewRequest request);
 
     /**
+     * Hủy phiên phỏng vấn đang dở: chuyển sang CANCELLED, không chấm điểm, không tạo báo cáo và đóng SSE.
+     * Gọi lại với phiên đã hủy là idempotent; phiên đã hoàn thành thì báo lỗi.
+     */
+    void cancelInterview(UUID candidateId, UUID sessionId);
+
+    /**
      * Lấy báo cáo chi tiết Scorecard, biểu đồ năng lực và lộ trình khắc phục kỹ năng.
      */
     InterviewReportResponse getInterviewReport(UUID candidateId, UUID sessionId);

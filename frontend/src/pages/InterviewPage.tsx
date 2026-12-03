@@ -283,18 +283,18 @@ export const InterviewPage: React.FC = () => {
         position === 'BACKEND_DEVELOPER'
           ? 'Backend Developer'
           : position === 'FRONTEND_DEVELOPER'
-          ? 'Frontend Developer'
-          : position === 'FULLSTACK_DEVELOPER'
-          ? 'Fullstack Developer'
-          : position === 'MOBILE_DEVELOPER'
-          ? 'Mobile Developer'
-          : position === 'DEVOPS_ENGINEER'
-          ? 'DevOps Engineer'
-          : position === 'DATA_ENGINEER'
-          ? 'Data Engineer'
-          : position === 'AI_ENGINEER'
-          ? 'AI Engineer'
-          : 'Software Engineer';
+            ? 'Frontend Developer'
+            : position === 'FULLSTACK_DEVELOPER'
+              ? 'Fullstack Developer'
+              : position === 'MOBILE_DEVELOPER'
+                ? 'Mobile Developer'
+                : position === 'DEVOPS_ENGINEER'
+                  ? 'DevOps Engineer'
+                  : position === 'DATA_ENGINEER'
+                    ? 'Data Engineer'
+                    : position === 'AI_ENGINEER'
+                      ? 'AI Engineer'
+                      : 'Software Engineer';
 
       const rawTopic = jobDescription.trim() || 'Kiến thức cốt lõi & Tình huống thực tế';
       // Giới hạn độ dài topic an toàn tối đa 240 ký tự (tránh vượt quá column topic varchar(255))
@@ -365,7 +365,7 @@ export const InterviewPage: React.FC = () => {
       <InterviewHeader />
 
       {/* 2. Devie Guidance Bar */}
-      <DevieGuidanceBar
+      {/* <DevieGuidanceBar
         message={
           isQuickMode
             ? 'Devie đã tổng hợp sẵn các kỹ năng thiếu từ CV và điểm yếu ở các buổi phỏng vấn trước của bạn vào Bước 1 & 2. Hãy chọn hình thức phỏng vấn ở Bước 3 và bấm Bắt đầu để vào phòng thi chuẩn F11!'
@@ -373,7 +373,7 @@ export const InterviewPage: React.FC = () => {
               ? 'Chào bạn! Devie đã tự động liên kết vị trí ứng tuyển, cấp bậc, CV và JD từ kết quả Đánh giá CV của bạn. Hãy chọn hình thức phỏng vấn ở Bước 3 để bắt đầu ngay nhé!'
               : 'Chào bạn! Hãy cấu hình vị trí ứng tuyển, tải CV và thực hiện kiểm tra thiết bị để bắt đầu buổi phỏng vấn cùng AI Devie nhé!'
         }
-      />
+      /> */}
 
       {isQuickMode && quickFocusAreas.length > 0 && (
         <div className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 p-4 space-y-2">
@@ -416,21 +416,19 @@ export const InterviewPage: React.FC = () => {
             {/* ================= STEP 1 ================= */}
             <div id="interview-step-1" className="relative group scroll-mt-24">
               {/* Connecting line từ Step 1 xuống Step 2 */}
-              <div 
-                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${
-                  isStep1Done 
-                    ? 'bg-brand-600 dark:bg-brand-500' 
+              <div
+                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${isStep1Done
+                    ? 'bg-brand-600 dark:bg-brand-500'
                     : 'bg-slate-200 dark:bg-slate-800'
-                }`} 
+                  }`}
               />
 
               {/* Step 1 Badge */}
-              <div 
-                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
-                  isStep1Done
+              <div
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${isStep1Done
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600'
-                }`}
+                  }`}
               >
                 {isStep1Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '1'}
               </div>
@@ -451,33 +449,30 @@ export const InterviewPage: React.FC = () => {
             {/* ================= STEP 2 ================= */}
             <div id="interview-step-2" className="relative group scroll-mt-24">
               {/* Connecting line từ Step 2 xuống Step 3 */}
-              <div 
-                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${
-                  isStep2Done 
-                    ? 'bg-brand-600 dark:bg-brand-500' 
+              <div
+                className={`absolute -left-[15px] sm:-left-[19px] top-7 -bottom-10 w-0.5 rounded-full transition-colors duration-300 z-0 ${isStep2Done
+                    ? 'bg-brand-600 dark:bg-brand-500'
                     : 'bg-slate-200 dark:bg-slate-800'
-                }`} 
+                  }`}
               />
 
               {/* Step 2 Badge */}
-              <div 
-                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
-                  isStep2Done
+              <div
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${isStep2Done
                     ? 'bg-brand-600 text-white shadow-xs'
                     : isStep1Done
-                    ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
-                }`}
+                      ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
+                  }`}
               >
                 {isStep2Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '2'}
               </div>
 
               {/* Step 2 Card Container */}
-              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${
-                isStep1Done && !isStep2Done
+              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${isStep1Done && !isStep2Done
                   ? 'border-brand-500/50 dark:border-brand-500/40'
                   : 'border-slate-200/80 dark:border-slate-800'
-              }`}>
+                }`}>
                 <Step2CvUpload
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
@@ -494,24 +489,22 @@ export const InterviewPage: React.FC = () => {
             {/* ================= STEP 3 ================= */}
             <div id="interview-step-3" className="relative group scroll-mt-24">
               {/* Step 3 Badge */}
-              <div 
-                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${
-                  isStep3Done && isStep2Done
+              <div
+                className={`absolute -left-[28px] sm:-left-[32px] top-0 w-7 h-7 rounded-full font-semibold text-xs flex items-center justify-center transition-colors z-10 ${isStep3Done && isStep2Done
                     ? 'bg-brand-600 text-white shadow-xs'
                     : isStep2Done
-                    ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
-                }`}
+                      ? 'bg-white dark:bg-slate-900 border-2 border-brand-600 text-brand-600 shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-400'
+                  }`}
               >
                 {isStep3Done && isStep2Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '3'}
               </div>
 
               {/* Step 3 Card Container */}
-              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${
-                isStep2Done && !isStep3Done
+              <div className={`p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border transition shadow-xs hover:shadow-sm ${isStep2Done && !isStep3Done
                   ? 'border-brand-500/50 dark:border-brand-500/40'
                   : 'border-slate-200/80 dark:border-slate-800'
-              }`}>
+                }`}>
                 <Step3ModeConfig
                   interviewType={interviewType}
                   onInterviewTypeChange={(type) => setInterviewType(type === 'VIDEO_CALL' ? 'VIDEO_CALL' : 'TEXT_CHAT')}

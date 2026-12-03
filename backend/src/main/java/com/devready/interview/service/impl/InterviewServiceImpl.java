@@ -79,6 +79,11 @@ public class InterviewServiceImpl implements InterviewService {
     /** Số phiên gần nhất của ứng viên được xét để tránh hỏi lại câu cũ. */
     private static final int RECENT_SESSION_WINDOW = 5;
 
+    /** Nội dung lưu cho câu ứng viên bấm "Bỏ qua" (không trả lời). */
+    public static final String SKIPPED_ANSWER_TEXT = "[Không trả lời]";
+    /** Nhận xét lưu cho câu bị bỏ qua. */
+    public static final String SKIPPED_ANSWER_FEEDBACK = "Ứng viên đã bỏ qua câu hỏi này.";
+
     private final CandidateRepository candidateRepository;
     private final InterviewSessionRepository sessionRepository;
     private final InterviewQuestionRepository questionRepository;
@@ -639,10 +644,13 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED);
         }
 
+        // Bỏ qua câu hỏi: không dùng nội dung gõ dở, không gọi AI chấm điểm, không sinh follow-up
+        boolean skipped = Boolean.TRUE.equals(request.getSkipped());
+
         // 1. Lưu câu trả lời của ứng viên
         InterviewAnswer answer = InterviewAnswer.builder().question(question).build();
 
-        answer.setTranscriptText(request.getAnswerText());
+        answer.setTranscriptText(skipped ? SKIPPED_ANSWER_TEXT : request.getAnswerText());
         answer.setDurationSeconds(request.getDurationSeconds() != null ? request.getDurationSeconds() : 0);
 
         // 1.1 Khởi tạo phản xạ đàm thoại chuyển tiếp ngữ cảnh tức thì (<100ms) để che giấu độ trễ đánh giá LLM
@@ -655,7 +663,11 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElse(null);
 
         boolean isSessionEndingEarly = (nextCandidateEarly == null);
-        String transitionText = (contextualTransitionService != null)
+        String transitionText = skipped
+                ? (isSessionEndingEarly
+                        ? "Không sao, chúng ta sẽ dừng phần hỏi đáp tại đây nhé."
+                        : "Không sao, chúng ta chuyển sang câu hỏi tiếp theo nhé.")
+                : (contextualTransitionService != null)
                 ? contextualTransitionService.generateTransition(
                         question,
                         nextCandidateEarly,
@@ -675,7 +687,7 @@ public class InterviewServiceImpl implements InterviewService {
         String groundTruthDetail = null;
         String groundTruthCode = null;
 
-        if (questionBankRepository != null) {
+        if (!skipped && questionBankRepository != null) {
             try {
                 String qContent = question.getContent() != null ? question.getContent().trim() : "";
                 String category = stripDifficultySuffix(question.getCategory());
@@ -720,24 +732,34 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // Phát sự kiện SSE thông báo AI đang phân tích và đối soát câu trả lời
-        streamingService.sendEvent(sessionId, "EVALUATING_ANSWER", Map.of(
-                "questionId", question.getId().toString(),
-                "status", "ANALYZING",
-                "message", "AI Devie đang lắng nghe & phân tích câu trả lời với Barem Ground Truth..."
-        ));
+        AnswerEvaluationResult evaluation;
+        if (skipped) {
+            // Câu bị bỏ qua: 0 điểm, không gọi LLM chấm điểm và không có follow-up
+            evaluation = AnswerEvaluationResult.builder()
+                    .score(0.0f)
+                    .feedback(SKIPPED_ANSWER_FEEDBACK)
+                    .hasFollowUp(false)
+                    .build();
+        } else {
+            // Phát sự kiện SSE thông báo AI đang phân tích và đối soát câu trả lời
+            streamingService.sendEvent(sessionId, "EVALUATING_ANSWER", Map.of(
+                    "questionId", question.getId().toString(),
+                    "status", "ANALYZING",
+                    "message", "AI Devie đang lắng nghe & phân tích câu trả lời với Barem Ground Truth..."
+            ));
 
-        // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
-        AnswerEvaluationResult evaluation = aiEngine.evaluateAnswer(
-                session.getPosition(),
-                session.getLevel(),
-                question.getContent(),
-                request.getAnswerText(),
-                Boolean.TRUE.equals(question.getIsFollowUp()),
-                question.getExpectedKeywords(),
-                groundTruthDetail,
-                groundTruthCode
-        );
+            // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
+            evaluation = aiEngine.evaluateAnswer(
+                    session.getPosition(),
+                    session.getLevel(),
+                    question.getContent(),
+                    request.getAnswerText(),
+                    Boolean.TRUE.equals(question.getIsFollowUp()),
+                    question.getExpectedKeywords(),
+                    groundTruthDetail,
+                    groundTruthCode
+            );
+        }
 
         // Lấy câu trả lời mẫu chuẩn xác từ database (cột answer_detail và code_examples của interview_question_bank)
         String optimalAnswer = null;
@@ -759,7 +781,8 @@ public class InterviewServiceImpl implements InterviewService {
         // 3. Thích ứng độ khó câu kỹ thuật tiếp theo: >= 85đ nâng lên câu khó hơn, < 70đ hạ đúng một bậc
         // Luôn hỏi đúng 5 câu về tech, không chèn thêm câu hỏi phụ làm nở số lượng câu hỏi
         // Phiên phỏng vấn lại (fixed replay) giữ nguyên bộ câu hỏi đã sao chép, không nâng/hạ độ khó
-        if (!session.isFixedQuestions()
+        // Câu bị bỏ qua không có điểm thật nên không dùng để nâng/hạ độ khó
+        if (!skipped && !session.isFixedQuestions()
                 && question.getQuestionType() == QuestionType.TECHNICAL && evaluation.getScore() != null) {
             float ansScore = evaluation.getScore();
             List<InterviewQuestion> allQuestions = questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId);
@@ -914,9 +937,10 @@ public class InterviewServiceImpl implements InterviewService {
 
         streamingService.sendEvent(sessionId, "EVALUATION_DONE", Map.of(
                 "questionId", question.getId().toString(),
-                "score", answer.getScore(),
-                "feedback", answer.getFeedback(),
-                "suggestedAnswer", answer.getSuggestedAnswer()
+                "score", answer.getScore() != null ? answer.getScore() : 0.0f,
+                "feedback", Objects.requireNonNullElse(answer.getFeedback(), ""),
+                "suggestedAnswer", Objects.requireNonNullElse(answer.getSuggestedAnswer(), ""),
+                "skipped", skipped
         ));
 
         String nextQuestionAudioUrl = null;
@@ -994,6 +1018,11 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
 
+        // Phiên đã hủy không được chấm điểm hay tạo báo cáo
+        if (session.getStatus() == InterviewStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED, "Phiên phỏng vấn đã bị hủy, không thể tạo báo cáo");
+        }
+
         session.setStatus(InterviewStatus.COMPLETED);
         session.setCurrentStage(InterviewStage.COMPLETED);
         session.setEndedAt(Instant.now());
@@ -1068,6 +1097,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .filter(l -> l.getAnswerText() != null
                         && !l.getAnswerText().isBlank()
                         && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
+                        && !SKIPPED_ANSWER_TEXT.equals(l.getAnswerText())
                         && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên."))
                 .count();
 
@@ -1175,6 +1205,32 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional
+    public void cancelInterview(UUID candidateId, UUID sessionId) {
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
+
+        if (session.getStatus() == InterviewStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED, "Phiên phỏng vấn đã hoàn thành, không thể hủy");
+        }
+
+        if (session.getStatus() != InterviewStatus.CANCELLED) {
+            // Chỉ đổi trạng thái: không chấm điểm và không tạo InterviewReport
+            session.setStatus(InterviewStatus.CANCELLED);
+            session.setEndedAt(Instant.now());
+            sessionRepository.save(session);
+            log.info(">>> [Interview] Ứng viên {} đã hủy phiên phỏng vấn {}", candidateId, sessionId);
+        }
+
+        // Đóng kết nối SSE (nếu còn mở) để không treo luồng
+        try {
+            streamingService.completeStream(sessionId);
+        } catch (Exception ex) {
+            log.debug(">>> [Interview] Lỗi đóng SSE khi hủy phiên {}: {}", sessionId, ex.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
     public InterviewReportResponse getInterviewReport(UUID candidateId, UUID sessionId) {
         sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND, "Không tìm thấy phiên phỏng vấn với ID: " + sessionId));
@@ -1235,7 +1291,8 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     @Transactional(readOnly = true)
     public List<InterviewSessionResponse> getCandidateInterviewHistory(UUID candidateId) {
-        List<InterviewSession> sessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        // Phiên đã hủy không hiển thị trong lịch sử ứng viên
+        List<InterviewSession> sessions = withoutCancelled(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId));
         if (sessions.isEmpty()) {
             return Collections.emptyList();
         }
@@ -1304,7 +1361,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     @Transactional(readOnly = true)
     public InterviewProgressionResponse getProgressionAnalytics(UUID candidateId, String position) {
-        List<InterviewSession> allSessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        List<InterviewSession> allSessions = withoutCancelled(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId));
         String filterPos = (position != null && !position.isBlank() && !"ALL".equalsIgnoreCase(position.trim()))
                 ? position.trim() : null;
 
@@ -1942,6 +1999,7 @@ public class InterviewServiceImpl implements InterviewService {
                 .feedback(a.getFeedback())
                 .suggestedAnswer(displayAnswer(q, suggestedAnswer))
                 .answeredAt(a.getAnsweredAt())
+                .skipped(SKIPPED_ANSWER_TEXT.equals(a.getTranscriptText()))
                 .build();
     }
 
@@ -2251,9 +2309,19 @@ public class InterviewServiceImpl implements InterviewService {
         return targetLevel.allows(diff) ? diff : targetLevel.maxDifficulty();
     }
 
+    /** Loại các phiên đã hủy khỏi lịch sử, thống kê và cửa sổ tránh trùng câu hỏi. */
+    private static List<InterviewSession> withoutCancelled(List<InterviewSession> sessions) {
+        if (sessions == null || sessions.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return sessions.stream()
+                .filter(s -> s != null && s.getStatus() != InterviewStatus.CANCELLED)
+                .toList();
+    }
+
     /** Câu chính đã đưa ra trong các phiên gần nhất của ứng viên (không tính phiên hiện tại). */
     private Set<String> recentQuestionContents(UUID candidateId, UUID currentSessionId) {
-        List<UUID> recentSessionIds = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId).stream()
+        List<UUID> recentSessionIds = withoutCancelled(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).stream()
                 .map(InterviewSession::getId)
                 .filter(id -> !id.equals(currentSessionId))
                 .limit(RECENT_SESSION_WINDOW)
@@ -2359,8 +2427,7 @@ public class InterviewServiceImpl implements InterviewService {
         if (candidateId == null || sessionRepository == null || reportRepository == null) {
             return "{\"weaknesses\": []}";
         }
-        List<UUID> recentSessionIds = Optional.ofNullable(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId))
-                .orElse(Collections.emptyList())
+        List<UUID> recentSessionIds = withoutCancelled(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId))
                 .stream()
                 .map(InterviewSession::getId)
                 .filter(Objects::nonNull)
@@ -2512,7 +2579,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         // 2. Bổ sung điểm yếu từ các buổi phỏng vấn gần đây
-        List<InterviewSession> recentSessions = sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId);
+        List<InterviewSession> recentSessions = withoutCancelled(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId));
         if (!recentSessions.isEmpty()) {
             List<UUID> recentIds = recentSessions.stream()
                     .map(InterviewSession::getId)

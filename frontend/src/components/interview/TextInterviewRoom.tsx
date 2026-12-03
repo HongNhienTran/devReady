@@ -9,20 +9,34 @@ import {
   AlertTriangle,
   Volume2,
   MessagesSquare,
+  LogOut,
+  SkipForward,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
 import { formatAnswerWithCode } from './InterviewCodeSnippetInput';
 import { TextAnswerComposer } from './TextAnswerComposer';
+import { InterviewQuestionBadges } from './InterviewQuestionBadges';
 import { useAnswerDraft } from '@/hooks/useAnswerDraft';
+
+/** Nội dung hiển thị phía ứng viên khi bỏ qua câu hỏi */
+const SKIPPED_MESSAGE = 'Đã bỏ qua câu hỏi này';
 
 interface TextInterviewRoomProps {
   session: InterviewSession;
   currentQuestion: InterviewQuestion | null;
   /** Trả về false khi câu trả lời chưa được lưu, để giữ nguyên bản nháp */
-  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK') => Promise<boolean>;
+  onSubmitAnswer: (
+    answerText: string,
+    durationSeconds: number,
+    triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK',
+    voice?: string,
+    skipped?: boolean
+  ) => Promise<boolean>;
   onFinishInterview: () => Promise<void>;
+  /** Mở hộp xác nhận hủy phiên phỏng vấn */
+  onCancelInterview?: () => void;
   isSubmitting: boolean;
   isPreparingNextQuestion?: boolean;
   violationCount?: number;
@@ -44,10 +58,16 @@ interface ChatMessage {
   content: string;
   timestamp: string;
   isPending?: boolean;
+  /** Tin nhắn của ứng viên khi bỏ qua câu hỏi */
+  isSkipped?: boolean;
+  /** Câu hỏi gắn với tin nhắn của Devie (để hiển thị nhãn loại câu hỏi) */
+  question?: InterviewQuestion;
 }
 
+/** Câu đã được xử lý: đã trả lời hoặc đã bỏ qua (có điểm, kể cả 0) */
 const hasRealAnswer = (q: InterviewQuestion): boolean => {
   if (!q.answer) return false;
+  if (q.answer.skipped) return true;
   if (q.answer.score !== null && q.answer.score !== undefined) return true;
   if (q.answer.transcriptText && q.answer.transcriptText !== 'Chưa nhận được câu trả lời từ ứng viên.') {
     return true;
@@ -60,6 +80,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   currentQuestion,
   onSubmitAnswer,
   onFinishInterview,
+  onCancelInterview,
   isSubmitting,
   isPreparingNextQuestion = false,
   violationCount = 0,
@@ -128,6 +149,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     questionId: string;
     content: string;
     timestamp: string;
+    isSkipped?: boolean;
   } | null>(null);
 
   const {
@@ -329,6 +351,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             id: `q-${q.id}`,
             sender: 'DEVIE',
             content: q.content,
+            question: q,
             timestamp: q.createdAt
               ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : '',
@@ -337,7 +360,8 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           list.push({
             id: `a-${q.answer.id || q.id}`,
             sender: 'CANDIDATE',
-            content: q.answer.transcriptText,
+            content: q.answer.skipped ? SKIPPED_MESSAGE : q.answer.transcriptText,
+            isSkipped: Boolean(q.answer.skipped),
             timestamp: q.answer.answeredAt
               ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : '',
@@ -361,6 +385,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               id: `q-${q.id}`,
               sender: 'DEVIE',
               content: q.content,
+              question: q,
               timestamp: q.createdAt
                 ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : '',
@@ -373,6 +398,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 content: optimisticAnswer.content,
                 timestamp: optimisticAnswer.timestamp,
                 isPending: true,
+                isSkipped: optimisticAnswer.isSkipped,
               });
             }
           }
@@ -449,6 +475,40 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     }
   };
 
+  // Bỏ qua câu hỏi: không cần nội dung, xoá bản nháp và gửi dạng không trả lời
+  const handleSkip = async () => {
+    stopVoiceDictation();
+    if (!currentQuestion || isSubmitting || isPreparingNextQuestion || isTypingQuestion || isTerminated) {
+      return;
+    }
+
+    const questionId = currentQuestion.id;
+    clearDraft(questionId);
+    setOptimisticAnswer({
+      questionId,
+      content: SKIPPED_MESSAGE,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isSkipped: true,
+    });
+
+    try {
+      await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', undefined, true);
+    } finally {
+      setOptimisticAnswer(null);
+    }
+  };
+
+  // Hủy phỏng vấn: tắt mic và giọng đọc trước khi mở hộp xác nhận
+  const handleCancel = () => {
+    if (!onCancelInterview) return;
+    stopVoiceDictation();
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      setPlayingMsgId(null);
+    }
+    onCancelInterview();
+  };
+
   const handleChangeText = (value: string) => {
     setInputText(value);
     if (isListeningRef.current) {
@@ -481,9 +541,12 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               <span className="block text-[11px] sm:text-xs font-extrabold text-[#25549E] dark:text-blue-400 uppercase tracking-wide">
                 {session.position} ({session.level})
               </span>
-              <h2 className="text-base sm:text-[17px] font-extrabold text-[#0F1E38] dark:text-white leading-snug">
-                Câu hỏi {questionNumber} / {totalQuestions}
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-[17px] font-extrabold text-[#0F1E38] dark:text-white leading-snug">
+                  Câu hỏi {questionNumber} / {totalQuestions}
+                </h2>
+                <InterviewQuestionBadges question={currentQuestion} hideModule />
+              </div>
             </div>
           </div>
 
@@ -506,6 +569,18 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 </span>
               ) : null}
             </div>
+
+            {onCancelInterview && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-[#F6FAFF] dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Hủy phỏng vấn</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -598,16 +673,26 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
 
                   {/* Message Bubble */}
                   <div className="space-y-1.5 min-w-0 max-w-[85%]">
+                    {msg.question && <InterviewQuestionBadges question={msg.question} />}
                     <div
                       className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed break-words ${
-                        msg.sender === 'CANDIDATE'
+                        msg.sender === 'CANDIDATE' && msg.isSkipped
+                          ? 'bg-slate-100 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 italic rounded-br-sm'
+                          : msg.sender === 'CANDIDATE'
                           ? 'bg-[#E2EEFD] dark:bg-blue-950/45 border border-[#CEE0FA] dark:border-blue-800/60 text-[#12233E] dark:text-slate-100 rounded-br-sm'
                           : isTransitionMsg
                             ? 'bg-[#E1F6EA] dark:bg-emerald-950/35 border border-[#C9EBD8] dark:border-emerald-800/50 text-[#12263A] dark:text-slate-100 rounded-bl-sm'
                             : 'bg-[#E3EFFD] dark:bg-slate-800/90 border border-[#CFE1FA] dark:border-slate-700/70 text-[#12233E] dark:text-slate-100 rounded-bl-sm'
                       }`}
                     >
-                      <FormattedInterviewContent content={msg.content} />
+                      {msg.isSkipped ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          {msg.content}
+                        </span>
+                      ) : (
+                        <FormattedInterviewContent content={msg.content} />
+                      )}
                     </div>
 
                     <div
@@ -700,6 +785,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             language={codeLanguage}
             onChangeLanguage={setCodeLanguage}
             onSend={handleSend}
+            onSkip={handleSkip}
             isSubmitting={isSubmitting}
             isPreparingNextQuestion={isPreparingNextQuestion}
             isTerminated={isTerminated}

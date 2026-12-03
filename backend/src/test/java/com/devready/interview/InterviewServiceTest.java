@@ -326,6 +326,119 @@ class InterviewServiceTest {
         verify(streamingService, times(1)).completeStream(sessionId);
     }
 
+    @Test
+    @DisplayName("Bỏ qua câu hỏi: lưu không trả lời 0 điểm, không gọi AI chấm, không follow-up, chuyển sang câu kế tiếp")
+    void testSubmitAnswerSkipped() {
+        testQuestion.setQuestionType(QuestionType.TECHNICAL);
+        testQuestion.setOrderIndex(1);
+        InterviewQuestion nextQuestion = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu tiếp theo?").questionType(QuestionType.TECHNICAL).orderIndex(2).build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        // Lần đầu: chưa có câu trả lời; sau khi lưu: câu bị bỏ qua đã được xử lý
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.empty(),
+                Optional.of(InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT).build()));
+        when(answerRepository.findByQuestionId(nextQuestion.getId())).thenReturn(Optional.empty());
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(testQuestion, nextQuestion));
+        org.mockito.ArgumentCaptor<InterviewAnswer> answerCaptor = org.mockito.ArgumentCaptor.forClass(InterviewAnswer.class);
+        when(answerRepository.save(answerCaptor.capture())).thenAnswer(invocation -> {
+            InterviewAnswer a = invocation.getArgument(0);
+            a.setId(UUID.randomUUID());
+            return a;
+        });
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("đang gõ dở").skipped(true).build());
+
+        InterviewAnswer saved = answerCaptor.getValue();
+        assertEquals(InterviewServiceImpl.SKIPPED_ANSWER_TEXT, saved.getTranscriptText());
+        assertEquals(0.0f, saved.getScore());
+        assertEquals(InterviewServiceImpl.SKIPPED_ANSWER_FEEDBACK, saved.getFeedback());
+        assertTrue(response.getSkipped());
+        assertEquals(0.0f, response.getScore());
+        assertEquals(nextQuestion.getId(), response.getNextQuestion().getId());
+        assertEquals(1, testSession.getCurrentQuestionIndex());
+        assertEquals(InterviewStatus.IN_PROGRESS, testSession.getStatus());
+        verifyNoInteractions(aiEngine);
+        verify(questionBankService, never()).retrieveBestGroundTruthByRag(any(), any());
+        verify(questionRepository, never()).save(any(InterviewQuestion.class));
+    }
+
+    @Test
+    @DisplayName("Báo cáo: câu bị bỏ qua không được tính là câu đã trả lời")
+    void testFinishInterviewWithOnlySkippedAnswers() {
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.of(
+                InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT)
+                        .feedback(InterviewServiceImpl.SKIPPED_ANSWER_FEEDBACK).build()));
+        when(reportRepository.findBySessionId(sessionId)).thenReturn(Optional.empty());
+        when(reportRepository.save(any(InterviewReport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewReportResponse response = interviewService.finishInterview(candidateId, sessionId, null);
+
+        assertEquals(0.0f, response.getOverallScore());
+        verifyNoInteractions(aiEngine);
+    }
+
+    @Test
+    @DisplayName("Hủy phỏng vấn: chuyển CANCELLED, không tạo báo cáo, đóng SSE, gọi lại vẫn thành công")
+    void testCancelInterview() {
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+
+        interviewService.cancelInterview(candidateId, sessionId);
+
+        assertEquals(InterviewStatus.CANCELLED, testSession.getStatus());
+        assertNotNull(testSession.getEndedAt());
+        verify(sessionRepository, times(1)).save(testSession);
+        verify(streamingService, times(1)).completeStream(sessionId);
+        verifyNoInteractions(reportRepository);
+        verifyNoInteractions(aiEngine);
+
+        // Idempotent: hủy lần nữa không lỗi và không lưu lại
+        assertDoesNotThrow(() -> interviewService.cancelInterview(candidateId, sessionId));
+        verify(sessionRepository, times(1)).save(testSession);
+    }
+
+    @Test
+    @DisplayName("Hủy phỏng vấn: phiên đã hoàn thành thì báo lỗi, phiên lạ thì không tìm thấy")
+    void testCancelInterviewRejectsCompletedSession() {
+        testSession.setStatus(InterviewStatus.COMPLETED);
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+
+        com.devready.common.exception.BusinessException ex = assertThrows(
+                com.devready.common.exception.BusinessException.class,
+                () -> interviewService.cancelInterview(candidateId, sessionId));
+        assertEquals(com.devready.common.exception.ErrorCode.INTERVIEW_ALREADY_FINISHED, ex.getErrorCode());
+        assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
+        verify(sessionRepository, never()).save(any());
+
+        UUID otherSession = UUID.randomUUID();
+        when(sessionRepository.findByIdAndCandidateId(otherSession, candidateId)).thenReturn(Optional.empty());
+        assertThrows(com.devready.common.exception.BusinessException.class,
+                () -> interviewService.cancelInterview(candidateId, otherSession));
+    }
+
+    @Test
+    @DisplayName("Phiên đã hủy không xuất hiện trong lịch sử phỏng vấn và không được tạo báo cáo")
+    void testCancelledSessionHiddenFromHistoryAndFinish() {
+        InterviewSession cancelled = InterviewSession.builder().id(UUID.randomUUID()).candidateId(candidateId)
+                .status(InterviewStatus.CANCELLED).currentStage(InterviewStage.WARM_UP).currentQuestionIndex(0).build();
+        when(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).thenReturn(List.of(cancelled, testSession));
+
+        List<InterviewSessionResponse> history = interviewService.getCandidateInterviewHistory(candidateId);
+
+        assertEquals(1, history.size());
+        assertEquals(sessionId, history.get(0).getId());
+
+        when(sessionRepository.findByIdAndCandidateId(cancelled.getId(), candidateId)).thenReturn(Optional.of(cancelled));
+        assertThrows(com.devready.common.exception.BusinessException.class,
+                () -> interviewService.finishInterview(candidateId, cancelled.getId(), null));
+        verify(reportRepository, never()).save(any());
+    }
+
     private static InterviewQuestionBank diversityBank(String text, String category,
             com.devready.common.enums.DifficultyLevel difficulty) {
         return InterviewQuestionBank.builder().id(UUID.randomUUID()).question(text).category(category).tags(category)

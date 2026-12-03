@@ -71,6 +71,13 @@ export const interviewService = {
   },
 
   /**
+   * Hủy phiên phỏng vấn đang dở: không lưu điểm, không tạo báo cáo
+   */
+  cancelInterview: async (sessionId: string): Promise<void> => {
+    await apiClient.post(`/interviews/${sessionId}/cancel`);
+  },
+
+  /**
    * Lấy chi tiết báo cáo Scorecard của phiên phỏng vấn
    */
   getInterviewReport: async (sessionId: string): Promise<InterviewReport> => {

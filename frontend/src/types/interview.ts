@@ -41,6 +41,8 @@ export interface SubmitAnswerRequest {
   durationSeconds?: number;
   triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK';
   voice?: string;
+  /** Bỏ qua câu hỏi: lưu là không trả lời (0 điểm), không chấm AI, không sinh follow-up */
+  skipped?: boolean;
 }
 
 export interface FinishInterviewRequest {
@@ -57,6 +59,8 @@ export interface InterviewAnswer {
   feedback?: string;
   suggestedAnswer?: string;
   answeredAt: string;
+  /** Ứng viên đã bấm "Bỏ qua" câu hỏi này */
+  skipped?: boolean;
   transitionText?: string;
   transitionAudioUrl?: string;
   nextQuestion?: InterviewQuestion;

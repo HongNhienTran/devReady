@@ -7,6 +7,7 @@ import { TextInterviewRoom } from '@/components/interview/TextInterviewRoom';
 import { FullscreenLockOverlay } from '@/components/interview/FullscreenLockOverlay';
 import { useFullscreenProctoring } from '@/hooks/useFullscreenProctoring';
 import { InterviewFinishConfirmModal } from '@/components/interview/InterviewFinishConfirmModal';
+import { InterviewCancelConfirmModal } from '@/components/interview/InterviewCancelConfirmModal';
 import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react';
 
@@ -23,6 +24,8 @@ export const InterviewRoomPage: React.FC = () => {
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
   const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
   const [isFinished, setIsFinished] = useState<boolean>(false);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState<boolean>(false);
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [coachHint, setCoachHint] = useState<{ keyPoints: string[]; approachTip: string } | null>(null);
   const [isLoadingHint, setIsLoadingHint] = useState<boolean>(false);
@@ -46,6 +49,29 @@ export const InterviewRoomPage: React.FC = () => {
       } catch {}
       return updated;
     });
+  };
+
+  // Dọn toàn bộ dữ liệu tạm của phiên trong sessionStorage (dùng khi hủy phiên)
+  const clearSessionStorage = () => {
+    if (!id) return;
+    try {
+      [
+        `devready_transitions_${id}`,
+        `devready_focus_${id}`,
+        `devready_attire_${id}`,
+        `devready_kiosk_focus_${id}`,
+        `devready_typed_questions_${id}`,
+      ].forEach((key) => sessionStorage.removeItem(key));
+
+      // Bản nháp câu trả lời theo từng câu hỏi: devready_draft_<sessionId>_<questionId>
+      const draftPrefix = `devready_draft_${id}_`;
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith(draftPrefix)) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch {}
   };
 
   // SSE Realtime Streaming State (Typewriter effect)
@@ -91,7 +117,8 @@ export const InterviewRoomPage: React.FC = () => {
     }
   };
 
-  const isFinishing = isFinishConfirmOpen || isSubmitting || isFinished;
+  // Modal xác nhận hủy cũng tạm dừng proctoring: Esc / rời fullscreen lúc này không tính vi phạm
+  const isFinishing = isFinishConfirmOpen || isCancelConfirmOpen || isSubmitting || isFinished || isCancelling;
 
   // Fullscreen Anti-Cheat / Proctoring Hook (Tự động tắt khi hoàn thành sớm hoặc đang chấm điểm)
   const {
@@ -105,7 +132,13 @@ export const InterviewRoomPage: React.FC = () => {
     resumeInterview,
     allowExit,
   } = useFullscreenProctoring({
-    enabled: !isLoading && !error && session !== null && session.status !== 'COMPLETED' && !isFinishing,
+    enabled:
+      !isLoading &&
+      !error &&
+      session !== null &&
+      session.status !== 'COMPLETED' &&
+      session.status !== 'CANCELLED' &&
+      !isFinishing,
     maxViolations: 3,
     onMaxViolationsReached: handleMaxViolationsReached,
   });
@@ -117,9 +150,10 @@ export const InterviewRoomPage: React.FC = () => {
     }
   }, [id, focusScore]);
 
-  // Helper kiểm tra câu hỏi đã được ứng viên trả lời thực sự
+  // Helper kiểm tra câu hỏi đã được xử lý: đã trả lời hoặc đã bỏ qua (có điểm, kể cả 0)
   const isQuestionAnswered = (q: InterviewQuestion) => {
     if (!q.answer) return false;
+    if (q.answer.skipped) return true;
     if (q.answer.score !== null && q.answer.score !== undefined) return true;
     if (q.answer.transcriptText && q.answer.transcriptText !== 'Chưa nhận được câu trả lời từ ứng viên.') return true;
     return false;
@@ -142,6 +176,15 @@ export const InterviewRoomPage: React.FC = () => {
       if (data.status === 'COMPLETED') {
         await exitFullscreen();
         navigate(`/interview/report/${data.id}`, { replace: true });
+        return;
+      }
+
+      // Phiên đã hủy: không có báo cáo, quay về trang phỏng vấn
+      if (data.status === 'CANCELLED') {
+        allowExit();
+        clearSessionStorage();
+        await exitFullscreen().catch(() => {});
+        navigate('/interview', { replace: true });
         return;
       }
 
@@ -284,9 +327,10 @@ export const InterviewRoomPage: React.FC = () => {
     answerText: string,
     durationSeconds: number,
     triggerType: 'VAD_SILENCE' | 'MANUAL_CLICK' = 'VAD_SILENCE',
-    voice?: string
+    voice?: string,
+    skipped = false
   ): Promise<boolean> => {
-    if (!id || !currentQuestion || isSubmitting || isTerminatedSession || proctoringTerminated) return false;
+    if (!id || !currentQuestion || isSubmitting || isCancelling || isTerminatedSession || proctoringTerminated) return false;
 
     const answeredQuestion = currentQuestion;
     let delayNextQuestion = false;
@@ -308,12 +352,14 @@ export const InterviewRoomPage: React.FC = () => {
 
     try {
       // Gửi câu trả lời để hệ thống lưu và chấm điểm ngầm
+      // Bỏ qua: không gửi nội dung đang gõ dở, backend lưu là không trả lời và không chấm AI
       const answerRes = await interviewService.submitAnswer(id, {
         questionId: answeredQuestion.id,
-        answerText,
+        answerText: skipped ? '' : answerText,
         durationSeconds,
         triggerType,
         voice,
+        skipped,
       });
       isAnswerSaved = true;
 
@@ -457,6 +503,42 @@ export const InterviewRoomPage: React.FC = () => {
     }
   };
 
+  // 6. Hủy phỏng vấn - Mở hộp xác nhận (không chấm điểm, không tạo báo cáo)
+  const handleCancelInterview = () => {
+    if (isSubmitting || isCancelling) return;
+    setIsCancelConfirmOpen(true);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!id || isCancelling) return;
+
+    // Cho phép rời fullscreen mà không bị tính là vi phạm giám sát
+    allowExit();
+    setIsCancelling(true);
+    try {
+      await interviewService.cancelInterview(id);
+    } catch (err: any) {
+      // Phiên đã hoàn thành trong lúc chờ (mã 4002 INTERVIEW_ALREADY_FINISHED): không hủy được, đưa ứng viên tới báo cáo
+      // axiosClient reject bằng body ApiResponse ({ status, message }); vẫn đọc response.data phòng khi là AxiosError gốc
+      const body = err?.response?.data ?? err;
+      const message: string = body?.message || '';
+      if (body?.status === 4002) {
+        clearSessionStorage();
+        await exitFullscreen().catch(() => {});
+        navigate(`/interview/report/${id}`, { replace: true });
+        return;
+      }
+      setIsCancelling(false);
+      setIsCancelConfirmOpen(false);
+      setActionErrorMessage(message || 'Không thể hủy phiên phỏng vấn. Vui lòng thử lại sau.');
+      return;
+    }
+
+    clearSessionStorage();
+    await exitFullscreen().catch(() => {});
+    navigate('/interview', { replace: true });
+  };
+
   const handleRequestHint = async () => {
     if (!id || !currentQuestion?.id) return;
     setIsLoadingHint(true);
@@ -547,6 +629,16 @@ export const InterviewRoomPage: React.FC = () => {
         isAutoFinish={isAutoFinish}
       />
 
+      {/* Hộp xác nhận hủy phiên: thoát ngay, không lưu điểm và không tạo báo cáo */}
+      <InterviewCancelConfirmModal
+        isOpen={isCancelConfirmOpen}
+        onClose={() => {
+          if (!isCancelling) setIsCancelConfirmOpen(false);
+        }}
+        onConfirm={handleConfirmCancel}
+        isLoading={isCancelling}
+      />
+
       {/* Pop-up tối giản thông báo lỗi khi thực hiện thao tác trong phòng */}
       <InterviewErrorModal
         isOpen={Boolean(actionErrorMessage)}
@@ -569,6 +661,7 @@ export const InterviewRoomPage: React.FC = () => {
             currentQuestion={currentQuestion}
             onSubmitAnswer={handleSubmitAnswer}
             onFinishInterview={handleFinishInterview}
+            onCancelInterview={handleCancelInterview}
             isSubmitting={isSubmitting}
             isPreparingNextQuestion={isPreparingNextQuestion}
             violationCount={violationCount}
@@ -591,6 +684,7 @@ export const InterviewRoomPage: React.FC = () => {
             isStreaming={isStreaming}
             onSubmitAnswer={handleSubmitAnswer}
             onFinishInterview={handleFinishInterview}
+            onCancelInterview={handleCancelInterview}
             isSubmitting={isSubmitting}
             violationCount={violationCount}
             focusScore={focusScore}

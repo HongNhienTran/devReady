@@ -154,6 +154,15 @@ public class InterviewController {
         return ResponseEntity.ok(ApiResponse.ok(response, "Hoàn tất phiên phỏng vấn và xuất báo cáo STAR thành công"));
     }
 
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Hủy phiên phỏng vấn đang dở: không lưu điểm, không tạo báo cáo và đóng luồng SSE")
+    public ResponseEntity<ApiResponse<Void>> cancelInterview(@PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        interviewService.cancelInterview(currentUserId, sessionId);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã hủy phiên phỏng vấn"));
+    }
+
     @GetMapping("/{id}/report")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy chi tiết báo cáo Scorecard, phân tích điểm STAR, biểu đồ radar và lộ trình khắc phục kỹ năng")

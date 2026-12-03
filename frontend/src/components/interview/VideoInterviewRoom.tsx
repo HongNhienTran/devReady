@@ -12,8 +12,10 @@ import {
   Lightbulb,
   Loader2,
   X,
+  LogOut,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { InterviewQuestionBadges } from './InterviewQuestionBadges';
 import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
@@ -26,8 +28,16 @@ interface VideoInterviewRoomProps {
   currentQuestion: InterviewQuestion | null;
   streamingText: string;
   isStreaming: boolean;
-  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK', voice?: string) => Promise<unknown>;
+  onSubmitAnswer: (
+    answerText: string,
+    durationSeconds: number,
+    triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK',
+    voice?: string,
+    skipped?: boolean
+  ) => Promise<unknown>;
   onFinishInterview: () => Promise<void>;
+  /** Mở hộp xác nhận hủy phiên phỏng vấn */
+  onCancelInterview?: () => void;
   isSubmitting: boolean;
   violationCount?: number;
   focusScore?: number;
@@ -56,6 +66,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   isStreaming,
   onSubmitAnswer,
   onFinishInterview,
+  onCancelInterview,
   isSubmitting,
   violationCount = 0,
   focusScore = 100,
@@ -660,23 +671,35 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     setShowCodeInput(false);
   };
 
+  // Bỏ qua câu hỏi: luôn tính là không trả lời, bỏ phần đang nói/gõ dở và chuyển thẳng sang câu kế tiếp
   const handleSkip = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isTerminated) return;
     lastSpokenBridgeTextRef.current = null;
     clearSpeechQueue();
+    vad.resetSilenceTimer();
 
-    const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
-    const text = combinedAnswer.trim() ? combinedAnswer : 'Tôi xin phép chuyển sang câu hỏi tiếp theo.';
-    await onSubmitAnswer(text, questionDuration, 'MANUAL_CLICK', selectedVoice);
     finalTranscriptRef.current = '';
     setTranscriptText('');
     setCodeSnippet('');
     setShowCodeInput(false);
+
+    await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', selectedVoice, true);
   };
 
   const handleFinish = async () => {
     clearSpeechQueue();
     await onFinishInterview();
+  };
+
+  // Hủy phỏng vấn: dừng giọng đọc và micro trước khi mở hộp xác nhận
+  const handleCancel = () => {
+    if (!onCancelInterview) return;
+    lastSpokenBridgeTextRef.current = null;
+    clearSpeechQueue();
+    vad.resetSilenceTimer();
+    // Không tắt micro ở bước mở modal: nếu ứng viên chọn "Tiếp tục phỏng vấn" thì micro vẫn hoạt động.
+    // Camera/micro sẽ được cleanup khi component unmount sau khi xác nhận hủy.
+    onCancelInterview();
   };
 
   useEffect(() => {
@@ -712,9 +735,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 {session.position} ({session.level})
               </span>
             </div>
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
-              Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
+                Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
+              </h2>
+              <InterviewQuestionBadges question={currentQuestion} hideModule />
+            </div>
           </div>
         </div>
 
@@ -736,6 +762,18 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             <Clock className="w-4 h-4 text-brand-500" />
             <span>Thời lượng câu: {formatTimer(questionDuration)}</span>
           </div>
+
+          {onCancelInterview && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Hủy phỏng vấn</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -852,6 +890,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                   <span className="px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-600 dark:text-brand-400">
                     Câu hỏi #{currentQuestion?.orderIndex || session.currentQuestionIndex + 1}
                   </span>
+                  <InterviewQuestionBadges question={currentQuestion} />
                 </div>
               </div>
 
@@ -984,6 +1023,9 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 rows={3}
                 value={transcriptText}
                 disabled={isSubmitting || isTerminated}
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
                 onChange={(e) => {
                   setTranscriptText(e.target.value);
                   finalTranscriptRef.current = e.target.value;
@@ -1045,9 +1087,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                   type="button"
                   onClick={handleSkip}
                   disabled={isSubmitting || isTerminated}
+                  title="Bỏ qua câu này (tính là không trả lời, 0 điểm)"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer disabled:opacity-50"
                 >
-                  <span>Bỏ qua / Chuyển tiếp</span>
+                  <span>Bỏ qua</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>

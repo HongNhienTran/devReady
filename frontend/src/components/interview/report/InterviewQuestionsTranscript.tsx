@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, RotateCcw, Loader2 } from 'lucide-react';
+import { ChevronDown, RotateCcw, Loader2, SkipForward } from 'lucide-react';
 import { InterviewQuestion, StarRewriteData } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
+import { InterviewQuestionBadges } from '../InterviewQuestionBadges';
 import { StarRewriteCard } from './StarRewriteCard';
 import { InterviewReplayConfirmModal } from './InterviewReplayConfirmModal';
 
@@ -36,8 +37,10 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
 
   if (!questions || questions.length === 0) return null;
 
+  // Câu bị bỏ qua không tính là đã trả lời
   const answeredCount = questions.filter(
-    (q) => Boolean(q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined))
+    (q) =>
+      Boolean(q.answer && !q.answer.skipped && (q.answer.transcriptText?.trim() || q.answer.score !== undefined))
   ).length;
 
   const toggleExpand = (id: string) => {
@@ -135,8 +138,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
         <div className="p-4 sm:p-6 space-y-3.5 border-t border-[#D8E4F3] dark:border-slate-800">
           {questions.map((q) => {
             const isExpanded = Boolean(expandedIds[q.id]);
+            const isSkipped = Boolean(q.answer?.skipped);
             const hasAnswer = Boolean(
-              q.answer && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
+              q.answer && !isSkipped && (q.answer.transcriptText?.trim() || q.answer.score !== undefined)
             );
             const score = q.answer?.score;
             const roundedScore = score !== undefined && score !== null ? Math.round(score) : null;
@@ -190,7 +194,13 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    {roundedScore !== null ? (
+                    <InterviewQuestionBadges question={q} hideModule className="hidden md:inline-flex" />
+                    {isSkipped ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EEF3F9] dark:bg-slate-800 text-[#556D8C] dark:text-slate-300 border border-dashed border-[#C5D3E4] dark:border-slate-600">
+                        <SkipForward className="w-3 h-3" aria-hidden="true" />
+                        Đã bỏ qua
+                      </span>
+                    ) : roundedScore !== null ? (
                       <span
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold border tabular-nums ${getScoreBadgeClass(
                           roundedScore
@@ -217,9 +227,12 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                   <div className="p-4 sm:p-5 bg-[#F5F9FE] dark:bg-slate-900/60 border-t border-[#B6D3F7] dark:border-slate-800 space-y-3.5">
                     {/* 1. Đề bài / Nội dung câu hỏi */}
                     <div className="space-y-2 p-4 ">
-                      <span className="block font-bold text-[#23509A] dark:text-blue-300 uppercase text-xs tracking-wider">
-                        Câu hỏi
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="block font-bold text-[#23509A] dark:text-blue-300 uppercase text-xs tracking-wider">
+                          Câu hỏi
+                        </span>
+                        <InterviewQuestionBadges question={q} />
+                      </div>
                       <div className="text-[#10233F] dark:text-slate-100 font-medium text-[15px] sm:text-base leading-7">
                         <FormattedInterviewContent content={q.content} />
                       </div>
@@ -348,8 +361,14 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         </div>
                       </>
                     ) : (
-                      /* Khi ứng viên CHƯA TRẢ LỜI */
+                      /* Khi ứng viên CHƯA TRẢ LỜI hoặc ĐÃ BỎ QUA */
                       <div className="p-4 rounded-xl bg-[#EBF5F2] dark:bg-emerald-950/20 border border-[#CEE3DC] dark:border-emerald-800/60 space-y-2.5">
+                        {isSkipped && (
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#556D8C] dark:text-slate-300 italic">
+                            <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            Bạn đã bỏ qua câu hỏi này (không tính điểm). Tham khảo lời giải mẫu bên dưới.
+                          </p>
+                        )}
                         <div className="flex items-center gap-2">
                           <span
                             aria-hidden="true"
