@@ -1,14 +1,19 @@
 package com.devready.learning.quiz.service.impl;
 
-import com.devready.common.enums.Position;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.learning.enums.AttemptStatus;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
+import com.devready.learning.quiz.dto.request.QuizFilterRequest;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizOptionResponse;
 import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
 import com.devready.learning.quiz.dto.response.QuizResponse;
 import com.devready.learning.quiz.entity.Quiz;
+import com.devready.learning.quiz.entity.QuizAttempt;
+import com.devready.learning.quiz.enums.UserQuizStatus;
+import com.devready.learning.quiz.repository.QuizAttemptRepository;
+import com.devready.learning.quiz.repository.QuizSpecifications;
 import com.devready.learning.quiz.entity.QuizOption;
 import com.devready.learning.quiz.entity.QuizQuestion;
 import com.devready.learning.quiz.repository.QuizOptionRepository;
@@ -35,39 +40,60 @@ public class QuizServiceImpl implements QuizService {
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository questionRepository;
     private final QuizOptionRepository optionRepository;
+    private final QuizAttemptRepository attemptRepository;
+
+    private static final int DEFAULT_PASSING_SCORE = 70;
 
     @Override
     @Transactional(readOnly = true)
-    public Page<QuizResponse> getQuizzes(Position targetPosition, String topic, String level, String search, Pageable pageable) {
-        org.springframework.data.jpa.domain.Specification<Quiz> spec = (root, query, cb) -> {
-            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+    public Page<QuizResponse> getQuizzes(QuizFilterRequest filter, Pageable pageable) {
+        QuizFilterRequest safeFilter = filter != null ? filter : QuizFilterRequest.builder().build();
+        Page<Quiz> page = quizRepository.findAll(QuizSpecifications.fromFilter(safeFilter), pageable);
+        Page<QuizResponse> responses = page.map(this::toResponseWithoutQuestions);
 
-            predicates.add(cb.isTrue(root.get("isActive")));
+        UUID candidateId = safeFilter.getCandidateId();
+        if (candidateId != null && !page.isEmpty()) {
+            attachUserAttemptStatus(candidateId, page.getContent(), responses.getContent());
+        }
+        return responses;
+    }
 
-            if (targetPosition != null) {
-                predicates.add(cb.equal(root.get("targetPosition"), targetPosition));
+    /**
+     * Gắn userAttemptStatus và bestScore cho các quiz trong trang hiện tại bằng một truy vấn gộp.
+     */
+    private void attachUserAttemptStatus(UUID candidateId, List<Quiz> quizzes, List<QuizResponse> responses) {
+        List<Long> quizIds = quizzes.stream().map(Quiz::getId).toList();
+        Map<Long, List<QuizAttempt>> attemptsByQuiz = attemptRepository
+                .findByCandidateIdAndQuizIdIn(candidateId, quizIds).stream()
+                .collect(Collectors.groupingBy(QuizAttempt::getQuizId));
+
+        for (int i = 0; i < quizzes.size(); i++) {
+            Quiz quiz = quizzes.get(i);
+            QuizResponse response = responses.get(i);
+            List<QuizAttempt> attempts = attemptsByQuiz.getOrDefault(quiz.getId(), Collections.emptyList());
+            int passScore = quiz.getPassingScore() != null ? quiz.getPassingScore() : DEFAULT_PASSING_SCORE;
+
+            Float best = attempts.stream()
+                    .filter(a -> a.getStatus() == AttemptStatus.COMPLETED && a.getScore() != null)
+                    .map(QuizAttempt::getScore)
+                    .max(Float::compare)
+                    .orElse(null);
+            boolean hasCompleted = attempts.stream().anyMatch(a -> a.getStatus() == AttemptStatus.COMPLETED);
+            boolean hasInProgress = attempts.stream().anyMatch(a -> a.getStatus() == AttemptStatus.IN_PROGRESS);
+
+            UserQuizStatus status;
+            if (best != null && best >= passScore) {
+                status = UserQuizStatus.PASSED;
+            } else if (hasCompleted) {
+                status = UserQuizStatus.FAILED;
+            } else if (hasInProgress) {
+                status = UserQuizStatus.IN_PROGRESS;
+            } else {
+                status = UserQuizStatus.NOT_ATTEMPTED;
             }
-
-            if (topic != null && !topic.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("topic")), topic.trim().toLowerCase()));
-            }
-
-            if (level != null && !level.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("level")), level.trim().toLowerCase()));
-            }
-
-            if (search != null && !search.isBlank()) {
-                String searchPattern = "%" + search.trim().toLowerCase() + "%";
-                jakarta.persistence.criteria.Predicate titleLike = cb.like(cb.lower(root.get("title")), searchPattern);
-                jakarta.persistence.criteria.Predicate topicLike = cb.like(cb.lower(root.get("topic")), searchPattern);
-                predicates.add(cb.or(titleLike, topicLike));
-            }
-
-            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
-        };
-
-        return quizRepository.findAll(spec, pageable)
-                .map(this::toResponseWithoutQuestions);
+            response.setUserAttemptStatus(status);
+            response.setBestScore(best);
+        }
     }
 
     @Override
@@ -306,6 +332,12 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<String> getDistinctLevels() {
+        return quizRepository.findDistinctActiveLevels();
+    }
+
+    @Override
     @Transactional
     public void deleteQuiz(Long quizId) {
         Quiz quiz = findQuiz(quizId);
@@ -370,7 +402,7 @@ public class QuizServiceImpl implements QuizService {
                 .targetPosition(quiz.getTargetPosition())
                 .durationMinutes(quiz.getDurationMinutes())
                 .totalQuestions(quiz.getTotalQuestions() != null && quiz.getTotalQuestions() > 0 ? quiz.getTotalQuestions() : questions.size())
-                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : 70)
+                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : DEFAULT_PASSING_SCORE)
                 .isActive(quiz.getIsActive())
                 .createdAt(quiz.getCreatedAt())
                 .updatedAt(quiz.getUpdatedAt())
@@ -387,7 +419,7 @@ public class QuizServiceImpl implements QuizService {
                 .targetPosition(quiz.getTargetPosition())
                 .durationMinutes(quiz.getDurationMinutes())
                 .totalQuestions(quiz.getTotalQuestions())
-                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : 70)
+                .passingScore(quiz.getPassingScore() != null ? quiz.getPassingScore() : DEFAULT_PASSING_SCORE)
                 .isActive(quiz.getIsActive())
                 .createdAt(quiz.getCreatedAt())
                 .updatedAt(quiz.getUpdatedAt())

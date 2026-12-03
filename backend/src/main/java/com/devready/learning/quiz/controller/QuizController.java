@@ -4,6 +4,10 @@ import com.devready.common.enums.Position;
 import com.devready.common.enums.Role;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
+import com.devready.common.security.UserPrincipal;
+import com.devready.learning.quiz.dto.request.QuizFilterRequest;
+import com.devready.learning.quiz.enums.QuizAttemptFilter;
+import com.devready.learning.quiz.enums.QuizSortOption;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
 import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
@@ -17,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,24 +47,41 @@ public class QuizController {
     private final QuizService quizService;
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách Quiz với bộ lọc theo Vị trí, Topic, Level và Từ khóa")
+    @Operation(summary = "Lấy danh sách Quiz: lọc theo từ khóa, chủ đề, vị trí, level, trạng thái làm bài và sắp xếp phía server")
     public ResponseEntity<ApiResponse<Page<QuizResponse>>> getQuizzes(
-            @RequestParam(required = false) Position targetPosition,
-            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) List<Position> targetPosition,
+            @RequestParam(required = false) List<String> topic,
             @RequestParam(required = false) String level,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String attemptStatus,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("createdAt").descending());
-        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(targetPosition, topic, level, search, pageable)));
+        Pageable pageable = PageRequest.of(safePage, safeSize, QuizSortOption.fromParam(sort).toSort());
+
+        QuizFilterRequest filter = QuizFilterRequest.builder()
+                .search(search)
+                .topics(topic)
+                .targetPositions(targetPosition)
+                .level(level)
+                .attemptStatus(QuizAttemptFilter.fromParam(attemptStatus))
+                .candidateId(SecurityUtils.getCurrentUserPrincipal().map(UserPrincipal::getId).orElse(null))
+                .build();
+        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(filter, pageable)));
     }
 
     @GetMapping("/topics")
-    @Operation(summary = "Lấy danh sách các chủ đề (topics) của Quiz từ Database")
+    @Operation(summary = "Lấy danh sách chủ đề (topics) của các Quiz đang hoạt động")
     public ResponseEntity<ApiResponse<List<String>>> getDistinctTopics() {
         return ResponseEntity.ok(ApiResponse.ok(quizService.getDistinctTopics()));
+    }
+
+    @GetMapping("/levels")
+    @Operation(summary = "Lấy danh sách mức độ (level) của các Quiz đang hoạt động")
+    public ResponseEntity<ApiResponse<List<String>>> getDistinctLevels() {
+        return ResponseEntity.ok(ApiResponse.ok(quizService.getDistinctLevels()));
     }
 
     @GetMapping("/{quizId}")

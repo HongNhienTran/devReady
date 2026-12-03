@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, BookOpen, Clock, HelpCircle, CheckCircle2 } from 'lucide-react';
 import { QuizItem } from '@/services/quizService';
+import { formatQuizLevel, QUIZ_DEFAULT_DURATION_MINUTES } from '@/utils/quizLevelUtils';
 import { useDismissOnEscape } from '@/hooks/useDismissOnEscape';
 
 interface QuizModeSelectModalProps {
@@ -21,12 +22,9 @@ export const QuizModeSelectModal: React.FC<QuizModeSelectModalProps> = ({
   if (!isOpen || !quiz) return null;
 
   const questionCount = quiz.totalQuestions || quiz.questions?.length || 0;
-  const duration = quiz.durationMinutes || 45;
+  const duration = quiz.durationMinutes || QUIZ_DEFAULT_DURATION_MINUTES;
   const topicName = quiz.topic || 'Chung';
-  const isAdvanced = ['INTERMEDIATE', 'ADVANCED', 'EXPERT', 'HARD'].includes(
-    (quiz.level || '').toUpperCase()
-  );
-  const levelLabel = isAdvanced ? 'Nâng cao' : 'Cơ bản';
+  const levelLabel = formatQuizLevel(quiz.level);
 
   const rawTitle = typeof quiz.title === 'string' ? quiz.title.trim() : '';
   const displayTitle = rawTitle || `Quiz – ${topicName}`;

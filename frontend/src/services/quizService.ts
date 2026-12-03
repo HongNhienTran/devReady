@@ -32,7 +32,15 @@ export interface QuizItem {
   createdAt: string;
   updatedAt?: string;
   questions?: QuizQuestionItem[];
+  /** Trạng thái làm bài của user hiện tại (chỉ có khi đã đăng nhập) */
+  userAttemptStatus?: QuizUserAttemptStatus | null;
+  /** Điểm cao nhất (%) trong các lượt đã nộp */
+  bestScore?: number | null;
 }
+
+export type QuizUserAttemptStatus = 'NOT_ATTEMPTED' | 'IN_PROGRESS' | 'FAILED' | 'PASSED';
+export type QuizAttemptStatusFilter = 'ALL' | 'NOT_ATTEMPTED' | 'FAILED' | 'PASSED';
+export type QuizSortOption = 'newest' | 'duration_asc' | 'questions_desc' | 'title_asc';
 
 export interface QuizPageResponse {
   content: QuizItem[];
@@ -127,13 +135,20 @@ export interface QuizAttemptHistoryItem {
 }
 
 export interface QuizFilterParams {
-  targetPosition?: string;
-  topic?: string;
+  targetPosition?: string[];
+  topic?: string[];
   level?: string;
   search?: string;
+  attemptStatus?: QuizAttemptStatusFilter;
+  sort?: QuizSortOption;
   page?: number;
   size?: number;
 }
+
+const nonEmpty = (values?: string[]) => {
+  const cleaned = (values ?? []).map((v) => v?.trim()).filter(Boolean) as string[];
+  return cleaned.length > 0 ? cleaned : undefined;
+};
 
 export const quizService = {
   /**
@@ -146,11 +161,15 @@ export const quizService = {
       params: {
         page,
         size,
-        targetPosition: params?.targetPosition || undefined,
-        topic: params?.topic || undefined,
+        targetPosition: nonEmpty(params?.targetPosition),
+        topic: nonEmpty(params?.topic),
         level: params?.level || undefined,
-        search: params?.search || undefined,
+        search: params?.search?.trim() || undefined,
+        attemptStatus: params?.attemptStatus && params.attemptStatus !== 'ALL' ? params.attemptStatus : undefined,
+        sort: params?.sort && params.sort !== 'newest' ? params.sort : undefined,
       },
+      // Spring bind List<String> từ dạng lặp key: topic=a&topic=b (không dùng topic[]=a)
+      paramsSerializer: { indexes: null },
     });
     const payload = res?.data ?? res;
     return {
@@ -230,6 +249,20 @@ export const quizService = {
       return Array.isArray(payload) ? payload : [];
     } catch (err) {
       console.warn('>>> Không thể tải danh sách topics từ Database:', err);
+      return [];
+    }
+  },
+
+  /**
+   * Lấy danh sách level (mức độ) thực tế của các Quiz đang hoạt động trong Database
+   */
+  getLevels: async (): Promise<string[]> => {
+    try {
+      const res: any = await apiClient.get('/quizzes/levels');
+      const payload = res?.data ?? res;
+      return Array.isArray(payload) ? payload : [];
+    } catch (err) {
+      console.warn('>>> Không thể tải danh sách level từ Database:', err);
       return [];
     }
   },

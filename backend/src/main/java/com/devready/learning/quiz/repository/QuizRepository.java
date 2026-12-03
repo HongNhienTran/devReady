@@ -9,6 +9,9 @@ import java.util.List;
 
 public interface QuizRepository extends JpaRepository<Quiz, Long>, JpaSpecificationExecutor<Quiz> {
 
-    @Query("SELECT DISTINCT q.topic FROM Quiz q WHERE q.topic IS NOT NULL AND TRIM(q.topic) != '' ORDER BY q.topic ASC")
+    @Query("SELECT DISTINCT q.topic FROM Quiz q WHERE q.isActive = true AND q.topic IS NOT NULL AND TRIM(q.topic) != '' ORDER BY q.topic ASC")
     List<String> findDistinctTopics();
+
+    @Query("SELECT DISTINCT UPPER(TRIM(q.level)) FROM Quiz q WHERE q.isActive = true AND q.level IS NOT NULL AND TRIM(q.level) != '' ORDER BY UPPER(TRIM(q.level)) ASC")
+    List<String> findDistinctActiveLevels();
 }
