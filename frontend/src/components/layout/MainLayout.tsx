@@ -37,8 +37,10 @@ export const MainLayout: React.FC = () => {
   // Khi đang ở trong phòng phỏng vấn, phòng học flashcard hoặc làm quiz, loại bỏ hoàn toàn Header và Footer để giải phóng toàn bộ màn hình
   if (isFullscreenRoom) {
     return (
-      <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white">
-        <main className="w-full min-h-screen p-0 m-0 overflow-x-hidden">
+      // overflow-x-clip (thay cho overflow-x-hidden) để không tạo scroll container mới,
+      // giữ cho position: sticky của header / đồng hồ / palette trong các trang con hoạt động.
+      <div className="min-h-[100dvh] w-full overflow-x-clip bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 relative selection:bg-brand-500 selection:text-white">
+        <main className="w-full min-h-[100dvh] p-0 m-0 overflow-x-clip">
           <Outlet />
         </main>
       </div>

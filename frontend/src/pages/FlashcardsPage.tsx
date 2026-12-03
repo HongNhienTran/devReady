@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pagination } from '@/components/ui/Pagination';
 import { flashcardService, FlashcardId, FlashcardSetApiResponse } from '@/services/flashcardService';
 import { FlashcardFolderCard } from '@/components/flashcard/FlashcardFolderCard';
 import { normalizeToPositionEnum } from '@/utils/positionUtils';
@@ -302,15 +302,15 @@ export const FlashcardsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-[1600px] w-full mx-auto px-0 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8 pb-[calc(16px+env(safe-area-inset-bottom))]">
       {/* 1. Top Carousel Banner */}
       <FlashcardHeader />
 
       {/* 2. Main 2-Column Grid: Left Sidebar (Filters + History) & Right Content (Cards) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* Left Column: Bộ lọc tìm kiếm & Lịch sử học (Sidebar) */}
-        <div className="lg:col-span-4 xl:col-span-3 space-y-6 sticky top-20">
+        <div className="lg:col-span-4 xl:col-span-3 space-y-6 lg:sticky lg:top-20">
           {/* Bộ lọc tìm kiếm */}
           <FlashcardFilterBar
             layout="vertical"
@@ -342,23 +342,23 @@ export const FlashcardsPage: React.FC = () => {
         </div>
 
         {/* Right Column: Danh sách Flashcard Sets Grid */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+        <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 className="min-w-0 text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Danh sách Flashcard phù hợp
             </h3>
-            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400" aria-live="polite">
               {loading ? 'Đang tải...' : loadError ? 'Lỗi tải dữ liệu' : `Hiển thị ${filteredFlashcards.length} bộ thẻ`}
             </span>
           </div>
 
           {/* Cards 3-Column Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
             {loading && Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
               <div
                 key={`skeleton-${index}`}
                 aria-hidden="true"
-                className="flex h-80 flex-col overflow-hidden rounded-3xl border-2 border-[#FEF9E7] bg-white animate-pulse dark:border-slate-800 dark:bg-slate-900"
+                className="flex h-80 flex-col overflow-hidden rounded-3xl border-2 border-[#FEF9E7] bg-white motion-safe:animate-pulse dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="h-44 bg-slate-100 dark:bg-slate-800/70" />
                 <div className="flex-1 space-y-3 p-6">
@@ -380,7 +380,7 @@ export const FlashcardsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-red-600 hover:bg-red-500 text-white transition cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl bg-red-600 hover:bg-red-500 text-white transition cursor-pointer"
                 >
                   Thử lại
                 </button>
@@ -393,7 +393,7 @@ export const FlashcardsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition cursor-pointer"
                 >
                   Xoá bộ lọc và tìm lại
                 </button>
@@ -410,39 +410,13 @@ export const FlashcardsPage: React.FC = () => {
           </div>
 
           {/* Pagination */}
-          {!loadError && totalPages > 0 && (
-            <div className="flex items-center justify-center gap-2 pt-6">
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`w-8 h-8 rounded-lg font-bold text-xs ${
-                  currentPage === page
-                    ? 'bg-brand-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            </div>
+          {!loadError && (
+            <Pagination
+              className="pt-4 sm:pt-6"
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           )}
         </div>
 

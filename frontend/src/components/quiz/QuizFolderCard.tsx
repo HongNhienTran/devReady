@@ -41,10 +41,9 @@ export const QuizFolderCard: React.FC<QuizFolderCardProps> = ({ quiz, onSelect }
   const levelLabel = isAdvanced ? 'Nâng cao' : 'Cơ bản';
 
   // Định dạng tiêu đề chính xác theo mẫu: "Quiz – [Topic]"
-  let displayTitle = quiz.title;
-  if (!displayTitle.includes('–') && !displayTitle.includes('-')) {
-    displayTitle = `Quiz – ${topicName}`;
-  }
+  // Giữ tên thật của đề; chỉ dùng "Quiz – [Topic]" khi BE không trả về tên
+  const rawTitle = typeof quiz.title === 'string' ? quiz.title.trim() : '';
+  const displayTitle = rawTitle || `Quiz – ${topicName}`;
 
   // Mô tả chính xác theo thiết kế mẫu
   const description =
@@ -52,8 +51,17 @@ export const QuizFolderCard: React.FC<QuizFolderCardProps> = ({ quiz, onSelect }
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Mở đề: ${displayTitle}`}
       onClick={() => onSelect(quiz)}
-      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect(quiz);
+        }
+      }}
+      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md motion-safe:hover:-translate-y-1 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
     >
       {/* 1. Phần đỉnh thẻ: Nền trắng tinh khiết hiển thị ảnh 3D folder */}
       <div className="relative w-full h-44 sm:h-48 shrink-0 flex items-center justify-center pt-2 overflow-hidden bg-white dark:bg-slate-900">

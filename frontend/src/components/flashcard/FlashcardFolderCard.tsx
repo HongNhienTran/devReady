@@ -58,6 +58,7 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
     <div
       role="button"
       tabIndex={0}
+      aria-label={`Học bộ thẻ: ${displayTitle}`}
       onClick={() => onStudy(set.id)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -65,18 +66,18 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
           onStudy(set.id);
         }
       }}
-      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md motion-safe:hover:-translate-y-1 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
     >
       {/* 1. Phần đỉnh thẻ: Nền trắng tinh khiết hiển thị ảnh 3D folder */}
       <div className="relative w-full h-44 sm:h-48 shrink-0 flex items-center justify-center pt-2 overflow-hidden bg-white dark:bg-slate-900">
         {isCompleted && (
-          <span className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-xs dark:bg-emerald-950/70 dark:text-emerald-300">
+          <span className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-sm dark:bg-emerald-950/70 dark:text-emerald-300">
             <CheckCircle2 className="w-3.5 h-3.5" />
             Đã hoàn thành
           </span>
         )}
         {isInProgress && (
-          <span className="absolute top-3 right-3 z-20 inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 shadow-xs dark:bg-blue-950/70 dark:text-blue-300">
+          <span className="absolute top-3 right-3 z-20 inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 shadow-sm dark:bg-blue-950/70 dark:text-blue-300">
             Đang học
           </span>
         )}
@@ -84,7 +85,7 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
         <img
           src="/icons/flashcard_folder_3d.png"
           alt={displayTitle}
-          className="w-56 sm:w-60 h-auto object-contain select-none pointer-events-none transform -translate-y-2 group-hover:scale-105 group-hover:-translate-y-3 transition-transform duration-300"
+          className="w-56 sm:w-60 h-auto object-contain select-none pointer-events-none transform -translate-y-2 motion-safe:group-hover:scale-105 motion-safe:group-hover:-translate-y-3 transition-transform duration-300"
           loading="lazy"
         />
       </div>
