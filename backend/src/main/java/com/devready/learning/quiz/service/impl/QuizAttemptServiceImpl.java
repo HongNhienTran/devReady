@@ -424,22 +424,16 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         }
 
         QuizAttemptAnswer answer = answerRepository.findByAttemptIdAndQuestionId(attempt.getId(), questionId)
-                .orElseGet(() -> new QuizAttemptAnswer(null, attempt.getId(), questionId, null, null, null, false));
+                .orElseGet(() -> new QuizAttemptAnswer(null, attempt.getId(), questionId, null, null, null));
 
         answer.setSelectedOptionId(request.getSelectedOptionId());
         answer.setIsCorrect(isCorrect);
         answer.setAnsweredAt(now);
-        if (request.getIsMarkedForReview() != null) {
-            answer.setIsMarkedForReview(request.getIsMarkedForReview());
-        } else if (answer.getIsMarkedForReview() == null) {
-            answer.setIsMarkedForReview(false);
-        }
         answerRepository.save(answer);
 
         return QuizAttemptResponse.SavedAnswerItem.builder()
                 .questionId(questionId)
                 .selectedOptionId(answer.getSelectedOptionId())
-                .isMarkedForReview(answer.getIsMarkedForReview())
                 .isCorrect(attempt.getMode() == QuizMode.PRACTICE ? isCorrect : null)
                 .build();
     }
@@ -497,7 +491,6 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                     .selectedOptionId(selectedOptionId)
                     .correctOptionId(correctOptionId)
                     .isCorrect(isQuestionCorrect)
-                    .isMarkedForReview(ans != null && Boolean.TRUE.equals(ans.getIsMarkedForReview()))
                     .options(toOptionResponses(options, true))
                     .build());
         }

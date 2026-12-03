@@ -94,7 +94,7 @@ class QuizAttemptServiceImplTest {
         when(quizRepository.findById(1L)).thenReturn(Optional.of(quiz));
         when(questionRepository.findById(55L)).thenReturn(Optional.of(question(55L, 999L)));
 
-        QuizAnswerRequest req = new QuizAnswerRequest(55L, null, true, 0);
+        QuizAnswerRequest req = new QuizAnswerRequest(55L, null, 0);
         assertThrows(BusinessException.class, () -> service.saveAnswer(candidateId, 100L, req));
         verify(answerRepository, never()).save(any());
     }
@@ -105,13 +105,13 @@ class QuizAttemptServiceImplTest {
         when(attemptRepository.findByIdAndCandidateIdForUpdate(100L, candidateId)).thenReturn(Optional.of(a));
         when(quizRepository.findById(1L)).thenReturn(Optional.of(quiz));
 
-        QuizAnswerRequest req = new QuizAnswerRequest(10L, null, false, 0);
+        QuizAnswerRequest req = new QuizAnswerRequest(10L, null, 0);
         assertThrows(BusinessException.class, () -> service.saveAnswer(candidateId, 100L, req));
         verify(answerRepository, never()).save(any());
     }
 
     @Test
-    void saveAnswer_persistsMarkedForReview() {
+    void saveAnswer_examMode_persistsAnswerWithoutRevealingCorrectness() {
         QuizAttempt a = attempt(QuizMode.EXAM, AttemptStatus.IN_PROGRESS, Instant.now());
         when(attemptRepository.findByIdAndCandidateIdForUpdate(100L, candidateId)).thenReturn(Optional.of(a));
         when(quizRepository.findById(1L)).thenReturn(Optional.of(quiz));
@@ -119,11 +119,11 @@ class QuizAttemptServiceImplTest {
         when(answerRepository.findByAttemptIdAndQuestionId(100L, 10L)).thenReturn(Optional.empty());
 
         QuizAttemptResponse.SavedAnswerItem item =
-                service.saveAnswer(candidateId, 100L, new QuizAnswerRequest(10L, null, true, 0));
+                service.saveAnswer(candidateId, 100L, new QuizAnswerRequest(10L, null, 0));
 
-        assertTrue(item.getIsMarkedForReview());
+        assertEquals(10L, item.getQuestionId());
         assertNull(item.getIsCorrect());
-        verify(answerRepository).save(argThat(ans -> Boolean.TRUE.equals(ans.getIsMarkedForReview())));
+        verify(answerRepository).save(argThat(ans -> ans.getQuestionId().equals(10L) && ans.getAttemptId().equals(100L)));
     }
 
     @Test
@@ -170,8 +170,8 @@ class QuizAttemptServiceImplTest {
 
         // Q10 chọn sai; Q20 chọn đáp án đúng thứ hai (đề nhiều đáp án đúng)
         when(answerRepository.findByAttemptId(100L)).thenReturn(List.of(
-                new QuizAttemptAnswer(1L, 100L, 10L, 1L, null, null, true),
-                new QuizAttemptAnswer(2L, 100L, 20L, 4L, null, null, false)));
+                new QuizAttemptAnswer(1L, 100L, 10L, 1L, null, null),
+                new QuizAttemptAnswer(2L, 100L, 20L, 4L, null, null)));
         when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.empty());
 
         SubmitQuizRequest req = new SubmitQuizRequest(null, 1); // client khai man 1 giây
@@ -180,8 +180,6 @@ class QuizAttemptServiceImplTest {
         assertEquals(1, res.getTotalCorrect());
         assertEquals(50f, res.getScore());
         assertTrue(res.getDurationSeconds() >= 119, "Thời gian phải tính từ server");
-        assertTrue(res.getQuestionReviews().get(0).getIsMarkedForReview());
-        assertFalse(res.getQuestionReviews().get(1).getIsMarkedForReview());
         assertEquals(AttemptStatus.COMPLETED, a.getStatus());
         verify(learningProgressRepository, times(1)).save(any());
     }
@@ -195,7 +193,7 @@ class QuizAttemptServiceImplTest {
         when(answerRepository.findByAttemptId(100L)).thenReturn(List.of());
         when(learningProgressRepository.findById(candidateId)).thenReturn(Optional.empty());
 
-        SubmitQuizRequest req = new SubmitQuizRequest(List.of(new QuizAnswerRequest(10L, 2L, false, 0)), 30);
+        SubmitQuizRequest req = new SubmitQuizRequest(List.of(new QuizAnswerRequest(10L, 2L, 0)), 30);
         QuizResultResponse res = service.submitAttempt(candidateId, 100L, req);
 
         assertEquals(600, res.getDurationSeconds());
@@ -216,11 +214,11 @@ class QuizAttemptServiceImplTest {
 
         // Lần mới nhất: câu 1 đúng; lần cũ: câu 1 sai + 25 câu sai khác
         when(answerRepository.findByAttemptId(2L)).thenReturn(List.of(
-                new QuizAttemptAnswer(1L, 2L, 1L, 11L, null, true, false)));
+                new QuizAttemptAnswer(1L, 2L, 1L, 11L, null, true)));
         List<QuizAttemptAnswer> olderAnswers = new ArrayList<>();
-        olderAnswers.add(new QuizAttemptAnswer(2L, 1L, 1L, 12L, null, false, false));
+        olderAnswers.add(new QuizAttemptAnswer(2L, 1L, 1L, 12L, null, false));
         for (long q = 100; q < 125; q++) {
-            olderAnswers.add(new QuizAttemptAnswer(q, 1L, q, null, null, false, false));
+            olderAnswers.add(new QuizAttemptAnswer(q, 1L, q, null, null, false));
         }
         when(answerRepository.findByAttemptId(1L)).thenReturn(olderAnswers);
 

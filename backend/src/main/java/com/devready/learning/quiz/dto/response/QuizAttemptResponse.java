@@ -38,7 +38,6 @@ public class QuizAttemptResponse {
     public static class SavedAnswerItem {
         private Long questionId;
         private Long selectedOptionId;
-        private Boolean isMarkedForReview;
         private Boolean isCorrect; // Only returned in practice mode or after submission
     }
 }

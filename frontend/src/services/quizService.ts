@@ -47,7 +47,6 @@ export interface QuizPageResponse {
 export interface SavedAnswerItem {
   questionId: number;
   selectedOptionId?: number;
-  isMarkedForReview?: boolean;
   isCorrect?: boolean;
 }
 
@@ -69,7 +68,6 @@ export interface QuizAttemptResponse {
 export interface QuizAnswerRequest {
   questionId: number;
   selectedOptionId?: number;
-  isMarkedForReview?: boolean;
   currentQuestionIndex?: number;
 }
 
@@ -89,7 +87,6 @@ export interface QuestionReviewItem {
   selectedOptionId?: number;
   correctOptionId?: number;
   isCorrect: boolean;
-  isMarkedForReview: boolean;
   options: QuizOptionItem[];
 }
 
