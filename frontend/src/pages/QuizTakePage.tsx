@@ -355,11 +355,11 @@ export const QuizTakePage: React.FC = () => {
                 role="timer"
                 aria-label={`Thời gian còn lại ${formatTime(timeLeft)}`}
                 className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl font-mono font-black text-xs sm:text-sm border tabular-nums whitespace-nowrap transition ${timeLeft <= 60
-                ? 'bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-400 motion-safe:animate-pulse'
-                : timeLeft <= 300
-                  ? 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-400'
-                  : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
-                }`}>
+                  ? 'bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-400 motion-safe:animate-pulse'
+                  : timeLeft <= 300
+                    ? 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-400'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                  }`}>
                 <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 <span aria-hidden="true">{formatTime(timeLeft)}</span>
               </div>
@@ -398,13 +398,12 @@ export const QuizTakePage: React.FC = () => {
                     onClick={() => handleJumpToQuestion(idx)}
                     aria-label={`Câu ${idx + 1}${isAnswered ? ', đã làm' : ', chưa làm'}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className={`h-11 min-w-[44px] shrink-0 rounded-xl text-xs font-extrabold transition ${
-                      isCurrent
-                        ? 'bg-brand-600 text-white ring-2 ring-brand-600 ring-offset-1 ring-offset-white dark:ring-offset-slate-900'
-                        : isAnswered
-                          ? 'bg-emerald-700 text-white'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
+                    className={`h-11 min-w-[44px] shrink-0 rounded-xl text-xs font-extrabold transition ${isCurrent
+                      ? 'bg-brand-600 text-white ring-2 ring-brand-600 ring-offset-1 ring-offset-white dark:ring-offset-slate-900'
+                      : isAnswered
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
                   >
                     {idx + 1}
                   </button>
@@ -664,13 +663,13 @@ export const QuizTakePage: React.FC = () => {
                   const panelId = `quiz-explanation-${currentQuestion.id}`;
 
                   return (
-                    <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50">
+                    <div className="rounded-2xl bg-amber-50 shadow-xl  dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-900/50">
                       <button
                         type="button"
                         onClick={() => setOpenExplanationId(isExplanationOpen ? null : currentQuestion.id)}
                         aria-expanded={isExplanationOpen}
                         aria-controls={panelId}
-                        className="flex w-full min-h-[48px] items-center justify-between gap-3 px-4 py-2.5 text-left text-sm sm:text-base font-bold text-slate-900 dark:text-amber-50 rounded-2xl hover:bg-amber-100/60 dark:hover:bg-amber-900/30 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                        className="flex w-full min-h-[48px] items-center justify-between gap-3 px-4 py-2.5 text-left text-sm sm:text-base font-bold text-slate-900  dark:text-amber-50 rounded-2xl hover:bg-amber-100/60 dark:hover:bg-amber-900/30 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                       >
                         <span className="flex items-center gap-2.5">
                           <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 text-white">
@@ -685,8 +684,8 @@ export const QuizTakePage: React.FC = () => {
                         />
                       </button>
                       {isExplanationOpen && (
-                        <div id={panelId} className="max-h-[40dvh] overflow-y-auto overscroll-contain border-t border-amber-200/70 dark:border-amber-900/50 px-4 py-3">
-                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                        <div id={panelId} className="max-h-[40dvh] overflow-y-auto overscroll-contain border border-amber-200/70 dark:border-amber-900/50 px-4 py-3">
+                          <p className="text-basic sm:text-basic text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                             {explanationText || 'Xem lại kiến thức trọng tâm của chủ đề này để củng cố kỹ năng chuyên môn.'}
                           </p>
                         </div>
@@ -700,8 +699,8 @@ export const QuizTakePage: React.FC = () => {
           </div>
 
           {/* CỘT PHẢI (4/12): QUESTION PALETTE / MA TRẬN CÂU HỎI */}
-          <aside aria-label="Danh sách câu hỏi" className="lg:col-span-4 lg:sticky lg:top-24 self-start">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-4 sm:p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)] space-y-4">
+          <aside aria-label="Danh sách câu hỏi" className=" lg:col-span-4 lg:sticky lg:top-24 self-start">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-lg border border-slate-400 dark:border-slate-800 p-4 sm:p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)] space-y-4">
 
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -734,7 +733,7 @@ export const QuizTakePage: React.FC = () => {
                   // Nền thể hiện đã làm / chưa làm; ring xanh thể hiện câu hiện tại.
                   // Câu hiện tại: nền xanh dương đặc + viền đôi; đã làm: xanh lá; chưa làm: xám nhạt.
                   const cellStyle = isCurrent
-                    ? 'bg-brand-600 text-white shadow-sm ring-2 ring-brand-600 ring-offset-2 ring-offset-white dark:ring-offset-slate-900'
+                    ? 'bg-brand-600 text-white  ring-2 ring-brand-600 ring-offset-2 ring-offset-white dark:ring-offset-slate-900'
                     : isAnswered
                       ? 'bg-emerald-700 text-white shadow-sm hover:bg-emerald-800'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
@@ -746,7 +745,7 @@ export const QuizTakePage: React.FC = () => {
                       onClick={() => handleJumpToQuestion(idx)}
                       aria-label={`Câu ${idx + 1}${isAnswered ? ', đã làm' : ', chưa làm'}`}
                       aria-current={isCurrent ? 'step' : undefined}
-                      className={`h-11 min-w-[44px] rounded-xl font-extrabold text-sm transition flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${cellStyle}`}
+                      className={`shadow-lg h-11 min-w-[44px] rounded-xl font-extrabold text-sm transition flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 border border-slate-400 ${cellStyle}`}
                     >
                       <span aria-hidden="true">{idx + 1}</span>
                     </button>
@@ -791,21 +790,18 @@ export const QuizTakePage: React.FC = () => {
               <h3 id="quiz-submit-title" className="text-lg font-extrabold text-slate-900 dark:text-white">
                 Xác nhận nộp {mode === 'EXAM' ? 'bài thi' : 'bài luyện tập'}?
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Hãy kiểm tra lại số lượng câu hỏi trước khi chốt kết quả chấm điểm.
-              </p>
             </div>
 
             {/* Thống kê trước khi nộp */}
             <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
               <div>
-                <span className="text-slate-500">Đã trả lời:</span>
+                <span className="text-base font-bold text-slate-700">Đã trả lời:</span>
                 <p className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm mt-0.5">
                   {answeredCount} / {totalQuestions} câu
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Chưa trả lời:</span>
+                <span className="text-base font-bold text-slate-700">Chưa trả lời:</span>
                 <p className="font-extrabold text-rose-500 text-sm mt-0.5">
                   {totalQuestions - answeredCount} câu
                 </p>
@@ -813,7 +809,7 @@ export const QuizTakePage: React.FC = () => {
             </div>
 
             {totalQuestions - answeredCount > 0 && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-sm flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
                 <span>Bạn vẫn còn {totalQuestions - answeredCount} câu chưa chọn đáp án!</span>
               </div>
@@ -823,7 +819,7 @@ export const QuizTakePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="min-h-[44px] py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="min-h-[44px] py-2.5 rounded-xl border-2 border-amber-300 bg-amber-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-amber-400 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Làm tiếp
               </button>
