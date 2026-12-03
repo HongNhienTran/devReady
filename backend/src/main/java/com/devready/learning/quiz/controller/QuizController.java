@@ -1,7 +1,9 @@
 package com.devready.learning.quiz.controller;
 
 import com.devready.common.enums.Position;
+import com.devready.common.enums.Role;
 import com.devready.common.response.ApiResponse;
+import com.devready.common.security.SecurityUtils;
 import com.devready.learning.quiz.dto.request.CreateQuizRequest;
 import com.devready.learning.quiz.dto.request.QuizQuestionRequestDto;
 import com.devready.learning.quiz.dto.request.UpdateQuizRequest;
@@ -37,6 +39,8 @@ import java.util.List;
 @Tag(name = "Quiz", description = "API quản lý và làm bài Quiz")
 public class QuizController {
 
+    private static final int MAX_PAGE_SIZE = 50;
+
     private final QuizService quizService;
 
     @GetMapping
@@ -48,7 +52,9 @@ public class QuizController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("createdAt").descending());
         return ResponseEntity.ok(ApiResponse.ok(quizService.getQuizzes(targetPosition, topic, level, search, pageable)));
     }
 
@@ -59,9 +65,12 @@ public class QuizController {
     }
 
     @GetMapping("/{quizId}")
-    @Operation(summary = "Lấy chi tiết Quiz")
+    @Operation(summary = "Lấy chi tiết Quiz (đáp án chỉ trả về cho ADMIN)")
     public ResponseEntity<ApiResponse<QuizResponse>> getQuiz(@PathVariable Long quizId) {
-        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuiz(quizId)));
+        boolean isAdmin = SecurityUtils.getCurrentUserPrincipal()
+                .map(p -> p.getRole() == Role.ADMIN)
+                .orElse(false);
+        return ResponseEntity.ok(ApiResponse.ok(quizService.getQuiz(quizId, isAdmin)));
     }
 
     @PostMapping
@@ -96,7 +105,7 @@ public class QuizController {
     @Operation(summary = "Cập nhật câu hỏi trắc nghiệm (Admin)")
     public ResponseEntity<ApiResponse<QuizQuestionResponse>> updateQuestion(
             @PathVariable Long questionId,
-            @RequestBody QuizQuestionRequestDto request) {
+            @Valid @RequestBody QuizQuestionRequestDto request) {
         QuizQuestionResponse response = quizService.updateQuestion(questionId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật câu hỏi thành công"));
     }

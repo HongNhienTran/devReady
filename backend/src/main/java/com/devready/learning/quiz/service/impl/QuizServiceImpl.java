@@ -72,8 +72,13 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     @Transactional(readOnly = true)
-    public QuizResponse getQuiz(Long quizId) {
-        return toResponse(findQuiz(quizId));
+    public QuizResponse getQuiz(Long quizId, boolean includeAnswers) {
+        Quiz quiz = findQuiz(quizId);
+        if (!includeAnswers && !Boolean.TRUE.equals(quiz.getIsActive())) {
+            throw new BusinessException(ErrorCode.QUIZ_NOT_FOUND,
+                    "Không tìm thấy bài trắc nghiệm với ID: " + quizId);
+        }
+        return toResponse(quiz, includeAnswers);
     }
 
     @Override
@@ -203,6 +208,15 @@ public class QuizServiceImpl implements QuizService {
         List<QuizOption> opts = optionRepository.findByQuestionIdOrderByOrderIndexAsc(questionId);
         optionRepository.deleteAll(opts);
         questionRepository.delete(q);
+        questionRepository.flush();
+
+        if (q.getQuizId() != null) {
+            quizRepository.findById(q.getQuizId()).ifPresent(quiz -> {
+                quiz.setTotalQuestions((int) questionRepository.countByQuizId(quiz.getId()));
+                quiz.setUpdatedAt(Instant.now());
+                quizRepository.save(quiz);
+            });
+        }
     }
 
     private void saveOrUpdateQuizQuestions(Long quizId, List<QuizQuestionRequestDto> questionDtos) {
@@ -311,6 +325,10 @@ public class QuizServiceImpl implements QuizService {
     }
 
     private QuizResponse toResponse(Quiz quiz) {
+        return toResponse(quiz, true);
+    }
+
+    private QuizResponse toResponse(Quiz quiz, boolean includeAnswers) {
         List<QuizQuestion> questions = questionRepository.findByQuizIdOrderByOrderIndexAsc(quiz.getId());
         List<Long> questionIds = questions.stream().map(QuizQuestion::getId).toList();
 
@@ -326,9 +344,9 @@ public class QuizServiceImpl implements QuizService {
                             .map(opt -> QuizOptionResponse.builder()
                                     .id(opt.getId())
                                     .content(opt.getContent())
-                                    .isCorrect(opt.getIsCorrect())
+                                    .isCorrect(includeAnswers ? Boolean.TRUE.equals(opt.getIsCorrect()) : null)
                                     .orderIndex(opt.getOrderIndex())
-                                    .explanation(opt.getExplanation())
+                                    .explanation(includeAnswers ? opt.getExplanation() : null)
                                     .build())
                             .toList();
 
@@ -336,8 +354,8 @@ public class QuizServiceImpl implements QuizService {
                             .id(q.getId())
                             .content(q.getContent())
                             .codeSnippet(q.getCodeSnippet())
-                            .answerSummary(q.getAnswerSummary())
-                            .referencesUrl(q.getReferencesUrl())
+                            .answerSummary(includeAnswers ? q.getAnswerSummary() : null)
+                            .referencesUrl(includeAnswers ? q.getReferencesUrl() : null)
                             .orderIndex(q.getOrderIndex())
                             .options(optionResponses)
                             .build();

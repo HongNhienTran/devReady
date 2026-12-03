@@ -39,6 +39,9 @@ public class QuizAttemptAnswer {
     @Column(name = "is_correct")
     private Boolean isCorrect;
 
+    @Column(name = "is_marked_for_review", nullable = false)
+    private Boolean isMarkedForReview = false;
+
     public QuizAttemptAnswer(Long id, Long attemptId, Long questionId, Long selectedOptionId,
                              Instant answeredAt, Boolean isCorrect) {
         this.id = id;
@@ -52,5 +55,6 @@ public class QuizAttemptAnswer {
     public QuizAttemptAnswer(Long id, Long attemptId, Long questionId, Long selectedOptionId,
                              Instant answeredAt, Boolean isCorrect, Boolean isMarkedForReview) {
         this(id, attemptId, questionId, selectedOptionId, answeredAt, isCorrect);
+        this.isMarkedForReview = Boolean.TRUE.equals(isMarkedForReview);
     }
 }

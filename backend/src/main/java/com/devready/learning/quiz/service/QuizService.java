@@ -14,7 +14,11 @@ import java.util.List;
 public interface QuizService {
     Page<QuizResponse> getQuizzes(Position targetPosition, String topic, String level, String search, Pageable pageable);
 
-    QuizResponse getQuiz(Long quizId);
+    /**
+     * @param includeAnswers true (chỉ ADMIN): trả kèm isCorrect, explanation, answerSummary, referencesUrl
+     *                       và cho phép xem đề đã ngừng hoạt động.
+     */
+    QuizResponse getQuiz(Long quizId, boolean includeAnswers);
 
     QuizResponse createQuiz(CreateQuizRequest request);
 
