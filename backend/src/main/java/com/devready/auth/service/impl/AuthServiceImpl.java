@@ -122,7 +122,9 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(request.getEmail().toLowerCase().trim())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        // Tài khoản tạo qua Google OAuth không có passwordHash: từ chối như sai thông tin đăng nhập
+        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()
+                || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
@@ -323,6 +325,12 @@ public class AuthServiceImpl implements AuthService {
 
         reset.setUsedAt(Instant.now());
         passwordResetRepository.save(reset);
+
+        // Vô hiệu hóa ngay mọi access token cũ trên các thiết bị khác và thu hồi refresh token
+        long cutoffMillis = Instant.now().truncatedTo(ChronoUnit.SECONDS).toEpochMilli();
+        tokenBlacklistService.invalidateUserTokensBefore(user.getId(), cutoffMillis,
+                tokenProvider.getAccessTokenExpirationMs());
+        tokenBlacklistService.deleteRefreshToken(user.getId());
 
         log.info("Password reset successful for user ID: {}", user.getId());
     }
