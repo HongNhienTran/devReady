@@ -252,6 +252,13 @@ public class InterviewServiceImpl implements InterviewService {
 
         // 4. Chỉ gọi LLM để tạo phần còn thiếu (Mục 2 - Bước 4)
         int totalMissing = neededCountPerModule.values().stream().mapToInt(Integer::intValue).sum();
+        log.info(">>> [InterviewService] Tạo PV sessionId={} | position={} | level={} | bankChosen={} | needLLM={}",
+                session.getId(), request.getPosition(), request.getLevel(), chosenQuestions.size(), totalMissing);
+        if (totalMissing == 0) {
+            log.info(">>> [InterviewService] sessionId={}: QuestionBank đã đủ câu hỏi, không cần gọi AI LLM.", session.getId());
+        } else if (aiEngine == null) {
+            log.warn(">>> [InterviewService] sessionId={}: Cần sinh {} câu nhưng aiEngine=null, bỏ qua LLM.", session.getId(), totalMissing);
+        }
         if (totalMissing > 0 && aiEngine != null) {
             try {
                 List<String> detectedProjects = (blueprint != null && blueprint.getDetectedProjects() != null)
@@ -361,6 +368,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         if (finalQuestions.isEmpty() && aiEngine != null) {
+            log.info(">>> [InterviewService] sessionId={}: Danh sách câu hỏi rỗng -> Gọi aiEngine.generateInitialQuestions()", session.getId());
             finalQuestions = aiEngine.generateInitialQuestions(
                     request.getPosition(),
                     request.getLevel(),

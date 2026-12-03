@@ -80,10 +80,11 @@ public class QuizAttemptController {
 
     @GetMapping("/my-history")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lấy lịch sử làm bài Quiz của ứng viên hiện tại")
-    public ResponseEntity<ApiResponse<List<QuizAttemptHistoryResponse>>> getMyHistory() {
+    @Operation(summary = "Lấy lịch sử làm bài Quiz của ứng viên hiện tại (lọc theo quizId nếu có)")
+    public ResponseEntity<ApiResponse<List<QuizAttemptHistoryResponse>>> getMyHistory(
+            @RequestParam(required = false) Long quizId) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
-        List<QuizAttemptHistoryResponse> response = quizAttemptService.getMyHistory(candidateId);
+        List<QuizAttemptHistoryResponse> response = quizAttemptService.getMyHistory(candidateId, quizId);
         return ResponseEntity.ok(ApiResponse.ok(response, "Lấy lịch sử làm bài Quiz thành công"));
     }
 

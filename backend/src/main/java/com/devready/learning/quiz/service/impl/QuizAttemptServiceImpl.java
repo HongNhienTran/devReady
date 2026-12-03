@@ -221,8 +221,10 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<QuizAttemptHistoryResponse> getMyHistory(UUID candidateId) {
-        List<QuizAttempt> attempts = attemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId);
+    public List<QuizAttemptHistoryResponse> getMyHistory(UUID candidateId, Long quizId) {
+        List<QuizAttempt> attempts = quizId != null
+                ? attemptRepository.findByCandidateIdAndQuizIdOrderByStartedAtDesc(candidateId, quizId)
+                : attemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId);
         List<Long> quizIds = attempts.stream().map(QuizAttempt::getQuizId).distinct().toList();
 
         Map<Long, Quiz> quizMap = quizIds.isEmpty()

@@ -21,6 +21,7 @@ import { FlashcardsPage } from '@/pages/FlashcardsPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
 import { QuizTakePage } from '@/pages/QuizTakePage';
+import { QuizDetailPage } from '@/pages/QuizDetailPage';
 import { QuizResultPage } from '@/pages/QuizResultPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -76,6 +77,7 @@ export const App: React.FC = () => {
             <Route path="flashcards" element={<FlashcardsPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
+            <Route path="quizzes/:id" element={<QuizDetailPage />} />
             <Route path="quizzes/:id/take" element={<QuizTakePage />} />
             <Route path="quizzes/attempts/:attemptId/result" element={<QuizResultPage />} />
             <Route path="admin" element={<DashboardPage />} />

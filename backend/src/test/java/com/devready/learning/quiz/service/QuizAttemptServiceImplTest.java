@@ -234,4 +234,31 @@ class QuizAttemptServiceImplTest {
         assertEquals(20, result.size());
         assertTrue(result.stream().noneMatch(r -> r.getQuestionId() == 1L));
     }
+    @Test
+    void getMyHistory_withQuizId_queriesOnlyThatQuiz() {
+        QuizAttempt completed = attempt(QuizMode.EXAM, AttemptStatus.COMPLETED, Instant.now());
+        completed.setScore(80f);
+        when(attemptRepository.findByCandidateIdAndQuizIdOrderByStartedAtDesc(candidateId, 1L))
+                .thenReturn(List.of(completed));
+        when(quizRepository.findAllById(List.of(1L))).thenReturn(List.of(quiz));
+
+        var history = service.getMyHistory(candidateId, 1L);
+
+        assertEquals(1, history.size());
+        assertEquals(1L, history.get(0).getQuizId());
+        assertEquals("Java Core", history.get(0).getQuizTitle());
+        assertTrue(history.get(0).getIsPassed());
+        verify(attemptRepository, never()).findByCandidateIdOrderByStartedAtDesc(any());
+    }
+
+    @Test
+    void getMyHistory_withoutQuizId_returnsFullHistory() {
+        when(attemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId)).thenReturn(List.of());
+
+        var history = service.getMyHistory(candidateId, null);
+
+        assertTrue(history.isEmpty());
+        verify(attemptRepository, never()).findByCandidateIdAndQuizIdOrderByStartedAtDesc(any(), any());
+        verify(quizRepository, never()).findAllById(any());
+    }
 }

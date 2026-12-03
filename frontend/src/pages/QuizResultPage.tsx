@@ -221,8 +221,12 @@ export const QuizResultPage: React.FC = () => {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => navigate('/quizzes')}
-          aria-label="Về danh sách đề thi"
+          onClick={() => {
+            // Quay về trang trước đó trong app (vd: chi tiết đề / lịch sử); vào thẳng bằng link thì về danh sách
+            if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+            else navigate('/quizzes');
+          }}
+          aria-label="Quay lại trang trước"
           className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer ${FOCUS_RING}`}
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />

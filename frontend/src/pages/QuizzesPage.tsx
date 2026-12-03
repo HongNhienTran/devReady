@@ -9,7 +9,6 @@ import {
 } from '@/services/quizService';
 import { QuizFolderCard } from '@/components/quiz/QuizFolderCard';
 import { QuizFilterPanel } from '@/components/quiz/QuizFilterPanel';
-import { QuizModeSelectModal } from '@/components/quiz/QuizModeSelectModal';
 import { WrongQuizBankModal } from '@/components/quiz/WrongQuizBankModal';
 import { BookOpen, RotateCcw, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
@@ -79,7 +78,6 @@ export const QuizzesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
 
-  const [selectedQuizForMode, setSelectedQuizForMode] = useState<QuizItem | null>(null);
   const [isWrongBankOpen, setIsWrongBankOpen] = useState<boolean>(searchParams.get('tab') === 'wrong');
 
   // Đồng bộ lại bộ lọc khi URL query params thay đổi
@@ -216,10 +214,6 @@ export const QuizzesPage: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const handleStartQuiz = (quizId: number | string, mode: 'EXAM' | 'PRACTICE') => {
-    navigate(`/quizzes/${quizId}/take?mode=${mode}`);
-  };
-
   return (
     <div className="max-w-[1600px] w-full mx-auto px-0 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8 pb-[calc(16px+env(safe-area-inset-bottom))]">
       {/* 1. Header Banner */}
@@ -331,7 +325,7 @@ export const QuizzesPage: React.FC = () => {
                 <QuizFolderCard
                   key={quiz.id}
                   quiz={quiz}
-                  onSelect={(selected) => setSelectedQuizForMode(selected)}
+                  onSelect={(selected) => navigate(`/quizzes/${selected.id}`)}
                 />
               ))}
             </div>
@@ -350,17 +344,6 @@ export const QuizzesPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Modal Chọn Chế Độ Làm Bài (Làm 1 câu / Làm cả bài thi) */}
-      <QuizModeSelectModal
-        isOpen={Boolean(selectedQuizForMode)}
-        quiz={selectedQuizForMode}
-        onClose={() => setSelectedQuizForMode(null)}
-        onSelectMode={(quizId, mode) => {
-          setSelectedQuizForMode(null);
-          handleStartQuiz(quizId, mode);
-        }}
-      />
 
       <WrongQuizBankModal
         isOpen={isWrongBankOpen}

@@ -246,7 +246,8 @@ export const QuizTakePage: React.FC = () => {
       });
       // Chuyển sang trang kết quả
       isIntentionalExit.current = true;
-      navigate(`/quizzes/attempts/${attempt.id}/result`, { state: { result } });
+      // replace: bấm quay lại ở trang kết quả sẽ về trang trước khi làm bài, không quay lại bài thi đã nộp
+      navigate(`/quizzes/attempts/${attempt.id}/result`, { state: { result }, replace: true });
     } catch (err) {
       console.error('>>> Lỗi khi nộp bài:', err);
       setIsSubmitting(false);
@@ -448,7 +449,7 @@ export const QuizTakePage: React.FC = () => {
                       key={question.id}
                       id={`exam-question-${qNumber}`}
                       data-question-index={qIdx}
-                      className="bg-white dark:bg-slate-900 rounded-3xl border p-4 sm:p-6 shadow-sm space-y-4 scroll-mt-36 lg:scroll-mt-24 border-slate-200/90 dark:border-slate-800"
+                      className="bg-white shadow-xl dark:bg-slate-900 rounded-3xl border-2 border-blue-200 p-4 sm:p-6 shadow-sm space-y-4 scroll-mt-36 lg:scroll-mt-24 dark:border-slate-800"
                     >
                       {/* Header từng câu */}
                       <div className="flex items-center justify-between gap-2">
@@ -536,25 +537,23 @@ export const QuizTakePage: React.FC = () => {
                 })}
 
                 {/* Footer cuối bài thi: Nút nộp bài */}
-                <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                <div
+                  className={`p-4 sm:p-6 rounded-3xl border shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 transition-colors duration-200 ${totalQuestions - answeredCount > 0
+                    ? 'bg-amber-100 border-amber-300 dark:bg-amber-950/30 dark:border-amber-800'
+                    : 'bg-emerald-100 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800'
+                    }`}
+                >
                   <div className="min-w-0">
                     <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       Đã hoàn thành {answeredCount} / {totalQuestions} câu hỏi
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                       {totalQuestions - answeredCount > 0
                         ? `Còn ${totalQuestions - answeredCount} câu chưa trả lời. Bạn có thể cuộn lên xem lại trước khi nộp.`
                         : 'Bạn đã hoàn tất lựa chọn đáp án cho tất cả câu hỏi!'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSubmitModal(true)}
-                    className="w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-sm transition motion-safe:active:scale-95 cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>Nộp bài thi</span>
-                  </button>
                 </div>
               </div>
             ) : (

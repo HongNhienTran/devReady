@@ -50,22 +50,30 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
     }
 
     private String callLlmWithTools(String systemPrompt, String userPrompt, List<AiTool> tools) {
-        // 1. Ưu tiên AiService (hỗ trợ Tool Calling trên Groq / Gemini)
+        boolean hasTools = tools != null && !tools.isEmpty();
+
+        // 1. Ưu tiên AiService (hỗ trợ Tool Calling trên Groq / Gemini / Ollama)
         if (aiService != null && aiService.isAvailable()) {
             try {
-                String result = (tools != null && !tools.isEmpty())
+                log.info(">>> [InterviewAiEngine] Gọi LLM qua AiService (mode={})", hasTools ? "TOOL_CALLING" : "CONTENT");
+                String result = hasTools
                         ? aiService.generateWithTools(systemPrompt, userPrompt, tools)
                         : aiService.generateContent(systemPrompt, userPrompt);
                 if (result != null && !result.isBlank()) {
                     return result;
                 }
+                log.warn(">>> [InterviewAiEngine] AiService trả về rỗng -> Thử fallback sang Spring AI ChatModel...");
             } catch (Exception e) {
-                log.warn(">>> [InterviewAiEngine] AiService gặp lỗi: {}. Thử ChatModel...", e.getMessage());
+                log.warn(">>> [InterviewAiEngine] AiService gặp lỗi: {} -> Thử fallback sang Spring AI ChatModel...", e.getMessage());
             }
+        } else {
+            log.info(">>> [InterviewAiEngine] AiService không khả dụng -> Fallback sang Spring AI ChatModel...");
         }
 
         // 2. Dự phòng sang Spring AI ChatModel (Ollama)
         if (chatModel != null) {
+            String chatModelName = chatModel.getClass().getSimpleName();
+            log.info(">>> [InterviewAiEngine Fallback] Gọi Spring AI ChatModel ({})", chatModelName);
             Prompt prompt = new Prompt(List.of(
                     new SystemMessage(systemPrompt),
                     new UserMessage(userPrompt)
@@ -73,6 +81,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             return chatModel.call(prompt).getResult().getOutput().getContent();
         }
 
+        log.error(">>> [InterviewAiEngine] Không có mô hình AI LLM nào khả dụng (cả AiService và ChatModel đều không dùng được).");
         throw new IllegalStateException("Không có mô hình AI LLM nào khả dụng.");
     }
 

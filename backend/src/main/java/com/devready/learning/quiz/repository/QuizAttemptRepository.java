@@ -25,6 +25,8 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
 
     List<QuizAttempt> findByCandidateIdOrderByStartedAtDesc(UUID candidateId);
 
+    List<QuizAttempt> findByCandidateIdAndQuizIdOrderByStartedAtDesc(UUID candidateId, Long quizId);
+
     List<QuizAttempt> findByCandidateIdAndQuizIdIn(UUID candidateId, Collection<Long> quizIds);
 
     long countByCandidateId(UUID candidateId);
