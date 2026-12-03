@@ -1,11 +1,38 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
-import { requestStudyFullscreen, exitStudyFullscreen } from '@/utils/fullscreen';
 import { InlineCodeText } from '@/components/flashcard/InlineCodeText';
 import { flashcardService, FlashcardId, FlashcardItemApiResponse } from '@/services/flashcardService';
 
 type ReviewState = 'remembered' | 'forgotten';
+
+const TRANSITION_MS = 250;
+const ACTION_ERROR_DISPLAY_MS = 4000;
+
+const toSafeText = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (value === null || value === undefined) return '';
+  return String(value);
+};
+
+const normalizeCards = (rawCards: unknown): FlashcardItemApiResponse[] => {
+  if (!Array.isArray(rawCards)) return [];
+
+  return rawCards
+    .filter((card): card is FlashcardItemApiResponse => Boolean(card) && card.id !== null && card.id !== undefined)
+    .map((card) => ({
+      ...card,
+      term: toSafeText(card.term),
+      definition: toSafeText(card.definition),
+      difficult: Boolean(card.difficult),
+    }));
+};
+
+const isEditableTarget = (target: EventTarget | null) => {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+};
 
 export const FlashcardStudyPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,6 +44,7 @@ export const FlashcardStudyPage: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState('Chưa đánh giá');
   const [statusTone, setStatusTone] = useState<'neutral' | 'danger' | 'success'>('neutral');
@@ -26,34 +54,66 @@ export const FlashcardStudyPage: React.FC = () => {
   const [reviewMap, setReviewMap] = useState<Record<string, ReviewState>>({});
   const [viewedCardIds, setViewedCardIds] = useState<FlashcardId[]>([]);
   const [displayedDefCard, setDisplayedDefCard] = useState<FlashcardItemApiResponse | null>(null);
-  const isIntentionalExit = React.useRef<boolean>(false);
+
+  // Cờ đánh dấu người dùng chủ động thoát (Kết thúc / Quay lại) để chặn thao tác trùng lặp
+  const isIntentionalExit = useRef<boolean>(false);
+  // Chống double-submit khi kết thúc phiên học
+  const isFinishingRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
+  const timeoutIdsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  // Các request đánh giá thẻ đang chạy — phải hoàn tất trước khi gọi finishStudySession
+  const pendingRatingsRef = useRef<Set<Promise<boolean>>>(new Set());
+  const reviewMapRef = useRef<Record<string, ReviewState>>({});
 
   useEffect(() => {
-    void requestStudyFullscreen();
+    reviewMapRef.current = reviewMap;
+  }, [reviewMap]);
 
-    const handleFsChange = () => {
-      // Khi thoát toàn màn hình (bấm Esc hoặc F11) mà không phải do bấm nút kết thúc/quay lại
-      if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
-        if (!isIntentionalExit.current) {
-          setShowFinishModal(true);
-        }
-      }
-    };
+  const scheduleTimeout = useCallback((callback: () => void, delay: number) => {
+    const timeoutId = setTimeout(() => {
+      timeoutIdsRef.current.delete(timeoutId);
+      if (isMountedRef.current) callback();
+    }, delay);
+    timeoutIdsRef.current.add(timeoutId);
+  }, []);
 
-    document.addEventListener('fullscreenchange', handleFsChange);
+  useEffect(() => {
+    isMountedRef.current = true;
+    const timeoutIds = timeoutIdsRef.current;
     return () => {
-      document.removeEventListener('fullscreenchange', handleFsChange);
-      void exitStudyFullscreen();
+      isMountedRef.current = false;
+      timeoutIds.forEach((timeoutId) => clearTimeout(timeoutId));
+      timeoutIds.clear();
     };
   }, []);
 
+  const startTransition = useCallback(() => {
+    setIsTransitioning(true);
+    scheduleTimeout(() => setIsTransitioning(false), TRANSITION_MS);
+  }, [scheduleTimeout]);
+
+  const showActionError = useCallback((message: string) => {
+    setActionError(message);
+    scheduleTimeout(() => {
+      setActionError((current) => (current === message ? null : current));
+    }, ACTION_ERROR_DISPLAY_MS);
+  }, [scheduleTimeout]);
+
   const currentCard = cards[currentIndex] ?? null;
   const totalCards = cards.length;
-  const studiedCount = totalCards === 0 ? 0 : Math.min(currentIndex + 1, totalCards);
-  const progress = totalCards === 0 ? 0 : ((studiedCount / totalCards) * 100);
+
+  // Tiến độ = số thẻ thực sự đã xem hoặc đã đánh giá (không phụ thuộc vị trí thẻ hiện tại)
+  const studiedCount = useMemo(() => {
+    if (totalCards === 0) return 0;
+    const viewedSet = new Set(viewedCardIds);
+    return cards.reduce((count, card) => (viewedSet.has(card.id) || reviewMap[card.id] ? count + 1 : count), 0);
+  }, [cards, totalCards, viewedCardIds, reviewMap]);
+  const progress = totalCards === 0 ? 0 : (studiedCount / totalCards) * 100;
   const progressText = totalCards === 0 ? '0 / 0' : `${studiedCount} / ${totalCards}`;
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadStudySession = async () => {
       if (!id) {
         setError('Thiếu ID bộ flashcard.');
@@ -64,15 +124,18 @@ export const FlashcardStudyPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
+        setActionError(null);
+        isIntentionalExit.current = false;
+        isFinishingRef.current = false;
+        pendingRatingsRef.current.clear();
 
         const response = await flashcardService.startStudySession(id);
-        const nextCards = response.cards;
-        setTitle(response.title || 'Bộ flashcard');
-        setAttemptId(response.attemptId ?? null);
-        const viewedIds = Array.isArray(response.viewedFlashcardIds) ? response.viewedFlashcardIds : [];
-        const lastFlashcard = response.lastFlashcard;
+        if (cancelled) return;
 
-        setCards(nextCards);
+        const nextCards = normalizeCards(response?.cards);
+        const viewedIds = Array.isArray(response?.viewedFlashcardIds) ? response.viewedFlashcardIds : [];
+        const lastFlashcard = response?.lastFlashcard ?? null;
+
         const restoredReviewMap = nextCards.reduce<Record<string, ReviewState>>((map, card) => {
           if (viewedIds.includes(card.id)) {
             map[card.id] = card.difficult ? 'forgotten' : 'remembered';
@@ -82,30 +145,38 @@ export const FlashcardStudyPage: React.FC = () => {
         const restoredIndex = lastFlashcard
           ? nextCards.findIndex((card) => card.id === lastFlashcard)
           : -1;
+
+        setTitle(response?.title || 'Bộ flashcard');
+        setAttemptId(response?.attemptId ?? null);
+        setCards(nextCards);
         setCurrentIndex(restoredIndex >= 0 ? restoredIndex : 0);
         setIsFlipped(false);
+        setDisplayedDefCard(null);
+        setShowFinishModal(false);
+        setIsFinishing(false);
         setStatusMessage('Chưa đánh giá');
         setStatusTone('neutral');
         setViewedCardIds(viewedIds);
+        reviewMapRef.current = restoredReviewMap;
         setReviewMap(restoredReviewMap);
       } catch (err: any) {
+        if (cancelled) return;
         console.error('Failed to load flashcard session:', err);
         setError(err?.message || 'Không thể tải bộ flashcard.');
         setCards([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadStudySession();
+    void loadStudySession();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  const getReviewState = (cardId: FlashcardId | undefined): ReviewState | undefined => {
-    if (!cardId) return undefined;
-    return reviewMap[cardId];
-  };
-
-  const syncStatusFromReviewState = (reviewState?: ReviewState) => {
+  const syncStatusFromReviewState = useCallback((reviewState?: ReviewState) => {
     if (!reviewState) {
       setStatusMessage('Chưa đánh giá');
       setStatusTone('neutral');
@@ -114,7 +185,7 @@ export const FlashcardStudyPage: React.FC = () => {
 
     setStatusMessage(reviewState === 'remembered' ? 'Đã ghi nhận: Đã nhớ' : 'Đã ghi nhận: Chưa nhớ');
     setStatusTone(reviewState === 'remembered' ? 'success' : 'danger');
-  };
+  }, []);
 
   useEffect(() => {
     if (!currentCard) {
@@ -123,8 +194,8 @@ export const FlashcardStudyPage: React.FC = () => {
       return;
     }
 
-    syncStatusFromReviewState(getReviewState(currentCard.id));
-  }, [currentCard, reviewMap]);
+    syncStatusFromReviewState(reviewMap[currentCard.id]);
+  }, [currentCard, reviewMap, syncStatusFromReviewState]);
 
   useEffect(() => {
     if (currentCard && isFlipped) {
@@ -132,83 +203,76 @@ export const FlashcardStudyPage: React.FC = () => {
     }
   }, [currentCard, isFlipped]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (showFinishModal || loading || isTransitioning) return;
+  const markViewed = useCallback((cardId: FlashcardId) => {
+    setViewedCardIds((previous) => (previous.includes(cardId) ? previous : [...previous, cardId]));
+  }, []);
 
-      if (event.code === 'Space') {
-        event.preventDefault();
-        setIsFlipped((prev) => !prev);
-        return;
+  /**
+   * Lưu đánh giá thẻ: cập nhật lạc quan, rollback + báo lỗi nếu API thất bại.
+   * Trả về true nếu lưu thành công. Promise được theo dõi để finishStudySession chờ hoàn tất.
+   */
+  const persistCardRating = useCallback((cardId: FlashcardId, isDifficult: boolean): Promise<boolean> => {
+    if (!attemptId) return Promise.resolve(false);
+
+    const hadPrevious = Object.prototype.hasOwnProperty.call(reviewMapRef.current, cardId);
+    const previousState = reviewMapRef.current[cardId];
+    const nextState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
+
+    reviewMapRef.current = { ...reviewMapRef.current, [cardId]: nextState };
+    setReviewMap((prev) => ({ ...prev, [cardId]: nextState }));
+
+    const request = (async () => {
+      try {
+        await flashcardService.rateCard(attemptId, cardId, isDifficult);
+        return true;
+      } catch (err: any) {
+        console.error('Failed to rate card:', err);
+        // Chỉ rollback nếu chưa có đánh giá mới hơn cho thẻ này
+        if (reviewMapRef.current[cardId] === nextState) {
+          const rolledBack = { ...reviewMapRef.current };
+          if (hadPrevious && previousState) {
+            rolledBack[cardId] = previousState;
+          } else {
+            delete rolledBack[cardId];
+          }
+          reviewMapRef.current = rolledBack;
+          if (isMountedRef.current) setReviewMap(rolledBack);
+        }
+        if (isMountedRef.current) {
+          showActionError(err?.message || 'Không thể lưu kết quả học của thẻ này. Vui lòng thử lại.');
+        }
+        return false;
       }
+    })();
 
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
+    pendingRatingsRef.current.add(request);
+    void request.finally(() => {
+      pendingRatingsRef.current.delete(request);
+    });
 
-        if (currentIndex === 0) return;
+    return request;
+  }, [attemptId, showActionError]);
 
-        void goPrev();
-        return;
-      }
-
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        void goNext();
-        return;
-      }
-
-      if (event.key === '1') {
-        event.preventDefault();
-        void handleRecall(true, 'next');
-        return;
-      }
-
-      if (event.key === '2') {
-        event.preventDefault();
-        void handleRecall(false, 'next');
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cards, currentIndex, isFlipped, attemptId, isTransitioning, showFinishModal, loading]);
-
-  const persistCardRating = async (cardId: FlashcardId, isDifficult: boolean, shouldUpdateLocalState: boolean) => {
-    if (!attemptId) return;
-
-    await flashcardService.rateCard(attemptId, cardId, isDifficult);
-
-    if (shouldUpdateLocalState) {
-      const reviewState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
-      setReviewMap((prev) => ({
-        ...prev,
-        [cardId]: reviewState,
-      }));
+  const waitForPendingRatings = useCallback(async () => {
+    const pending = Array.from(pendingRatingsRef.current);
+    if (pending.length > 0) {
+      await Promise.allSettled(pending);
     }
-  };
+  }, []);
 
-  const goPrev = () => {
+  const goPrev = useCallback(() => {
     if (cards.length === 0 || currentIndex === 0 || isTransitioning) return;
 
-    if (currentCard && attemptId && !reviewMap[currentCard.id]) {
-      void persistCardRating(currentCard.id, false, false);
-    }
-
-    setIsTransitioning(true);
+    startTransition();
     setIsFlipped(false);
     setCurrentIndex((prev) => Math.max(0, prev - 1));
-    setTimeout(() => setIsTransitioning(false), 250);
-  };
+  }, [cards.length, currentIndex, isTransitioning, startTransition]);
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     if (cards.length === 0 || isTransitioning) return;
 
     if (currentCard) {
-      setViewedCardIds((previous) => (previous.includes(currentCard.id) ? previous : [...previous, currentCard.id]));
-    }
-
-    if (currentCard && attemptId && !reviewMap[currentCard.id]) {
-      void persistCardRating(currentCard.id, false, false);
+      markViewed(currentCard.id);
     }
 
     if (currentIndex >= cards.length - 1) {
@@ -216,14 +280,13 @@ export const FlashcardStudyPage: React.FC = () => {
       return;
     }
 
-    setIsTransitioning(true);
+    startTransition();
     setIsFlipped(false);
-    setCurrentIndex((prev) => prev + 1);
-    setTimeout(() => setIsTransitioning(false), 250);
-  };
+    setCurrentIndex((prev) => Math.min(cards.length - 1, prev + 1));
+  }, [cards.length, currentCard, currentIndex, isTransitioning, markViewed, startTransition]);
 
-  const handleRecall = (isDifficult: boolean, direction: 'next' | 'prev' = 'next') => {
-    if (isTransitioning) return;
+  const handleRecall = useCallback(async (isDifficult: boolean) => {
+    if (isTransitioning || isFinishingRef.current) return;
 
     if (!currentCard || !attemptId) {
       setStatusMessage('Vui lòng mở lại bộ flashcard.');
@@ -231,54 +294,30 @@ export const FlashcardStudyPage: React.FC = () => {
       return;
     }
 
-    try {
-      setIsTransitioning(true);
-      setTimeout(() => setIsTransitioning(false), 250);
+    const cardId = currentCard.id;
+    const isLastCard = currentIndex >= cards.length - 1;
 
-      const cardId = currentCard.id;
-      setViewedCardIds((previous) => (previous.includes(cardId) ? previous : [...previous, cardId]));
-      const reviewState: ReviewState = isDifficult ? 'forgotten' : 'remembered';
-      const dbIsDifficult = reviewState === 'forgotten';
+    startTransition();
+    markViewed(cardId);
 
-      // Lưu đánh giá ngầm trong background (Optimistic UI - không await network)
-      void persistCardRating(cardId, dbIsDifficult, true);
+    // Optimistic UI: cập nhật ngay, request được theo dõi trong pendingRatingsRef
+    const ratingRequest = persistCardRating(cardId, isDifficult);
 
-      if (direction === 'next' && currentIndex >= cards.length - 1) {
-        syncStatusFromReviewState(reviewState);
-        setIsFlipped(false);
-        setShowFinishModal(true);
-        return;
-      }
-
-      if (direction === 'prev' && currentIndex > 0) {
-        setStatusMessage('');
-        setStatusTone('neutral');
-        setIsFlipped(false);
-        setCurrentIndex((prev) => Math.max(0, prev - 1));
-        return;
-      }
-
-      syncStatusFromReviewState(reviewState);
-
-      // Chuyển thẻ và lật về mặt trước NGAY LẬP TỨC (zero delay)
+    setIsFlipped(false);
+    if (isLastCard) {
+      setShowFinishModal(true);
+    } else {
       // Nhờ displayedDefCard, mặt sau trong lúc lật vẫn hiển thị đáp án thẻ hiện tại, không lộ thẻ sau
-      setIsFlipped(false);
-      if (direction === 'next') {
-        setCurrentIndex((prev) => (prev < cards.length - 1 ? prev + 1 : prev));
-      }
-    } catch (err: any) {
-      console.error('Failed to rate card:', err);
-      setError(err?.message || 'Không thể lưu kết quả học của thẻ này.');
-      setIsTransitioning(false);
+      setCurrentIndex((prev) => (prev < cards.length - 1 ? prev + 1 : prev));
     }
-  };
 
-  const handleFinishStudy = async () => {
+    await ratingRequest;
+  }, [attemptId, cards.length, currentCard, currentIndex, isTransitioning, markViewed, persistCardRating, startTransition]);
+
+  const handleFinishStudy = useCallback(async () => {
+    if (isFinishingRef.current) return;
+    isFinishingRef.current = true;
     isIntentionalExit.current = true;
-    void exitStudyFullscreen();
-    if (isFinishing) {
-      return;
-    }
 
     if (!attemptId) {
       navigate('/flashcards');
@@ -289,31 +328,98 @@ export const FlashcardStudyPage: React.FC = () => {
     setIsFinishing(true);
 
     try {
+      // Đảm bảo mọi đánh giá thẻ (đặc biệt thẻ cuối) đã lưu xong trước khi kết thúc phiên
+      await waitForPendingRatings();
+
       const idsToFinish = currentCard && !viewedCardIds.includes(currentCard.id)
         ? [...viewedCardIds, currentCard.id]
         : viewedCardIds;
       await flashcardService.finishStudySession(attemptId, idsToFinish);
-      navigate('/flashcards');
+      if (isMountedRef.current) navigate('/flashcards');
     } catch (err: any) {
-      setIsFinishing(false);
       console.error('Failed to finish study session:', err);
-      setError(err?.message || 'Không thể kết thúc phiên học.');
-    }
-  };
-
-  const handleExitStudy = async () => {
-    isIntentionalExit.current = true;
-    void exitStudyFullscreen();
-    if (attemptId && currentCard) {
-      try {
-        await flashcardService.saveStudyProgress(attemptId, currentCard.id);
-      } catch (err: any) {
-        console.error('Failed to save study progress:', err);
+      isFinishingRef.current = false;
+      isIntentionalExit.current = false;
+      if (isMountedRef.current) {
+        setIsFinishing(false);
+        showActionError(err?.message || 'Không thể kết thúc phiên học. Vui lòng thử lại.');
       }
     }
+  }, [attemptId, currentCard, navigate, showActionError, viewedCardIds, waitForPendingRatings]);
 
-    navigate(-1);
+  const navigateBack = useCallback(() => {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+    if (typeof historyIndex === 'number' && historyIndex > 0) {
+      navigate(-1);
+    } else {
+      navigate('/flashcards');
+    }
+  }, [navigate]);
+
+  const handleExitStudy = useCallback(async () => {
+    if (isIntentionalExit.current) return;
+    isIntentionalExit.current = true;
+
+    try {
+      await waitForPendingRatings();
+      if (attemptId && currentCard) {
+        await flashcardService.saveStudyProgress(attemptId, currentCard.id);
+      }
+    } catch (err: any) {
+      console.error('Failed to save study progress:', err);
+    }
+
+    if (isMountedRef.current) navigateBack();
+  }, [attemptId, currentCard, navigateBack, waitForPendingRatings]);
+
+  // Luôn trỏ tới handler mới nhất để listener keydown không bị stale closure
+  const keyDownHandlerRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  keyDownHandlerRef.current = (event: KeyboardEvent) => {
+    if (showFinishModal || loading || isTransitioning || isFinishing || isIntentionalExit.current) return;
+    if (isEditableTarget(event.target)) return;
+    if (cards.length === 0 || !currentCard) return;
+
+    const handledKeys = event.code === 'Space'
+      || event.key === 'ArrowLeft'
+      || event.key === 'ArrowRight'
+      || event.key === '1'
+      || event.key === '2';
+    if (!handledKeys) return;
+
+    event.preventDefault();
+    // Chặn lặp phím khi người dùng giữ phím
+    if (event.repeat) return;
+
+    if (event.code === 'Space') {
+      setIsFlipped((prev) => !prev);
+      return;
+    }
+
+    if (event.key === 'ArrowLeft') {
+      goPrev();
+      return;
+    }
+
+    if (event.key === 'ArrowRight') {
+      goNext();
+      return;
+    }
+
+    if (event.key === '1') {
+      void handleRecall(true);
+      return;
+    }
+
+    if (event.key === '2') {
+      void handleRecall(false);
+    }
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => keyDownHandlerRef.current(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const statusClassName = useMemo(() => {
     if (statusTone === 'danger') return 'text-xs font-semibold text-rose-400';
@@ -373,9 +479,9 @@ export const FlashcardStudyPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowFinishModal(true)}
                 disabled={isFinishing || !currentCard}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500 cursor-pointer"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Kết thúc học
+                {isFinishing ? 'Đang kết thúc...' : 'Kết thúc học'}
               </button>
             </div>
           </div>
@@ -418,11 +524,11 @@ export const FlashcardStudyPage: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={handleFinishStudy}
+                          onClick={() => void handleFinishStudy()}
                           disabled={isFinishing}
-                          className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                          className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          Kết thúc
+                          {isFinishing ? 'Đang lưu...' : 'Kết thúc'}
                         </button>
                       </div>
                     </div>
@@ -432,7 +538,7 @@ export const FlashcardStudyPage: React.FC = () => {
                 <div
                   className="perspective-[1000px] relative h-[320px] w-full cursor-pointer select-none sm:h-[360px]"
                   onClick={() => {
-                    if (!isTransitioning) setIsFlipped((prev) => !prev);
+                    if (!isTransitioning && !isFinishing) setIsFlipped((prev) => !prev);
                   }}
                 >
                   <div
@@ -449,8 +555,8 @@ export const FlashcardStudyPage: React.FC = () => {
                       </div>
 
                       <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 text-center">
-                        <h3 className={`w-full text-center ${currentCard.term.includes('```') ? 'text-xs sm:text-sm font-semibold leading-snug' : 'text-xl sm:text-3xl font-bold leading-relaxed'} text-slate-900 dark:text-white`}>
-                          <InlineCodeText text={currentCard.term} />
+                        <h3 className={`w-full text-center ${(currentCard.term ?? '').includes('```') ? 'text-xs sm:text-sm font-semibold leading-snug' : 'text-xl sm:text-3xl font-bold leading-relaxed'} text-slate-900 dark:text-white`}>
+                          <InlineCodeText text={currentCard.term ?? ''} />
                         </h3>
                       </div>
 
@@ -466,7 +572,7 @@ export const FlashcardStudyPage: React.FC = () => {
                       </div>
 
                       <div className="my-auto flex flex-1 items-center justify-center overflow-y-auto px-2 py-2 text-center">
-                        <div className={`w-full text-center ${currentCard.definition.includes('```') ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'} font-medium leading-relaxed text-slate-800 dark:text-slate-200`}>
+                        <div className={`w-full text-center ${(currentCard.definition ?? '').includes('```') ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'} font-medium leading-relaxed text-slate-800 dark:text-slate-200`}>
                           <InlineCodeText text={(isFlipped ? currentCard : (displayedDefCard ?? currentCard))?.definition || ''} />
                         </div>
                       </div>
@@ -474,7 +580,7 @@ export const FlashcardStudyPage: React.FC = () => {
                       <div className="mt-auto flex items-center justify-center gap-3 border-t border-slate-100 pt-3 dark:border-slate-800" onClick={(event) => event.stopPropagation()}>
                         <button
                           type="button"
-                          disabled={isTransitioning}
+                          disabled={isTransitioning || isFinishing}
                           onClick={() => void handleRecall(true)}
                           className="flex-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-3 text-sm font-bold text-rose-400 transition-all hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -484,7 +590,7 @@ export const FlashcardStudyPage: React.FC = () => {
 
                         <button
                           type="button"
-                          disabled={isTransitioning}
+                          disabled={isTransitioning || isFinishing}
                           onClick={() => void handleRecall(false)}
                           className="flex-1 rounded-xl bg-emerald-500 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -522,7 +628,7 @@ export const FlashcardStudyPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={goNext}
-                    disabled={isTransitioning}
+                    disabled={isTransitioning || isFinishing}
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <span>Tiếp theo</span>
@@ -533,6 +639,15 @@ export const FlashcardStudyPage: React.FC = () => {
                 <div className="mt-3 min-h-5 text-center">
                   <span className={statusClassName}>{statusMessage}</span>
                 </div>
+
+                {actionError && (
+                  <div
+                    role="alert"
+                    className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-center text-xs font-semibold text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    {actionError}
+                  </div>
+                )}
 
                
                 <div className="mt-4 text-center text-xs text-slate-400">

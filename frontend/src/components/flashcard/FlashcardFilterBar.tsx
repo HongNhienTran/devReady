@@ -116,11 +116,19 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   };
 
   const handleResetAll = () => {
+    // Nếu trang cha cung cấp onReset thì để trang cha reset toàn bộ state (kể cả về trang 1) trong một lần,
+    // tránh gọi trùng lặp các setter dẫn tới nhiều lần fetch.
+    if (onReset) {
+      onReset();
+      return;
+    }
     onSearchChange?.('');
     onTechsChange([]);
     onCareersChange([]);
     onLevelChange?.('');
-    onReset?.();
+    if (onSortChange && sortOptions.length > 0) {
+      onSortChange(sortOptions[0].value);
+    }
   };
 
   if (layout === 'vertical') {

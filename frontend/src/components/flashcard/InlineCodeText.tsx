@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 interface InlineCodeTextProps {
@@ -13,14 +13,34 @@ const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|<u>(.*?)<\/
 
 export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className = '' }) => {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCopiedTimeout = () => {
+    if (copiedTimeoutRef.current !== null) {
+      clearTimeout(copiedTimeoutRef.current);
+      copiedTimeoutRef.current = null;
+    }
+  };
+
+  // Khi nội dung (thẻ) thay đổi, xoá trạng thái "Đã chép" cũ để không hiện nhầm sang thẻ khác
+  useEffect(() => {
+    clearCopiedTimeout();
+    setCopiedIndex(null);
+  }, [text]);
+
+  useEffect(() => clearCopiedTimeout, []);
 
   if (!text) return null;
 
   const handleCopy = async (code: string, index: number) => {
     try {
       await navigator.clipboard.writeText(code);
+      clearCopiedTimeout();
       setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 2000);
+      copiedTimeoutRef.current = setTimeout(() => {
+        copiedTimeoutRef.current = null;
+        setCopiedIndex(null);
+      }, 2000);
     } catch {
       // ignore
     }
