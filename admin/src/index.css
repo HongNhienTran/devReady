@@ -8,6 +8,14 @@
     --color-surface: 255 255 255;
     --color-border: 226 232 240;
     --color-text: 15 23 42;
+    --shadow-border:
+      0px 0px 0px 1px oklch(0 0 0 / 0.06),
+      0px 1px 2px -1px oklch(0 0 0 / 0.06),
+      0px 2px 4px 0px oklch(0 0 0 / 0.04);
+    --shadow-border-hover:
+      0px 0px 0px 1px oklch(0 0 0 / 0.09),
+      0px 2px 4px -1px oklch(0 0 0 / 0.07),
+      0px 4px 8px 0px oklch(0 0 0 / 0.04);
   }
 
   .dark {
@@ -15,6 +23,13 @@
     --color-surface: 15 23 42;
     --color-border: 51 65 85;
     --color-text: 241 245 249;
+    --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+    --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {

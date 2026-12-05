@@ -172,12 +172,17 @@ export const AdminTopbar: React.FC = () => {
       ];
     }
     if (pathname.startsWith('/flashcards')) {
-      const isNew = pathname.includes('/flashcards/sets/new');
-      const isSetDetail = pathname.includes('/flashcards/sets/') && !isNew;
+      const isNewSet = pathname.includes('/flashcards/sets/new');
+      const isSetDetail = pathname.includes('/flashcards/sets/') && !isNewSet;
+      const isNewCard = pathname.endsWith('/flashcards/cards/new');
+      const isCardDetail = pathname.includes('/flashcards/cards/') && !isNewCard;
+      const isRoot = !isNewSet && !isSetDetail && !isNewCard && !isCardDetail;
       return [
-        { label: 'Kho Flashcard', to: '/flashcards', isCurrent: !isSetDetail && !isNew },
-        ...(isNew ? [{ label: 'Tạo bộ Flashcard mới', to: pathname, isCurrent: true }] : []),
+        { label: 'Kho Flashcard', to: '/flashcards', isCurrent: isRoot },
+        ...(isNewSet ? [{ label: 'Tạo bộ Flashcard mới', to: pathname, isCurrent: true }] : []),
         ...(isSetDetail ? [{ label: 'Chi tiết bộ thẻ Flashcard', to: pathname, isCurrent: true }] : []),
+        ...(isNewCard ? [{ label: 'Thêm thẻ Flashcard mới', to: pathname, isCurrent: true }] : []),
+        ...(isCardDetail ? [{ label: 'Chỉnh sửa thẻ Flashcard', to: pathname, isCurrent: true }] : []),
       ];
     }
     if (pathname.startsWith('/quizzes')) {
