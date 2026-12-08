@@ -335,7 +335,7 @@ export const TextAnswerComposer: React.FC<TextAnswerComposerProps> = ({
             {hasContent ? (
               <FormattedInterviewContent
                 content={formatAnswerWithCode(text, code, language)}
-                codeCaption="Đoạn mã của bạn"
+                codeCaption="Code của bạn"
               />
             ) : (
               <p className="text-sm italic text-[#5B7296]">Chưa có nội dung để xem lại.</p>

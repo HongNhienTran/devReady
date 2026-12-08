@@ -260,6 +260,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                 q.answer?.transcriptText ||
                                 'Không ghi nhận được âm thanh / bản ghi.'
                               }
+                              codeCaption="Code của bạn"
                             />
                           </div>
                         </div>
@@ -366,7 +367,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         {isSkipped && (
                           <p className="flex items-center gap-1.5 text-xs font-semibold text-[#556D8C] dark:text-slate-300 italic">
                             <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            Bạn đã bỏ qua câu hỏi này (0 điểm). Tham khảo lời giải mẫu bên dưới.
+                            Bạn đã bỏ qua câu hỏi này. Hãy tham khảo lời giải mẫu bên dưới.
                           </p>
                         )}
                         <div className="flex items-center gap-2">

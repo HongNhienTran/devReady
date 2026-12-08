@@ -691,7 +691,10 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                           {msg.content}
                         </span>
                       ) : (
-                        <FormattedInterviewContent content={msg.content} />
+                        <FormattedInterviewContent
+                          content={msg.content}
+                          codeCaption={msg.sender === 'CANDIDATE' ? 'Code của bạn' : undefined}
+                        />
                       )}
                     </div>
 

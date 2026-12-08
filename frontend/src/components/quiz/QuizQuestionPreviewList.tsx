@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, FileQuestion, FileText, Info } from 'lucide-react';
 import { QuizQuestionItem } from '@/services/quizService';
 import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 
 interface QuizQuestionPreviewListProps {
   questions: QuizQuestionItem[];
@@ -177,16 +178,7 @@ export const QuizQuestionPreviewList: React.FC<QuizQuestionPreviewListProps> = (
                     {q.content}
                   </h3>
                   {parsedCode?.code && (
-                    <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
-                      {parsedCode.lang && (
-                        <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                          {parsedCode.lang}
-                        </div>
-                      )}
-                      <pre className="max-h-[35dvh] overflow-auto overscroll-contain p-3 sm:p-4 font-mono text-xs sm:text-sm leading-relaxed">
-                        <code>{parsedCode.code}</code>
-                      </pre>
-                    </div>
+                    <CodeBlock code={parsedCode.code} language={parsedCode.lang} highlight />
                   )}
                 </div>
 

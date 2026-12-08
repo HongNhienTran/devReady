@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { X, CheckCircle2, XCircle, ArrowRight, RotateCcw, BookOpen, Loader2 } from 'lucide-react';
 import { quizService } from '@/services/quizService';
 import { useDismissOnEscape } from '@/hooks/useDismissOnEscape';
+import { CodeBlock } from '@/components/ui/CodeBlock';
+import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
 
 interface WrongQuestionItem {
   questionId: number;
@@ -106,11 +108,11 @@ export const WrongQuizBankModal: React.FC<WrongQuizBankModalProps> = ({ isOpen, 
                 {current.content}
               </div>
 
-              {current.codeSnippet && (
-                <pre className="p-3 rounded-xl bg-slate-900 text-slate-100 text-xs overflow-x-auto">
-                  <code>{current.codeSnippet}</code>
-                </pre>
-              )}
+              {(() => {
+                const parsed = parseCodeSnippetDisplay(current.codeSnippet);
+                if (!parsed?.code) return null;
+                return <CodeBlock code={parsed.code} language={parsed.lang} highlight />;
+              })()}
 
               <div className="space-y-2">
                 {current.options.map((opt) => {

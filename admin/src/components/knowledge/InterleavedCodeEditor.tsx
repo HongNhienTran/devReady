@@ -2,9 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Code2,
   Plus,
-  Trash2,
-  Copy,
-  Check,
   Eye,
   PencilLine,
 } from 'lucide-react';
@@ -16,11 +13,13 @@ import {
   createCodeBlock,
   createEmptyTextBlock,
   normalizeEditorBlocks,
-  normalizeLineEndings,
   normalizeCodeLanguage,
   getSerializedLength,
 } from '@/utils/interleavedCodeUtils';
 import { InterleavedCodeRenderer } from './InterleavedCodeRenderer';
+import { CodeEditor } from '@/components/ui/CodeBlock';
+
+const CODE_EDITOR_LANGUAGES = INLINE_CODE_LANGUAGE_OPTIONS.map((opt) => ({ id: opt.value, label: opt.label }));
 
 interface InterleavedCodeEditorProps {
   label: string;
@@ -116,18 +115,6 @@ const InlineCodeBlockFrame: React.FC<{
   onRemove,
 }) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-    const [copied, setCopied] = useState(false);
-
-    const normalized = normalizeLineEndings(code);
-    const typedLines = normalized ? normalized.split('\n').length : 1;
-    const lineCount = Math.max(5, typedLines);
-
-    useEffect(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.style.height = 'auto';
-      el.style.height = `${Math.max(140, el.scrollHeight)}px`;
-    }, [code]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       const el = e.currentTarget;
@@ -231,105 +218,41 @@ const InlineCodeBlockFrame: React.FC<{
       }
     };
 
-    const handleCopy = async () => {
-      if (!code) return;
-      try {
-        await navigator.clipboard.writeText(code);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      } catch {
-        // Ignore
-      }
-    };
-
     return (
-      <div className="mx-3 my-2 rounded-[10px] bg-[#1E1E1E] border-[1.5px] border-[#334E68] overflow-hidden shadow-[0_3px_10px_rgba(13,71,122,0.10)]">
-        {/* Code Frame Header */}
-        <div className="bg-[#161B22] px-3.5 py-2 border-b border-[#2D3748] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span
-              title="Vị trí marker sẽ lưu xuống CSDL"
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#1769AA]/25 border border-[#1769AA]/60 font-mono text-xs font-semibold text-[#7CC4FA]"
-            >
-              <Code2 className="w-3.5 h-3.5 text-[#7CC4FA]" strokeWidth={2} />
-              <span>{`{{code:${codeId}}}`}</span>
-            </span>
-
-            <select
-              value={language}
-              disabled={disabled}
-              onChange={(e) => onLanguageChange(e.target.value)}
-              aria-label={`Ngôn ngữ cho ${codeId}`}
-              className="h-7 px-2.5 rounded-md bg-[#21262D] border border-[#3B434D] text-xs font-semibold text-[#E6EDF3] focus:border-[#7CC4FA] outline-none cursor-pointer"
-            >
-              {INLINE_CODE_LANGUAGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-[#1E1E1E] text-[#F1F5F9]">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={!code}
-              title="Sao chép mã nguồn"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#2D333B] disabled:opacity-40 transition cursor-pointer"
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-[#F2BD38]" strokeWidth={2} />
-              ) : (
-                <Copy className="w-3.5 h-3.5" strokeWidth={2} />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onRemove}
-              disabled={disabled}
-              title="Xóa khung code này"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-[#F87171] hover:text-[#FFFFFF] hover:bg-[#DC4C4C] transition cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
-
-            </button>
-          </div>
-        </div>
-
-        {/* Code Editor Body with Line Numbers & Horizontal Scroll */}
-        <div className="flex">
-          <div
-            aria-hidden="true"
-            className="py-3 pl-3 pr-2.5 text-right font-mono text-[13px] leading-6 bg-[#181818] border-r border-[#2D2D2D] select-none min-w-[44px]"
+      <CodeEditor
+        className="mx-3 my-2"
+        value={code}
+        onChange={onCodeChange}
+        language={language}
+        onChangeLanguage={onLanguageChange}
+        languages={CODE_EDITOR_LANGUAGES}
+        disabled={disabled}
+        textareaRef={(el) => {
+          textareaRef.current = el;
+          inputRef?.(el);
+        }}
+        onKeyDown={handleKeyDown}
+        headerExtra={
+          <span
+            title="Vị trí marker sẽ lưu xuống CSDL"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono text-[11px] font-semibold text-slate-300"
           >
-            {Array.from({ length: lineCount }, (_, idx) => (
-              <div
-                key={idx}
-                className={clsx(idx < typedLines ? 'text-[#9CA3AF]' : 'text-[#4B5563]')}
-              >
-                {idx + 1}
-              </div>
-            ))}
-          </div>
-
-          <textarea
-            ref={(el) => {
-              textareaRef.current = el;
-              inputRef?.(el);
-            }}
-            value={code}
-            disabled={disabled}
-            onChange={(e) => onCodeChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            spellCheck={false}
-            wrap="off"
-            placeholder={`// Nhập mã nguồn cho ${codeId} (hỗ trợ Enter xuống dòng & phím Tab thụt lề)...`}
-            className="flex-1 min-h-[140px] w-full py-3 px-3.5 bg-transparent font-mono text-[13.5px] leading-6 text-[#F1F5F9] placeholder:text-[#6E7681] outline-none resize-y whitespace-pre overflow-x-auto [tab-size:4]"
-          />
-        </div>
-      </div>
+            <Code2 className="w-3.5 h-3.5 text-emerald-400" strokeWidth={2} />
+            <span>{`{{code:${codeId}}}`}</span>
+          </span>
+        }
+        placeholder={`// Nhập mã nguồn cho ${codeId} (hỗ trợ Enter xuống dòng & phím Tab thụt lề)...`}
+        rows={5}
+        minLines={5}
+        minHeight={140}
+        showLineNumbers
+        showCopy
+        showStats={false}
+        showClear={false}
+        autoGrow
+        onRemove={onRemove}
+        removeTitle="Xóa khung code này"
+      />
     );
   };
 

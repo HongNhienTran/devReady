@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { parseCodeSnippetDisplay } from '@/utils/codeSnippet';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 import { useDismissOnEscape } from '@/hooks/useDismissOnEscape';
 
 const prefersReducedMotion = () =>
@@ -483,16 +484,7 @@ export const QuizTakePage: React.FC = () => {
                           const parsed = parseCodeSnippetDisplay(question.codeSnippet);
                           if (!parsed?.code) return null;
                           return (
-                            <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
-                              {parsed.lang && (
-                                <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                                  {parsed.lang}
-                                </div>
-                              )}
-                              <pre className="max-h-[35dvh] overflow-auto overscroll-contain p-3 sm:p-4 font-mono text-xs sm:text-sm leading-relaxed">
-                                <code>{parsed.code}</code>
-                              </pre>
-                            </div>
+                            <CodeBlock code={parsed.code} language={parsed.lang} highlight />
                           );
                         })()}
                       </div>
@@ -577,16 +569,7 @@ export const QuizTakePage: React.FC = () => {
                     const parsed = parseCodeSnippetDisplay(currentQuestion.codeSnippet);
                     if (!parsed?.code) return null;
                     return (
-                      <div className="rounded-2xl bg-slate-950 text-slate-100 overflow-hidden border border-slate-800">
-                        {parsed.lang && (
-                          <div className="flex items-center px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                            {parsed.lang}
-                          </div>
-                        )}
-                        <pre className="max-h-[35dvh] overflow-auto overscroll-contain p-3 sm:p-4 font-mono text-xs sm:text-sm leading-relaxed">
-                          <code>{parsed.code}</code>
-                        </pre>
-                      </div>
+                      <CodeBlock code={parsed.code} language={parsed.lang} highlight />
                     );
                   })()}
                 </div>

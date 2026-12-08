@@ -6,8 +6,6 @@ import {
   Trash2,
   Undo2,
   Redo2,
-  X,
-  ChevronDown,
 } from 'lucide-react';
 import { FlashcardCardItem } from '@/types';
 import {
@@ -17,6 +15,9 @@ import {
   htmlToMarkdown,
   LANGUAGE_OPTIONS,
 } from '@/utils/flashcardFormatUtils';
+import { CodeEditor } from '@/components/ui/CodeBlock';
+
+const CODE_EDITOR_LANGUAGES = LANGUAGE_OPTIONS.map((opt) => ({ id: opt.value, label: opt.label }));
 
 export interface FlashcardRichFieldEditorProps {
   label: string;
@@ -178,20 +179,6 @@ export const FlashcardRichFieldEditor: React.FC<FlashcardRichFieldEditorProps> =
     syncValue(html, hasCode, codeLanguage, newCode);
   };
 
-  const handleCodeKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const target = e.currentTarget;
-      const start = target.selectionStart;
-      const end = target.selectionEnd;
-      const val = target.value;
-      const updated = val.substring(0, start) + '  ' + val.substring(end);
-      target.value = updated;
-      target.selectionStart = target.selectionEnd = start + 2;
-      handleChangeCode(updated);
-    }
-  };
-
   return (
     <div className="flex flex-col flex-1">
       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
@@ -312,49 +299,19 @@ export const FlashcardRichFieldEditor: React.FC<FlashcardRichFieldEditorProps> =
             data-placeholder={placeholder}
           />
 
-          {/* Khối code trực tiếp - Giao diện sáng, viền sắc nét, chữ rõ ràng theo ảnh mẫu */}
+          {/* Khối code: dùng chung khung nền đen CodeEditor với frontend */}
           {hasCode && (
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-300 bg-slate-50/80 shadow-2xs transition-all focus-within:border-blue-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-blue-500">
-              {/* Header thanh chọn ngôn ngữ & nút đóng */}
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-3 py-1.5">
-                <div className="relative inline-flex items-center">
-                  <select
-                    value={codeLanguage}
-                    onChange={(e) => handleChangeLanguage(e.target.value)}
-                    className="appearance-none rounded-lg border border-slate-300 bg-white pl-2.5 pr-7 py-1 text-xs font-bold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer hover:bg-slate-50"
-                  >
-                    {LANGUAGE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-500" />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleToggleCodeBlock}
-                  className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition cursor-pointer"
-                  title="Gỡ khối code"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Vùng nhập code Monospace đậm, chữ tối rõ nét trên nền sáng */}
-              <div className="p-3">
-                <textarea
-                  rows={4}
-                  value={codeContent}
-                  onChange={(e) => handleChangeCode(e.target.value)}
-                  onKeyDown={handleCodeKeyDown}
-                  placeholder={`// Viết đoạn mã ${codeLanguage} tại đây...\nfunction example() {\n  return true;\n}`}
-                  className="w-full resize-y bg-transparent font-mono text-xs font-medium text-slate-900 placeholder:text-slate-400 caret-blue-600 focus:outline-none leading-relaxed"
-                  spellCheck={false}
-                />
-              </div>
-            </div>
+            <CodeEditor
+              className="mt-3"
+              value={codeContent}
+              onChange={handleChangeCode}
+              language={codeLanguage}
+              onChangeLanguage={handleChangeLanguage}
+              languages={CODE_EDITOR_LANGUAGES}
+              onRemove={handleToggleCodeBlock}
+              placeholder={`// Viết đoạn mã ${codeLanguage} tại đây...\nfunction example() {\n  return true;\n}`}
+              rows={4}
+            />
           )}
         </div>
       </div>
