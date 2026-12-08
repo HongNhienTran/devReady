@@ -1173,6 +1173,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         return l != null
                 && l.getAnswerText() != null
                 && !l.getAnswerText().isBlank()
+                && !l.getAnswerText().equals(InterviewLogEntry.SKIPPED_ANSWER_TEXT)
                 && !l.getAnswerText().equalsIgnoreCase("Chưa trả lời")
                 && !l.getAnswerText().equalsIgnoreCase("Chưa nhận được câu trả lời từ ứng viên.");
     }

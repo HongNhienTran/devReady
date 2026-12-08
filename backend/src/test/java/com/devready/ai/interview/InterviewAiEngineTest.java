@@ -27,6 +27,21 @@ class InterviewAiEngineTest {
     }
 
     @Test
+    @DisplayName("Chỉ trả lời câu chào hỏi rồi bỏ qua phần còn lại: điểm giao tiếp giảm theo tỷ lệ tham gia")
+    void testSkippedAnswersAreNotCountedAsAnswered() {
+        InterviewLogEntry warmUp = InterviewLogEntry.builder()
+                .questionType("WARM_UP").answerText("Em xin giới thiệu bản thân").score(80.0f).build();
+        InterviewLogEntry skipped = InterviewLogEntry.builder()
+                .questionType("TECHNICAL").answerText(InterviewLogEntry.SKIPPED_ANSWER_TEXT).score(0.0f).build();
+
+        InterviewReportResult result = aiEngine.generateFinalReport(
+                "Backend Engineer", "FRESHER", List.of(warmUp, skipped), 0.0f, 0.0f);
+
+        assertEquals(40.0f, result.getCommunicationScore());
+        assertEquals(0.0f, result.getTechnicalScore());
+    }
+
+    @Test
     @DisplayName("Should generate 5 structured initial questions via fallback engine")
     void testGenerateInitialQuestions() {
         List<GeneratedQuestionDto> questions = aiEngine.generateInitialQuestions(

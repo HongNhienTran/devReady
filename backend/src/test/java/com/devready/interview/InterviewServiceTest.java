@@ -380,6 +380,26 @@ class InterviewServiceTest {
         InterviewReportResponse response = interviewService.finishInterview(candidateId, sessionId, null);
 
         assertEquals(0.0f, response.getOverallScore());
+        assertEquals(HireRecommendation.NO_HIRE, response.getRecommendation());
+        verifyNoInteractions(aiEngine);
+    }
+
+    @Test
+    @DisplayName("Bỏ qua câu cuối cùng: phiên hoàn tất, không có câu kế tiếp, không gọi AI")
+    void testSubmitAnswerSkippedLastQuestion() {
+        testQuestion.setOrderIndex(1);
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.empty(),
+                Optional.of(InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
+        when(answerRepository.save(any(InterviewAnswer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("").skipped(true).build());
+
+        assertNull(response.getNextQuestion());
+        assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
         verifyNoInteractions(aiEngine);
     }
 

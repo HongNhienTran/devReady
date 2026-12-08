@@ -101,6 +101,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const isMicOnRef = useRef<boolean>(true);
   const isComponentMounted = useRef<boolean>(true);
   const finalTranscriptRef = useRef<string>('');
+  // Đang bỏ qua câu hỏi: không nhận thêm giọng nói và không tự bật lại nhận diện
+  const isSkippingRef = useRef<boolean>(false);
   const isAiSpeakingRef = useRef<boolean>(false);
   const speakCooldownTimerRef = useRef<any>(null);
   const lastSpokenQuestionIdRef = useRef<string | null>(null);
@@ -118,6 +120,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const [isRecognizing, setIsRecognizing] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
+  const [showSkipNotice, setShowSkipNotice] = useState<boolean>(false);
   const [conversationalBridgeText, setConversationalBridgeText] = useState<string | null>(null);
   const speechQueueRef = useRef<SpeechQueueItem[]>([]);
   const isProcessingQueueRef = useRef<boolean>(false);
@@ -233,7 +236,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
       recognition.onresult = (event: any) => {
         // Tuyệt đối bỏ qua mọi âm thanh nhận diện nếu bot đang đọc câu hỏi hoặc đang trong thời gian khử vọng
-        if (isAiSpeakingRef.current) {
+        if (isAiSpeakingRef.current || isSkippingRef.current) {
           return;
         }
 
@@ -269,7 +272,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       // Tự động khởi động lại nhận diện khi Chrome tự ngắt lúc yên lặng
       recognition.onend = () => {
         // Nếu AI đang đọc câu hỏi, tuyệt đối không tự động bật lại micro
-        if (isAiSpeakingRef.current) {
+        if (isAiSpeakingRef.current || isSkippingRef.current) {
           setIsRecognizing(false);
           return;
         }
@@ -655,6 +658,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!showSkipNotice) return;
+    const timer = setTimeout(() => setShowSkipNotice(false), 3000);
+    return () => clearTimeout(timer);
+  }, [showSkipNotice]);
+
   const handleSubmit = async () => {
     if (isSubmitting) return;
     lastSpokenBridgeTextRef.current = null;
@@ -673,17 +682,36 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
   // Bỏ qua câu hỏi: luôn tính là không trả lời, bỏ phần đang nói/gõ dở và chuyển thẳng sang câu kế tiếp
   const handleSkip = async () => {
-    if (isSubmitting || isTerminated) return;
+    if (isSubmitting || isTerminated || isSkippingRef.current) return;
     lastSpokenBridgeTextRef.current = null;
     clearSpeechQueue();
     vad.resetSilenceTimer();
+
+    // Dừng ghi âm trước khi gửi; abort() huỷ luôn phần giọng nói chưa kịp chuyển thành chữ
+    isSkippingRef.current = true;
+    try {
+      recognitionRef.current?.abort();
+    } catch {}
+    setIsRecognizing(false);
 
     finalTranscriptRef.current = '';
     setTranscriptText('');
     setCodeSnippet('');
     setShowCodeInput(false);
 
-    await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', selectedVoice, true);
+    try {
+      const saved = await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', selectedVoice, true);
+      if (saved) setShowSkipNotice(true);
+    } finally {
+      isSkippingRef.current = false;
+      // Nếu Devie đang đọc thì micro sẽ tự bật lại sau khi đọc xong
+      if (isMicOnRef.current && isComponentMounted.current && !isAiSpeakingRef.current) {
+        try {
+          recognitionRef.current?.start();
+          setIsRecognizing(true);
+        } catch {}
+      }
+    }
   };
 
   const handleFinish = async () => {
@@ -979,6 +1007,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400 animate-fadeIn">
                   <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
                   <span>Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá 3 lần. Vui lòng xem báo cáo kết quả.</span>
+                </div>
+              )}
+
+              {showSkipNotice && (
+                <div role="status" className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 animate-fadeIn">
+                  Đã bỏ qua câu hỏi này
                 </div>
               )}
 

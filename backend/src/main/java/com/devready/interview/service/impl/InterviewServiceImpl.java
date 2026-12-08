@@ -80,7 +80,7 @@ public class InterviewServiceImpl implements InterviewService {
     private static final int RECENT_SESSION_WINDOW = 5;
 
     /** Nội dung lưu cho câu ứng viên bấm "Bỏ qua" (không trả lời). */
-    public static final String SKIPPED_ANSWER_TEXT = "[Không trả lời]";
+    public static final String SKIPPED_ANSWER_TEXT = InterviewLogEntry.SKIPPED_ANSWER_TEXT;
     /** Nhận xét lưu cho câu bị bỏ qua. */
     public static final String SKIPPED_ANSWER_FEEDBACK = "Ứng viên đã bỏ qua câu hỏi này.";
 

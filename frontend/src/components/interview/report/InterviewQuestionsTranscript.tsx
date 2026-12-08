@@ -198,7 +198,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                     {isSkipped ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EEF3F9] dark:bg-slate-800 text-[#556D8C] dark:text-slate-300 border border-dashed border-[#C5D3E4] dark:border-slate-600">
                         <SkipForward className="w-3 h-3" aria-hidden="true" />
-                        Đã bỏ qua
+                        Đã bỏ qua · 0 điểm
                       </span>
                     ) : roundedScore !== null ? (
                       <span
@@ -366,7 +366,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                         {isSkipped && (
                           <p className="flex items-center gap-1.5 text-xs font-semibold text-[#556D8C] dark:text-slate-300 italic">
                             <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            Bạn đã bỏ qua câu hỏi này (không tính điểm). Tham khảo lời giải mẫu bên dưới.
+                            Bạn đã bỏ qua câu hỏi này (0 điểm). Tham khảo lời giải mẫu bên dưới.
                           </p>
                         )}
                         <div className="flex items-center gap-2">
