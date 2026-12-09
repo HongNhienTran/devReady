@@ -127,9 +127,13 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         // Tính số từ thực tế của câu trả lời
         int wordCount = ans.split("\\s+").length;
 
+        // Có đáp án chuẩn (từ ngân hàng câu hỏi hoặc sampleAnswer hợp lệ của câu hỏi)
+        // thì LLM chỉ chấm điểm; chưa có thì LLM phải viết thêm suggestedAnswer.
+        boolean hasGroundTruth = groundTruthDetail != null && !groundTruthDetail.isBlank();
+
         try {
             String promptText;
-            if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
+            if (hasGroundTruth) {
                 String safeGroundTruth = groundTruthSummary != null && !groundTruthSummary.isBlank()
                         ? groundTruthSummary
                         : groundTruthDetail;
@@ -164,11 +168,14 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
                     String feedback = root.path("feedback")
                             .asText("Ứng viên trả lời rành mạch, có hiểu biết về chủ đề.");
-                    String suggestedAnswer = groundTruthDetail != null && !groundTruthDetail.isBlank()
-                            ? groundTruthDetail
-                            : (root.hasNonNull("suggestedAnswer") && !root.path("suggestedAnswer").asText().isBlank()
-                                    ? root.path("suggestedAnswer").asText()
-                                    : null);
+                    String suggestedAnswer;
+                    if (hasGroundTruth) {
+                        // Prompt có barem không yêu cầu suggestedAnswer: dùng thẳng đáp án chuẩn
+                        suggestedAnswer = groundTruthDetail;
+                    } else {
+                        String llmAnswer = root.path("suggestedAnswer").asText("").trim();
+                        suggestedAnswer = llmAnswer.isEmpty() ? null : llmAnswer;
+                    }
 
                     // Prompt không còn yêu cầu polishedAnswer / keyImprovements / followUpQuestion:
                     // service không đọc các trường này, rẽ nhánh câu hỏi nâng cao do
@@ -598,17 +605,28 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     .content(qNode.path("content").asText())
                     .questionType(qNode.path("questionType").asText(defaultQuestionType))
                     .category(qNode.path("category").asText(defaultCategory))
-                    .expectedKeywords(qNode.path("expectedKeywords").asText())
-                    .sampleAnswer(qNode.hasNonNull("sampleAnswer") ? qNode.path("sampleAnswer").asText() : null)
-                    .rubric(qNode.hasNonNull("rubric") ? qNode.path("rubric").asText() : null)
-                    .module(qNode.hasNonNull("module") ? qNode.path("module").asText() : null)
-                    .competency(qNode.hasNonNull("competency") ? qNode.path("competency").asText() : null)
+                    .expectedKeywords(textOrNull(qNode, "expectedKeywords"))
+                    .sampleAnswer(textOrNull(qNode, "sampleAnswer"))
+                    .rubric(textOrNull(qNode, "rubric"))
+                    .module(textOrNull(qNode, "module"))
+                    .competency(textOrNull(qNode, "competency"))
+                    .difficulty(textOrNull(qNode, "difficulty"))
                     .estimatedDurationMinutes(qNode.hasNonNull("estimatedDurationMinutes")
                             ? qNode.path("estimatedDurationMinutes").asDouble()
                             : 3.0)
+                    .source("LLM_GENERATED")
                     .build());
         }
         return result;
+    }
+
+    /** Đọc chuỗi từ JSON, đã trim; trả về null nếu thiếu hoặc rỗng. */
+    private static String textOrNull(JsonNode node, String field) {
+        if (node == null || !node.hasNonNull(field)) {
+            return null;
+        }
+        String value = node.path(field).asText("").trim();
+        return value.isEmpty() ? null : value;
     }
 
     @Override
@@ -713,8 +731,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                                 .category(qNode.path("category").asText(mod.name()))
                                 .difficulty(qNode.path("difficulty")
                                         .asText(lvl.contains("INTERN") ? "CƠ BẢN" : "TRUNG BÌNH"))
-                                .expectedKeywords(qNode.path("expectedKeywords").asText())
-                                .sampleAnswer(qNode.path("sampleAnswer").asText(""))
+                                .expectedKeywords(textOrNull(qNode, "expectedKeywords"))
+                                .sampleAnswer(textOrNull(qNode, "sampleAnswer"))
                                 .rubric(qNode.path("rubric").asText("1đ: Chưa đạt; 3đ: Đạt cơ bản; 5đ: Xuất sắc"))
                                 .estimatedDurationMinutes(
                                         qNode.path("estimatedDurationMinutes").asDouble(mod.getEstimatedDuration(lvl)))

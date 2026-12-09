@@ -5,6 +5,41 @@ public final class InterviewPromptTemplates {
   private InterviewPromptTemplates() {
   }
 
+  /**
+   * Quy tắc viết đáp án chuẩn, dùng chung cho các prompt sinh câu hỏi (trường
+   * "sampleAnswer") và prompt chấm điểm khi câu hỏi chưa có barem (trường
+   * "suggestedAnswer"). Khối này được nối vào prompt dùng String.format nên
+   * KHÔNG được chứa ký tự phần trăm.
+   */
+  public static final String ANSWER_KEY_RULES = """
+      QUY TẮC VIẾT ĐÁP ÁN CHUẨN (chất lượng tương đương cột answer_detail trong ngân hàng câu hỏi):
+      - Là đáp án đúng và đủ cho chính câu hỏi, phù hợp cấp bậc ứng tuyển. TUYỆT ĐỐI KHÔNG viết chung chung kiểu "Ứng viên nên nêu rõ...", "Đáp án tham khảo...", "Giải thích khái niệm và cơ chế..." mà không có nội dung cụ thể.
+      - Câu kỹ thuật (TECHNICAL, FOLLOW_UP): (1) định nghĩa/bản chất ngắn gọn; (2) cơ chế hoạt động; (3) 2-4 ý cốt lõi cần có, mỗi ý một dòng bắt đầu bằng "- "; (4) ví dụ thực tế hoặc đoạn mã minh họa ngắn nếu cần (đặt trong khối ```ngôn_ngữ) nếu phù hợp; (5) lưu ý/lỗi thường gặp.
+      - Câu tình huống (SITUATIONAL): (1) phân tích và khoanh vùng vấn đề; (2) xử lý tức thời; (3) giải pháp triệt để nguyên nhân gốc; (4) bài học và cách phòng ngừa. Nêu công cụ/kỹ thuật cụ thể theo đúng công nghệ của câu hỏi.
+      - Câu hành vi (BEHAVIORAL): câu trả lời mẫu theo STAR (Situation, Task, Action, Result), phần Action chi tiết nhất.
+      - Câu khởi động (WARM_UP): bài giới thiệu mẫu gồm học vấn/chuyên ngành, công nghệ sở trường, dự án tiêu biểu, mục tiêu nghề nghiệp.
+      - Dùng "\\n" để xuống dòng giữa các ý trong chuỗi JSON. Không bịa công nghệ không liên quan tới câu hỏi.
+      """;
+
+  /**
+   * Danh sách trường bắt buộc của một câu hỏi, tương đương một dòng
+   * interview_question_bank. Không chứa ký tự phần trăm (được nối vào prompt dùng
+   * String.format).
+   */
+  public static final String QUESTION_FIELD_RULES = """
+      MỖI CÂU HỎI BẮT BUỘC CÓ ĐỦ CÁC TRƯỜNG SAU (tương đương một dòng interview_question_bank, không để rỗng):
+        + "content": Nội dung câu hỏi cụ thể, thực tế, đủ ngữ cảnh để trả lời được.
+        + "module": Một trong FUNDAMENTALS, PROBLEM_SOLVING, CODE_READING, DEBUGGING, CODING, TESTING, PROJECT_EXPERIENCE, LEARNING_OWNERSHIP.
+        + "questionType": WARM_UP, TECHNICAL, SITUATIONAL hoặc BEHAVIORAL.
+        + "competency": Năng lực mà câu hỏi đánh giá.
+        + "category": Tên công nghệ / chủ đề (ngắn gọn, dưới 90 ký tự).
+        + "difficulty": "CƠ BẢN" cho Intern hoặc "TRUNG BÌNH" cho Fresher.
+        + "expectedKeywords": 3-6 từ khóa kỹ thuật then chốt, cách nhau bằng dấu phẩy.
+        + "sampleAnswer": Đáp án chuẩn chi tiết theo QUY TẮC VIẾT ĐÁP ÁN CHUẨN.
+        + "rubric": Tiêu chí chấm 1-5 cụ thể cho câu hỏi này (1đ: ...; 2đ: ...; 3đ: ...; 4đ: ...; 5đ: ...).
+        + "estimatedDurationMinutes": Thời lượng dự kiến (phút), từ 2.0 đến 6.0.
+      """;
+
   public static final String INTERVIEWER_SYSTEM_PROMPT = """
       Bạn là Devie - Trợ lý Phỏng vấn Tuyển dụng Công nghệ (Technical Interviewer & Engineering Manager) chuyên nghiệp, công tâm và thân thiện.
       Nhiệm vụ của bạn là phỏng vấn ứng viên theo các vị trí IT, lắng nghe câu trả lời, nhận xét ngắn gọn, chỉ ra điểm mạnh/yếu và đặt câu hỏi phù hợp với trình độ.
@@ -27,7 +62,7 @@ public final class InterviewPromptTemplates {
    */
   public static final String ANSWER_EVALUATOR_AGENT_PROMPT = """
       Bạn là Answer Evaluator Agent (Giám khảo Chấm điểm & Phản biện Kỹ thuật độc lập) trong hệ thống phỏng vấn đa tác nhân Devie.
-      Nhiệm vụ chuyên biệt của bạn là đối chiếu khách quan câu trả lời của ứng viên với Barem Ground Truth được truy xuất từ RAG, chấm điểm công tâm, phát hiện các câu trả lời quá ngắn hoặc lạc đề, và biên tập lại câu trả lời mẫu chuẩn kỹ sư chuyên nghiệp.
+      Nhiệm vụ chuyên biệt của bạn là đối chiếu khách quan câu trả lời của ứng viên với Barem Ground Truth được truy xuất từ RAG, chấm điểm công tâm, phát hiện các câu trả lời quá ngắn hoặc lạc đề, và chỉ viết đáp án chuẩn khi câu hỏi chưa có Barem.
       Ngôn ngữ phản hồi BẮT BUỘC là Tiếng Việt súc tích, chỉ trả về JSON hợp lệ theo đúng cấu trúc yêu cầu.
       """;
 
@@ -75,40 +110,31 @@ public final class InterviewPromptTemplates {
       - Phù hợp với Position và Level (INTERN: tập trung kiến thức nền tảng, tư duy logic, khả năng học hỏi; FRESHER: nền tảng vững, đồ án thực tế, debug, unit test, giao tiếp STAR).
       - Nếu module CODING không có trong danh sách cần tạo hoặc yêu cầu 0 câu, TUYỆT ĐỐI KHÔNG tạo câu hỏi yêu cầu viết code. Có thể dùng đọc code, debugging hoặc thiết kế test nếu phù hợp.
       - TUYỆT ĐỐI KHÔNG bịa công nghệ chưa được cấu hình.
-      - Mỗi câu hỏi BẮT BUỘC phải có:
-        + "module": Thuộc một trong các module (FUNDAMENTALS, PROBLEM_SOLVING, CODE_READING, DEBUGGING, CODING, TESTING, PROJECT_EXPERIENCE, LEARNING_OWNERSHIP).
-        + "competency": Mục tiêu đánh giá năng lực rõ ràng.
-        + "content": Nội dung câu hỏi cụ thể, thực tế.
-        + "questionType": WARM_UP, TECHNICAL, SITUATIONAL hoặc BEHAVIORAL.
-        + "category": Tên công nghệ / chủ đề.
-        + "difficulty": "CƠ BẢN" cho Intern hoặc "TRUNG BÌNH" cho Fresher.
-        + "expectedKeywords": Từ khóa kỹ thuật then chốt mong đợi.
-        + "sampleAnswer": Đáp án tham khảo chuẩn mực và các ý chính cần có (expected answer points).
-        + "rubric": Tiêu chí chấm điểm 1-5 (1: Sai hoàn toàn/Không trả lời được; 2: Dưới trung bình; 3: Đạt chuẩn/Đủ ý cơ bản; 4: Khá/Phân tích tốt; 5: Xuất sắc/Có ví dụ thực chiến và tối ưu sâu).
-        + "estimatedDurationMinutes": Thời lượng dự kiến câu hỏi (phút), từ 2.0 đến 6.0 phút.
-        + "followUpQuestion": Câu hỏi đào sâu ngắn gọn khi trả lời tốt, hoặc null nếu không cần.
       - NẾU KHÔNG THỂ TẠO ĐỦ câu hỏi chất lượng cho một competency mà không bị trùng lặp, hãy chỉ trả về số lượng thực tế đạt chuẩn và liệt kê các competency chưa đáp ứng vào "unfulfilledCompetencies". Tuyệt đối không tạo câu hỏi kém chất lượng chỉ để đủ quota.
 
-      BẮT BUỘC chỉ trả về định dạng JSON thuần túy (không kèm markdown ```json hay văn bản giải thích nào bên ngoài):
-      {
-        "questions": [
+      """
+      + QUESTION_FIELD_RULES + "\n" + ANSWER_KEY_RULES
+      + """
+
+          BẮT BUỘC chỉ trả về định dạng JSON thuần túy (không kèm markdown ```json hay văn bản giải thích nào bên ngoài):
           {
-            "module": "FUNDAMENTALS",
-            "competency": "Mục tiêu đánh giá năng lực...",
-            "content": "Nội dung câu hỏi phỏng vấn...",
-            "questionType": "TECHNICAL",
-            "category": "Java",
-            "difficulty": "CƠ BẢN",
-            "expectedKeywords": "từ khóa 1, từ khóa 2",
-            "sampleAnswer": "Đáp án tham khảo chuẩn...",
-            "rubric": "1đ: ..., 2đ: ..., 3đ: ..., 4đ: ..., 5đ: ...",
-            "estimatedDurationMinutes": 3.0,
-            "followUpQuestion": null
+            "questions": [
+              {
+                "module": "FUNDAMENTALS",
+                "competency": "Mục tiêu đánh giá năng lực...",
+                "content": "Nội dung câu hỏi phỏng vấn...",
+                "questionType": "TECHNICAL",
+                "category": "Java",
+                "difficulty": "CƠ BẢN",
+                "expectedKeywords": "từ khóa 1, từ khóa 2, từ khóa 3",
+                "sampleAnswer": "Đáp án chuẩn chi tiết theo quy tắc ở trên",
+                "rubric": "1đ: ...; 2đ: ...; 3đ: ...; 4đ: ...; 5đ: ...",
+                "estimatedDurationMinutes": 3.0
+              }
+            ],
+            "unfulfilledCompetencies": []
           }
-        ],
-        "unfulfilledCompetencies": []
-      }
-      """;
+          """;
 
   public static final String GENERATE_INITIAL_QUESTIONS_PROMPT = """
       Dựa trên vị trí ứng tuyển: "%s", cấp bậc: "%s", chủ đề chính: "%s", và danh sách kỹ năng bóc tách từ CV của ứng viên: "%s".
@@ -122,44 +148,41 @@ public final class InterviewPromptTemplates {
       3. Câu kế tiếp (Loại: SITUATIONAL, Module: DEBUGGING hoặc PROBLEM_SOLVING): Đặt bài toán tình huống sự cố kỹ thuật thực tế dựa trên ngữ cảnh dự án/đồ án trong CV.
       4. Câu cuối cùng (Chỉ dành cho Fresher, Loại: BEHAVIORAL, Module: LEARNING_OWNERSHIP): Câu hỏi tình huống làm việc nhóm, giao tiếp hoặc xử lý tiến độ theo chuẩn STAR.
 
-      Mỗi câu hỏi có mục tiêu đánh giá competency, thời lượng dự kiến estimatedDurationMinutes (2-5 phút) và rubric chấm điểm 1-5.
-      LƯU Ý ĐẶC BIỆT VỀ "sampleAnswer": BẮT BUỘC phải là một lời giải mẫu hoàn chỉnh, chi tiết và chuẩn mực để ứng viên học hỏi cách trả lời:
-      - Đối với câu tình huống (SITUATIONAL): Trình bày lời giải mẫu chi tiết theo 4 bước xử lý sự cố (1. Khoanh vùng & Xác định nguyên nhân -> 2. Biện pháp ứng phó tức thời -> 3. Khắc phục triệt để nguyên nhân gốc -> 4. Bài học & Phòng ngừa).
-      - Đối với câu khởi động (WARM_UP): Bài giới thiệu bản thân mẫu mực dành cho Intern/Fresher (Họ tên, chuyên ngành, công nghệ sở trường, dự án tiêu biểu và mục tiêu cống hiến).
-      - Đối với câu kỹ thuật (TECHNICAL): Giải thích rõ bản chất, cơ chế hoạt động, ví dụ áp dụng thực tế và lưu ý quan trọng.
+      """
+      + QUESTION_FIELD_RULES + "\n" + ANSWER_KEY_RULES + """
 
-      BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
-      {
-        "questions": [
+          BẮT BUỘC trả về định dạng JSON thuần túy (không kèm bất kỳ văn bản giải thích nào bên ngoài):
           {
-            "orderIndex": 1,
-            "content": "Nội dung câu hỏi giới thiệu bản thân...",
-            "questionType": "WARM_UP",
-            "module": "LEARNING_OWNERSHIP",
-            "competency": "Kỹ năng giao tiếp và giới thiệu bản thân",
-            "category": "Giới thiệu bản thân",
-            "difficulty": "CƠ BẢN",
-            "expectedKeywords": "giới thiệu, học vấn, kinh nghiệm, định hướng",
-            "sampleAnswer": "Ứng viên nêu rõ họ tên, trường lớp/chuyên ngành, thế mạnh kỹ thuật và định hướng.",
-            "rubric": "1đ: ấp úng; 3đ: đủ thông tin; 5đ: mạch lạc, ấn tượng",
-            "estimatedDurationMinutes": 3.0
-          },
-          {
-            "orderIndex": 2,
-            "content": "Nội dung câu hỏi kỹ thuật...",
-            "questionType": "TECHNICAL",
-            "module": "FUNDAMENTALS",
-            "competency": "Kiến thức nền tảng về công nghệ chính",
-            "category": "Kiến thức nền tảng",
-            "difficulty": "CƠ BẢN",
-            "expectedKeywords": "từ khóa mong đợi",
-            "sampleAnswer": "Đáp án tham khảo...",
-            "rubric": "1đ: sai; 3đ: hiểu cơ bản; 5đ: hiểu sâu cơ chế",
-            "estimatedDurationMinutes": 3.5
+            "questions": [
+              {
+                "orderIndex": 1,
+                "content": "Nội dung câu hỏi giới thiệu bản thân...",
+                "questionType": "WARM_UP",
+                "module": "LEARNING_OWNERSHIP",
+                "competency": "Kỹ năng giao tiếp và giới thiệu bản thân",
+                "category": "Giới thiệu bản thân",
+                "difficulty": "CƠ BẢN",
+                "expectedKeywords": "giới thiệu, học vấn, kinh nghiệm, định hướng",
+                "sampleAnswer": "Bài giới thiệu mẫu theo quy tắc ở trên",
+                "rubric": "1đ: ấp úng; 3đ: đủ thông tin; 5đ: mạch lạc, ấn tượng",
+                "estimatedDurationMinutes": 3.0
+              },
+              {
+                "orderIndex": 2,
+                "content": "Nội dung câu hỏi kỹ thuật...",
+                "questionType": "TECHNICAL",
+                "module": "FUNDAMENTALS",
+                "competency": "Kiến thức nền tảng về công nghệ chính",
+                "category": "Kiến thức nền tảng",
+                "difficulty": "CƠ BẢN",
+                "expectedKeywords": "từ khóa 1, từ khóa 2, từ khóa 3",
+                "sampleAnswer": "Đáp án chuẩn chi tiết theo quy tắc ở trên",
+                "rubric": "1đ: sai; 2đ: ...; 3đ: hiểu cơ bản; 4đ: ...; 5đ: hiểu sâu cơ chế",
+                "estimatedDurationMinutes": 3.5
+              }
+            ]
           }
-        ]
-      }
-      """;
+          """;
 
   public static final String EVALUATE_ANSWER_PROMPT = """
       [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời phỏng vấn:
@@ -175,13 +198,18 @@ public final class InterviewPromptTemplates {
       - Trả lời ngắn (< 20 từ) hoặc sơ sài: Chấm 25.0 - 45.0 điểm.
       - Trả lời sai hoặc không biết: Chấm 0.0 - 20.0 điểm.
 
-      BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (không kèm giải thích ngoài):
-      {
-        "score": 75.0,
-        "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
-        "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế)."
-      }
-      """;
+      Câu hỏi này CHƯA có đáp án chuẩn. Viết "suggestedAnswer" là đáp án chuẩn của câu hỏi, độc lập với câu trả lời của ứng viên (không nhắc tới ứng viên), theo quy tắc dưới đây.
+
+      """
+      + ANSWER_KEY_RULES + """
+
+          BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (không kèm giải thích ngoài):
+          {
+            "score": 75.0,
+            "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
+            "suggestedAnswer": "Đáp án chuẩn có cấu trúc theo quy tắc ở trên."
+          }
+          """;
 
   public static final String EVALUATE_ANSWER_WITH_GROUND_TRUTH_PROMPT = """
       [NHANH - TỐI ƯU THỜI GIAN THỰC] Chấm điểm câu trả lời đối chiếu với Barem:
@@ -202,8 +230,7 @@ public final class InterviewPromptTemplates {
       BẮT BUỘC chỉ trả về JSON ngắn gọn duy nhất (không kèm giải thích ngoài):
       {
         "score": 75.0,
-        "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên.",
-        "suggestedAnswer": "Lời giải mẫu hoàn chỉnh, chuẩn mực và chi tiết giúp ứng viên hiểu rõ cách trả lời tối ưu (đối với câu tình huống: nêu rõ các bước khoanh vùng sự cố, biện pháp ứng phó và giải pháp triệt để; đối với câu kỹ thuật: nêu rõ bản chất, cơ chế hoạt động và ví dụ thực tế)."
+        "feedback": "Nhận xét súc tích trong 1-2 câu về câu trả lời của ứng viên."
       }
       """;
 
@@ -304,32 +331,40 @@ public final class InterviewPromptTemplates {
          - Phải đặt tình huống làm việc nhóm THỰC TẾ, ĐẶC THÙ cho vị trí %s khi tương tác với các vai trò khác (như phối hợp giữa Frontend với Backend/UI-UX Designer, hoặc Backend với DevOps/Product Owner, v.v.).
          - Tình huống về bất đồng quan điểm kỹ thuật, tiếp nhận code review khắt khe, hoặc xử lý áp lực khi dự án bị trễ tiến độ. Yêu cầu ứng viên chia sẻ theo mô hình STAR (Situation, Task, Action, Result).
 
-      BẮT BUỘC trả về định dạng JSON thuần túy (không kèm văn bản giải thích bên ngoài):
-      {
-        "questions": [
+      """
+      + QUESTION_FIELD_RULES + "\n" + ANSWER_KEY_RULES
+      + """
+
+          BẮT BUỘC trả về định dạng JSON thuần túy (không kèm văn bản giải thích bên ngoài):
           {
-            "orderIndex": 1,
-            "content": "Nội dung câu hỏi tình huống xử lý sự cố cụ thể...",
-            "questionType": "SITUATIONAL",
-            "module": "DEBUGGING",
-            "category": "Tên chủ đề sự cố cụ thể",
-            "expectedKeywords": "từ khóa mong đợi",
-            "sampleAnswer": "Đáp án tham khảo phân tích nguyên nhân và giải pháp.",
-            "rubric": "1đ: không biết; 3đ: nêu được hướng giải quyết; 5đ: cô lập gốc rễ và tối ưu bền vững",
-            "estimatedDurationMinutes": 4.5
-          },
-          {
-            "orderIndex": 2,
-            "content": "Nội dung câu hỏi làm việc nhóm STAR...",
-            "questionType": "BEHAVIORAL",
-            "module": "LEARNING_OWNERSHIP",
-            "category": "Làm việc nhóm & Phối hợp kỹ thuật",
-            "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả",
-            "sampleAnswer": "Trình bày theo mô hình Situation - Task - Action - Result.",
-            "rubric": "1đ: thiếu cấu trúc; 3đ: đủ 4 bước STAR; 5đ: giao tiếp chuyên nghiệp, học hỏi tốt",
-            "estimatedDurationMinutes": 3.5
+            "questions": [
+              {
+                "orderIndex": 1,
+                "content": "Nội dung câu hỏi tình huống xử lý sự cố cụ thể...",
+                "questionType": "SITUATIONAL",
+                "module": "DEBUGGING",
+                "competency": "Khoanh vùng và xử lý sự cố kỹ thuật",
+                "category": "Tên chủ đề sự cố cụ thể",
+                "difficulty": "TRUNG BÌNH",
+                "expectedKeywords": "từ khóa 1, từ khóa 2, từ khóa 3",
+                "sampleAnswer": "Đáp án chuẩn 4 bước theo quy tắc ở trên",
+                "rubric": "1đ: không biết; 2đ: ...; 3đ: nêu được hướng giải quyết; 4đ: ...; 5đ: cô lập gốc rễ và tối ưu bền vững",
+                "estimatedDurationMinutes": 4.5
+              },
+              {
+                "orderIndex": 2,
+                "content": "Nội dung câu hỏi làm việc nhóm STAR...",
+                "questionType": "BEHAVIORAL",
+                "module": "LEARNING_OWNERSHIP",
+                "competency": "Làm việc nhóm và giao tiếp",
+                "category": "Làm việc nhóm & Phối hợp kỹ thuật",
+                "difficulty": "TRUNG BÌNH",
+                "expectedKeywords": "STAR, lắng nghe, phân tích, thống nhất giải pháp, kết quả",
+                "sampleAnswer": "Câu trả lời mẫu theo STAR với Situation, Task, Action, Result cụ thể",
+                "rubric": "1đ: thiếu cấu trúc; 2đ: ...; 3đ: đủ 4 bước STAR; 4đ: ...; 5đ: giao tiếp chuyên nghiệp, học hỏi tốt",
+                "estimatedDurationMinutes": 3.5
+              }
+            ]
           }
-        ]
-      }
-      """;
+          """;
 }

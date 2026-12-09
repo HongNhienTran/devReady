@@ -418,28 +418,33 @@ public class InterviewServiceImpl implements InterviewService {
             String safeContent = dto.getContent() != null && !dto.getContent().isBlank()
                     ? dto.getContent()
                     : "Hãy chia sẻ về kinh nghiệm lập trình và kỹ năng thế mạnh của bạn.";
-            String safeCategory = dto.getCategory() != null && dto.getCategory().length() > 90
-                    ? dto.getCategory().substring(0, 90)
-                    : dto.getCategory();
+            String category = trimToNull(dto.getCategory());
+            String safeCategory = category != null && category.length() > 90
+                    ? category.substring(0, 90)
+                    : category;
             int safeOrder = defaultIdx;
 
+            // Lưu đủ và sạch các trường như một dòng interview_question_bank
             InterviewQuestion q = InterviewQuestion.builder()
                     .session(session)
-                    .content(safeContent)
+                    .content(safeContent.trim())
                     .questionType(parseQuestionType(dto.getQuestionType()))
-                    .module(dto.getModule() != null ? dto.getModule() : "FUNDAMENTALS")
-                    .competency(dto.getCompetency())
+                    .module(InterviewModule.fromString(dto.getModule()).name())
+                    .competency(trimToNull(dto.getCompetency()))
                     .category(safeCategory)
                     .difficultyLevel(resolveInitialDifficulty(dto.getDifficulty(), sessionTargetLevel))
                     .orderIndex(safeOrder)
                     .isFollowUp(false)
-                    .expectedKeywords(dto.getExpectedKeywords())
-                    .sampleAnswer(dto.getSampleAnswer())
-                    .rubric(dto.getRubric())
+                    .expectedKeywords(trimToNull(dto.getExpectedKeywords()))
+                    .sampleAnswer(trimToNull(dto.getSampleAnswer()))
+                    .rubric(trimToNull(dto.getRubric()))
                     .estimatedDurationMinutes(dto.getEstimatedDurationMinutes())
                     .build();
 
-            if (q.getSampleAnswer() == null || q.getSampleAnswer().isBlank()) {
+            // Đáp án do LLM sinh bị thiếu hoặc chỉ là placeholder: lấy từ ngân hàng câu hỏi,
+            // không có thì tạm lưu khung mẫu theo loại câu. Khung mẫu bị isUsableAnswerKey
+            // loại ra nên lúc chấm điểm LLM vẫn viết đáp án thật và ghi đè lại.
+            if (!isUsableAnswerKey(q.getSampleAnswer())) {
                 q.setSampleAnswer(lookupSampleAnswer(q));
             }
 
@@ -805,6 +810,15 @@ public class InterviewServiceImpl implements InterviewService {
                     "status", "ANALYZING",
                     "message", "AI Devie đang lắng nghe & phân tích câu trả lời với Barem Ground Truth..."));
 
+            // Barem dùng để chấm: ưu tiên đáp án trong ngân hàng câu hỏi, sau đó tới
+            // sampleAnswer hợp lệ của chính câu hỏi. Chỉ khi cả hai đều thiếu, LLM mới
+            // phải tự viết suggestedAnswer.
+            String evalGroundTruth = groundTruthDetail;
+            if ((evalGroundTruth == null || evalGroundTruth.isBlank())
+                    && isUsableAnswerKey(question.getSampleAnswer())) {
+                evalGroundTruth = question.getSampleAnswer();
+            }
+
             // Chấm điểm tức thì & phát hiện Dynamic Follow-up có đối chiếu Đáp án chuẩn
             evaluation = aiEngine.evaluateAnswer(
                     session.getPosition(),
@@ -813,7 +827,7 @@ public class InterviewServiceImpl implements InterviewService {
                     request.getAnswerText(),
                     Boolean.TRUE.equals(question.getIsFollowUp()),
                     question.getExpectedKeywords(),
-                    groundTruthDetail,
+                    evalGroundTruth,
                     groundTruthCode);
         }
 
@@ -823,13 +837,19 @@ public class InterviewServiceImpl implements InterviewService {
         if (groundTruthDetail != null && !groundTruthDetail.isBlank()) {
             optimalAnswer = CodeExampleFormatter.renderAnswer(groundTruthDetail, question.getContent(),
                     groundTruthCode);
-        } else if (question.getSampleAnswer() != null && !question.getSampleAnswer().isBlank()
-                && !isGenericPlaceholder(question.getSampleAnswer())) {
+        } else if (isUsableAnswerKey(question.getSampleAnswer())) {
             optimalAnswer = question.getSampleAnswer();
-        } else if (evaluation != null && evaluation.getSuggestedAnswer() != null
-                && !evaluation.getSuggestedAnswer().isBlank()
-                && !isGenericPlaceholder(evaluation.getSuggestedAnswer())) {
+        } else if (evaluation != null && isUsableAnswerKey(evaluation.getSuggestedAnswer())) {
             optimalAnswer = evaluation.getSuggestedAnswer();
+            // Câu hỏi chưa có đáp án chuẩn: lưu ngược đáp án LLM vừa viết vào câu hỏi để
+            // các lần dùng sau (viết lại STAR, xem lại phiên) không phải sinh lại.
+            question.setSampleAnswer(optimalAnswer);
+            try {
+                questionRepository.save(question);
+            } catch (Exception e) {
+                log.warn(">>> [InterviewService] Không lưu được sampleAnswer cho câu hỏi {}: {}",
+                        question.getId(), e.getMessage());
+            }
         } else {
             optimalAnswer = lookupSampleAnswer(question);
         }
@@ -2171,27 +2191,59 @@ public class InterviewServiceImpl implements InterviewService {
                 || lower.contains("nên giải thích rõ cơ chế")
                 || lower.contains("nên chuẩn bị kỹ các khái niệm")
                 || lower.contains("câu trả lời tối ưu nên giải thích")
-                || lower.contains("nên phân tích rõ nguyên lý hoạt động");
+                || lower.contains("nên phân tích rõ nguyên lý hoạt động")
+                // Các khung mẫu chung do lookupSampleAnswer sinh ra (phiên cũ có thể đã lưu
+                // vào sample_answer), không phải đáp án chuẩn của câu hỏi cụ thể
+                || lower.startsWith("lời giải mẫu & hướng dẫn kỹ thuật:")
+                || lower.startsWith("lời giải mẫu & quy trình 4 bước xử lý tình huống")
+                || lower.startsWith("khung câu trả lời mẫu chuẩn theo mô hình star:")
+                || lower.startsWith("bài giới thiệu bản thân mẫu mực:")
+                // Placeholder LLM hay chép từ ví dụ JSON trong prompt
+                || lower.startsWith("đáp án tham khảo...")
+                || lower.contains("theo quy tắc ở trên")
+                || lower.equals("câu trả lời mẫu theo star với situation, task, action, result cụ thể");
+    }
+
+    /** Đáp án chuẩn dùng được: không rỗng và không phải placeholder/khung mẫu chung. */
+    private boolean isUsableAnswerKey(String text) {
+        return text != null && !text.isBlank() && !isGenericPlaceholder(text);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** Chỉ tra đáp án chuẩn trong interview_question_bank; không có thì trả về null. */
+    private String lookupBankSampleAnswer(InterviewQuestion q) {
+        String qText = q != null && q.getContent() != null ? q.getContent().trim() : "";
+        if (questionBankRepository == null || qText.isBlank()) {
+            return null;
+        }
+        try {
+            Optional<InterviewQuestionBank> bankOpt = questionBankRepository.findFirstByQuestionTrimmed(qText);
+            if (bankOpt.isPresent()) {
+                InterviewQuestionBank b = bankOpt.get();
+                if (b.getAnswerDetail() != null && !b.getAnswerDetail().isBlank()) {
+                    return formatBankSampleAnswer(b);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private String lookupSampleAnswer(InterviewQuestion q) {
         if (q == null)
             return null;
-        String qText = q.getContent() != null ? q.getContent().trim() : "";
 
         // 1. Tra cứu trực tiếp từ Ngân hàng câu hỏi (interview_question_bank) qua index
-        if (questionBankRepository != null && !qText.isBlank()) {
-            try {
-                Optional<InterviewQuestionBank> bankOpt = questionBankRepository.findFirstByQuestionTrimmed(qText);
-
-                if (bankOpt.isPresent()) {
-                    InterviewQuestionBank b = bankOpt.get();
-                    if (b.getAnswerDetail() != null && !b.getAnswerDetail().isBlank()) {
-                        return formatBankSampleAnswer(b);
-                    }
-                }
-            } catch (Exception ignored) {
-            }
+        String bankAnswer = lookupBankSampleAnswer(q);
+        if (bankAnswer != null) {
+            return bankAnswer;
         }
 
         // 2. Nếu là câu hỏi suy luận động (SITUATIONAL / BEHAVIORAL / TECHNICAL)
