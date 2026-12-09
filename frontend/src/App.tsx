@@ -24,6 +24,8 @@ import { QuizTakePage } from '@/pages/QuizTakePage';
 import { QuizDetailPage } from '@/pages/QuizDetailPage';
 import { QuizResultPage } from '@/pages/QuizResultPage';
 import { ContactPage } from '@/pages/ContactPage';
+import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage';
+import { TermsOfServicePage } from '@/pages/TermsOfServicePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useAuthStore } from '@/store/authStore';
 
@@ -56,6 +58,8 @@ export const App: React.FC = () => {
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="about" element={<ContactPage />} />
+          <Route path="privacy" element={<PrivacyPolicyPage />} />
+          <Route path="terms" element={<TermsOfServicePage />} />
 
           {/* Protected Routes (Yêu cầu đăng nhập) */}
           <Route element={<ProtectedRoute />}>

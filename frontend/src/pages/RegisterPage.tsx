@@ -4,6 +4,7 @@ import { Mail, Lock, User, UserPlus, AlertCircle, CheckCircle2, ShieldCheck, Ref
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { authService } from '@/services/authService';
+import { TermsConsentCheckbox, TERMS_CONSENT_ERROR } from '@/components/legal/TermsConsentCheckbox';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -21,9 +22,16 @@ export const RegisterPage: React.FC = () => {
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [consentError, setConsentError] = useState(false);
 
   const handleSubmitRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!agreedTerms) {
+      setConsentError(true);
+      setErrorMessage(TERMS_CONSENT_ERROR);
+      return;
+    }
     if (password !== confirmPassword) {
       setErrorMessage('Mật khẩu xác nhận không khớp!');
       return;
@@ -204,10 +212,19 @@ export const RegisterPage: React.FC = () => {
                 </div>
               </div>
 
+              <TermsConsentCheckbox
+                checked={agreedTerms}
+                onChange={(v) => {
+                  setAgreedTerms(v);
+                  if (v) setConsentError(false);
+                }}
+                showError={consentError}
+              />
+
               <Button
                 type="submit"
                 size="lg"
-                className="w-full mt-2"
+                className="w-full"
                 isLoading={isLoading}
                 leftIcon={<UserPlus className="w-4 h-4" />}
               >
@@ -226,6 +243,11 @@ export const RegisterPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (!agreedTerms) {
+                    setConsentError(true);
+                    setErrorMessage(TERMS_CONSENT_ERROR);
+                    return;
+                  }
                   setErrorMessage('Đăng ký Google OAuth chưa được kích hoạt trong môi trường hiện tại. Vui lòng đăng ký bằng email và mật khẩu.');
                 }}
                 className="w-full h-11 flex items-center justify-center gap-2.5 px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-800 hover:text-slate-900 transition-all duration-200 shadow-xs cursor-pointer active:scale-[0.99]"
