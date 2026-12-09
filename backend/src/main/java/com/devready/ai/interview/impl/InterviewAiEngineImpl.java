@@ -9,6 +9,7 @@ import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
 import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTask;
 import com.devready.ai.service.AiTool;
 import com.devready.common.enums.InterviewModule;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -45,11 +46,11 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
         this(chatModel, null, objectMapper);
     }
 
-    private String callLlmContent(String systemPrompt, String userPrompt) {
-        return callLlmWithTools(systemPrompt, userPrompt, null);
+    private String callLlmContent(AiTask task, String systemPrompt, String userPrompt) {
+        return callLlmWithTools(task, systemPrompt, userPrompt, null);
     }
 
-    private String callLlmWithTools(String systemPrompt, String userPrompt, List<AiTool> tools) {
+    private String callLlmWithTools(AiTask task, String systemPrompt, String userPrompt, List<AiTool> tools) {
         boolean hasTools = tools != null && !tools.isEmpty();
 
         // 1. Ưu tiên AiService (hỗ trợ Tool Calling trên Groq / Gemini / Ollama)
@@ -58,8 +59,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                 log.info(">>> [InterviewAiEngine] Gọi LLM qua AiService (mode={})",
                         hasTools ? "TOOL_CALLING" : "CONTENT");
                 String result = hasTools
-                        ? aiService.generateWithTools(systemPrompt, userPrompt, tools)
-                        : aiService.generateContent(systemPrompt, userPrompt);
+                        ? aiService.generateWithTools(task, systemPrompt, userPrompt, tools)
+                        : aiService.generateContent(task, systemPrompt, userPrompt);
                 if (result != null && !result.isBlank()) {
                     return result;
                 }
@@ -99,7 +100,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_INITIAL_QUESTIONS_PROMPT, pos, lvl, top,
                     skills);
             CompletableFuture<String> future = CompletableFuture.supplyAsync(
-                    () -> callLlmContent(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText));
+                    () -> callLlmContent(AiTask.QUESTION_GENERATION,
+                            InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText));
             String rawResponse = future.get(5, TimeUnit.SECONDS);
             List<GeneratedQuestionDto> result = parseQuestionNodes(parseJsonSafely(rawResponse), "TECHNICAL",
                     "Chuyên môn");
@@ -149,8 +151,9 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             }
 
             CompletableFuture<String> future = CompletableFuture.supplyAsync(
-                    () -> callLlmContent(InterviewPromptTemplates.ANSWER_EVALUATOR_AGENT_PROMPT, promptText));
-            String rawResponse = future.get(6, TimeUnit.SECONDS);
+                    () -> callLlmContent(AiTask.ANSWER_EVALUATION,
+                            InterviewPromptTemplates.ANSWER_EVALUATOR_AGENT_PROMPT, promptText));
+            String rawResponse = future.get(10, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);
             if (root != null) {
                 float rawScore = (float) root.path("score").asDouble(-1.0);
@@ -193,7 +196,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             }
         } catch (TimeoutException te) {
             log.info(
-                    ">>> [InterviewAiEngine] LLM quá 6s khi chấm câu trả lời, tự động kích hoạt Expert Fallback tức thì.");
+                    ">>> [InterviewAiEngine] LLM quá 10s khi chấm câu trả lời, tự động kích hoạt Expert Fallback tức thì.");
         } catch (Exception e) {
             log.warn(">>> [InterviewAiEngine] LLM evaluateAnswer gặp sự cố, chuyển sang Expert Fallback: {}",
                     e.getMessage());
@@ -388,7 +391,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_FINAL_REPORT_PROMPT, pos, lvl,
                     focusScore, attireScore, tech, prob, comm, overall, rec, logsJson);
             // Gửi prompt đến mô hình AI và nhận nội dung phản hồi
-            String rawResponse = callLlmContent(InterviewPromptTemplates.CAREER_COACH_AGENT_PROMPT, promptText);
+            String rawResponse = callLlmContent(AiTask.FINAL_REPORT,
+                    InterviewPromptTemplates.CAREER_COACH_AGENT_PROMPT, promptText);
             // Phân tích phản hồi của AI thành cấu trúc JSON để xử lý
             JsonNode root = parseJsonSafely(rawResponse);
             // Chỉ tiếp tục xử lý khi phản hồi AI có thể phân tích thành JSON hợp lệ
@@ -575,7 +579,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             String promptText = String.format(InterviewPromptTemplates.GENERATE_SCENARIO_BEHAVIORAL_PROMPT,
                     pos, lvl, techStr, projStr, pos, pos);
             CompletableFuture<String> future = CompletableFuture.supplyAsync(
-                    () -> callLlmContent(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText));
+                    () -> callLlmContent(AiTask.QUESTION_GENERATION,
+                            InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT, promptText));
             String rawResponse = future.get(5, TimeUnit.SECONDS);
             List<GeneratedQuestionDto> result = parseQuestionNodes(parseJsonSafely(rawResponse), "SITUATIONAL",
                     "Tình huống & Kỹ năng mềm");
@@ -698,7 +703,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
                     avoidText.toString().trim());
 
             CompletableFuture<String> future = CompletableFuture
-                    .supplyAsync(() -> callLlmWithTools(InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT,
+                    .supplyAsync(() -> callLlmWithTools(AiTask.QUESTION_GENERATION,
+                            InterviewPromptTemplates.QUESTION_PLANNER_AGENT_PROMPT,
                             promptText, context.getTools()));
             String rawResponse = future.get(8, TimeUnit.SECONDS);
             JsonNode root = parseJsonSafely(rawResponse);

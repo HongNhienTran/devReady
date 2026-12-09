@@ -70,6 +70,11 @@ app:
 ai:
   provider: ${AI_PROVIDER:gemini}
   log-raw-response: ${AI_LOG_RAW_RESPONSE:false}
+  # Model riêng cho từng khâu, dạng "provider:model,provider:model". Để trống thì dùng thứ tự mặc định.
+  routes:
+    answer-evaluation: ${AI_ROUTE_ANSWER_EVALUATION:}
+    question-generation: ${AI_ROUTE_QUESTION_GENERATION:}
+    final-report: ${AI_ROUTE_FINAL_REPORT:}
 
 # Google Gemini Cloud AI Configuration
 gemini:

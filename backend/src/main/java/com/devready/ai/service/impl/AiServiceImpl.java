@@ -1,6 +1,7 @@
 package com.devready.ai.service.impl;
 
 import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTask;
 import com.devready.ai.service.AiTool;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -24,6 +25,8 @@ import java.util.*;
  * 3. Ollama Local (OLLAMA_BASE_URL + OLLAMA_MODEL)
  * AI_PROVIDER chọn provider được thử đầu tiên, các provider còn lại giữ thứ tự trên.
  * API key và tên model chỉ đọc từ biến môi trường. Provider nào thiếu cấu hình sẽ bị bỏ qua.
+ * Từng khâu ({@link AiTask}) có thể khai báo chuỗi "provider:model,provider:model" (ai.routes.*).
+ * Chuỗi này được thử trước, thứ tự mặc định ở trên làm dự phòng.
  */
 @Slf4j
 @Service
@@ -77,20 +80,46 @@ public class AiServiceImpl implements AiService {
     @Value("${spring.ai.ollama.chat.options.model:${OLLAMA_MODEL:}}")
     private String ollamaModel;
 
+    @Value("${ai.routes.answer-evaluation:}")
+    private String answerEvaluationRoute;
+
+    @Value("${ai.routes.question-generation:}")
+    private String questionGenerationRoute;
+
+    @Value("${ai.routes.final-report:}")
+    private String finalReportRoute;
+
+    private record Target(Provider provider, String model) {
+        @Override
+        public String toString() {
+            return provider.label + "(" + model + ")";
+        }
+    }
+
     private List<Provider> providerOrder = DEFAULT_ORDER;
+
+    private final Map<AiTask, List<Target>> routes = new EnumMap<>(AiTask.class);
 
     @PostConstruct
     void init() {
         providerOrder = resolveProviderOrder();
+        routes.put(AiTask.ANSWER_EVALUATION, parseRoute(AiTask.ANSWER_EVALUATION, answerEvaluationRoute));
+        routes.put(AiTask.QUESTION_GENERATION, parseRoute(AiTask.QUESTION_GENERATION, questionGenerationRoute));
+        routes.put(AiTask.FINAL_REPORT, parseRoute(AiTask.FINAL_REPORT, finalReportRoute));
         List<String> summary = new ArrayList<>();
         for (Provider p : providerOrder) {
-            String missing = missingConfig(p);
+            String missing = missingConfig(defaultTarget(p));
             summary.add(missing == null
                     ? p.label + "(" + modelOf(p) + ")"
                     : p.label + "(thiếu " + missing + ")");
         }
         log.info(">>> [AiService] Thứ tự provider: {} | log raw response={}",
                 String.join(" -> ", summary), logRawResponse);
+        routes.forEach((task, targets) -> {
+            if (!targets.isEmpty()) {
+                log.info(">>> [AiService] Khâu {}: {}", task, labels(chainFor(task)));
+            }
+        });
     }
 
     // ---------------------------------------------------------------------------------
@@ -133,39 +162,80 @@ public class AiServiceImpl implements AiService {
         return isBlank(model) ? null : model.trim();
     }
 
+    private List<Target> parseRoute(AiTask task, String route) {
+        if (isBlank(route)) {
+            return List.of();
+        }
+        List<Target> targets = new ArrayList<>();
+        for (String item : route.split(",")) {
+            // Chỉ tách ở dấu ':' đầu tiên vì tên model Ollama cũng có ':' (llama3:8b)
+            String[] parts = item.trim().split(":", 2);
+            Provider provider = null;
+            for (Provider p : Provider.values()) {
+                if (p.name().equalsIgnoreCase(parts[0].trim())) {
+                    provider = p;
+                }
+            }
+            if (provider == null || parts.length < 2 || isBlank(parts[1])) {
+                log.warn(">>> [AiService] Khâu {}: bỏ qua mục '{}', cần dạng provider:model", task, item.trim());
+                continue;
+            }
+            targets.add(new Target(provider, parts[1].trim()));
+        }
+        return List.copyOf(targets);
+    }
+
+    private Target defaultTarget(Provider p) {
+        return new Target(p, modelOf(p));
+    }
+
+    /** Model riêng của khâu đứng trước, thứ tự mặc định làm dự phòng, không lặp lại. */
+    private List<Target> chainFor(AiTask task) {
+        LinkedHashSet<Target> chain = new LinkedHashSet<>(routes.getOrDefault(task, List.of()));
+        for (Provider p : providerOrder) {
+            chain.add(defaultTarget(p));
+        }
+        return List.copyOf(chain);
+    }
+
     /**
      * Trả về tên các biến môi trường còn thiếu của provider, hoặc null nếu đã đủ cấu hình.
      */
-    private String missingConfig(Provider p) {
+    private String missingConfig(Target target) {
+        Provider p = target.provider();
         List<String> missing = new ArrayList<>();
         switch (p) {
             case GEMINI -> {
                 if (isBlank(geminiApiKey)) missing.add("GEMINI_API_KEY");
-                if (isBlank(geminiModel)) missing.add("GEMINI_MODEL");
+                if (isBlank(target.model())) missing.add("GEMINI_MODEL");
             }
             case GROQ -> {
                 if (isBlank(groqApiKey)) missing.add("GROQ_API_KEY");
-                if (isBlank(groqModel)) missing.add("GROQ_MODEL");
+                if (isBlank(target.model())) missing.add("GROQ_MODEL");
             }
             case OLLAMA -> {
                 if (isBlank(ollamaBaseUrl)) missing.add("OLLAMA_BASE_URL");
-                if (isBlank(ollamaModel)) missing.add("OLLAMA_MODEL");
+                if (isBlank(target.model())) missing.add("OLLAMA_MODEL");
             }
         }
         return missing.isEmpty() ? null : String.join(", ", missing);
     }
 
-    private String nextLabel(List<Provider> order, int index) {
-        return index + 1 < order.size() ? order.get(index + 1).label : "hết provider";
+    private String nextLabel(List<Target> chain, int index) {
+        return index + 1 < chain.size() ? chain.get(index + 1).toString() : "hết provider";
     }
 
     @Override
     public boolean isAvailable() {
-        for (Provider p : providerOrder) {
-            if (missingConfig(p) != null) {
+        LinkedHashSet<Target> targets = new LinkedHashSet<>();
+        for (AiTask task : AiTask.values()) {
+            targets.addAll(chainFor(task));
+        }
+        for (Target target : targets) {
+            if (missingConfig(target) != null) {
                 continue;
             }
-            if (p != Provider.OLLAMA || isOllamaReachable()) {
+            if (target.provider() != Provider.OLLAMA || isOllamaReachable()) {
                 return true;
             }
         }
@@ -195,19 +265,25 @@ public class AiServiceImpl implements AiService {
 
     @Override
     public String generateContent(String systemPrompt, String userPrompt) {
-        List<Provider> order = providerOrder;
+        return generateContent(AiTask.DEFAULT, systemPrompt, userPrompt);
+    }
+
+    @Override
+    public String generateContent(AiTask task, String systemPrompt, String userPrompt) {
+        List<Target> order = chainFor(task);
         for (int i = 0; i < order.size(); i++) {
-            Provider p = order.get(i);
-            String missing = missingConfig(p);
+            Target target = order.get(i);
+            Provider p = target.provider();
+            String missing = missingConfig(target);
             if (missing != null) {
                 log.info(">>> [AiService] Bỏ qua {} (thiếu biến môi trường {}) -> {}", p.label, missing, nextLabel(order, i));
                 continue;
             }
-            String model = modelOf(p);
+            String model = target.model();
             long startMs = System.currentTimeMillis();
             try {
                 log.info(">>> [AiService] Gọi provider={} | model={} | mode=TEXT", p.label, model);
-                String result = callProvider(p, systemPrompt, userPrompt, false);
+                String result = callProvider(target, systemPrompt, userPrompt, false);
                 if (!isBlank(result)) {
                     log.info(">>> [AiService] Thành công provider={} | model={} | {}ms",
                             p.label, model, System.currentTimeMillis() - startMs);
@@ -226,8 +302,13 @@ public class AiServiceImpl implements AiService {
 
     @Override
     public String generateWithTools(String systemPrompt, String userPrompt, List<AiTool> tools) {
+        return generateWithTools(AiTask.DEFAULT, systemPrompt, userPrompt, tools);
+    }
+
+    @Override
+    public String generateWithTools(AiTask task, String systemPrompt, String userPrompt, List<AiTool> tools) {
         if (tools == null || tools.isEmpty()) {
-            return generateContent(systemPrompt, userPrompt);
+            return generateContent(task, systemPrompt, userPrompt);
         }
 
         Map<String, AiTool> toolRegistry = new LinkedHashMap<>();
@@ -237,20 +318,21 @@ public class AiServiceImpl implements AiService {
             }
         }
         if (toolRegistry.isEmpty()) {
-            return generateContent(systemPrompt, userPrompt);
+            return generateContent(task, systemPrompt, userPrompt);
         }
 
         // Ollama local chưa hỗ trợ tool calling ở đây, chỉ thử các provider cloud theo thứ tự.
-        List<Provider> order = providerOrder.stream().filter(p -> p != Provider.OLLAMA).toList();
+        List<Target> order = chainFor(task).stream().filter(t -> t.provider() != Provider.OLLAMA).toList();
         for (int i = 0; i < order.size(); i++) {
-            Provider p = order.get(i);
-            String next = i + 1 < order.size() ? order.get(i + 1).label : "generateContent (không tool)";
-            String missing = missingConfig(p);
+            Target target = order.get(i);
+            Provider p = target.provider();
+            String next = i + 1 < order.size() ? order.get(i + 1).toString() : "generateContent (không tool)";
+            String missing = missingConfig(target);
             if (missing != null) {
                 log.info(">>> [AiService ToolCalling] Bỏ qua {} (thiếu biến môi trường {}) -> {}", p.label, missing, next);
                 continue;
             }
-            String model = modelOf(p);
+            String model = target.model();
             long startMs = System.currentTimeMillis();
             try {
                 log.info(">>> [AiService ToolCalling] Gọi provider={} | model={} | tools={}",
@@ -271,26 +353,33 @@ public class AiServiceImpl implements AiService {
             }
         }
 
-        return generateContent(systemPrompt, userPrompt);
+        return generateContent(task, systemPrompt, userPrompt);
     }
 
     @Override
     public <T> T generateStructured(String systemPrompt, String userPrompt, Class<T> targetClass) {
+        return generateStructured(AiTask.DEFAULT, systemPrompt, userPrompt, targetClass);
+    }
+
+    @Override
+    public <T> T generateStructured(AiTask task, String systemPrompt, String userPrompt, Class<T> targetClass) {
         String target = targetClass.getSimpleName();
-        List<Provider> order = providerOrder;
+        AiTask resolvedTask = task != null ? task : AiTask.DEFAULT;
+        List<Target> order = chainFor(resolvedTask);
         for (int i = 0; i < order.size(); i++) {
-            Provider p = order.get(i);
-            String missing = missingConfig(p);
+            Target candidate = order.get(i);
+            Provider p = candidate.provider();
+            String missing = missingConfig(candidate);
             if (missing != null) {
                 log.info(">>> [AiService] Bỏ qua {} (thiếu biến môi trường {}) -> {}", p.label, missing, nextLabel(order, i));
                 continue;
             }
-            String model = modelOf(p);
+            String model = candidate.model();
             long startMs = System.currentTimeMillis();
             String raw;
             try {
                 log.info(">>> [AiService] Gọi provider={} | model={} | mode=JSON | target={}", p.label, model, target);
-                raw = callProvider(p, systemPrompt, userPrompt, true);
+                raw = callProvider(candidate, systemPrompt, userPrompt, true);
             } catch (Exception e) {
                 log.warn(">>> [AiService] provider={} (model={}) Structured Output lỗi: {} -> Fallback sang {}",
                         p.label, model, e.getMessage(), nextLabel(order, i));
@@ -320,14 +409,14 @@ public class AiServiceImpl implements AiService {
         return null;
     }
 
-    private String labels(List<Provider> order) {
-        return String.join(" -> ", order.stream().map(p -> p.label).toList());
+    private String labels(List<Target> chain) {
+        return String.join(" -> ", chain.stream().map(Target::toString).toList());
     }
 
-    private String callProvider(Provider p, String systemPrompt, String userPrompt, boolean jsonOutput)
+    private String callProvider(Target target, String systemPrompt, String userPrompt, boolean jsonOutput)
             throws Exception {
-        String model = modelOf(p);
-        return switch (p) {
+        String model = target.model();
+        return switch (target.provider()) {
             case GEMINI -> doCallGemini(model, systemPrompt, userPrompt, jsonOutput);
             case GROQ -> doCallGroq(model, systemPrompt, userPrompt, jsonOutput);
             case OLLAMA -> callOllamaApi(model, systemPrompt, userPrompt, jsonOutput);
@@ -423,7 +512,8 @@ public class AiServiceImpl implements AiService {
             throws Exception {
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("temperature", jsonOutput ? 0.2 : 0.7);
-        generationConfig.put("maxOutputTokens", 8192);
+        // Tính cả token suy luận của model; báo cáo cuối dài nên cần dư địa
+        generationConfig.put("maxOutputTokens", 16384);
         if (jsonOutput) {
             generationConfig.put("responseMimeType", "application/json");
         }

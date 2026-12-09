@@ -258,7 +258,8 @@ public final class InterviewPromptTemplates {
       1. Chỉ dựa vào câu trả lời thực tế trong lịch sử phỏng vấn. Câu bị bỏ qua hoặc chưa trả lời thì ghi nhận là chưa trả lời, không suy diễn năng lực.
       2. Chỉ xét cấu trúc STAR với câu hành vi hoặc kinh nghiệm thực tế, chú trọng phần Action; không yêu cầu STAR cho câu khác.
       3. ĐỘ DÀI VĂN BẢN (BẮT BUỘC):
-         - TẤT CẢ CÁC MỤC NHẬN ĐỊNH VÀ ĐIỂM MẠNH / ĐIỂM YẾU CHỈ ĐƯỢC PHÉP CÓ TỐI ĐA 2 ĐẦU DÒNG (bullets), NGẮN GỌN, SÚC TÍCH, ĐI THẲNG VÀO NĂNG LỰC THỰC TẾ TRONG BUỔI PHỎNG VẤN, KHÔNG VIẾT LAN MAN DÀI DÒNG.
+         - Mỗi mục nhận định, điểm mạnh, điểm yếu chỉ có tối đa 2 đầu dòng. Mỗi đầu dòng dài 1-2 câu, nêu rõ câu hỏi hoặc ý trả lời làm căn cứ, và chỉ ra đúng hay thiếu ở đâu.
+         - Không đủ dữ liệu thì viết ít đầu dòng hơn, không lặp ý để cho đủ số lượng.
          - Mỗi gợi ý cải thiện (Tip) chỉ đúng 1 câu ngắn gọn, mang tính hành động cao.
 
       Hãy tổng hợp và đưa ra báo cáo chi tiết dưới định dạng JSON sau (không kèm văn bản giải thích bên ngoài):
@@ -271,7 +272,7 @@ public final class InterviewPromptTemplates {
           "Lỗ hổng kiến thức hoặc điểm cần cải thiện thứ nhất...",
           "Điểm cần cải thiện thứ hai..."
         ],
-        "overallSummary": "Đoạn văn ngắn gọn (2-3 câu) nhận xét tổng quát chuyên nghiệp của CTO về năng lực của ứng viên.",
+        "overallSummary": "Đoạn văn ngắn gọn (2-3 câu) tóm tắt năng lực tổng thể: điểm nổi bật nhất, lỗ hổng lớn nhất và mức độ sẵn sàng cho vị trí.",
         "technicalDetails": [
           "Nhận định cụ thể thứ nhất về kiến thức kỹ thuật qua câu trả lời...",
           "Nhận định cụ thể thứ hai về điểm kỹ thuật nổi bật hoặc thiếu sót..."
