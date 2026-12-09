@@ -13,10 +13,6 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
   report,
   session,
 }) => {
-  const getBarColor = (score: number) => {
-    if (score >= 70) return 'bg-[#2563EB]';
-    return 'bg-[#6488C4]';
-  };
 
   const getTechnicalDetails = (score: number) => {
     if (score >= 75) {
@@ -182,6 +178,7 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
       indexLabel: '01',
       title: 'Kiến thức chuyên môn',
       score: techScore,
+      color: '#2563EB',
       info: techInfo,
       ctaLinks: [
         { url: flashcardUrl, text: 'Bộ thẻ Flashcard' },
@@ -192,74 +189,74 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
       indexLabel: '02',
       title: 'Giải quyết vấn đề',
       score: probScore,
+      color: '#F97316',
       info: probInfo,
     },
     {
       indexLabel: '03',
       title: 'Giao tiếp & Lập luận',
       score: commScore,
+      color: '#6366F1',
       info: commInfo,
     },
   ];
 
   return (
-    <section className="space-y-4">
+    <section className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-300 border-b-[3px] border-b-slate-400/90 dark:border-slate-800 p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 space-y-5">
       {/* Section Header */}
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg sm:text-xl font-bold text-[#10233F] dark:text-slate-100 tracking-tight">
-          Đánh giá chi tiết năng lực
+      <div className="border-b border-slate-100 dark:border-slate-800 pb-3.5">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          Chi tiết các tiêu chí đánh giá
         </h2>
       </div>
 
       {/* 3 Pillars Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 ">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         {pillars.map((pillar) => (
           <div
             key={pillar.indexLabel}
-            className="p-5 rounded-2xl bg-[#F9FBFF] dark:bg-slate-900 border-2 border-[#ADCCF0] dark:border-slate-800 flex flex-col justify-between gap-5"
+            className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-300/90 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all duration-200 flex flex-col justify-between gap-5"
           >
             <div className="space-y-4">
-              {/* 1. Competency Index & Title */}
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="px-2 py-0.5 rounded-md bg-[#E7F0FC] dark:bg-blue-950/60 text-[#1E4FAD] dark:text-blue-300 text-xs font-bold tabular-nums shrink-0">
-                  {pillar.indexLabel}
+              {/* 1. Competency Color Dot & Title */}
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2.5 h-2.5 rounded-xs shrink-0"
+                    style={{ backgroundColor: pillar.color }}
+                  />
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug truncate">
+                    {pillar.title}
+                  </h3>
+                </div>
+                <span className="font-black text-slate-900 dark:text-white text-sm sm:text-base shrink-0 tabular-nums">
+                  {pillar.score}/100
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#10233F] dark:text-white leading-snug truncate">
-                  {pillar.title}
-                </h3>
               </div>
 
-              {/* 2. Score & Progress Bar */}
-              <div className="space-y-2">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-[#10233F] dark:text-white">
-                    {pillar.score}
-                  </span>
-                  <span className="text-sm font-medium text-[#556D8C] dark:text-slate-400 tabular-nums">
-                    /100
-                  </span>
-                </div>
-
-                <div className="w-full h-2 bg-[#C6DAF0] dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${getBarColor(pillar.score)} rounded-full transition-all duration-300`}
-                    style={{ width: `${Math.min(100, Math.max(0, pillar.score))}%` }}
-                  />
-                </div>
+              {/* 2. Progress Bar */}
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, pillar.score))}%`,
+                    backgroundColor: pillar.color,
+                  }}
+                />
               </div>
 
               {/* 3. Nhận xét */}
               <div className="space-y-2.5 pt-1">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#556D8C] dark:text-slate-400">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Nhận xét
                 </div>
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {pillar.info.details.map((item, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
-                      <span className="text-xs font-semibold text-[#556D8C] dark:text-slate-400 tabular-nums shrink-0 pt-1.5">
+                    <div key={i} className="flex items-start gap-2">
+                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500 tabular-nums shrink-0 pt-1">
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <p className="text-[15px] leading-7 text-[#1F3352] dark:text-slate-200 font-normal">
+                      <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 font-medium">
                         {item}
                       </p>
                     </div>
@@ -269,17 +266,17 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
             </div>
 
             {/* 4. Gợi ý cải thiện */}
-            <div className="p-4 rounded-xl bg-[#B6D3F7] dark:bg-slate-800/50 border border-[#DAE6F6] dark:border-slate-800 space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#1E293B] dark:text-blue-300">
+            <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border-2 border-slate-300/80 dark:border-slate-700/80 space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                 Gợi ý cải thiện
               </div>
-              <p className="text-[15px] leading-7 text-[#1E293B] dark:text-slate-200 font-normal">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 font-medium">
                 {pillar.info.tip}
               </p>
 
               {pillar.ctaLinks && pillar.ctaLinks.length > 0 && (
-                <div className="pt-3 border-t border-[#D6E4F5] dark:border-slate-700/70 space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#556D8C] dark:text-slate-400">
+                <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/70 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Tài liệu luyện tập
                   </div>
                   <div className="space-y-1.5">
@@ -287,12 +284,19 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
                       <Link
                         key={cIdx}
                         to={cta.url}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#3774BE] hover:bg-[#1F5698] dark:bg-slate-900 border border-[#CFDDF2] dark:border-slate-700 hover:border-[#2563EB] transition-colors group"
+                        className={
+                          cIdx === 0
+                            ? 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors group shadow-2xs'
+                            : 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300/90 dark:border-slate-700 transition-colors group shadow-2xs'
+                        }
                       >
-                        <span className="text-sm font-semibold text-white dark:text-blue-400 truncate">
+                        <span className="text-xs sm:text-sm font-bold truncate">
                           {cta.text}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-white dark:text-blue-400 group-hover:translate-x-0.5 transition-transform ml-2 shrink-0" />
+                        <ArrowRight
+                          className={`w-4 h-4 group-hover:translate-x-0.5 transition-transform ml-2 shrink-0 ${cIdx === 0 ? 'text-white' : 'text-blue-600 dark:text-blue-400'
+                            }`}
+                        />
                       </Link>
                     ))}
                   </div>

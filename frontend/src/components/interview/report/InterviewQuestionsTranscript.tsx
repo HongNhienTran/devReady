@@ -30,10 +30,8 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   const [isReplaying, setIsReplaying] = useState<boolean>(false);
   const [replayError, setReplayError] = useState<string | null>(null);
 
-  // Cho phép mở đồng thời nhiều thẻ câu hỏi; thẻ nào đã mở sẽ giữ nguyên cho đến khi người dùng tự đóng
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
-    questions && questions.length > 0 ? { [questions[0].id]: true } : {}
-  );
+  // Mặc định đóng tất cả câu hỏi; người dùng bấm câu nào thì mở và giữ nguyên cho đến khi tự đóng
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   if (!questions || questions.length === 0) return null;
 
@@ -101,33 +99,36 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   };
 
   const getScoreBadgeClass = (score: number) => {
-    if (score >= 70) {
-      return 'bg-[#E6F0FD] text-[#1B4FD8] border-[#C8DCFA] dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+    if (score >= 85) {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
     }
-    return 'bg-[#F4F1E6] text-[#785B1A] border-[#E3DBC3] dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+    if (score >= 70) {
+      return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+    }
+    return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
   };
 
   return (
-    <section className="rounded-2xl bg-[#F9FBFF] dark:bg-slate-900 border-2 border-[#ADCCF0] dark:border-slate-800 overflow-hidden">
+    <section className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-300 border-b-[3px] border-b-slate-400/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 overflow-hidden">
       {/* Clickable Section Header */}
       <button
         type="button"
         onClick={() => setIsSectionOpen((prev) => !prev)}
         aria-expanded={isSectionOpen}
-        className="w-full flex items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 text-left cursor-pointer bg-[#B6D3F7] dark:bg-slate-800/50 dark:hover:bg-slate-800/80 transition-colors"
+        className="w-full flex items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 text-left cursor-pointer bg-white hover:bg-slate-50/70 dark:bg-slate-900 dark:hover:bg-slate-800/60 transition-colors"
       >
         <div className="flex items-center gap-3 flex-wrap">
-          <h2 className="text-lg sm:text-xl font-bold text-[#10233F] dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             Chi tiết từng câu hỏi
           </h2>
-          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#E5EFFC] dark:bg-blue-950/60 text-[#1D4B94] dark:text-blue-300 border border-[#CFE0F6] dark:border-blue-800 tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 tabular-nums">
             {answeredCount}/{questions.length} đã trả lời
           </span>
         </div>
 
-        <span className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-[#D4E2F4] dark:border-slate-700 flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
           <ChevronDown
-            className={`w-4 h-4 text-[#435E85] dark:text-slate-300 transition-transform duration-200 ${isSectionOpen ? 'rotate-180' : ''
+            className={`w-4 h-4 text-slate-600 dark:text-slate-300 transition-transform duration-200 ${isSectionOpen ? 'rotate-180' : ''
               }`}
           />
         </span>
@@ -135,7 +136,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
 
       {/* Collapsible Questions List */}
       {isSectionOpen && (
-        <div className="p-4 sm:p-6 space-y-3.5 border-t border-[#D8E4F3] dark:border-slate-800">
+        <div className="p-4 sm:p-6 space-y-3.5 border-t border-slate-100 dark:border-slate-800">
           {questions.map((q) => {
             const isExpanded = Boolean(expandedIds[q.id]);
             const isSkipped = Boolean(q.answer?.skipped);
@@ -163,98 +164,121 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
             return (
               <div
                 key={q.id}
-                className={`group rounded-2xl border transition-colors duration-200 overflow-hidden [overflow-anchor:none] ${isExpanded
-                  ? 'bg-[#DCEBFE] dark:bg-slate-900 border-[#7A9EC7] dark:border-blue-800/80'
-                  : 'bg-[#FAFBFD] dark:bg-slate-800/40 border-[#7A9EC7] dark:border-slate-700/80 hover:bg-[#B6D3F7] dark:hover:bg-slate-700/80'
+                className={`group rounded-xl border-2 transition-colors duration-200 overflow-hidden [overflow-anchor:none] ${isExpanded
+                  ? 'bg-white dark:bg-slate-900 border-blue-400 dark:border-blue-700 shadow-xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 hover:bg-slate-50/80 hover:border-slate-400 dark:hover:bg-slate-800/60'
                   }`}
               >
                 {/* Accordion Question Header */}
-                <button
-                  type="button"
-                  aria-expanded={isExpanded}
-                  onClick={() => toggleExpand(q.id)}
-                  className={`rounded-2xl  w-full px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer 
-                    }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 tabular-nums transition-colors duration-200 ${isExpanded
-                        ? 'bg-[#2563EB] text-white border border-[#2563EB]'
-                        : 'bg-[#E8F0FC] dark:bg-blue-950/80 text-[#1E4FAD] dark:text-blue-300 border border-[#D1E1F7] dark:border-blue-800 group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB]'
-                        }`}
-                    >
-                      #{q.orderIndex}
-                    </span>
-                    <p className="text-sm sm:text-[15px] font-semibold text-[#10233F] dark:text-slate-100 truncate">
-                      {q.content
-                        .replace(/```[a-zA-Z0-9#+_-]*[\s\S]*?```/g, ' [Đoạn mã code] ')
-                        .replace(/\s+/g, ' ')
-                        .trim()}
-                    </p>
-                  </div>
+                {!isExpanded ? (
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => toggleExpand(q.id)}
+                    className="w-full px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 tabular-nums transition-colors duration-200 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600">
+                        #{q.orderIndex}
+                      </span>
+                      <p className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {q.content
+                          .replace(/```[a-zA-Z0-9#+_-]*[\s\S]*?```/g, ' [Đoạn mã code] ')
+                          .replace(/\s+/g, ' ')
+                          .trim()}
+                      </p>
+                    </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <InterviewQuestionBadges question={q} hideModule className="hidden md:inline-flex" />
-                    {isSkipped ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EEF3F9] dark:bg-slate-800 text-[#556D8C] dark:text-slate-300 border border-dashed border-[#C5D3E4] dark:border-slate-600">
-                        <SkipForward className="w-3 h-3" aria-hidden="true" />
-                        Đã bỏ qua · 0 điểm
-                      </span>
-                    ) : roundedScore !== null ? (
-                      <span
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold border tabular-nums ${getScoreBadgeClass(
-                          roundedScore
-                        )}`}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <InterviewQuestionBadges question={q} hideModule className="hidden md:inline-flex" />
+                      {isSkipped ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-dashed border-slate-300 dark:border-slate-600">
+                          <SkipForward className="w-3 h-3" aria-hidden="true" />
+                          Đã bỏ qua · 0 điểm
+                        </span>
+                      ) : roundedScore !== null ? (
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold border tabular-nums ${getScoreBadgeClass(
+                            roundedScore
+                          )}`}
+                        >
+                          {roundedScore}/100
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          Chưa trả lời
+                        </span>
+                      )}
+                      <ChevronDown className="w-4 h-4 text-slate-400 transition-transform duration-200" />
+                    </div>
+                  </button>
+                ) : (
+                  <div className="w-full px-4 py-4 sm:px-5 sm:py-4 bg-blue-200 dark:bg-blue-950/20 flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <button
+                        type="button"
+                        aria-expanded={true}
+                        aria-label={`Thu gọn câu hỏi ${q.orderIndex}`}
+                        onClick={() => toggleExpand(q.id)}
+                        className="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 tabular-nums bg-blue-600 text-white border border-blue-600 hover:bg-blue-700 transition-colors cursor-pointer mt-0.5"
                       >
-                        {roundedScore}/100
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EEF3F9] dark:bg-slate-800 text-[#556D8C] dark:text-slate-300 border border-[#D8E3F0] dark:border-slate-700">
-                        Chưa trả lời
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${isExpanded
-                        ? 'rotate-180 text-[#2563EB] dark:text-blue-400'
-                        : 'text-[#6A809E]'
-                        }`}
-                    />
+                        #{q.orderIndex}
+                      </button>
+
+                      <div className="flex-1 min-w-0 space-y-2 ">
+                        <div className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
+                          <FormattedInterviewContent content={q.content} />
+                        </div>
+                        {q.rubric1To5 && (
+                          <div className="p-3 rounded-lg bg-white/90 dark:bg-slate-900/70 border border-blue-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <strong className="font-bold text-slate-800 dark:text-slate-200">
+                              Tiêu chuẩn đánh giá (Rubric 1-5):
+                            </strong>{' '}
+                            <span>{q.rubric1To5}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-expanded={true}
+                      aria-label={`Thu gọn câu hỏi ${q.orderIndex}`}
+                      onClick={() => toggleExpand(q.id)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition-colors cursor-pointer mt-0.5"
+                    >
+                      <ChevronDown className="w-4 h-4 rotate-180 text-blue-600 dark:text-blue-400 transition-transform duration-200" />
+                    </button>
                   </div>
-                </button>
+                )}
 
                 {/* Accordion Expanded Body */}
                 {isExpanded && (
-                  <div className="p-4 sm:p-5 bg-[#F5F9FE] dark:bg-slate-900/60 border-t border-[#B6D3F7] dark:border-slate-800 space-y-3.5">
-                    {/* 1. Đề bài / Nội dung câu hỏi */}
-                    <div className="space-y-2 p-4 ">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="block font-bold text-[#23509A] dark:text-blue-300 uppercase text-xs tracking-wider">
-                          Câu hỏi
-                        </span>
-                        <InterviewQuestionBadges question={q} />
-                      </div>
-                      <div className="text-[#10233F] dark:text-slate-100 font-medium text-[15px] sm:text-base leading-7">
-                        <FormattedInterviewContent content={q.content} />
-                      </div>
-                      {q.rubric1To5 && (
-                        <div className="mt-2 p-3 rounded-lg bg-[#F7FAFF] dark:bg-slate-900/70 border border-[#D7E5F7] dark:border-blue-900/50 text-xs text-[#435D82] dark:text-slate-300 leading-relaxed">
-                          <strong className="font-semibold text-[#1D4B94] dark:text-blue-300">
-                            Tiêu chuẩn đánh giá (Rubric 1-5):
-                          </strong>{' '}
-                          <span>{q.rubric1To5}</span>
-                        </div>
-                      )}
-                    </div>
+                  <div className="p-4 sm:p-5 bg-slate-50/50 dark:bg-slate-900/60 border-t-2 border-blue-200/90 dark:border-slate-800 space-y-4">
 
                     {/* Khi ứng viên ĐÃ TRẢ LỜI */}
                     {hasAnswer ? (
                       <>
                         {/* 2. Câu trả lời của ứng viên */}
-                        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border-2 border-[#7A9EC7] dark:border-slate-700 space-y-2">
-                          <span className="block font-bold text-[#4A6385] dark:text-slate-300 text-xs uppercase tracking-wider">
-                            Câu trả lời của bạn
-                          </span>
-                          <div className="text-[#1F3352] dark:text-slate-200 font-normal text-[15px] sm:text-base leading-7">
+                        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-500/80 dark:border-slate-500 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="block font-bold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
+                              Câu trả lời của bạn
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <InterviewQuestionBadges question={q} />
+                              {roundedScore !== null && (
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold border tabular-nums ${getScoreBadgeClass(
+                                    roundedScore
+                                  )}`}
+                                >
+                                  {roundedScore}/100
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-slate-800 dark:text-slate-200 font-normal text-sm sm:text-[15px] leading-relaxed">
                             <FormattedInterviewContent
                               content={
                                 q.answer?.transcriptText ||
@@ -265,36 +289,36 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           </div>
                         </div>
 
-                        {/* 3 & 4. Nhận xét & Lời giải mẫu (Phân biệt bằng 2 sắc nền nhẹ dịu mắt) */}
+                        {/* 3 & 4. Nhận xét & Lời giải mẫu (Đồng bộ màu blue & emerald của Báo cáo CV) */}
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
                           {/* Nhận xét */}
-                          <div className="lg:col-span-5 p-4 rounded-xl bg-[#C8DCF3] dark:bg-slate-800/60 border-2 border-[#CEDFF2] dark:border-slate-700 space-y-2">
+                          <div className="lg:col-span-5 p-4 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border-2 border-blue-300 dark:border-blue-800/60 space-y-2">
                             <div className="flex items-center gap-2">
                               <span
                                 aria-hidden="true"
-                                className="w-1 h-3.5 rounded-full bg-[#2563EB] shrink-0"
+                                className="w-1.5 h-3.5 rounded-full bg-blue-600 shrink-0"
                               />
-                              <h4 className="font-bold text-xs text-[#1D4B94] dark:text-blue-300 uppercase tracking-wider">
+                              <h4 className="font-bold text-xs text-blue-800 dark:text-blue-300 uppercase tracking-wider">
                                 Nhận xét
                               </h4>
                             </div>
-                            <p className="text-[15px] sm:text-base font-normal text-[#1F3352] dark:text-slate-200 leading-7 whitespace-pre-wrap">
+                            <p className="text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
                               {q.answer?.feedback || 'Chưa có nhận xét chi tiết cho câu hỏi này.'}
                             </p>
                           </div>
 
                           {/* Lời giải mẫu */}
-                          <div className="lg:col-span-7 p-4 rounded-xl bg-[#C4EDE1] dark:bg-emerald-950/20 border border-[#CEE3DC] dark:border-emerald-800/50 space-y-2">
+                          <div className="lg:col-span-7 p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border-2 border-emerald-300 dark:border-emerald-700/60 space-y-2">
                             <div className="flex items-center gap-2">
                               <span
                                 aria-hidden="true"
-                                className="w-1 h-3.5 rounded-full bg-[#187964] shrink-0"
+                                className="w-1.5 h-3.5 rounded-full bg-emerald-600 shrink-0"
                               />
-                              <h4 className="font-bold text-xs text-[#165E4E] dark:text-emerald-300 uppercase tracking-wider">
+                              <h4 className="font-bold text-xs text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
                                 Lời giải mẫu
                               </h4>
                             </div>
-                            <div className="text-[15px] sm:text-base font-normal text-[#1F3352] dark:text-slate-200 leading-7">
+                            <div className="text-sm sm:text-[15px] font-normal text-slate-800 dark:text-slate-200 leading-relaxed">
                               <FormattedInterviewContent content={sampleAnswerText} />
                             </div>
                           </div>
@@ -308,9 +332,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                 type="button"
                                 onClick={() => handleRewriteStar(q.id)}
                                 disabled={Boolean(loadingStarIds[q.id])}
-                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer ${isStarVisible
-                                  ? 'bg-[#E5EFFD] hover:bg-[#D8E7FC] dark:bg-blue-950/60 text-[#1B4FD8] dark:text-blue-300 border border-[#C6DBFA] dark:border-blue-800'
-                                  : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white border border-transparent'
+                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer shadow-2xs ${isStarVisible
+                                  ? 'bg-white hover:bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300/90 dark:border-slate-700'
+                                  : 'bg-blue-600 hover:bg-blue-700 text-white border border-transparent'
                                   }`}
                               >
                                 {loadingStarIds[q.id] && (
@@ -332,14 +356,14 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                           {starErrors[q.id] && (
                             <div
                               role="alert"
-                              className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F8F1F1] dark:bg-rose-950/35 border border-[#E6CFCF] dark:border-rose-800/70 text-xs sm:text-[13px] font-normal text-[#7D3535] dark:text-rose-300"
+                              className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-[13px] font-medium text-rose-700 dark:text-rose-300"
                             >
                               <span>{starErrors[q.id]}</span>
                               <button
                                 type="button"
                                 onClick={() => handleRewriteStar(q.id, true)}
                                 disabled={Boolean(loadingStarIds[q.id])}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-[#F3E6E6] dark:bg-slate-900 text-[#7D3535] dark:text-rose-300 border border-[#DFC3C3] dark:border-rose-800 text-xs font-semibold transition-transform active:scale-[0.96] disabled:opacity-60 cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 dark:bg-slate-900 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-transform active:scale-[0.96] disabled:opacity-60 cursor-pointer shrink-0"
                               >
                                 {loadingStarIds[q.id] ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -363,36 +387,51 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                       </>
                     ) : (
                       /* Khi ứng viên CHƯA TRẢ LỜI hoặc ĐÃ BỎ QUA */
-                      <div className="p-4 rounded-xl bg-[#EBF5F2] dark:bg-emerald-950/20 border border-[#CEE3DC] dark:border-emerald-800/60 space-y-2.5">
+                      <div className="p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
                         {isSkipped && (
-                          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#556D8C] dark:text-slate-300 italic">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 italic">
                             <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             Bạn đã bỏ qua câu hỏi này. Hãy tham khảo lời giải mẫu bên dưới.
                           </p>
                         )}
-                        <div className="flex items-center gap-2">
-                          <span
-                            aria-hidden="true"
-                            className="w-1 h-3.5 rounded-full bg-[#187964] shrink-0"
-                          />
-                          <h4 className="font-bold text-xs text-[#165E4E] dark:text-emerald-300 uppercase tracking-wider">
-                            Lời giải mẫu tham khảo
-                          </h4>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="w-1.5 h-3.5 rounded-full bg-emerald-600 shrink-0"
+                            />
+                            <h4 className="font-bold text-xs text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+                              Lời giải mẫu tham khảo
+                            </h4>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <InterviewQuestionBadges question={q} />
+                            {isSkipped ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-dashed border-slate-300 dark:border-slate-600">
+                                <SkipForward className="w-3 h-3" aria-hidden="true" />
+                                Đã bỏ qua · 0 điểm
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                Chưa trả lời
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="text-[15px] sm:text-base font-normal text-[#1F3352] dark:text-slate-200 leading-7">
+                        <div className="text-sm sm:text-[15px] font-normal text-slate-800 dark:text-slate-200 leading-relaxed">
                           <FormattedInterviewContent content={sampleAnswerText} />
                         </div>
 
                         {q.expectedKeywords && (
-                          <div className="pt-2.5 border-t border-[#D2E6DF] dark:border-emerald-800/50 flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-semibold text-[#165E4E] dark:text-emerald-300">
+                          <div className="pt-2.5 border-t border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                               Từ khóa trọng tâm:
                             </span>
                             {q.expectedKeywords.split(',').map((kw, kwIdx) => (
                               <span
                                 key={kwIdx}
-                                className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#F8FCFB] dark:bg-slate-900 text-[#165E4E] dark:text-emerald-300 border border-[#C9E1DA] dark:border-emerald-800"
+                                className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                               >
                                 {kw.trim()}
                               </span>
