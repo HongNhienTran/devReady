@@ -5,12 +5,11 @@ import { adminLearningService } from '@/services/adminLearningService';
 import {
   QuizSetItem,
   QuizQuestionItem,
-  QuizQuestionDetailItem,
   QuizOptionItem,
 } from '@/types';
 import { QuizSetDeleteModal } from '@/components/quizzes/QuizSetDeleteModal';
 import { QuizDeleteModal } from '@/components/quizzes/QuizDeleteModal';
-import { QuizImportModal } from '@/components/quizzes/QuizImportModal';
+import { QuizBulkImportModal } from '@/components/quizzes/QuizBulkImportModal';
 import {
   QuizDisplayOption,
   QuizDisplayQuestion,
@@ -419,19 +418,9 @@ export const QuizzesManagePage: React.FC = () => {
     }
   };
 
-  const handleImportQuestions = async (imported: QuizQuestionDetailItem[]) => {
-    for (const item of imported) {
-      await adminLearningService.createQuizQuestion({
-        technology: item.technology || 'JavaScript',
-        level: item.level || 'INTERN',
-        questionText: item.questionText,
-        explanation: item.explanation,
-        options: (item.options || []).map((o) => o.content),
-        correctOptionIndex: item.options?.findIndex((o) => o.isCorrect) ?? 0,
-      });
-    }
+  // Modal tự hiển thị kết quả; trang chỉ cần tải lại danh sách bộ đề.
+  const handleQuizzesImported = async () => {
     await reloadDashboardData();
-    setSelectedGroupKey(UNASSIGNED_QUIZ_TOPIC_KEY);
     setSelectedSetId('ALL');
   };
 
@@ -599,10 +588,10 @@ export const QuizzesManagePage: React.FC = () => {
       />
 
       {/* Excel Import Modal */}
-      <QuizImportModal
+      <QuizBulkImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onImport={handleImportQuestions}
+        onImported={handleQuizzesImported}
       />
     </div>
   );

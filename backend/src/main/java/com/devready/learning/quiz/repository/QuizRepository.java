@@ -14,4 +14,6 @@ public interface QuizRepository extends JpaRepository<Quiz, Long>, JpaSpecificat
 
     @Query("SELECT DISTINCT UPPER(TRIM(q.level)) FROM Quiz q WHERE q.isActive = true AND q.level IS NOT NULL AND TRIM(q.level) != '' ORDER BY UPPER(TRIM(q.level)) ASC")
     List<String> findDistinctActiveLevels();
+
+    boolean existsByTitleIgnoreCase(String title);
 }
