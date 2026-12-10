@@ -128,7 +128,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         String cvSkills = extractCvSkills(request.getCvId(), request.getPosition());
-        String cvExperience = extractCvExperience(request.getCvId());
+        List<String> cvProjects = extractCvProjects(request.getCvId());
         String cvMissingSkills = extractCvMissingSkills(request.getCvId());
 
         log.info(">>> [Interview] Khởi tạo phiên phỏng vấn cho candidate: {} - Vị trí: {} - Level: {}",
@@ -184,7 +184,7 @@ public class InterviewServiceImpl implements InterviewService {
                         request.getLevel(),
                         request.getTopic(),
                         cvSkills,
-                        cvExperience,
+                        cvProjects,
                         cvMissingSkills);
                 bankQuestionsByModule = questionBankService.findQuestionsByModules(
                         request.getPosition(),
@@ -2029,24 +2029,30 @@ public class InterviewServiceImpl implements InterviewService {
         return "React.js, TypeScript, Next.js, JavaScript, HTML5, CSS3";
     }
 
-    private String extractCvExperience(UUID cvId) {
+    /**
+     * Tên các dự án trong CV, ưu tiên bản bóc tách có cấu trúc (structuredContent) rồi mới dò trong văn bản CV.
+     */
+    private List<String> extractCvProjects(UUID cvId) {
         if (cvId == null)
-            return "";
+            return Collections.emptyList();
         try {
             Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
             if (dataOpt.isPresent()) {
                 CvData d = dataOpt.get();
-                if (d.getExperience() != null && !d.getExperience().isBlank()) {
-                    return d.getExperience();
+                List<String> projects = CvProjectExtractor.fromStructuredContent(d.getStructuredContent(), objectMapper);
+                if (projects.isEmpty()) {
+                    projects = CvProjectExtractor.fromText(d.getExtractedText());
                 }
-                if (d.getExtractedText() != null) {
-                    return d.getExtractedText();
+                if (projects.isEmpty()) {
+                    projects = CvProjectExtractor.fromText(d.getExperience());
                 }
+                log.info(">>> [Interview] Dự án tách từ CV {}: {}", cvId, projects);
+                return projects;
             }
         } catch (Exception e) {
-            log.warn(">>> [Interview] Lỗi trích xuất kinh nghiệm từ CV {}: {}", cvId, e.getMessage());
+            log.warn(">>> [Interview] Lỗi tách dự án từ CV {}: {}", cvId, e.getMessage());
         }
-        return "";
+        return Collections.emptyList();
     }
 
     private String extractCvMissingSkills(UUID cvId) {

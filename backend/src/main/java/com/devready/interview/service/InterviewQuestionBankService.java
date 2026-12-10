@@ -20,8 +20,10 @@ public interface InterviewQuestionBankService {
 
     /**
      * Xây dựng Bản đồ phỏng vấn thích ứng thông minh (CV-Driven Interview Blueprint)
+     *
+     * @param cvProjects tên các dự án đã tách từ CV (có thể rỗng)
      */
-    InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, String cvExperience, String cvMissingSkills);
+    InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills, List<String> cvProjects, String cvMissingSkills);
 
     /**
      * Tìm câu hỏi thay thế từ Ngân hàng câu hỏi theo cấp bậc của phiên (INTERN/FRESHER), đúng category

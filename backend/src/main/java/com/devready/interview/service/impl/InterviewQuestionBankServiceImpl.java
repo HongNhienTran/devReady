@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -94,13 +93,13 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
     @Override
     public InterviewBlueprintDto buildInterviewBlueprint(String position, String level, String topic, String cvSkills,
-            String cvExperience, String cvMissingSkills) {
+            List<String> cvProjects, String cvMissingSkills) {
         String pos = (position != null && !position.isBlank()) ? position : "Frontend Developer";
         String lvl = TargetLevel.fromSessionLevel(level).name();
 
         List<String> matchedSkills = parseSkills(cvSkills, topic, pos);
         List<String> missingSkills = parseMissingSkills(cvMissingSkills);
-        List<String> detectedProjects = extractProjectsFromExperience(cvExperience);
+        List<String> detectedProjects = cvProjects != null ? List.copyOf(cvProjects) : Collections.emptyList();
 
         // Chuẩn bị câu hỏi Warm-up: chỉ hỏi giới thiệu bản thân
         String warmUpContext = String.format(
@@ -532,37 +531,6 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             }
         }
         return list;
-    }
-
-    private List<String> extractProjectsFromExperience(String cvExperience) {
-        if (cvExperience == null || cvExperience.isBlank()) {
-            return Collections.emptyList();
-        }
-
-        List<String> projects = new ArrayList<>();
-        // Tìm các dòng chứa tên dự án (Dự án: ..., Project: ..., Website ..., Hệ thống
-        // ...)
-        Pattern pattern = Pattern
-                .compile("(?i)(dự án|project|hệ thống|ứng dụng|website|xây dựng)\\s*[:\\-]?\\s*([^\n,\\.]{3,50})");
-        Matcher matcher = pattern.matcher(cvExperience);
-
-        // Danh sách từ khóa học bổng / điểm số thuần túy - tuyệt đối không coi là dự án
-        // kỹ thuật để hỏi
-        Set<String> academicHonorBlacklist = Set.of(
-                "học bổng", "scholarship", "khuyến khích", "sinh viên 5 tốt", "sinh viên xuất sắc",
-                "khen thưởng", "gpa", "học kỳ", "kỳ học", "danh hiệu", "thành tích học tập");
-
-        while (matcher.find() && projects.size() < 3) {
-            String pName = matcher.group(2).trim();
-            String pLower = pName.toLowerCase();
-
-            boolean isAcademicHonor = academicHonorBlacklist.stream().anyMatch(pLower::contains);
-            if (!isAcademicHonor && !pName.isEmpty() && !projects.contains(pName)) {
-                projects.add(pName);
-            }
-        }
-
-        return projects;
     }
 
     @Override
