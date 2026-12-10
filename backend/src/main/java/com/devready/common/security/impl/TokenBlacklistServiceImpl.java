@@ -22,6 +22,7 @@ public class TokenBlacklistServiceImpl implements TokenBlacklistService {
     private static final String BLACKLIST_PREFIX = "token:blacklist:";
     private static final String REFRESH_TOKEN_PREFIX = "token:refresh:";
     private static final String USER_LOCKED_PREFIX = "user:locked:";
+    private static final String PWD_CHANGED_PREFIX = "pwd_changed:";
 
     // In-memory fallback cache when Redis is unreachable
     private final Map<String, TokenEntry> inMemoryStore = new ConcurrentHashMap<>();
@@ -181,5 +182,55 @@ public class TokenBlacklistServiceImpl implements TokenBlacklistService {
             log.warn("Redis unavailable for unlocking user: {}", e.getMessage());
         }
         inMemoryStore.remove(key);
+    }
+
+    @Override
+    public void invalidateUserTokensBefore(UUID userId, long epochMillis, long ttlMs) {
+        if (userId == null || ttlMs <= 0) return;
+        String key = PWD_CHANGED_PREFIX + userId;
+        String value = Long.toString(epochMillis);
+        try {
+            if (redisTemplate != null) {
+                redisTemplate.opsForValue().set(key, value, Duration.ofMillis(ttlMs));
+                log.info("Invalidated access tokens issued before {} for user ID: {}", epochMillis, userId);
+                return;
+            }
+        } catch (Exception e) {
+            log.warn("Redis unavailable for invalidating user tokens, using in-memory fallback: {}", e.getMessage());
+        }
+        inMemoryStore.put(key, new TokenEntry(value, Instant.now().plusMillis(ttlMs)));
+    }
+
+    @Override
+    public Long getTokensInvalidatedBefore(UUID userId) {
+        if (userId == null) return null;
+        String key = PWD_CHANGED_PREFIX + userId;
+        String value = null;
+        try {
+            if (redisTemplate != null) {
+                value = redisTemplate.opsForValue().get(key);
+            }
+        } catch (Exception e) {
+            log.warn("Redis unavailable for checking token invalidation, checking in-memory fallback: {}", e.getMessage());
+        }
+
+        if (value == null) {
+            TokenEntry entry = inMemoryStore.get(key);
+            if (entry != null) {
+                if (entry.isExpired()) {
+                    inMemoryStore.remove(key);
+                } else {
+                    value = entry.value();
+                }
+            }
+        }
+
+        if (value == null) return null;
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            log.warn("Invalid token invalidation timestamp for user ID {}: {}", userId, value);
+            return null;
+        }
     }
 }

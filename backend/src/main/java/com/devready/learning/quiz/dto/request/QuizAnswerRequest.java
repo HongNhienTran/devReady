@@ -17,7 +17,5 @@ public class QuizAnswerRequest {
 
     private Long selectedOptionId;
 
-    private Boolean isMarkedForReview;
-
     private Integer currentQuestionIndex;
 }

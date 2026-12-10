@@ -1,5 +1,7 @@
 package com.devready.interview.entity;
 
+import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.TargetLevel;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -44,8 +46,15 @@ public class InterviewQuestionBank {
     @Builder.Default
     private String targetPositions = "FRONTEND_DEVELOPER,FULLSTACK_DEVELOPER";
 
-    @Column(name = "target_level", length = 50)
-    private String targetLevel;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_level", length = 20, nullable = false)
+    @Builder.Default
+    private TargetLevel targetLevel = TargetLevel.INTERN;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "difficulty_level", length = 20, nullable = false)
+    @Builder.Default
+    private DifficultyLevel difficultyLevel = DifficultyLevel.BASIC;
 
     @Column(name = "question_type", length = 50)
     private String questionType;

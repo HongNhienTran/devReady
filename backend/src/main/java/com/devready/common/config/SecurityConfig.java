@@ -1,6 +1,7 @@
 package com.devready.common.config;
 
 import com.devready.common.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,6 +52,10 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // SSE (SseEmitter) khi complete/timeout sẽ được Tomcat re-dispatch dạng ASYNC/ERROR.
+                        // Request gốc đã được xác thực bằng JWT, nhưng ở lần dispatch lại SecurityContext (stateless)
+                        // không còn → AuthorizationFilter ném AccessDenied trên response đã commit. Cho phép các dispatch này.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated()
                 )

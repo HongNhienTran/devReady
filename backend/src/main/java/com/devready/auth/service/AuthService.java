@@ -23,6 +23,8 @@ public interface AuthService {
 
     void resetPassword(ResetPasswordRequest request);
 
+    void changePassword(ChangePasswordRequest request, String accessToken);
+
     TokenRefreshResponse refreshToken(RefreshTokenRequest request);
 
     void logout(String accessToken);

@@ -1,6 +1,11 @@
 import React from 'react';
-import { Clock, BarChart2 } from 'lucide-react';
-import { QuizItem } from '@/services/quizService';
+import { Clock, BarChart2, CheckCircle2, XCircle, Hourglass } from 'lucide-react';
+import { QuizItem, QuizUserAttemptStatus } from '@/services/quizService';
+import {
+  getQuizLevelMeta,
+  QUIZ_DEFAULT_DURATION_MINUTES,
+  QUIZ_LEVEL_BADGE_CLASSES,
+} from '@/utils/quizLevelUtils';
 
 interface QuizFolderCardProps {
   quiz: QuizItem;
@@ -19,6 +24,7 @@ const DocumentSheetIcon: React.FC<{ className?: string }> = ({ className = 'w-4 
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
+    aria-hidden="true"
   >
     <rect x="3" y="3" width="18" height="18" rx="4" />
     <line x1="7" y1="8" x2="13" y2="8" />
@@ -27,33 +33,61 @@ const DocumentSheetIcon: React.FC<{ className?: string }> = ({ className = 'w-4 
   </svg>
 );
 
+// Không hiển thị nhãn cho NOT_ATTEMPTED để thẻ gọn mắt
+const ATTEMPT_STATUS_META: Partial<Record<
+  QuizUserAttemptStatus,
+  { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }
+>> = {
+  PASSED: {
+    label: 'Đã đạt',
+    className: 'text-emerald-700 dark:text-emerald-300',
+    Icon: CheckCircle2,
+  },
+  FAILED: {
+    label: 'Chưa đạt',
+    className: 'text-rose-600 dark:text-rose-300',
+    Icon: XCircle,
+  },
+  IN_PROGRESS: {
+    label: 'Đang làm dở',
+    className: 'text-amber-700 dark:text-amber-300',
+    Icon: Hourglass,
+  },
+};
+
 export const QuizFolderCard: React.FC<QuizFolderCardProps> = ({ quiz, onSelect }) => {
   const questionCount = quiz.totalQuestions || quiz.questions?.length || 0;
-  const duration = quiz.durationMinutes || 45;
+  const duration = quiz.durationMinutes || QUIZ_DEFAULT_DURATION_MINUTES;
 
   // Chuẩn hóa tên Topic
   const topicName = quiz.topic || 'Chung';
 
-  // Xác định mức độ (Cơ bản / Nâng cao)
-  const isAdvanced = ['INTERMEDIATE', 'ADVANCED', 'EXPERT', 'HARD'].includes(
-    (quiz.level || '').toUpperCase()
-  );
-  const levelLabel = isAdvanced ? 'Nâng cao' : 'Cơ bản';
+  // Mức độ: map đúng từng giá trị level trong DB (không gộp INTERMEDIATE vào "Nâng cao")
+  const levelMeta = getQuizLevelMeta(quiz.level);
+  const attemptMeta = (quiz.userAttemptStatus && ATTEMPT_STATUS_META[quiz.userAttemptStatus]) || null;
+  const bestScore =
+    typeof quiz.bestScore === 'number' && Number.isFinite(quiz.bestScore) ? Math.round(quiz.bestScore) : null;
 
   // Định dạng tiêu đề chính xác theo mẫu: "Quiz – [Topic]"
-  let displayTitle = quiz.title;
-  if (!displayTitle.includes('–') && !displayTitle.includes('-')) {
-    displayTitle = `Quiz – ${topicName}`;
-  }
+  // Giữ tên thật của đề; chỉ dùng "Quiz – [Topic]" khi BE không trả về tên
+  const rawTitle = typeof quiz.title === 'string' ? quiz.title.trim() : '';
+  const displayTitle = rawTitle || `Quiz – ${topicName}`;
 
-  // Mô tả chính xác theo thiết kế mẫu
-  const description =
-    `Kiểm tra và củng cố kiến thức ${topicName} qua các câu hỏi trắc nghiệm đa dạng, có giải thích chi tiết.`;
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Mở đề: ${displayTitle}. ${questionCount} câu, ${duration} phút, mức độ ${levelMeta.label}${attemptMeta ? `, ${attemptMeta.label}` : ''
+        }`}
       onClick={() => onSelect(quiz)}
-      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect(quiz);
+        }
+      }}
+      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md motion-safe:hover:-translate-y-1 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
     >
       {/* 1. Phần đỉnh thẻ: Nền trắng tinh khiết hiển thị ảnh 3D folder */}
       <div className="relative w-full h-44 sm:h-48 shrink-0 flex items-center justify-center pt-2 overflow-hidden bg-white dark:bg-slate-900">
@@ -84,52 +118,59 @@ export const QuizFolderCard: React.FC<QuizFolderCardProps> = ({ quiz, onSelect }
 
         {/* 3. Thân thẻ nền màu vàng folder thật chứa nội dung, viền trùng màu nền */}
         <div className="bg-[#FEF9E7] dark:bg-slate-900 flex-1 flex flex-col justify-between rounded-b-[22px] overflow-hidden">
-          <div className="px-6 pt-1 pb-4 space-y-2">
-            {/* Tiêu đề "Quiz – [Tên]" font chữ đậm navy sắc nét */}
+          <div className="px-5 sm:px-6 pt-1 pb-4 space-y-2">
+            {/* Tên đề thật, tối đa 2 dòng, tooltip đầy đủ */}
             <h3
-              className="text-lg sm:text-[19px] font-black text-[#1E2958] dark:text-white tracking-tight leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors line-clamp-1"
+              className="text-base sm:text-[19px] font-black text-[#1E2958] dark:text-white tracking-tight leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors line-clamp-2 break-words"
               title={displayTitle}
             >
               {displayTitle}
             </h3>
 
+            {/* Trạng thái làm bài của user (nếu có) — hiển thị nhẹ, không gây rối mắt */}
+            {attemptMeta && (
+              <p className={`flex items-center gap-1.5 text-xs font-semibold ${attemptMeta.className}`}>
+                <attemptMeta.Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{attemptMeta.label}</span>
+                {bestScore !== null && (
+                  <span className="font-medium text-slate-500 dark:text-slate-400">· Cao nhất {bestScore}%</span>
+                )}
+              </p>
+            )}
+
             {/* Đường kẻ ngang thanh mảnh dưới tiêu đề */}
             <div className="border-b border-amber-200/50 dark:border-slate-800" />
 
-            {/* Đoạn mô tả bài thi */}
-            <p className="text-xs sm:text-[13px] text-[#556980] dark:text-slate-400 font-medium leading-relaxed line-clamp-2">
-              {description}
-            </p>
+
           </div>
 
-          {/* Metadata hàng ngang: Phần xanh đụng sát đáy component, liền mạch không viền */}
-          <div className="w-full bg-[#EBF4FE] dark:bg-blue-950/60 px-6 py-3 flex items-center flex-wrap gap-2.5 sm:gap-3 text-xs sm:text-[13px] text-[#1E40AF] dark:text-blue-300 font-semibold mt-auto">
-            {/* Sheet icon: X câu */}
-            <span className="flex items-center gap-1.5">
+          {/* Metadata: Số câu · Thời gian · Level — mỗi mục là một khối riêng, không dùng dấu "|" nên xuống dòng không bị lẻ */}
+          <ul
+            aria-label="Thông tin đề"
+            className="w-full bg-[#EBF4FE] dark:bg-blue-950/60 px-5 sm:px-6 py-3 flex items-center flex-wrap gap-x-4 gap-y-2 text-xs sm:text-[13px] text-[#1E40AF] dark:text-blue-300 font-semibold mt-auto"
+          >
+            <li className="flex items-center gap-1.5 whitespace-nowrap">
               <DocumentSheetIcon className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
-              <strong className="font-bold text-[#1E3A8A] dark:text-white">{questionCount}</strong> câu
-            </span>
-
-            {/* Dấu phân cách dọc */}
-            <span className="text-[#BFDBFE] dark:text-slate-700 font-light">|</span>
-
-            {/* Clock icon: Y phút */}
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
-              <strong className="font-bold text-[#1E3A8A] dark:text-white">{duration}</strong> phút
-            </span>
-
-            {/* Dấu phân cách dọc */}
-            <span className="text-[#BFDBFE] dark:text-slate-700 font-light">|</span>
-
-            {/* Mức độ: Cơ bản / Nâng cao */}
-            <span className="flex items-center gap-1.5">
-              <BarChart2 className={`w-4 h-4 ${isAdvanced ? 'text-amber-600 dark:text-amber-400' : 'text-[#2563EB] dark:text-blue-400'}`} />
-              <strong className={`font-bold ${isAdvanced ? 'text-amber-700 dark:text-amber-300' : 'text-[#1E3A8A] dark:text-white'}`}>
-                {levelLabel}
-              </strong>
-            </span>
-          </div>
+              <span>
+                <strong className="font-bold text-[#1E3A8A] dark:text-white">{questionCount}</strong> câu
+              </span>
+            </li>
+            <li className="flex items-center gap-1.5 whitespace-nowrap">
+              <Clock className="w-4 h-4 text-[#2563EB] dark:text-blue-400" aria-hidden="true" />
+              <span>
+                <strong className="font-bold text-[#1E3A8A] dark:text-white">{duration}</strong> phút
+              </span>
+            </li>
+            <li className="whitespace-nowrap">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] sm:text-xs font-bold ring-1 ring-inset ${QUIZ_LEVEL_BADGE_CLASSES[levelMeta.tone]}`}
+                title={quiz.level ? `Mức độ: ${quiz.level}` : undefined}
+              >
+                <BarChart2 className="w-3.5 h-3.5" aria-hidden="true" />
+                {levelMeta.label}
+              </span>
+            </li>
+          </ul>
         </div>
       </div>
     </div>

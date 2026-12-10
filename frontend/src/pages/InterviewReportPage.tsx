@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { InterviewReport, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { InterviewReportHeader } from '@/components/interview/report/InterviewReportHeader';
@@ -23,7 +23,7 @@ export const InterviewReportPage: React.FC = () => {
   useEffect(() => {
     // Tự động thoát khỏi chế độ toàn màn hình (F11) khi về trang báo cáo
     if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
     }
   }, []);
 
@@ -55,7 +55,7 @@ export const InterviewReportPage: React.FC = () => {
               const numKf = kf ? parseFloat(kf) : 100;
               savedFocus = Math.min(numF, numKf);
               if (a) savedAttire = parseFloat(a);
-            } catch (e) {}
+            } catch (e) { }
 
             reportData = await interviewService.finishInterview(
               id,
@@ -85,13 +85,13 @@ export const InterviewReportPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 animate-fadeIn">
-        <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
-        <div className="text-center space-y-1">
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center space-y-4 animate-fadeIn">
+        <Loader2 className="w-9 h-9 text-blue-600 animate-spin mx-auto" />
+        <div className="space-y-1">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Đang tổng hợp báo cáo đánh giá phỏng vấn...
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
             Vui lòng đợi giây lát trong khi hệ thống hoàn tất các phân tích năng lực
           </p>
         </div>
@@ -101,24 +101,21 @@ export const InterviewReportPage: React.FC = () => {
 
   if (error || !report) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 animate-scaleUp">
-        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 mx-auto flex items-center justify-center">
-          <AlertCircle className="w-6 h-6" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Chưa có dữ liệu báo cáo</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-5 animate-scaleUp">
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Chưa có dữ liệu báo cáo</h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
             {error || 'Vui lòng hoàn thành phiên phỏng vấn trước khi xem báo cáo.'}
           </p>
+          <button
+            type="button"
+            onClick={() => navigate('/interview')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm font-semibold text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Về trang chủ phỏng vấn</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/interview')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Về trang chủ phỏng vấn</span>
-        </button>
       </div>
     );
   }
@@ -130,33 +127,27 @@ export const InterviewReportPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fadeIn">
-      {/* 1. Header & Hero Scorecard Banner */}
+      {/* 1. Header & Điểm tổng thể */}
       <InterviewReportHeader report={report} session={session} />
 
-      {/* 2. NHẬN XÉT CHUNG (Bao gồm Nhận xét, Khuyến nghị & Bảng Điểm mạnh / Điểm yếu) */}
+      {/* 2. Nhận xét chung + Điểm mạnh / Cần hoàn thiện */}
       <InterviewOverallAssessment report={report} session={session} />
 
-      {/* 3. Tiến Trình Phát Triển & Lịch Sử Luyện Tập (Progression Analytics - Đặt ngay dưới điểm mạnh yếu) */}
-      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
+      {/* 3. Đánh giá chi tiết các trụ cột năng lực */}
+      <InterviewPillarsBreakdown report={report} session={session} />
+      {isVideo && <InterviewVideoProctoringAssessment report={report} session={session} />}
 
-      {/* 4. Hồ Sơ CV (Đặt ngay sau tiến trình phát triển) */}
-      <InterviewCvReferenceCard report={report} session={session} />
-
-      {/* 5. CÁC NỘI DUNG NHẬN XÉT TƯƠNG ỨNG THEO ĐIỂM (Tăng khoảng cách trên và dưới tổng component) */}
-      <div className="pt-8 pb-8 space-y-6">
-        <InterviewPillarsBreakdown report={report} session={session} />
-        {isVideo && (
-          <InterviewVideoProctoringAssessment report={report} session={session} />
-        )}
-      </div>
-
-      {/* 6. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
+      {/* 4. Chi tiết từng câu hỏi & Khung STAR */}
       <InterviewQuestionsTranscript
         sessionId={session?.id}
-        position={session?.position}
-        level={session?.level}
         questions={session?.questions}
       />
+
+      {/* 5. Tiến trình qua các buổi luyện tập */}
+      <InterviewProgressionTracking session={session} currentScore={report.overallScore} />
+
+      {/* 6. Hồ sơ CV tham chiếu */}
+      <InterviewCvReferenceCard report={report} session={session} />
     </div>
   );
 };

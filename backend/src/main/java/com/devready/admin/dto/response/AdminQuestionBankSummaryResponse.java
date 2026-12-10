@@ -1,5 +1,7 @@
 package com.devready.admin.dto.response;
 
+import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.TargetLevel;
 import lombok.*;
 
 import java.time.Instant;
@@ -21,7 +23,8 @@ public class AdminQuestionBankSummaryResponse {
     private String question;
     private String category;
     private String targetPositions;
-    private String targetLevel;
+    private TargetLevel targetLevel;
+    private DifficultyLevel difficultyLevel;
     private String questionType;
     private Boolean hasDetail;
     private Instant createdAt;

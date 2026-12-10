@@ -93,6 +93,22 @@ public class JwtTokenProvider {
         }
     }
 
+    /**
+     * Thời điểm phát hành token (claim iat), tính bằng epoch millis.
+     * JWT lưu iat theo đơn vị giây nên giá trị trả về luôn tròn giây.
+     * Token không có iat được coi như phát hành tại thời điểm 0 (luôn "cũ").
+     */
+    public long getIssuedAtMillis(String token) {
+        Claims claims = getClaimsFromToken(token);
+        Date issuedAt = claims.getIssuedAt();
+        return issuedAt != null ? issuedAt.getTime() : 0L;
+    }
+
+    /** Thời hạn sống của access token (ms), theo cấu hình {@code jwt.access-token-expiration}. */
+    public long getAccessTokenExpirationMs() {
+        return accessTokenExpirationMs;
+    }
+
     public long getRemainingExpirationMs(String token) {
         Claims claims = getClaimsFromToken(token);
         return claims.getExpiration().getTime() - System.currentTimeMillis();

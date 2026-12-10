@@ -48,9 +48,4 @@ public class QuizAttemptAnswer {
         this.answeredAt = answeredAt != null ? answeredAt : Instant.now();
         this.isCorrect = isCorrect;
     }
-
-    public QuizAttemptAnswer(Long id, Long attemptId, Long questionId, Long selectedOptionId,
-                             Instant answeredAt, Boolean isCorrect, Boolean isMarkedForReview) {
-        this(id, attemptId, questionId, selectedOptionId, answeredAt, isCorrect);
-    }
 }

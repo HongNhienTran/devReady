@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   Save,
   Code2,
-  Check,
-  Copy,
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
@@ -21,6 +19,9 @@ import { POSITION_OPTIONS, formatPositionToVietnamese } from '@/utils/positionUt
 import { TECHNOLOGY_OPTIONS } from '@/utils/topicUtils';
 import { OPTION_LABELS } from '@/utils/quizValidationUtils';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
+import { CodeEditor } from '@/components/ui/CodeBlock';
+
+const CODE_EDITOR_LANGUAGES = SUPPORTED_CODE_LANGUAGES.map((lang) => ({ id: lang.value, label: lang.label }));
 
 interface SingleQuestionValidationError {
   field?: 'technology' | 'level' | 'targetPositions' | 'questionText' | 'options' | 'correctOption';
@@ -51,7 +52,6 @@ export const QuizQuestionDetailPage: React.FC = () => {
     isLoading?: boolean;
   } | null>(null);
   const [validationError, setValidationError] = useState<SingleQuestionValidationError | null>(null);
-  const [isCopied, setIsCopied] = useState(false);
 
   // Auto-navigate back to questions list on success after 1.5s
   useEffect(() => {
@@ -217,23 +217,6 @@ export const QuizQuestionDetailPage: React.FC = () => {
         });
     }
   }, [id, isNew, location.state]);
-
-  const lineCount = useMemo(() => {
-    if (!codeText) return 2;
-    const count = codeText.split('\n').length;
-    return Math.max(2, count);
-  }, [codeText]);
-
-  const lineNumbers = useMemo(() => {
-    return Array.from({ length: lineCount }, (_, i) => i + 1);
-  }, [lineCount]);
-
-  const handleCopyCode = () => {
-    if (!codeText) return;
-    navigator.clipboard.writeText(codeText);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 1500);
-  };
 
   const handleOptionContentChange = (index: number, content: string) => {
     setOptions((prev) => {
@@ -600,64 +583,28 @@ export const QuizQuestionDetailPage: React.FC = () => {
                   <span className="text-slate-400 font-normal text-xs">(tùy chọn)</span>
                 </label>
 
-                <div className="relative rounded-xl bg-slate-900 p-3 pt-3 text-xs font-mono overflow-hidden border border-slate-800">
-                  {/* Top Bar inside Code Snippet */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-mono text-slate-500 select-none">
-                      {lineNumbers.length} dòng
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={codeLang}
-                        onChange={(e) => setCodeLang(e.target.value)}
-                        className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-slate-300 border border-slate-700 outline-none hover:border-slate-600 focus:border-blue-500 cursor-pointer"
-                      >
-                        {SUPPORTED_CODE_LANGUAGES.map((lang) => (
-                          <option key={lang.value} value={lang.value} className="bg-slate-900 text-slate-200">
-                            {lang.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleCopyCode}
-                        className="p-1 rounded bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
-                        title="Sao chép đoạn code"
-                      >
-                        {isCopied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Code Editor with Line Numbers */}
-                  <div className="flex gap-3">
-                    <div className="select-none text-slate-600 text-right pr-2.5 font-mono text-xs leading-5 border-r border-slate-800 min-w-[20px]">
-                      {lineNumbers.map((num) => (
-                        <div key={num}>{num}</div>
-                      ))}
-                    </div>
-                    <textarea
-                      rows={Math.max(3, Math.min(10, lineNumbers.length))}
-                      value={codeText}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const parsed = parseCodeSnippet(val, codeLang);
-                        if (parsed.isJson) {
-                          setCodeLang(parsed.lang);
-                          setCodeText(parsed.code);
-                        } else {
-                          setCodeText(val);
-                        }
-                      }}
-                      placeholder="// Nhập đoạn code minh họa..."
-                      className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto placeholder:text-slate-600"
-                    />
-                  </div>
-                </div>
+                <CodeEditor
+                  value={codeText}
+                  onChange={(val) => {
+                    const parsed = parseCodeSnippet(val, codeLang);
+                    if (parsed.isJson) {
+                      setCodeLang(parsed.lang);
+                      setCodeText(parsed.code);
+                    } else {
+                      setCodeText(val);
+                    }
+                  }}
+                  language={codeLang}
+                  onChangeLanguage={setCodeLang}
+                  languages={CODE_EDITOR_LANGUAGES}
+                  placeholder="// Nhập đoạn code minh họa..."
+                  rows={3}
+                  minLines={3}
+                  minHeight={96}
+                  showLineNumbers
+                  showCopy
+                  autoGrow
+                />
               </div>
 
               {/* 4 Options Grid/Stack */}

@@ -1,256 +1,248 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { QuizHeader } from '@/components/quiz/QuizHeader';
-import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { QuizSidebar } from '@/components/quiz/QuizSidebar';
-import { quizService, QuizItem } from '@/services/quizService';
+import {
+  quizService,
+  QuizItem,
+  QuizAttemptStatusFilter,
+  QuizSortOption,
+} from '@/services/quizService';
 import { QuizFolderCard } from '@/components/quiz/QuizFolderCard';
-import { QuizModeSelectModal } from '@/components/quiz/QuizModeSelectModal';
+import { QuizFilterPanel } from '@/components/quiz/QuizFilterPanel';
 import { WrongQuizBankModal } from '@/components/quiz/WrongQuizBankModal';
-import { requestStudyFullscreen } from '@/utils/fullscreen';
-import { ChevronLeft, ChevronRight, RefreshCw, BookOpen, RotateCcw } from 'lucide-react';
+import { BookOpen, RotateCcw, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Pagination } from '@/components/ui/Pagination';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { formatPositionToVietnamese, normalizeToPositionEnum } from '@/utils/positionUtils';
+import { normalizeToPositionEnum } from '@/utils/positionUtils';
+import { sortQuizLevels } from '@/utils/quizLevelUtils';
+
+const PAGE_SIZE = 9;
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Khung xương khi đang tải danh sách đề */
+const QuizCardSkeleton: React.FC = () => (
+  <div className="rounded-3xl border-2 border-[#FEF9E7] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden motion-safe:animate-pulse">
+    <div className="h-36 sm:h-40 bg-slate-100 dark:bg-slate-800" />
+    <div className="p-5 space-y-3">
+      <div className="h-5 w-4/5 rounded bg-slate-200 dark:bg-slate-700" />
+      <div className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800" />
+      <div className="h-3 w-2/3 rounded bg-slate-100 dark:bg-slate-800" />
+    </div>
+    <div className="h-11 bg-slate-100 dark:bg-slate-800" />
+  </div>
+);
+
+/** Đọc bộ lọc khởi tạo từ URL (vd: nhảy từ trang Báo cáo phỏng vấn sang) */
+const readUrlFilters = (searchParams: URLSearchParams) => {
+  const posParam = searchParams.get('position') || searchParams.get('career') || '';
+  const topicParam = (searchParams.get('topic') || searchParams.get('tech') || '').trim();
+  const searchParam = searchParams.get('search') || '';
+  const posFromSearch = normalizeToPositionEnum(searchParam);
+  return {
+    position: normalizeToPositionEnum(posParam) || posFromSearch || '',
+    topic: topicParam,
+    search: posFromSearch ? '' : searchParam,
+  };
+};
 
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [initialUrl] = useState(() => readUrlFilters(searchParams));
 
-  const rawPosParam = searchParams.get('position') || searchParams.get('career') || '';
-  const rawTopicParam = searchParams.get('topic') || searchParams.get('tech') || '';
-  const rawSearchParam = searchParams.get('search') || '';
-
-  const posFromSearch = normalizeToPositionEnum(rawSearchParam);
-  const initialNormalizedCareer = normalizeToPositionEnum(rawPosParam) || posFromSearch;
-  const initialSearchText = posFromSearch ? '' : (rawSearchParam || '');
-
-  const [searchQuery, setSearchQuery] = useState<string>(initialSearchText);
-  const [sortBy, setSortBy] = useState<string>('NEWEST');
-  const [selectedTechs, setSelectedTechs] = useState<string[]>(rawTopicParam ? [rawTopicParam] : []);
-  const [selectedCareers, setSelectedCareers] = useState<string[]>(
-    initialNormalizedCareer ? [initialNormalizedCareer] : []
-  );
-  const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
-  const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
+  // Bộ lọc (gửi toàn bộ lên server)
+  const [searchInput, setSearchInput] = useState<string>(initialUrl.search);
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(initialUrl.search.trim());
+  const debouncedSearchRef = useRef<string>(initialUrl.search.trim());
+  const [selectedTopics, setSelectedTopics] = useState<string[]>(initialUrl.topic ? [initialUrl.topic] : []);
+  const [position, setPosition] = useState<string>(initialUrl.position);
   const [level, setLevel] = useState<string>('');
+  const [attemptStatus, setAttemptStatus] = useState<QuizAttemptStatusFilter>('ALL');
+  const [sort, setSort] = useState<QuizSortOption>('newest');
   const [currentPage, setCurrentPage] = useState<number>(1);
 
+  // Danh mục lựa chọn lấy từ DB
+  const [topicOptions, setTopicOptions] = useState<string[]>([]);
+  const [levelOptions, setLevelOptions] = useState<string[]>([]);
+
+  // Kết quả
   const [quizzes, setQuizzes] = useState<QuizItem[]>([]);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalElements, setTotalElements] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [selectedQuizForMode, setSelectedQuizForMode] = useState<QuizItem | null>(null);
-  const [isWrongBankOpen, setIsWrongBankOpen] = useState<boolean>(
-    searchParams.get('tab') === 'wrong'
-  );
+  // Đã có kết quả lần đầu: các lần tải sau giữ nguyên nội dung cũ (làm mờ) thay vì thay bằng skeleton -> không giật trang
+  const [hasLoaded, setHasLoaded] = useState<boolean>(false);
+  const [lockedHeight, setLockedHeight] = useState<number | undefined>(undefined);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState<number>(0);
 
-  const QUIZ_LEVEL_OPTIONS = [
-    { value: '', label: 'Tất cả mức độ' },
-    { value: 'BEGINNER', label: 'Cơ bản' },
-    { value: 'INTERMEDIATE', label: 'Nâng cao' },
-  ];
+  const [isWrongBankOpen, setIsWrongBankOpen] = useState<boolean>(searchParams.get('tab') === 'wrong');
 
-  const QUIZ_SORT_OPTIONS = [
-    { value: 'NEWEST', label: 'Mới nhất' },
-    { value: 'OLDEST', label: 'Cũ nhất' },
-    { value: 'TITLE_ASC', label: 'Tên đề A → Z' },
-    { value: 'TITLE_DESC', label: 'Tên đề Z → A' },
-    { value: 'DURATION_ASC', label: 'Thời gian làm ngắn nhất' },
-    { value: 'DURATION_DESC', label: 'Thời gian làm dài nhất' },
-    { value: 'QUESTIONS_DESC', label: 'Nhiều câu hỏi nhất' },
-    { value: 'QUESTIONS_ASC', label: 'Ít câu hỏi nhất' },
-  ];
-
-  // Đồng bộ lại bộ lọc mỗi khi URL query params thay đổi (ví dụ nhảy từ trang Báo cáo phỏng vấn sang)
+  // Đồng bộ lại bộ lọc khi URL query params thay đổi
   useEffect(() => {
-    const posParam = searchParams.get('position') || searchParams.get('career') || '';
-    const topicParam = searchParams.get('topic') || searchParams.get('tech') || '';
-    const searchParam = searchParams.get('search') || '';
-
-    const detectedPosInSearch = normalizeToPositionEnum(searchParam);
-    const resolvedCareer = normalizeToPositionEnum(posParam) || detectedPosInSearch;
-    const resolvedSearch = detectedPosInSearch ? '' : searchParam;
-
-    setSelectedCareers(resolvedCareer ? [resolvedCareer] : []);
-    setSearchQuery(resolvedSearch);
-    if (topicParam) {
-      setSelectedTechs([topicParam]);
-    }
+    const next = readUrlFilters(searchParams);
+    setPosition(next.position);
+    setSearchInput(next.search);
+    setDebouncedSearch(next.search.trim());
+    debouncedSearchRef.current = next.search.trim();
+    if (next.topic) setSelectedTopics([next.topic]);
     setCurrentPage(1);
   }, [searchParams]);
 
-  // Nạp danh mục kỹ năng (topics) thực tế từ Database của Quiz
+  // Nạp danh mục topic & level thực tế (chỉ quiz đang hoạt động)
   useEffect(() => {
-    quizService.getTopics()
-      .then((topics) => {
-        if (topics && topics.length > 0) {
-          setFilterTechOptions(topics);
-          const urlTopic = searchParams.get('topic') || searchParams.get('tech') || '';
-          if (urlTopic) {
-            const matched = topics.find((t) => t.toLowerCase() === urlTopic.trim().toLowerCase());
-            if (matched) {
-              setSelectedTechs([matched]);
-            } else {
-              setSelectedTechs([]);
-              setSearchQuery((prev) => prev || urlTopic.trim());
-            }
+    let cancelled = false;
+    Promise.all([quizService.getTopics(), quizService.getLevels()]).then(([topics, levels]) => {
+      if (cancelled) return;
+      setTopicOptions([...topics].sort((a, b) => a.localeCompare(b, 'vi')));
+      setLevelOptions(sortQuizLevels(levels));
+      // Chuẩn hóa topic từ URL về đúng tên trong DB; nếu không có thì chuyển thành từ khóa tìm kiếm
+      const urlTopic = readUrlFilters(searchParams).topic;
+      if (urlTopic && topics.length > 0) {
+        const matched = topics.find((t) => t.toLowerCase() === urlTopic.toLowerCase());
+        if (matched) {
+          setSelectedTopics([matched]);
+        } else {
+          setSelectedTopics([]);
+          if (!debouncedSearchRef.current) {
+            debouncedSearchRef.current = urlTopic;
+            setSearchInput(urlTopic);
+            setDebouncedSearch(urlTopic);
           }
         }
-      })
-      .catch((err) => {
-        console.warn('>>> Không thể nạp topics của Quiz từ DB:', err);
-      });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
 
-  // Lấy danh sách đề thi Quiz thực tế từ Database
+  // Debounce ô tìm kiếm ~300ms; khi từ khóa thực sự đổi thì về trang 1
   useEffect(() => {
-    setIsLoading(true);
-    quizService.getQuizzes({
-      page: currentPage - 1,
-      size: 50,
-    })
-      .then((res) => {
-        const list = res.content || [];
-        setQuizzes(list);
-        setTotalPages(Math.max(1, res.totalPages || 1));
+    const handle = window.setTimeout(() => {
+      const next = searchInput.trim();
+      if (next !== debouncedSearchRef.current) {
+        debouncedSearchRef.current = next;
+        setDebouncedSearch(next);
+        setCurrentPage(1);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
 
-        // Hợp nhất các topic & targetPosition thực tế từ các đề thi đang có trong DB
-        const quizTopics = Array.from(new Set(list.map((q) => q.topic).filter(Boolean))) as string[];
-        if (quizTopics.length > 0) {
-          setFilterTechOptions((prev) => Array.from(new Set([...prev, ...quizTopics])).sort());
-        }
-        const quizPositions = Array.from(
-          new Set(list.map((q) => normalizeToPositionEnum(q.targetPosition)).filter(Boolean))
-        );
-        if (quizPositions.length > 0) {
-          setFilterCareerOptions(quizPositions);
-        }
+  // Lấy danh sách đề từ server với toàn bộ tham số lọc/sắp xếp/phân trang
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    quizService
+      .getQuizzes({
+        search: debouncedSearch,
+        topic: selectedTopics,
+        targetPosition: position ? [position] : [],
+        level,
+        attemptStatus,
+        sort,
+        page: currentPage - 1,
+        size: PAGE_SIZE,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setQuizzes(res.content || []);
+        setTotalPages(Math.max(1, res.totalPages || 1));
+        setTotalElements(res.totalElements || 0);
       })
       .catch((err) => {
+        if (cancelled) return;
         console.warn('>>> Không thể nạp danh sách Quiz từ DB:', err);
+        setQuizzes([]);
+        setError('Không thể tải danh sách bài trắc nghiệm. Vui lòng thử lại.');
       })
       .finally(() => {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          setHasLoaded(true);
+        }
       });
-  }, [currentPage]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, selectedTopics, position, level, attemptStatus, sort, currentPage, reloadKey]);
 
-  const handleStartQuiz = (quizId: number | string, mode: 'EXAM' | 'PRACTICE') => {
-    navigate(`/quizzes/${quizId}/take?mode=${mode}`);
+  // Khóa chiều cao vùng kết quả trong lúc tải lại để trang không co/giãn làm nhảy vị trí cuộn
+  useLayoutEffect(() => {
+    if (isLoading && hasLoaded && resultsRef.current) {
+      setLockedHeight(resultsRef.current.offsetHeight);
+    } else if (!isLoading) {
+      setLockedHeight(undefined);
+    }
+  }, [isLoading, hasLoaded]);
+
+  const isRefreshing = isLoading && hasLoaded;
+
+  // Chuyển trang: chỉ đưa đầu danh sách vào khung nhìn khi nó đã bị cuộn khuất phía trên
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    const top = listTopRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      listTopRef.current?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
   };
 
-  // Lọc và sắp xếp danh sách đề thi trắc nghiệm
-  const filteredQuizzes = useMemo(() => {
-    let result = [...quizzes];
+  const activeSecondaryCount =
+    (position ? 1 : 0) + (level ? 1 : 0) + (attemptStatus !== 'ALL' ? 1 : 0) + selectedTopics.length;
+  const hasActiveFilters = activeSecondaryCount > 0 || searchInput.trim() !== '' || sort !== 'newest';
 
-    // 1. Tìm kiếm theo từ khóa
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (quiz) =>
-          quiz.title.toLowerCase().includes(q) ||
-          (quiz.topic || '').toLowerCase().includes(q)
-      );
-    }
+  const resetFilters = useCallback(() => {
+    setSearchInput('');
+    setDebouncedSearch('');
+    debouncedSearchRef.current = '';
+    setSelectedTopics([]);
+    setPosition('');
+    setLevel('');
+    setAttemptStatus('ALL');
+    setSort('newest');
+    setCurrentPage(1);
+  }, []);
 
-    // 2. Lọc theo kỹ năng công nghệ
-    if (selectedTechs.length > 0) {
-      result = result.filter((quiz) =>
-        selectedTechs.some(
-          (tech) =>
-            (quiz.topic || '').toLowerCase().includes(tech.toLowerCase()) ||
-            quiz.title.toLowerCase().includes(tech.toLowerCase())
-        )
-      );
-    }
-
-    // 3. Lọc theo nghề nghiệp
-    if (selectedCareers.length > 0 && selectedCareers[0] && selectedCareers[0] !== 'ALL') {
-      result = result.filter((quiz) =>
-        selectedCareers.some(
-          (career) => {
-            if (!career || career === 'ALL') return true;
-            const cLower = career.toLowerCase();
-            const targetPos = (quiz.targetPosition || '').toLowerCase();
-            const titleLower = quiz.title.toLowerCase();
-            const topicLower = (quiz.topic || '').toLowerCase();
-            const viLabel = formatPositionToVietnamese(career).toLowerCase();
-            const keyword = career.replace(/_DEVELOPER|_ENGINEER/i, '').toLowerCase();
-            return (
-              targetPos === cLower ||
-              targetPos.includes(cLower) ||
-              titleLower.includes(cLower) ||
-              topicLower.includes(cLower) ||
-              titleLower.includes(viLabel) ||
-              topicLower.includes(viLabel) ||
-              (keyword ? titleLower.includes(keyword) || topicLower.includes(keyword) : false)
-            );
-          }
-        )
-      );
-    }
-
-    // 4. Lọc theo level
-    if (level) {
-      result = result.filter((quiz) => (quiz.level || '').toUpperCase() === level.toUpperCase());
-    }
-
-    // 5. Sắp xếp theo lựa chọn
-    if (sortBy === 'TITLE_ASC') {
-      result.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
-    } else if (sortBy === 'TITLE_DESC') {
-      result.sort((a, b) => b.title.localeCompare(a.title, 'vi'));
-    } else if (sortBy === 'DURATION_ASC') {
-      result.sort((a, b) => (a.durationMinutes || 0) - (b.durationMinutes || 0));
-    } else if (sortBy === 'DURATION_DESC') {
-      result.sort((a, b) => (b.durationMinutes || 0) - (a.durationMinutes || 0));
-    } else if (sortBy === 'QUESTIONS_DESC') {
-      result.sort((a, b) => (b.totalQuestions || 0) - (a.totalQuestions || 0));
-    } else if (sortBy === 'QUESTIONS_ASC') {
-      result.sort((a, b) => (a.totalQuestions || 0) - (b.totalQuestions || 0));
-    } else if (sortBy === 'OLDEST') {
-      result.sort((a, b) => new Date(a.createdAt || '').getTime() - new Date(b.createdAt || '').getTime());
-    } else {
-      // NEWEST
-      result.sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime());
-    }
-
-    return result;
-  }, [quizzes, searchQuery, selectedTechs, selectedCareers, level, sortBy]);
+  // Mọi thay đổi filter/sort đều đưa về trang 1
+  const withPageReset = <T,>(setter: (value: T) => void) => (value: T) => {
+    setter(value);
+    setCurrentPage(1);
+  };
 
   return (
-    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-[1600px] w-full mx-auto px-0 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8 pb-[calc(16px+env(safe-area-inset-bottom))]">
       {/* 1. Header Banner */}
       <QuizHeader />
 
       {/* 2. Main 2-Column Grid: Left Sidebar (Filters + History) & Right Content (Quiz Cards) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* Left Column: Bộ lọc tìm kiếm & Lịch sử thi (Sidebar) */}
-        <div className="lg:col-span-4 xl:col-span-3 space-y-6 sticky top-20">
+        <div className="lg:col-span-4 xl:col-span-3 space-y-6 lg:sticky lg:top-20">
           {/* Bộ lọc tìm kiếm */}
-          <FlashcardFilterBar
-            layout="vertical"
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder="Tìm kiếm bài trắc nghiệm..."
-            selectedTechs={selectedTechs}
-            onTechsChange={setSelectedTechs}
-            selectedCareers={selectedCareers}
-            onCareersChange={setSelectedCareers}
+          <QuizFilterPanel
+            searchInput={searchInput}
+            onSearchInputChange={setSearchInput}
+            sort={sort}
+            onSortChange={withPageReset(setSort)}
+            position={position}
+            onPositionChange={withPageReset(setPosition)}
             level={level}
-            onLevelChange={setLevel}
-            levelLabel="Mức độ câu hỏi"
-            levelOptions={QUIZ_LEVEL_OPTIONS}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            techOptions={filterTechOptions}
-            careerOptions={filterCareerOptions}
-            sortOptions={QUIZ_SORT_OPTIONS}
-            onReset={() => {
-              setSearchQuery('');
-              setSelectedTechs([]);
-              setSelectedCareers([]);
-              setLevel('');
-              setSortBy('NEWEST');
-            }}
+            onLevelChange={withPageReset(setLevel)}
+            levelOptions={levelOptions}
+            attemptStatus={attemptStatus}
+            onAttemptStatusChange={withPageReset(setAttemptStatus)}
+            selectedTopics={selectedTopics}
+            onTopicsChange={withPageReset(setSelectedTopics)}
+            topicOptions={topicOptions}
+            activeSecondaryCount={activeSecondaryCount}
+            hasActiveFilters={hasActiveFilters}
+            onReset={resetFilters}
           />
 
           {/* Lịch sử làm bài thi gần đây */}
@@ -258,115 +250,100 @@ export const QuizzesPage: React.FC = () => {
         </div>
 
         {/* Right Column: Quiz Cards Grid */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+        <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-6 lg:min-h-[calc(100dvh-6rem)]">
+          <div ref={listTopRef} className="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
+            <h3 className="min-w-0 text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Danh sách bài trắc nghiệm
             </h3>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <button
                 type="button"
                 onClick={() => setIsWrongBankOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Ôn lại câu đã sai
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Ôn câu sai
               </button>
-              <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-                {isLoading ? 'Đang tải...' : `Hiển thị ${filteredQuizzes.length} đề thi`}
+              <span
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 tabular-nums"
+                aria-live="polite"
+              >
+                {isRefreshing && (
+                  <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin text-brand-600" aria-hidden="true" />
+                )}
+                {!hasLoaded ? 'Đang tải...' : error ? '' : `${totalElements} đề thi phù hợp`}
               </span>
             </div>
           </div>
-          {isLoading ? (
-            <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-              <RefreshCw className="w-8 h-8 text-brand-600 animate-spin mx-auto mb-3" />
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                Đang tải danh sách bài trắc nghiệm từ hệ thống...
-              </p>
+          <div
+            ref={resultsRef}
+            aria-busy={isLoading}
+            style={lockedHeight !== undefined ? { minHeight: lockedHeight } : undefined}
+            className={`space-y-6 transition-opacity duration-150 ${isRefreshing ? 'opacity-60 pointer-events-none' : ''}`}
+          >
+          {isLoading && !hasLoaded ? (
+            <div role="status" aria-label="Đang tải danh sách bài trắc nghiệm" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <QuizCardSkeleton key={i} />
+              ))}
             </div>
-          ) : filteredQuizzes.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-              <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+          ) : error ? (
+            <div role="alert" className="p-6 sm:p-12 text-center rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30 shadow-sm">
+              <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto mb-3" aria-hidden="true" />
+              <p className="text-sm font-semibold text-rose-700 dark:text-rose-300 mb-4">{error}</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 text-sm font-bold rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                Thử lại
+              </button>
+            </div>
+          ) : quizzes.length === 0 ? (
+            <div className="p-6 sm:p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" aria-hidden="true" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                 Không tìm thấy bài trắc nghiệm nào
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc công nghệ.
+                Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc.
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedTechs([]);
-                  setSelectedCareers([]);
-                  setLevel('');
-                }}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
-              >
-                Đặt lại bộ lọc
-              </button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="min-h-[44px] px-4 py-2 text-sm font-bold rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition cursor-pointer"
+                >
+                  Đặt lại bộ lọc
+                </button>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredQuizzes.map((quiz) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {quizzes.map((quiz) => (
                 <QuizFolderCard
                   key={quiz.id}
                   quiz={quiz}
-                  onSelect={(selected) => setSelectedQuizForMode(selected)}
+                  onSelect={(selected) => navigate(`/quizzes/${selected.id}`)}
                 />
               ))}
             </div>
           )}
 
+          </div>
+
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-6">
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`w-8 h-8 rounded-lg font-bold text-xs cursor-pointer transition ${
-                    currentPage === pageNum
-                      ? 'bg-brand-600 text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+          {!error && (
+          <Pagination
+            className="pt-4 sm:pt-6"
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
           )}
         </div>
       </div>
-
-      {/* Modal Chọn Chế Độ Làm Bài (Làm 1 câu / Làm cả bài thi) */}
-      <QuizModeSelectModal
-        isOpen={Boolean(selectedQuizForMode)}
-        quiz={selectedQuizForMode}
-        onClose={() => setSelectedQuizForMode(null)}
-        onSelectMode={(quizId, mode) => {
-          setSelectedQuizForMode(null);
-          void requestStudyFullscreen();
-          handleStartQuiz(quizId, mode);
-        }}
-      />
 
       <WrongQuizBankModal
         isOpen={isWrongBankOpen}

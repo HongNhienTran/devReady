@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { candidateService } from '@/services/candidateService';
 import { resumeService, CvItem } from '@/services/resumeService';
 import { interviewService } from '@/services/interviewService';
+import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import {
   Position,
@@ -126,6 +127,18 @@ export const ProfilePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [securitySuccess, setSecuritySuccess] = useState<string | null>(null);
   const [securityError, setSecurityError] = useState<string | null>(null);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const passwordTimerRef = useRef<number | null>(null);
+
+  // Dọn timer chuyển trang sau khi đổi mật khẩu nếu component bị unmount trước đó
+  useEffect(() => {
+    return () => {
+      if (passwordTimerRef.current !== null) {
+        window.clearTimeout(passwordTimerRef.current);
+        passwordTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // ================= FETCH PROFILE =================
   useEffect(() => {
@@ -397,18 +410,19 @@ export const ProfilePage: React.FC = () => {
   };
 
   // ================= SECURITY HANDLERS =================
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUpdatingPassword) return;
     setSecuritySuccess(null);
     setSecurityError(null);
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
       setSecurityError('Vui lòng điền đầy đủ thông tin mật khẩu.');
       return;
     }
 
-    if (newPassword.length < 8) {
-      setSecurityError('Mật khẩu mới phải có tối thiểu 8 ký tự.');
+    if (newPassword.length < 6 || newPassword.length > 50) {
+      setSecurityError('Mật khẩu mới phải từ 6 đến 50 ký tự.');
       return;
     }
 
@@ -417,11 +431,30 @@ export const ProfilePage: React.FC = () => {
       return;
     }
 
-    setSecuritySuccess('Đổi mật khẩu thành công! Hãy dùng mật khẩu mới cho lần đăng nhập sau.');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setTimeout(() => setSecuritySuccess(null), 4000);
+    setIsUpdatingPassword(true);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      setSecuritySuccess('Đổi mật khẩu thành công! Đang chuyển về trang đăng nhập...');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      // Backend đã vô hiệu hóa mọi token (kể cả phiên hiện tại) nên cần đăng nhập lại bằng mật khẩu mới.
+      // Giữ trạng thái "đang xử lý" cho tới khi chuyển trang để tránh gửi lại form.
+      if (passwordTimerRef.current !== null) {
+        window.clearTimeout(passwordTimerRef.current);
+      }
+      passwordTimerRef.current = window.setTimeout(() => {
+        passwordTimerRef.current = null;
+        // Backend đã thu hồi token khi đổi mật khẩu, không cần gọi /auth/logout nữa
+        logout(true);
+        navigate('/login');
+      }, 1500);
+    } catch (err: any) {
+      setSecurityError(
+        err?.message || err?.response?.data?.message || 'Không thể đổi mật khẩu lúc này.'
+      );
+      setIsUpdatingPassword(false);
+    }
   };
 
   const handleLogout = () => {
@@ -538,6 +571,7 @@ export const ProfilePage: React.FC = () => {
               confirmPassword={confirmPassword}
               setConfirmPassword={setConfirmPassword}
               onUpdatePassword={handleUpdatePassword}
+              isUpdatingPassword={isUpdatingPassword}
               securitySuccess={securitySuccess}
               securityError={securityError}
             />

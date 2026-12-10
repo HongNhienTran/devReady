@@ -6,8 +6,6 @@ import {
   Code2,
   HelpCircle,
   Search,
-  Copy,
-  Check,
   Plus,
   AlertCircle,
 } from 'lucide-react';
@@ -18,6 +16,9 @@ import {
   SUPPORTED_CODE_LANGUAGES,
 } from '@/utils/codeSnippetUtils';
 import { validateQuizQuestion, OPTION_LABELS, QuestionValidationResult } from '@/utils/quizValidationUtils';
+import { CodeEditor } from '@/components/ui/CodeBlock';
+
+const CODE_EDITOR_LANGUAGES = SUPPORTED_CODE_LANGUAGES.map((lang) => ({ id: lang.value, label: lang.label }));
 
 interface QuizSetEditorTabProps {
   questions: QuizQuestionDetailItem[];
@@ -76,7 +77,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
     }
   };
 
-  const [isCopied, setIsCopied] = useState<boolean>(false);
 
   const activeItemRef = useRef<HTMLDivElement | null>(null);
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -205,14 +205,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
 
   const activeLang = selectedLanguage || currentSnippet.lang;
 
-  // Sao chép code ví dụ
-  const handleCopyCode = () => {
-    if (!currentSnippet.code) return;
-    navigator.clipboard.writeText(currentSnippet.code);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 1500);
-  };
-
   const handleCodeChange = (text: string) => {
     if (!text.trim()) {
       handleCodeSnippetChange(safeIndex, '');
@@ -232,17 +224,6 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
       handleCodeSnippetChange(safeIndex, serializeCodeSnippet(currentSnippet.code, newLang));
     }
   };
-
-  // Tính số dòng code snippet để render số thứ tự dòng 1, 2...
-  const lineCount = useMemo(() => {
-    if (!currentSnippet.code) return 2;
-    const count = currentSnippet.code.split('\n').length;
-    return Math.max(2, count);
-  }, [currentSnippet.code]);
-
-  const lineNumbers = useMemo(() => {
-    return Array.from({ length: lineCount }, (_, i) => i + 1);
-  }, [lineCount]);
 
   // Danh sách câu hỏi lọc theo từ khóa tìm kiếm
   const filteredQuestions = useMemo(() => {
@@ -443,56 +424,20 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
               <span className="text-slate-400 font-normal text-xs">(tùy chọn)</span>
             </label>
 
-            <div className="relative rounded-xl bg-slate-900 p-3 pt-3 text-xs font-mono overflow-hidden">
-              {/* Badges in top-right */}
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-mono text-slate-500 select-none">
-                  {lineNumbers.length} dòng
-                </span>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={activeLang}
-                    onChange={(e) => handleLanguageChange(e.target.value)}
-                    className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-slate-300 border border-slate-700 outline-none hover:border-slate-600 focus:border-blue-500 cursor-pointer"
-                  >
-                    {SUPPORTED_CODE_LANGUAGES.map((lang) => (
-                      <option key={lang.value} value={lang.value} className="bg-slate-900 text-slate-200">
-                        {lang.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    className="p-1 rounded bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
-                    title="Sao chép đoạn code"
-                  >
-                    {isCopied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Code Editor with Line Numbers */}
-              <div className="flex gap-3">
-                <div className="select-none text-slate-600 text-right pr-2.5 font-mono text-xs leading-5 border-r border-slate-800 min-w-[20px]">
-                  {lineNumbers.map((num) => (
-                    <div key={num}>{num}</div>
-                  ))}
-                </div>
-                <textarea
-                  rows={Math.max(2, Math.min(8, lineNumbers.length))}
-                  ref={autoResizeTextarea}
-                  value={currentSnippet.code}
-                  onChange={(e) => handleCodeChange(e.target.value)}
-                  placeholder="// Nhập đoạn code minh họa..."
-                  className="flex-1 bg-transparent text-emerald-300 font-mono text-xs outline-none resize-none leading-5 overflow-y-auto placeholder:text-slate-600"
-                />
-              </div>
-            </div>
+            <CodeEditor
+              value={currentSnippet.code}
+              onChange={handleCodeChange}
+              language={activeLang}
+              onChangeLanguage={handleLanguageChange}
+              languages={CODE_EDITOR_LANGUAGES}
+              placeholder="// Nhập đoạn code minh họa..."
+              rows={2}
+              minLines={2}
+              minHeight={72}
+              showLineNumbers
+              showCopy
+              autoGrow
+            />
           </div>
 
           {/* 3. 4 Options Grid/Stack */}

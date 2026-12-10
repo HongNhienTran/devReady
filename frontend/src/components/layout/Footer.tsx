@@ -121,10 +121,10 @@ export const Footer: React.FC = () => {
             <Link to="/contact" className="hover:text-brand-600 dark:hover:text-white transition-colors">
               Giới thiệu & Liên hệ
             </Link>
-            <Link to="/contact" className="hover:text-brand-600 dark:hover:text-white transition-colors">
+            <Link to="/terms" className="hover:text-brand-600 dark:hover:text-white transition-colors">
               Điều khoản
             </Link>
-            <Link to="/contact" className="hover:text-brand-600 dark:hover:text-white transition-colors">
+            <Link to="/privacy" className="hover:text-brand-600 dark:hover:text-white transition-colors">
               Bảo mật
             </Link>
           </div>

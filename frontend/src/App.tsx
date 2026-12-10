@@ -18,11 +18,15 @@ import { ResumePage } from '@/pages/ResumePage';
 import { ResumeReportPage } from '@/pages/ResumeReportPage';
 import { ResumeEditorPage } from '@/pages/ResumeEditorPage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
+import { FlashcardDetailPage } from '@/pages/FlashcardDetailPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
 import { QuizTakePage } from '@/pages/QuizTakePage';
+import { QuizDetailPage } from '@/pages/QuizDetailPage';
 import { QuizResultPage } from '@/pages/QuizResultPage';
 import { ContactPage } from '@/pages/ContactPage';
+import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage';
+import { TermsOfServicePage } from '@/pages/TermsOfServicePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useAuthStore } from '@/store/authStore';
 
@@ -55,6 +59,8 @@ export const App: React.FC = () => {
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="about" element={<ContactPage />} />
+          <Route path="privacy" element={<PrivacyPolicyPage />} />
+          <Route path="terms" element={<TermsOfServicePage />} />
 
           {/* Protected Routes (Yêu cầu đăng nhập) */}
           <Route element={<ProtectedRoute />}>
@@ -74,8 +80,10 @@ export const App: React.FC = () => {
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
+            <Route path="flashcards/:id" element={<FlashcardDetailPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
+            <Route path="quizzes/:id" element={<QuizDetailPage />} />
             <Route path="quizzes/:id/take" element={<QuizTakePage />} />
             <Route path="quizzes/attempts/:attemptId/result" element={<QuizResultPage />} />
             <Route path="admin" element={<DashboardPage />} />

@@ -7,6 +7,8 @@ import com.devready.admin.dto.response.AdminFlashcardResponse;
 import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import com.devready.admin.dto.response.FlashcardImportResponse;
+import com.devready.admin.dto.response.QuizImportResponse;
+import com.devready.admin.service.AdminQuizImportService;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
 import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
@@ -31,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminLearningController {
 
     private final AdminLearningService adminLearningService;
+    private final AdminQuizImportService adminQuizImportService;
 
     @PostMapping(value = "/flashcard-sets/import", consumes = "multipart/form-data")
     @Operation(summary = "Import nhiều bộ flashcard từ file Excel")
@@ -143,6 +146,12 @@ public class AdminLearningController {
     // ==========================================
     // 3. Quizzes & Question Bank Management
     // ==========================================
+
+    @PostMapping(value = "/quizzes/import", consumes = "multipart/form-data")
+    @Operation(summary = "Import nhiều bộ quiz (kèm câu hỏi và đáp án) từ file Excel, mỗi dòng là một đáp án")
+    public ResponseEntity<ApiResponse<QuizImportResponse>> importQuizzes(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.ok(adminQuizImportService.importQuizzes(file), "Import quiz thành công"));
+    }
 
     @GetMapping("/quizzes")
     @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang, tìm kiếm và bộ lọc tại Backend")

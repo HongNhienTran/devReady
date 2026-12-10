@@ -93,6 +93,16 @@ public class InterviewController {
         return ResponseEntity.ok(ApiResponse.ok(response, "Khởi tạo phiên phỏng vấn thành công"));
     }
 
+    @PostMapping("/{id}/replay")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Phỏng vấn lại phiên cũ với đúng bộ câu hỏi, kết quả lưu thành phiên mới")
+    public ResponseEntity<ApiResponse<InterviewSessionResponse>> replayInterviewSession(
+            @PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        InterviewSessionResponse response = interviewService.replayInterviewSession(currentUserId, sessionId);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Khởi tạo phiên phỏng vấn lại thành công"));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy thông tin chi tiết phiên phỏng vấn, trạng thái FSM hiện tại và danh sách câu hỏi")
@@ -142,6 +152,15 @@ public class InterviewController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         InterviewReportResponse response = interviewService.finishInterview(currentUserId, sessionId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Hoàn tất phiên phỏng vấn và xuất báo cáo STAR thành công"));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Hủy phiên phỏng vấn đang dở: không lưu điểm, không tạo báo cáo và đóng luồng SSE")
+    public ResponseEntity<ApiResponse<Void>> cancelInterview(@PathVariable("id") UUID sessionId) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        interviewService.cancelInterview(currentUserId, sessionId);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã hủy phiên phỏng vấn"));
     }
 
     @GetMapping("/{id}/report")

@@ -5,11 +5,11 @@ import {
   HelpCircle,
   CheckCircle2,
   Clock,
-  Code2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { QuizQuestionDetailItem } from '@/types';
 import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 
 interface QuizSetPreviewTabProps {
   title?: string;
@@ -125,17 +125,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
             </h4>
 
             {currentSnippet.code && (
-              <div className="rounded-2xl bg-slate-900 overflow-hidden border border-slate-800">
-                <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/80 border-b border-slate-800">
-                  <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Code2 className="w-3 h-3 text-blue-400" />
-                    {currentSnippet.lang}
-                  </span>
-                </div>
-                <pre className="p-4 text-emerald-300 font-mono text-xs overflow-x-auto leading-relaxed">
-                  <code>{currentSnippet.code}</code>
-                </pre>
-              </div>
+              <CodeBlock code={currentSnippet.code} language={currentSnippet.lang} highlight />
             )}
           </div>
 

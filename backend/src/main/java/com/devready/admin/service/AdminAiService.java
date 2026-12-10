@@ -12,5 +12,6 @@ public interface AdminAiService {
 
     List<AdminQuestionDuplicateResponse> checkDuplicateQuestions(String questionText);
 
-    AdminAiQuestionDraftResponse generateQuestionDraft(String position, String level, String questionType, String topicHint);
+    AdminAiQuestionDraftResponse generateQuestionDraft(String position, String targetLevel, String difficultyLevel,
+            String questionType, String topicHint);
 }

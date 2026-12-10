@@ -341,6 +341,21 @@ public class AtsEvaluationService {
         return title;
     }
 
+    /**
+     * Quy tắc ngôn ngữ đầu ra: kết quả thẩm định luôn bằng tiếng Việt, kể cả khi CV viết bằng tiếng Anh.
+     * Nếu thiếu quy tắc này, LLM có xu hướng trả lời theo ngôn ngữ của CV.
+     */
+    private static final String OUTPUT_LANGUAGE_RULE = """
+
+                QUY TẮC NGÔN NGỮ ĐẦU RA (BẮT BUỘC, ƯU TIÊN CAO NHẤT):
+                - TOÀN BỘ nội dung nhận xét PHẢI viết bằng TIẾNG VIỆT có dấu, KỂ CẢ KHI CV được viết bằng tiếng Anh.
+                  Áp dụng cho: strengths, weaknesses, suggestions, matchedSoftSkills, missingSoftSkills và phần "Feedback" trong bulletPointRewrites.
+                - Giữ nguyên tên công nghệ/thuật ngữ kỹ thuật bằng tiếng Anh (Java, Spring Boot, REST API, CI/CD, Docker...) trong matchedSkills, missingSkills và trong câu nhận xét.
+                - Trong bulletPointRewrites: phần "Before" trích NGUYÊN VĂN câu gốc trong CV; phần "After (Google XYZ)" viết cùng ngôn ngữ với CV
+                  (CV tiếng Anh thì câu viết lại bằng tiếng Anh để ứng viên dán thẳng vào CV); phần "Location" và "Feedback" viết bằng tiếng Việt.
+                - Giữ nguyên các khóa JSON và các giá trị enum matchLevel (HIGH/MEDIUM/LOW), cũng như các nhãn "Location:", "Before:", "Feedback:", "After (Google XYZ):".
+                """;
+
     private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription, boolean hasUserJd, String suggestedJob) {
         boolean isEnglishCv = isEnglishText(sanitizedText);
 
@@ -387,7 +402,7 @@ public class AtsEvaluationService {
                     "Location: Mục Dự án: ... | Before: '...' | Feedback: '...' | After (Google XYZ): '...'"
                   ]
                 }
-                """;
+                """ + OUTPUT_LANGUAGE_RULE;
 
             String userPrompt = """
                 THÔNG TIN ĐỐI SOÁT THEO CÔNG VIỆC (CÓ JD):
@@ -459,7 +474,7 @@ public class AtsEvaluationService {
                     "Location: Mục Dự án: ... | Before: '...' | Feedback: '...' | After (Google XYZ): '...'"
                   ]
                 }
-                """;
+                """ + OUTPUT_LANGUAGE_RULE;
 
             String userPrompt = """
                 THÔNG TIN ĐÁNH GIÁ (KHÔNG CÓ JD - ĐÁNH GIÁ CHẤT LƯỢNG VIẾT CV TỔNG QUAN):

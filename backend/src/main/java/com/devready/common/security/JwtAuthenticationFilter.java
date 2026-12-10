@@ -48,6 +48,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
 
+                // Token phát hành trước lần đổi mật khẩu gần nhất bị coi là đã thu hồi
+                Long invalidatedBefore = tokenBlacklistService.getTokensInvalidatedBefore(userId);
+                if (invalidatedBefore != null && tokenProvider.getIssuedAtMillis(jwt) < invalidatedBefore) {
+                    log.warn("Attempted use of token issued before password change by user: {}", userId);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 String email = tokenProvider.getEmailFromToken(jwt);
                 Role role = tokenProvider.getRoleFromToken(jwt);
 
