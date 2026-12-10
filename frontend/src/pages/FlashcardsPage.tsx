@@ -298,7 +298,7 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   const handleStudy = (setId: FlashcardId) => {
-    navigate(`/flashcards/${setId}/study`);
+    navigate(`/flashcards/${setId}`);
   };
 
   return (

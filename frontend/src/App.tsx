@@ -18,6 +18,7 @@ import { ResumePage } from '@/pages/ResumePage';
 import { ResumeReportPage } from '@/pages/ResumeReportPage';
 import { ResumeEditorPage } from '@/pages/ResumeEditorPage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
+import { FlashcardDetailPage } from '@/pages/FlashcardDetailPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
 import { QuizzesPage } from '@/pages/QuizzesPage';
 import { QuizTakePage } from '@/pages/QuizTakePage';
@@ -79,6 +80,7 @@ export const App: React.FC = () => {
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
+            <Route path="flashcards/:id" element={<FlashcardDetailPage />} />
             <Route path="flashcards/:id/study" element={<FlashcardStudyPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
             <Route path="quizzes/:id" element={<QuizDetailPage />} />
