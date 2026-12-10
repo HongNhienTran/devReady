@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   ChevronDown,
@@ -7,19 +8,41 @@ import {
   HelpCircle,
   ListChecks,
   MessageSquare,
+  Sparkles,
+  RotateCcw,
+  Loader2,
 } from 'lucide-react';
 import { InterviewQuestion } from '@/types';
+import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from '../FormattedInterviewContent';
 
+interface StarRewriteData {
+  improvedAnswer: string;
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+  keyImprovements: string[];
+}
+
 interface InterviewQuestionsTranscriptProps {
+  sessionId?: string;
+  position?: string;
+  level?: string;
   questions?: InterviewQuestion[];
 }
 
 export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscriptProps> = ({
+  sessionId,
+  position,
+  level,
   questions = [],
 }) => {
+  const navigate = useNavigate();
   // Mặc định ẩn toàn bộ phần chi tiết để giữ bố cục trang báo cáo gọn gàng
   const [isSectionOpen, setIsSectionOpen] = useState<boolean>(false);
+  const [starRewrites, setStarRewrites] = useState<Record<string, StarRewriteData>>({});
+  const [rewritingId, setRewritingId] = useState<string | null>(null);
 
   const [expandedId, setExpandedId] = useState<string | null>(
     questions && questions.length > 0 ? questions[0].id : null
@@ -33,6 +56,29 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const handleRewriteStar = async (questionId: string) => {
+    if (!sessionId || starRewrites[questionId]) return;
+    setRewritingId(questionId);
+    try {
+      const res = await interviewService.rewriteAnswerWithStar(sessionId, questionId);
+      setStarRewrites((prev) => ({ ...prev, [questionId]: res }));
+    } catch {
+      // Ignore silently
+    } finally {
+      setRewritingId(null);
+    }
+  };
+
+  const handlePracticeQuestion = (q: InterviewQuestion) => {
+    navigate('/interview', {
+      state: {
+        position: position || '',
+        level: level || '',
+        jobDescription: `Tập trung phỏng vấn lại chủ đề: ${q.category || 'Chuyên môn'}.\nCâu hỏi cần luyện tập: ${q.content}`,
+      },
+    });
   };
 
   const getScoreBadgeClass = (score: number) => {
@@ -234,6 +280,68 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                                 <FormattedInterviewContent content={sampleAnswerText} />
                               </div>
                             </div>
+                          </div>
+
+                          {/* AI STAR Rewrite & Practice Again Actions */}
+                          <div className="pt-2 space-y-3">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {sessionId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRewriteStar(q.id)}
+                                  disabled={rewritingId === q.id}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-colors disabled:opacity-60"
+                                >
+                                  {rewritingId === q.id ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                  )}
+                                  {starRewrites[q.id]
+                                    ? 'Đã tạo gợi ý nâng cấp STAR'
+                                    : 'AI Gợi ý trả lời chuẩn STAR'}
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handlePracticeQuestion(q)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Luyện lại chủ đề này với AI
+                              </button>
+                            </div>
+
+                            {starRewrites[q.id] && (
+                              <div className="p-4 sm:p-5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+                                <div className="flex items-center gap-2 text-indigo-900 dark:text-indigo-200 font-extrabold text-xs uppercase tracking-wider">
+                                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                                  <span>Phiên bản nâng cấp theo chuẩn STAR</span>
+                                </div>
+                                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+                                  {starRewrites[q.id].improvedAnswer}
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
+                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">S (Situation): </span>
+                                    {starRewrites[q.id].situation}
+                                  </div>
+                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
+                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">T (Task): </span>
+                                    {starRewrites[q.id].task}
+                                  </div>
+                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
+                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">A (Action): </span>
+                                    {starRewrites[q.id].action}
+                                  </div>
+                                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 p-2.5 border border-indigo-100 dark:border-indigo-900">
+                                    <span className="font-bold text-indigo-700 dark:text-indigo-300">R (Result): </span>
+                                    {starRewrites[q.id].result}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </>
                       ) : (

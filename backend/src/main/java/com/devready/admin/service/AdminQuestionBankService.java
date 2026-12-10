@@ -1,7 +1,10 @@
 package com.devready.admin.service;
 
+import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
+import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
 import com.devready.admin.dto.response.AdminQuestionBankResponse;
+import com.devready.admin.dto.response.AdminQuestionBankSummaryResponse;
 import org.springframework.data.domain.Page;
 
 import java.util.Map;
@@ -9,7 +12,7 @@ import java.util.UUID;
 
 public interface AdminQuestionBankService {
 
-    Page<AdminQuestionBankResponse> getQuestions(
+    Page<AdminQuestionBankSummaryResponse> getQuestions(
             String search,
             String position,
             String level,
@@ -23,10 +26,11 @@ public interface AdminQuestionBankService {
 
     AdminQuestionBankResponse createQuestion(AdminQuestionBankRequest request);
 
+    AdminQuestionBankBatchImportResponse importQuestionsBatch(AdminQuestionBankBatchImportRequest request);
+
     AdminQuestionBankResponse updateQuestion(UUID id, AdminQuestionBankRequest request);
 
     void deleteQuestion(UUID id);
 
     Map<String, Object> getQuestionBankStats();
 }
-

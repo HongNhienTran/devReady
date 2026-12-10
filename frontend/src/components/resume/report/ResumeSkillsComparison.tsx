@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Check, X, ChevronDown, Info } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Check, X, ChevronDown, Info, BookOpen, HelpCircle } from 'lucide-react';
 
 interface ResumeSkillsComparisonProps {
   hasJd?: boolean;
@@ -24,6 +25,7 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
   matchedSoftSkills = [],
   missingSoftSkills = [],
 }) => {
+  const navigate = useNavigate();
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
   // Nếu không có đánh giá điểm kỹ năng (không có JD), không hiển thị
@@ -76,14 +78,9 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
     ];
   };
 
-  // Đảm bảo kỹ năng mềm luôn hiển thị: nếu bản ghi cũ chưa có dữ liệu kỹ năng mềm, cung cấp bộ tiêu chuẩn
   const hasCustomSoft = matchedSoftSkills.length > 0 || missingSoftSkills.length > 0;
-  const effectiveMatchedSoft = hasCustomSoft
-    ? matchedSoftSkills
-    : ['Giao tiếp tiếng Anh (English communication)', 'Làm việc nhóm (Collaboration)', 'Tinh thần học hỏi (Willingness to learn)'];
-  const effectiveMissingSoft = hasCustomSoft
-    ? missingSoftSkills
-    : ['Kỹ năng giải quyết sự cố (Troubleshooting)', 'Báo cáo tiến độ (Progress reporting)'];
+  const effectiveMatchedSoft = hasCustomSoft ? matchedSoftSkills : [];
+  const effectiveMissingSoft = hasCustomSoft ? missingSoftSkills : [];
 
   const techRows = buildRows(matchedSkills, missingSkills, 'tech');
   const softRows = buildRows(effectiveMatchedSoft, effectiveMissingSoft, 'soft');
@@ -200,7 +197,7 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
                           </p>
                         </div>
                       ) : (
-                        <div className="space-y-1">
+                        <div className="space-y-2.5">
                           <p className="font-bold flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
                             <X className="w-3.5 h-3.5 stroke-[2.5]" />
                             <span>Kỹ năng này chưa có trong CV của bạn</span>
@@ -208,6 +205,24 @@ export const ResumeSkillsComparison: React.FC<ResumeSkillsComparisonProps> = ({
                           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                             Bản mô tả công việc (JD) có yêu cầu kỹ năng <strong>{row.cleanName}</strong> {row.isRequired ? '(bắt buộc)' : ''}. Bạn nên bổ sung kỹ năng này vào phần Kỹ năng hoặc lồng ghép vào mô tả dự án để nâng cao điểm đánh giá.
                           </p>
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/flashcards?search=${encodeURIComponent(row.cleanName)}`)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-colors"
+                            >
+                              <BookOpen className="w-3.5 h-3.5" />
+                              Ôn ngay Flashcard
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/quizzes?search=${encodeURIComponent(row.cleanName)}`)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors"
+                            >
+                              <HelpCircle className="w-3.5 h-3.5" />
+                              Làm Quiz kiểm tra
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>

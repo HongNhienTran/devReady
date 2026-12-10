@@ -11,6 +11,7 @@ import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
 import com.devready.learning.quiz.dto.response.QuizOptionResponse;
 import com.devready.learning.quiz.dto.response.QuizQuestionResponse;
 import com.devready.learning.quiz.dto.response.QuizResultResponse;
+import com.devready.learning.quiz.dto.response.WrongQuizQuestionResponse;
 import com.devready.learning.quiz.entity.Quiz;
 import com.devready.learning.quiz.entity.QuizAttempt;
 import com.devready.learning.quiz.entity.QuizAttemptAnswer;
@@ -427,5 +428,75 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         progress.setTotalQuizzes(progress.getTotalQuizzes() + 1);
         progress.setUpdatedAt(LocalDateTime.now());
         learningProgressRepository.save(progress);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WrongQuizQuestionResponse> getWrongQuestions(UUID candidateId) {
+        List<QuizAttempt> attempts = attemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId).stream()
+                .filter(a -> a.getSubmittedAt() != null)
+                .limit(20)
+                .toList();
+        if (attempts.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, Quiz> quizMap = quizRepository.findAllById(
+                attempts.stream().map(QuizAttempt::getQuizId).filter(Objects::nonNull).collect(Collectors.toSet())
+        ).stream().collect(Collectors.toMap(Quiz::getId, q -> q));
+
+        Map<Long, QuizAttemptAnswer> wrongByQuestionId = new java.util.LinkedHashMap<>();
+        Map<Long, Long> quizIdByQuestionId = new java.util.HashMap<>();
+        for (QuizAttempt attempt : attempts) {
+            List<QuizAttemptAnswer> answers = answerRepository.findByAttemptId(attempt.getId());
+            for (QuizAttemptAnswer ans : answers) {
+                if (Boolean.FALSE.equals(ans.getIsCorrect()) && ans.getQuestionId() != null) {
+                    wrongByQuestionId.putIfAbsent(ans.getQuestionId(), ans);
+                    quizIdByQuestionId.putIfAbsent(ans.getQuestionId(), attempt.getQuizId());
+                }
+            }
+            if (wrongByQuestionId.size() >= 20) break;
+        }
+
+        if (wrongByQuestionId.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> qIds = new ArrayList<>(wrongByQuestionId.keySet());
+        Map<Long, QuizQuestion> questionMap = questionRepository.findAllById(qIds).stream()
+                .collect(Collectors.toMap(QuizQuestion::getId, q -> q));
+        Map<Long, List<QuizOption>> optionsMap = optionRepository.findByQuestionIdInOrderByOrderIndexAsc(qIds).stream()
+                .collect(Collectors.groupingBy(QuizOption::getQuestionId));
+
+        List<WrongQuizQuestionResponse> result = new ArrayList<>();
+        for (Long qId : qIds) {
+            QuizQuestion question = questionMap.get(qId);
+            if (question == null) continue;
+            Long quizId = quizIdByQuestionId.get(qId);
+            Quiz quiz = quizId != null ? quizMap.get(quizId) : null;
+            QuizAttemptAnswer ans = wrongByQuestionId.get(qId);
+            List<WrongQuizQuestionResponse.WrongOptionItem> optionItems = optionsMap
+                    .getOrDefault(qId, Collections.emptyList())
+                    .stream()
+                    .map(opt -> WrongQuizQuestionResponse.WrongOptionItem.builder()
+                            .id(opt.getId())
+                            .content(opt.getContent())
+                            .isCorrect(Boolean.TRUE.equals(opt.getIsCorrect()))
+                            .explanation(opt.getExplanation())
+                            .build())
+                    .toList();
+
+            result.add(WrongQuizQuestionResponse.builder()
+                    .questionId(qId)
+                    .quizId(quizId)
+                    .quizTitle(quiz != null ? quiz.getTitle() : "Bài trắc nghiệm")
+                    .content(question.getContent())
+                    .codeSnippet(question.getCodeSnippet())
+                    .answerSummary(question.getAnswerSummary())
+                    .lastSelectedOptionId(ans != null ? ans.getSelectedOptionId() : null)
+                    .options(optionItems)
+                    .build());
+        }
+        return result;
     }
 }

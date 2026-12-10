@@ -12,7 +12,7 @@ import { InterviewValidationModal, MissingFieldItem } from '@/components/intervi
 import { InterviewErrorModal } from '@/components/interview/InterviewErrorModal';
 import { interviewService } from '@/services/interviewService';
 import { resumeService, CvItem } from '@/services/resumeService';
-import { Play, Check } from 'lucide-react';
+import { Play, Check, Zap } from 'lucide-react';
 
 interface InterviewNavigationState {
   position?: string;
@@ -82,6 +82,46 @@ export const InterviewPage: React.FC = () => {
 
   const [isPreFlightOpen, setIsPreFlightOpen] = useState<boolean>(false);
   const [isStarting, setIsStarting] = useState<boolean>(false);
+  const [quickFocusAreas, setQuickFocusAreas] = useState<string[]>([]);
+
+  const isQuickMode = new URLSearchParams(location.search).get('mode') === 'quick';
+
+  useEffect(() => {
+    if (!isQuickMode) {
+      setQuickFocusAreas([]);
+      return;
+    }
+    let active = true;
+    interviewService
+      .getQuickDrillConfig()
+      .then((cfg) => {
+        if (!active || !cfg) return;
+        const normPos = normalizePosition(cfg.position);
+        if (normPos) setPosition(normPos);
+        const normLvl = normalizeLevel(cfg.level);
+        if (normLvl) setLevel(normLvl);
+        if (cfg.cvId) {
+          setSelectedCvId(cfg.cvId);
+          setUseExistingCv(true);
+          setSelectedFile(null);
+        }
+        if (cfg.synthesizedJd) {
+          setJobDescription(cfg.synthesizedJd);
+        }
+        setQuickFocusAreas(Array.isArray(cfg.focusAreas) ? cfg.focusAreas : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        if (!position) setPosition('BACKEND_DEVELOPER');
+        if (!level) setLevel('FRESHER');
+        if (!jobDescription.trim()) {
+          setJobDescription('Tập trung luyện tập kiến thức cốt lõi, xử lý sự cố thực tế và trả lời chuẩn STAR.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isQuickMode]);
 
   // Cập nhật state nếu location.state thay đổi
   useEffect(() => {
@@ -327,11 +367,46 @@ export const InterviewPage: React.FC = () => {
       {/* 2. Devie Guidance Bar */}
       <DevieGuidanceBar
         message={
-          Boolean(navState?.position || navState?.cvId)
-            ? 'Chào bạn! Devie đã tự động liên kết vị trí ứng tuyển, cấp bậc, CV và JD từ kết quả Đánh giá CV của bạn. Hãy chọn hình thức phỏng vấn ở Bước 3 để bắt đầu ngay nhé!'
-            : 'Chào bạn! Hãy cấu hình vị trí ứng tuyển, tải CV và thực hiện kiểm tra thiết bị để bắt đầu buổi phỏng vấn cùng AI Devie nhé!'
+          isQuickMode
+            ? 'Devie đã tổng hợp sẵn các kỹ năng thiếu từ CV và điểm yếu ở các buổi phỏng vấn trước của bạn vào Bước 1 & 2. Hãy chọn hình thức phỏng vấn ở Bước 3 và bấm Bắt đầu để vào phòng thi chuẩn F11!'
+            : Boolean(navState?.position || navState?.cvId)
+              ? 'Chào bạn! Devie đã tự động liên kết vị trí ứng tuyển, cấp bậc, CV và JD từ kết quả Đánh giá CV của bạn. Hãy chọn hình thức phỏng vấn ở Bước 3 để bắt đầu ngay nhé!'
+              : 'Chào bạn! Hãy cấu hình vị trí ứng tuyển, tải CV và thực hiện kiểm tra thiết bị để bắt đầu buổi phỏng vấn cùng AI Devie nhé!'
         }
       />
+
+      {isQuickMode && quickFocusAreas.length > 0 && (
+        <div className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 p-4 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-sky-900 dark:text-sky-200">
+            <Zap className="w-4 h-4 text-sky-600" />
+            <span>Các điểm vướng mắc được tổng hợp riêng cho bạn:</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {quickFocusAreas.map((area, idx) => (
+              <span
+                key={idx}
+                className="px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 text-xs font-bold text-sky-800 dark:text-sky-300"
+              >
+                {area}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Drill Trigger Bar */}
+      {!isQuickMode && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => navigate('/interview?mode=quick')}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-bold transition-colors"
+          >
+            <Zap className="w-4 h-4" />
+            Luyện nhanh phỏng vấn (Quick Drill)
+          </button>
+        </div>
+      )}
 
       {/* 3. Main 2-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

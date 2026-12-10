@@ -1,23 +1,6 @@
 import { apiClient } from '@/config/axiosClient';
 import { ApiResponse, Position } from '@/types';
 
-export interface MatchScoreBreakdown {
-  overallScore: number;
-  cvScore?: number | null;
-  interviewScore?: number | null;
-  quizScore?: number | null;
-  flashcardMastery?: number | null;
-  learningScore?: number | null;
-  realityGap?: number | null;
-  penalty?: number | null;
-  formulaDescription: string;
-  hasCv: boolean;
-  hasInterview: boolean;
-  hasLearning: boolean;
-  ratingLabel: string;
-  evaluationSummary: string;
-}
-
 export interface CandidateProfile {
   id: string;
   email: string;
@@ -25,8 +8,6 @@ export interface CandidateProfile {
   phone?: string;
   avatar?: string;
   positionGoal?: Position;
-  matchScore?: number | null;
-  matchScoreBreakdown?: MatchScoreBreakdown | null;
   address?: string;
   bio?: string;
   education?: string;
@@ -47,6 +28,35 @@ export interface SetCareerGoalPayload {
   positionGoal: Position;
 }
 
+export interface DailyTaskItem {
+  id: string;
+  title: string;
+  description: string;
+  actionPath: string;
+  actionLabel: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface CandidateReadinessOverview {
+  selectedPosition?: string | null;
+  defaultPositionGoal?: string | null;
+  overallReadinessScore: number;
+  forecastScore?: number | null;
+  trendSlope?: number | null;
+  volatility?: number | null;
+  sessionCount?: number | null;
+  trendLabel?: string | null;
+  trendConclusion?: string | null;
+  cvScore?: number | null;
+  interviewScore?: number | null;
+  quizScore?: number | null;
+  flashcardMastery?: number | null;
+  inProgressSessionId?: string | null;
+  inProgressPosition?: string | null;
+  topMissingSkills: string[];
+  dailyTasks: DailyTaskItem[];
+}
+
 export const candidateService = {
   async getProfile(): Promise<ApiResponse<CandidateProfile>> {
     return apiClient.get('/candidates/profile');
@@ -58,5 +68,11 @@ export const candidateService = {
 
   async setCareerGoals(data: SetCareerGoalPayload): Promise<ApiResponse<CandidateProfile>> {
     return apiClient.put('/candidates/career-goals', data);
+  },
+
+  async getReadinessOverview(position?: Position | string): Promise<ApiResponse<CandidateReadinessOverview>> {
+    return apiClient.get('/candidates/me/readiness', {
+      params: position ? { position } : undefined,
+    });
   },
 };

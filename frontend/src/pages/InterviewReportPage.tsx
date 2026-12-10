@@ -151,7 +151,12 @@ export const InterviewReportPage: React.FC = () => {
       </div>
 
       {/* 6. Question-by-Question Transcript (Chi Tiết Từng Câu Hỏi & Nhận Xét) */}
-      <InterviewQuestionsTranscript questions={session?.questions} />
+      <InterviewQuestionsTranscript
+        sessionId={session?.id}
+        position={session?.position}
+        level={session?.level}
+        questions={session?.questions}
+      />
     </div>
   );
 };

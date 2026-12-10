@@ -109,9 +109,6 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
         <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
           Chi Tiết Các Trục Đánh Giá
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Phân tích trực quan 5 trụ cột hồ sơ chuẩn ATS — Rê chuột lên từng mục để đối chiếu trên biểu đồ Radar
-        </p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-5 items-stretch">
@@ -155,9 +152,6 @@ export const ResumeScoreOverview: React.FC<ResumeScoreOverviewProps> = ({ report
                     />
                     <span className="font-bold text-slate-900 dark:text-white shrink-0">
                       {item.label}
-                    </span>
-                    <span className="hidden xl:inline text-xs text-slate-400 dark:text-slate-500 truncate">
-                      — {item.description}
                     </span>
                   </div>
 

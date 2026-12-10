@@ -14,6 +14,20 @@ export interface QuestionBankQueryParams {
 export interface QuestionBankStats {
   totalQuestions: number;
   categories: string[];
+  questionTypes?: string[];
+  positions?: string[];
+}
+
+export interface QuestionBankBatchImportPayload {
+  questions: AdminQuestionBankRequest[];
+  overwriteDuplicates?: boolean;
+}
+
+export interface QuestionBankBatchImportResult {
+  totalReceived: number;
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
 }
 
 export const adminQuestionBankService = {
@@ -33,6 +47,12 @@ export const adminQuestionBankService = {
 
   async create(payload: AdminQuestionBankRequest): Promise<ApiResponse<AdminQuestionBankItem>> {
     return apiClient.post('/admin/question-bank', payload);
+  },
+
+  async importBatch(
+    payload: QuestionBankBatchImportPayload
+  ): Promise<ApiResponse<QuestionBankBatchImportResult>> {
+    return apiClient.post('/admin/question-bank/batch', payload);
   },
 
   async update(id: string, payload: AdminQuestionBankRequest): Promise<ApiResponse<AdminQuestionBankItem>> {

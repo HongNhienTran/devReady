@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { adminInterviewService } from '@/services/adminInterviewService';
 import { AdminInterviewSession } from '@/types';
 import { InterviewStatCards } from '@/components/interviews/InterviewStatCards';
@@ -10,6 +11,8 @@ import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 
 export const InterviewsPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isListView = location.pathname === '/interviews/list';
   const [sessions, setSessions] = useState<AdminInterviewSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -27,10 +30,10 @@ export const InterviewsPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await adminInterviewService.getInterviewSessions({
-        page: currentPage,
-        size: pageSize,
-        search: searchQuery.trim() || undefined,
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        page: isListView ? currentPage : 0,
+        size: isListView ? pageSize : 500,
+        search: isListView ? (searchQuery.trim() || undefined) : undefined,
+        status: isListView && statusFilter !== 'ALL' ? statusFilter : undefined,
       });
 
       if (res.data) {
@@ -116,41 +119,68 @@ export const InterviewsPage: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fadeIn">
-      {/* 1. Stat Cards */}
-      <InterviewStatCards sessions={sessions} totalElements={totalElements} />
+      {!isListView ? (
+        <>
+          {/* 1. Stat Cards */}
+          <InterviewStatCards sessions={sessions} totalElements={totalElements} />
 
-      {/* 2. Analytics Charts */}
-      <InterviewAnalyticsChart sessions={sessions} />
+          {/* 2. Analytics Charts */}
+          <InterviewAnalyticsChart sessions={sessions} />
 
-      {/* 3. Top Filter & Control Bar */}
-      <InterviewFilterBar
-        totalElements={totalElements}
-        onRefresh={loadSessions}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          setCurrentPage(0);
-        }}
-        statusFilter={statusFilter}
-        onStatusChange={(val) => {
-          setStatusFilter(val);
-          setCurrentPage(0);
-        }}
-        onExportExcel={handleExportExcel}
-        onExportCsv={handleExportCsv}
-        onManageSampleJds={() => navigate('/knowledge')}
-      />
+          {/* 3. Link chuyển sang trang Danh sách chi tiết */}
+          <div className="flex justify-end">
+            <Link
+              to="/interviews/list"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition"
+            >
+              <span>Xem danh sách phiên phỏng vấn ({totalElements})</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <Link
+              to="/interviews"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-600 transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại thống kê phỏng vấn</span>
+            </Link>
+          </div>
 
-      {/* 4. Data Table */}
-      <InterviewTable
-        sessions={sessions}
-        isLoading={isLoading}
-        onViewDetail={(id) => navigate(`/interviews/${id}`)}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        onPageChange={setCurrentPage}
-      />
+          {/* Top Filter & Control Bar */}
+          <InterviewFilterBar
+            totalElements={totalElements}
+            onRefresh={loadSessions}
+            searchQuery={searchQuery}
+            onSearchChange={(val) => {
+              setSearchQuery(val);
+              setCurrentPage(0);
+            }}
+            statusFilter={statusFilter}
+            onStatusChange={(val) => {
+              setStatusFilter(val);
+              setCurrentPage(0);
+            }}
+            onExportExcel={handleExportExcel}
+            onExportCsv={handleExportCsv}
+            onManageSampleJds={() => navigate('/knowledge')}
+          />
+
+          {/* Data Table */}
+          <InterviewTable
+            sessions={sessions}
+            isLoading={isLoading}
+            onViewDetail={(id) => navigate(`/interviews/${id}`)}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setCurrentPage}
+          />
+        </>
+      )}
     </div>
   );
 };

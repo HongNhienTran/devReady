@@ -5,7 +5,9 @@ import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.ai.service.AiService;
 import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.request.OptimizeBulletRequest;
 import com.devready.resume.dto.request.ReEvaluateCvRequest;
 import com.devready.resume.dto.response.*;
 import com.devready.resume.entity.Cv;
@@ -46,6 +48,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final FileStorageService fileStorageService;
     private final AtsEvaluationService atsEvaluationService;
     private final CvStructuredParser cvStructuredParser;
+    private final AiService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -440,5 +443,28 @@ public class ResumeServiceImpl implements ResumeService {
         } catch (Exception e) {
             return new ArrayList<>();
         }
+    }
+
+    @Override
+    public OptimizeBulletResponse optimizeBullet(OptimizeBulletRequest request) {
+        String raw = request.getBulletText().trim();
+        if (aiService != null && aiService.isAvailable()) {
+            try {
+                String sys = "Bạn là chuyên gia tối ưu CV chuẩn ATS cho ứng viên IT. Hãy viết lại câu mô tả ngắn gọn, dùng động từ hành động mạnh và làm rõ kết quả/tác động kỹ thuật bằng tiếng Việt (giữ nguyên tên công nghệ tiếng Anh). Trả về JSON khớp schema: optimizedText, explanation.";
+                String usr = "Vị trí mục tiêu: " + (request.getTargetPosition() != null ? request.getTargetPosition() : "Software Developer")
+                        + "\nJD tham khảo: " + (request.getJobDescription() != null ? request.getJobDescription() : "Không có")
+                        + "\nNội dung gốc: " + raw;
+                OptimizeBulletResponse res = aiService.generateStructured(sys, usr, OptimizeBulletResponse.class);
+                if (res != null && res.getOptimizedText() != null && !res.getOptimizedText().isBlank()) {
+                    return res;
+                }
+            } catch (Exception e) {
+                log.warn(">>> [ResumeService] AI optimizeBullet fallback: {}", e.getMessage());
+            }
+        }
+        return OptimizeBulletResponse.builder()
+                .optimizedText("Thiết kế và triển khai " + raw + ", tối ưu hiệu năng xử lý và đảm bảo chất lượng mã nguồn theo chuẩn dự án.")
+                .explanation("Đã bổ sung động từ hành động mạnh và nhấn mạnh kết quả kỹ thuật.")
+                .build();
     }
 }

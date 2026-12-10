@@ -1,22 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { LearningMonitorStatCards } from '@/components/learning-monitor/LearningMonitorStatCards';
 import { LearningMonitorAnalyticsChart } from '@/components/learning-monitor/LearningMonitorAnalyticsChart';
 import { LearningMonitorFilterBar } from '@/components/learning-monitor/LearningMonitorFilterBar';
 import { LearningMonitorTable, CandidateLearningRecord } from '@/components/learning-monitor/LearningMonitorTable';
-import { LearningCandidateDetailModal } from '@/components/learning-monitor/LearningCandidateDetailModal';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 import { adminLearningMonitorService, LearningMonitorStats } from '@/services/adminLearningMonitorService';
 
 export const LearningActivitiesPage: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isListView = location.pathname === '/learning-monitor/list';
   const [searchQuery, setSearchQuery] = useState('');
-  const [streakFilter, setStreakFilter] = useState('ALL');
   const [positionFilter, setPositionFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(0);
-  const [selectedRecord, setSelectedRecord] = useState<CandidateLearningRecord | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const [stats, setStats] = useState<LearningMonitorStats>({
-    activeStreakCandidates: 0,
     totalFlashcardsReviewed: 0,
     quizzesCompleted: 0,
     averageQuizScore: 0,
@@ -44,11 +45,10 @@ export const LearningActivitiesPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await adminLearningMonitorService.getLearners({
-        search: searchQuery.trim() || undefined,
-        streakFilter,
-        positionFilter,
-        page: currentPage,
-        size: 10,
+        search: isListView ? (searchQuery.trim() || undefined) : undefined,
+        positionFilter: isListView ? positionFilter : 'ALL',
+        page: isListView ? currentPage : 0,
+        size: isListView ? 10 : 500,
       });
 
       if (res?.data?.content) {
@@ -66,7 +66,7 @@ export const LearningActivitiesPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, streakFilter, positionFilter, currentPage]);
+  }, [searchQuery, positionFilter, currentPage, isListView]);
 
   useEffect(() => {
     fetchStats();
@@ -87,7 +87,6 @@ export const LearningActivitiesPage: React.FC = () => {
     { header: 'Họ và tên', key: 'fullName' },
     { header: 'Email', key: 'email' },
     { header: 'Vị trí mục tiêu', key: 'targetPosition' },
-    { header: 'Chuỗi học liên tục (Streak ngày)', key: 'streak' },
     { header: 'Số thẻ Flashcard đã học', key: 'totalFlashcardsLearned' },
     {
       header: 'Độ thành thạo Flashcard (%)',
@@ -132,52 +131,67 @@ export const LearningActivitiesPage: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fadeIn">
-      {/* 1. KPI Stats loaded from DB */}
-      <LearningMonitorStatCards stats={stats} />
+      {!isListView ? (
+        <>
+          {/* 1. KPI Stats loaded from DB */}
+          <LearningMonitorStatCards stats={stats} />
 
-      {/* 2. Learning Analytics Charts */}
-      <LearningMonitorAnalyticsChart records={records} />
+          {/* 2. Learning Analytics Charts */}
+          <LearningMonitorAnalyticsChart records={records} />
 
-      {/* 3. Filter Bar */}
-      <LearningMonitorFilterBar
-        totalCandidates={totalElements}
-        onRefresh={handleRefresh}
-        searchQuery={searchQuery}
-        onSearchChange={(q) => {
-          setSearchQuery(q);
-          setCurrentPage(0);
-        }}
-        streakFilter={streakFilter}
-        onStreakChange={(s) => {
-          setStreakFilter(s);
-          setCurrentPage(0);
-        }}
-        positionFilter={positionFilter}
-        onPositionChange={(p) => {
-          setPositionFilter(p);
-          setCurrentPage(0);
-        }}
-        onExportExcel={handleExportExcel}
-        onExportCsv={handleExportCsv}
-      />
+          {/* 3. Link chuyển sang trang Danh sách chi tiết */}
+          <div className="flex justify-end">
+            <Link
+              to="/learning-monitor/list"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition"
+            >
+              <span>Xem danh sách tiến độ học tập ({totalElements})</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <Link
+              to="/learning-monitor"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-600 transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại thống kê học tập</span>
+            </Link>
+          </div>
 
-      {/* 4. Learners Data Table loaded from DB */}
-      <LearningMonitorTable
-        records={records}
-        isLoading={isLoading}
-        onViewDetail={setSelectedRecord}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        onPageChange={setCurrentPage}
-      />
+          {/* Filter Bar */}
+          <LearningMonitorFilterBar
+            totalCandidates={totalElements}
+            onRefresh={handleRefresh}
+            searchQuery={searchQuery}
+            onSearchChange={(q) => {
+              setSearchQuery(q);
+              setCurrentPage(0);
+            }}
+            positionFilter={positionFilter}
+            onPositionChange={(p) => {
+              setPositionFilter(p);
+              setCurrentPage(0);
+            }}
+            onExportExcel={handleExportExcel}
+            onExportCsv={handleExportCsv}
+          />
 
-      {/* 5. Candidate Learning History Modal */}
-      <LearningCandidateDetailModal
-        isOpen={Boolean(selectedRecord)}
-        onClose={() => setSelectedRecord(null)}
-        record={selectedRecord}
-      />
+          {/* Learners Data Table loaded from DB */}
+          <LearningMonitorTable
+            records={records}
+            isLoading={isLoading}
+            onViewDetail={(record) => navigate(`/learning-monitor/${record.id}`)}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setCurrentPage}
+          />
+        </>
+      )}
     </div>
   );
 };

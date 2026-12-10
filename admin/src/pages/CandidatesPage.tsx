@@ -13,8 +13,6 @@ import {
   Candidate,
   CandidateFilterSegment,
   CandidateMetrics,
-  INITIAL_CANDIDATES,
-  SYSTEM_TOTAL_ACCOUNTS,
 } from '@/types/candidateManagement';
 
 export const CandidatesPage: React.FC = () => {
@@ -23,8 +21,8 @@ export const CandidatesPage: React.FC = () => {
   // Chuyển đổi giữa 2 màn hình: 'dashboard' (Tổng quan 1 màn hình) | 'list' (Danh sách & Thao tác)
   const [screen, setScreen] = useState<'dashboard' | 'list'>('dashboard');
 
-  const [candidates, setCandidates] = useState<Candidate[]>(INITIAL_CANDIDATES);
-  const [totalAccountsCount, setTotalAccountsCount] = useState<number>(SYSTEM_TOTAL_ACCOUNTS);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [totalAccountsCount, setTotalAccountsCount] = useState<number>(0);
   const [segment, setSegment] = useState<CandidateFilterSegment>('all');
   const [positionFilter, setPositionFilter] = useState<string>('ALL');
   const [search, setSearch] = useState<string>('');

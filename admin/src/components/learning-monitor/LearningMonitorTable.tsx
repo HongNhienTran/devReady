@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Layers, Award, Eye, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Layers, Award, Eye, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -9,7 +9,6 @@ export interface CandidateLearningRecord {
   fullName: string;
   email: string;
   targetPosition: string;
-  streak: number;
   totalFlashcardsLearned: number;
   flashcardMasteryPct: number;
   totalQuizzesTaken: number;
@@ -44,7 +43,6 @@ export const LearningMonitorTable: React.FC<LearningMonitorTableProps> = ({
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wider font-bold text-slate-700 border-b border-slate-200">
             <tr>
               <th className="px-5 py-3.5">Học viên</th>
-              <th className="px-5 py-3.5">Chuỗi học (Streak)</th>
               <th className="px-5 py-3.5">Tiến độ Flashcards</th>
               <th className="px-5 py-3.5">Thành tích Quiz</th>
               <th className="px-5 py-3.5">Lần học gần nhất</th>
@@ -55,14 +53,14 @@ export const LearningMonitorTable: React.FC<LearningMonitorTableProps> = ({
           <tbody className="divide-y divide-slate-100">
             {isLoading ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center">
+                <td colSpan={6} className="py-16 text-center">
                   <span className="w-8 h-8 inline-block border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                   <p className="text-xs text-slate-400 mt-2">Đang tải dữ liệu học tập của ứng viên...</p>
                 </td>
               </tr>
             ) : records.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-slate-400">
+                <td colSpan={6} className="py-16 text-center text-slate-400">
                   Không tìm thấy dữ liệu học tập nào phù hợp.
                 </td>
               </tr>
@@ -87,28 +85,6 @@ export const LearningMonitorTable: React.FC<LearningMonitorTableProps> = ({
                           </span>
                         </div>
                       </div>
-                    </td>
-
-                    {/* Streak */}
-                    <td className="px-5 py-3.5">
-                      {item.streak >= 7 ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
-                          <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                          {item.streak} ngày liên tiếp
-                        </span>
-                      ) : item.streak >= 3 ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
-                          <Flame className="w-3.5 h-3.5 text-orange-500" />
-                          {item.streak} ngày
-                        </span>
-                      ) : item.streak > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                          <Flame className="w-3 h-3 text-slate-400" />
-                          {item.streak} ngày
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">Đứt chuỗi</span>
-                      )}
                     </td>
 
                     {/* Flashcards Progress */}

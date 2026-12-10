@@ -225,19 +225,8 @@ export const RegisterPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={async () => {
-                  setIsLoading(true);
-                  setErrorMessage(null);
-                  try {
-                    const response = await authService.loginWithGoogle('mock_google_id_token');
-                    if (response.success) {
-                      navigate('/dashboard');
-                    }
-                  } catch (err: any) {
-                    setErrorMessage(err?.message || 'Đăng ký Google thất bại, vui lòng thử lại sau.');
-                  } finally {
-                    setIsLoading(false);
-                  }
+                onClick={() => {
+                  setErrorMessage('Đăng ký Google OAuth chưa được kích hoạt trong môi trường hiện tại. Vui lòng đăng ký bằng email và mật khẩu.');
                 }}
                 className="w-full h-11 flex items-center justify-center gap-2.5 px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-800 hover:text-slate-900 transition-all duration-200 shadow-xs cursor-pointer active:scale-[0.99]"
               >

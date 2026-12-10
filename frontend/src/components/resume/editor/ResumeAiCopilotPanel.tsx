@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { CvAnalysisResult } from '@/services/resumeService';
+import { CvAnalysisResult, resumeService } from '@/services/resumeService';
 import { CvStructuredContentDto } from '@/types/resumeEditor';
-import { Briefcase, FolderGit2, Sparkles, Check, Plus, RefreshCw, TrendingUp, X } from 'lucide-react';
+import { Briefcase, FolderGit2, Sparkles, Check, Plus, RefreshCw, TrendingUp, X, Loader2 } from 'lucide-react';
 import { ResumeBeforeAfterComparison } from './ResumeBeforeAfterComparison';
 
 interface Props {
@@ -34,7 +34,7 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
   onReEvaluate,
   isReEvaluating,
 }) => {
-  const overallScore = analysis?.overallScore ? Math.round(analysis.overallScore) : 75;
+  const overallScore = analysis?.overallScore ? Math.round(analysis.overallScore) : 0;
   const matchLevel = analysis?.matchLevel || (overallScore >= 85 ? 'HIGH' : overallScore >= 70 ? 'MEDIUM' : 'LOW');
 
   const [scoreDelta, setScoreDelta] = useState<number | null>(null);
@@ -43,6 +43,9 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
   const [appliedStatus, setAppliedStatus] = useState<Record<number, 'replaced' | 'added'>>({});
   const [dismissedIndices, setDismissedIndices] = useState<Set<number>>(new Set());
   const [sectionOverrides, setSectionOverrides] = useState<Record<number, 'experience' | 'project'>>({});
+  const [customBulletInput, setCustomBulletInput] = useState<string>('');
+  const [customBulletResult, setCustomBulletResult] = useState<{ optimizedText: string; explanation: string } | null>(null);
+  const [isOptimizingBullet, setIsOptimizingBullet] = useState<boolean>(false);
 
   useEffect(() => {
     if (prevScoreRef.current !== overallScore) {
@@ -558,6 +561,77 @@ export const ResumeAiCopilotPanel: React.FC<Props> = ({
                 })}
               </div>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* 4.5. AI Tối ưu Bullet Point tùy chỉnh */}
+      <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-800 dark:text-indigo-300 uppercase tracking-wide">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>AI Tối ưu Bullet Point theo JD</span>
+        </div>
+        <textarea
+          rows={2}
+          value={customBulletInput}
+          onChange={(e) => setCustomBulletInput(e.target.value)}
+          placeholder="Dán 1 dòng mô tả kinh nghiệm/dự án bạn muốn AI viết lại chuẩn ATS..."
+          className="w-full rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+        />
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={isOptimizingBullet || !customBulletInput.trim()}
+            onClick={async () => {
+              setIsOptimizingBullet(true);
+              try {
+                const res = await resumeService.optimizeBullet({
+                  bulletText: customBulletInput.trim(),
+                  targetPosition: analysis?.targetPosition,
+                  jobDescription: analysis?.jobDescription,
+                });
+                if (res?.data) setCustomBulletResult(res.data);
+              } catch {
+                // ignore
+              } finally {
+                setIsOptimizingBullet(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition disabled:opacity-50"
+          >
+            {isOptimizingBullet ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            Tối ưu ngay
+          </button>
+        </div>
+
+        {customBulletResult && (
+          <div className="rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 p-3 space-y-2 text-xs">
+            <p className="font-semibold text-slate-900 dark:text-white leading-relaxed">
+              {customBulletResult.optimizedText}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {customBulletResult.explanation}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {onAddBullet && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onAddBullet(customBulletResult.optimizedText, 'experience')}
+                    className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]"
+                  >
+                    + Thêm vào Kinh nghiệm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAddBullet(customBulletResult.optimizedText, 'project')}
+                    className="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px]"
+                  >
+                    + Thêm vào Dự án
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

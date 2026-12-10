@@ -6,6 +6,7 @@ import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;
 import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
 import com.devready.learning.quiz.dto.response.QuizResultResponse;
+import com.devready.learning.quiz.dto.response.WrongQuizQuestionResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,4 +21,6 @@ public interface QuizAttemptService {
     QuizResultResponse getAttemptResult(UUID candidateId, Long attemptId);
 
     List<QuizAttemptHistoryResponse> getMyHistory(UUID candidateId);
+
+    List<WrongQuizQuestionResponse> getWrongQuestions(UUID candidateId);
 }

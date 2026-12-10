@@ -22,7 +22,10 @@ export const InterviewRoomPage: React.FC = () => {
   const isSubmittingRef = useRef<boolean>(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState<boolean>(false);
   const [isAutoFinish, setIsAutoFinish] = useState<boolean>(false);
+  const [isFinished, setIsFinished] = useState<boolean>(false);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
+  const [coachHint, setCoachHint] = useState<{ keyPoints: string[]; approachTip: string } | null>(null);
+  const [isLoadingHint, setIsLoadingHint] = useState<boolean>(false);
   const [transitionData, setTransitionData] = useState<{ transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null>(null);
   const [isPreparingNextQuestion, setIsPreparingNextQuestion] = useState<boolean>(false);
   const isPreparingNextQuestionRef = useRef<boolean>(false);
@@ -88,7 +91,7 @@ export const InterviewRoomPage: React.FC = () => {
     }
   };
 
-  const isFinishing = isFinishConfirmOpen || isSubmitting;
+  const isFinishing = isFinishConfirmOpen || isSubmitting || isFinished;
 
   // Fullscreen Anti-Cheat / Proctoring Hook (Tự động tắt khi hoàn thành sớm hoặc đang chấm điểm)
   const {
@@ -162,6 +165,10 @@ export const InterviewRoomPage: React.FC = () => {
     window.scrollTo(0, 0);
     fetchSession(true);
   }, [id]);
+
+  useEffect(() => {
+    setCoachHint(null);
+  }, [currentQuestion?.id]);
 
   // Luôn đảm bảo thoát toàn màn hình (F11) khi rời khỏi InterviewRoomPage
   useEffect(() => {
@@ -407,11 +414,9 @@ export const InterviewRoomPage: React.FC = () => {
     if (!id) return;
 
     allowExit();
+    setIsFinished(true);
     setIsSubmitting(true);
     try {
-      // Thoát fullscreen an toàn trước khi chuyển trang báo cáo (được phép, không cảnh báo F11)
-      await exitFullscreen().catch(() => {});
-
       const isText = session?.mode === 'TEXT_CHAT';
       const liveVisionFocus = visionFocusScoreRef.current !== null ? visionFocusScoreRef.current : visionFocusScore;
       const liveVisionAttire = visionAttireScoreRef.current !== null ? visionAttireScoreRef.current : visionAttireScore;
@@ -433,11 +438,27 @@ export const InterviewRoomPage: React.FC = () => {
         focusScore: calculatedFocusScore,
         attireScore: calculatedAttireScore,
       });
+      setSession((prev) => (prev ? { ...prev, status: 'COMPLETED' } : null));
+      await exitFullscreen().catch(() => {});
       navigate(`/interview/report/${id}`, { replace: true });
     } catch (err: any) {
+      setIsFinished(false);
       setIsSubmitting(false);
       setIsFinishConfirmOpen(false);
       setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
+    }
+  };
+
+  const handleRequestHint = async () => {
+    if (!id || !currentQuestion?.id) return;
+    setIsLoadingHint(true);
+    try {
+      const res = await interviewService.generateQuestionHint(id, currentQuestion.id);
+      setCoachHint(res);
+    } catch {
+      setActionErrorMessage('Không thể lấy gợi ý AI Coach lúc này.');
+    } finally {
+      setIsLoadingHint(false);
     }
   };
 
@@ -542,6 +563,10 @@ export const InterviewRoomPage: React.FC = () => {
             isTerminated={isTerminated}
             transitionData={transitionData}
             transitionsMap={transitionsMap}
+            coachHint={coachHint}
+            isLoadingHint={isLoadingHint}
+            onRequestHint={handleRequestHint}
+            onClearHint={() => setCoachHint(null)}
           />
         ) : (
           <VideoInterviewRoom
@@ -558,6 +583,10 @@ export const InterviewRoomPage: React.FC = () => {
             onVisionMetricsUpdate={handleVisionMetricsUpdate}
             isTerminated={isTerminated}
             transitionData={transitionData}
+            coachHint={coachHint}
+            isLoadingHint={isLoadingHint}
+            onRequestHint={handleRequestHint}
+            onClearHint={() => setCoachHint(null)}
           />
         )}
       </div>

@@ -126,6 +126,7 @@ export interface AdminQuestionBankItem {
   targetLevel?: string;
   questionType?: string;
   source?: string;
+  hasDetail?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
