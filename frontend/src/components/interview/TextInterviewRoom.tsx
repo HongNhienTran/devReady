@@ -531,7 +531,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-1.5rem)] lg:min-h-[620px] p-1 sm:p-1.5 rounded-3xl bg-transparent animate-fadeIn">
       {/* Top Header Card */}
-      <div className="shrink-0 rounded-2xl bg-[#F5F9FF] dark:bg-slate-900 border border-[#CFE0FA] dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] overflow-hidden">
+      <div className="shrink-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 pt-3 pb-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#82B1F8] dark:bg-blue-900/70 border border-[#6FA3F5] dark:border-blue-700/70 flex items-center justify-center text-white shadow-2xs">
@@ -542,7 +542,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 {session.position} ({session.level})
               </span>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-[17px] font-extrabold text-[#0F1E38] dark:text-white leading-snug">
+                <h2 className="text-base sm:text-[17px] font-extrabold text-slate-900 dark:text-white leading-snug">
                   Câu hỏi {questionNumber} / {totalQuestions}
                 </h2>
                 <InterviewQuestionBadges question={currentQuestion} hideModule />
@@ -560,11 +560,11 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             )}
 
             {/* Đồng hồ đếm thời gian trả lời câu hỏi */}
-            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E5EFFD] dark:bg-slate-800 border border-[#CEDFF9] dark:border-slate-700 text-xs font-bold text-[#142646] dark:text-slate-200">
+            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-200">
               <Clock className="w-4 h-4 text-[#2559AE] dark:text-blue-400" />
               <span className="tabular-nums">{formatTimer(questionDuration)}</span>
               {currentQuestion?.estimatedDurationMinutes ? (
-                <span className="font-medium text-[#4D668C] dark:text-slate-400">
+                <span className="font-medium text-slate-500 dark:text-slate-400">
                   / gợi ý {currentQuestion.estimatedDurationMinutes} phút
                 </span>
               ) : null}
@@ -575,7 +575,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 type="button"
                 onClick={handleCancel}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-[#F6FAFF] dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Hủy phỏng vấn</span>
@@ -601,7 +601,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             aria-valuemin={0}
             aria-valuemax={totalQuestions}
             aria-valuenow={answeredCount}
-            className="h-1.5 rounded-full bg-[#DCE8FB] dark:bg-slate-800 overflow-hidden"
+            className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
           >
             <div
               className="h-full bg-[#2769DE] rounded-full transition-all duration-500"
@@ -615,15 +615,15 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-1 gap-3.5">
         <section
           aria-label="Hội thoại phỏng vấn"
-          className="lg:col-span-5 flex flex-col h-[440px] lg:h-auto min-h-0 min-w-0 rounded-2xl bg-[#F6FAFF] dark:bg-slate-900 border border-[#CFE0FA] dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] overflow-hidden"
+          className="lg:col-span-5 flex flex-col h-[440px] lg:h-auto min-h-0 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.05)] overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#ECF4FE] dark:bg-slate-900 border-b border-[#D6E5FA] dark:border-slate-800">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#0F1E38] dark:text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <MessagesSquare className="w-4 h-4 text-[#235DBB] dark:text-blue-400" />
               <span>Hội thoại</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-xs text-[#516B91] dark:text-slate-400 mr-1">Tốc độ đọc:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">Tốc độ đọc:</span>
               {(['0.85', '1.0', '1.15'] as const).map((rate) => (
                 <button
                   key={rate}
@@ -633,7 +633,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                     ttsRate === rate
                       ? 'bg-[#2367D8] border-[#2367D8] text-white shadow-2xs'
-                      : 'bg-[#F6FAFF] dark:bg-slate-800 border-[#CEDFF9] dark:border-slate-700 text-[#2C466F] dark:text-slate-300 hover:bg-[#E2EEFD] dark:hover:bg-slate-700'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {rate}x
@@ -645,7 +645,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           {/* Danh sách tin nhắn cuộn độc lập trong khung chat */}
           <div
             ref={chatContainerRef}
-            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 scroll-smooth bg-[#F7FAFF] dark:bg-slate-900"
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 scroll-smooth bg-slate-50 dark:bg-slate-900"
           >
             {messages.map((msg) => {
               const isTransitionMsg = msg.sender === 'DEVIE' && msg.id.startsWith('trans-');
@@ -661,7 +661,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                     className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                       msg.sender === 'DEVIE'
                         ? 'bg-[#2567D8] text-white shadow-xs'
-                        : 'bg-[#E5EFFD] dark:bg-slate-800 border border-[#CEDFF9] dark:border-slate-700 text-[#243E66] dark:text-slate-200'
+                        : 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {msg.sender === 'DEVIE' ? (
@@ -679,10 +679,10 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                         msg.sender === 'CANDIDATE' && msg.isSkipped
                           ? 'bg-slate-100 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 italic rounded-br-sm'
                           : msg.sender === 'CANDIDATE'
-                          ? 'bg-[#E2EEFD] dark:bg-blue-950/45 border border-[#CEE0FA] dark:border-blue-800/60 text-[#12233E] dark:text-slate-100 rounded-br-sm'
+                          ? 'bg-slate-100 dark:bg-blue-950/45 border border-slate-200 dark:border-blue-800/60 text-slate-900 dark:text-slate-100 rounded-br-sm'
                           : isTransitionMsg
-                            ? 'bg-[#E1F6EA] dark:bg-emerald-950/35 border border-[#C9EBD8] dark:border-emerald-800/50 text-[#12263A] dark:text-slate-100 rounded-bl-sm'
-                            : 'bg-[#E3EFFD] dark:bg-slate-800/90 border border-[#CFE1FA] dark:border-slate-700/70 text-[#12233E] dark:text-slate-100 rounded-bl-sm'
+                            ? 'bg-[#E1F6EA] dark:bg-emerald-950/35 border border-[#C9EBD8] dark:border-emerald-800/50 text-slate-900 dark:text-slate-100 rounded-bl-sm'
+                            : 'bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-slate-100 rounded-bl-sm'
                       }`}
                     >
                       {msg.isSkipped ? (
@@ -699,7 +699,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                     </div>
 
                     <div
-                      className={`text-[11px] text-[#566F94] dark:text-slate-400 px-1 flex flex-wrap items-center gap-2 ${
+                      className={`text-[11px] text-slate-500 dark:text-slate-400 px-1 flex flex-wrap items-center gap-2 ${
                         msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
                       }`}
                     >
@@ -711,7 +711,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                         <button
                           type="button"
                           onClick={() => handlePlayMessageAudio(msg.id, msg.content)}
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E5EFFD] hover:bg-[#D7E6FC] dark:bg-slate-800 dark:hover:bg-blue-950/50 text-[#172B4D] hover:text-[#1D5BD6] dark:text-slate-200 dark:hover:text-blue-300 border border-[#CEDFF9] dark:border-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-blue-950/50 text-slate-900 hover:text-[#1D5BD6] dark:text-slate-200 dark:hover:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
                           title="Nghe đọc tin nhắn này"
                         >
                           <Volume2
@@ -735,7 +735,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="space-y-1 min-w-0 max-w-[85%]">
-                  <div className="p-3.5 sm:p-4 rounded-2xl bg-[#E3EFFD] dark:bg-slate-800/90 border border-[#CFE1FA] dark:border-slate-700/70 text-[#12233E] dark:text-white rounded-bl-sm text-sm leading-relaxed">
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-white rounded-bl-sm text-sm leading-relaxed">
                     <p className="whitespace-pre-wrap">
                       {typingText}
                       <span className="inline-block w-2 h-4 ml-1 bg-[#2367D8] animate-pulse align-middle" />
@@ -751,7 +751,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 <div className="w-8 h-8 rounded-full bg-[#2567D8] text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
                   <Bot className="w-4 h-4" />
                 </div>
-                <div className="px-4 py-3 rounded-2xl bg-[#E3EFFD] dark:bg-slate-800 border border-[#CFE1FA] dark:border-slate-700/80 rounded-bl-sm flex items-center gap-2">
+                <div className="px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-bl-sm flex items-center gap-2">
                   <div className="flex items-center gap-1">
                     <span
                       className="w-2 h-2 rounded-full bg-[#2367D8] animate-bounce"
@@ -766,7 +766,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                       style={{ animationDelay: '300ms' }}
                     />
                   </div>
-                  <span className="text-xs font-semibold text-[#2E4870] dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {isPreparingNextQuestion
                       ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
                       : 'Devie đang lắng nghe & suy nghĩ...'}

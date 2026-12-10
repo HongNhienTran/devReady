@@ -650,7 +650,7 @@ export const InterviewRoomPage: React.FC = () => {
       <div
         className={
           session.mode === 'TEXT_CHAT'
-            ? 'min-h-dvh w-full bg-gradient-to-br from-[#DCE9FC] via-[#E1EDFD] to-[#D9E7FB] dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 overflow-x-hidden'
+            ? 'min-h-dvh w-full bg-slate-100 dark:bg-slate-950 overflow-x-hidden'
             : 'w-full overflow-x-hidden'
         }
       >
