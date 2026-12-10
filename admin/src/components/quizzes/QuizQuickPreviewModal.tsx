@@ -4,12 +4,12 @@ import {
   ChevronRight,
   Pencil,
   Check,
-  Copy,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Modal } from '@/components/ui/Modal';
 import { formatLevelToVietnamese } from '@/utils/levelUtils';
 import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 import { InlineCodeText } from '@/components/flashcards/InlineCodeText';
 import { QuizDisplayQuestion } from './quizDashboardTypes';
 
@@ -31,14 +31,12 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
   onEditQuestion,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setCurrentIndex(
         Math.min(Math.max(0, initialIndex), Math.max(0, questions.length - 1))
       );
-      setCopiedCode(false);
     }
   }, [isOpen, initialIndex, questions.length]);
 
@@ -48,10 +46,8 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' && currentIndex > 0) {
         setCurrentIndex((prev) => prev - 1);
-        setCopiedCode(false);
       } else if (e.key === 'ArrowRight' && currentIndex < questions.length - 1) {
         setCurrentIndex((prev) => prev + 1);
-        setCopiedCode(false);
       }
     };
 
@@ -67,17 +63,6 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
   }, [currentQuestion]);
 
   if (!currentQuestion) return null;
-
-  const handleCopySnippet = async () => {
-    if (!parsedSnippet.code) return;
-    try {
-      await navigator.clipboard.writeText(parsedSnippet.code);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // ignore
-    }
-  };
 
   return (
     <Modal
@@ -123,33 +108,12 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
 
           {/* Code Snippet (if present) */}
           {parsedSnippet.code && (
-            <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-900">
-              <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/90 border-b border-slate-800 text-[10.5px] font-semibold text-slate-300">
-                <span className="uppercase tracking-wider">
-                  {parsedSnippet.lang || 'CODE'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopySnippet()}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-300 hover:text-white transition-colors duration-150 cursor-pointer"
-                >
-                  {copiedCode ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" strokeWidth={2} />
-                      <span className="text-emerald-400">Đã chép</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" strokeWidth={1.75} />
-                      <span>Sao chép</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="p-3 overflow-x-auto text-xs font-mono leading-relaxed text-emerald-300">
-                <code>{parsedSnippet.code}</code>
-              </pre>
-            </div>
+            <CodeBlock
+              key={currentIndex}
+              code={parsedSnippet.code}
+              language={parsedSnippet.lang || 'CODE'}
+              highlight
+            />
           )}
 
           {/* Answer Options */}
@@ -236,7 +200,6 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
               disabled={currentIndex <= 0}
               onClick={() => {
                 setCurrentIndex((prev) => Math.max(0, prev - 1));
-                setCopiedCode(false);
               }}
               className="h-9 pl-2.5 pr-3 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-[background-color,transform] duration-150 ease-out active:not-disabled:scale-[0.96] cursor-pointer"
             >
@@ -249,7 +212,6 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
               disabled={currentIndex >= questions.length - 1}
               onClick={() => {
                 setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
-                setCopiedCode(false);
               }}
               className="h-9 pl-3 pr-2.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-[background-color,transform] duration-150 ease-out active:not-disabled:scale-[0.96] cursor-pointer"
             >

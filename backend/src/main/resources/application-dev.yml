@@ -57,20 +57,31 @@ spring:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         options:
-          model: ${OLLAMA_MODEL:llama3.2:3b}
+          model: ${OLLAMA_MODEL:}
           temperature: 0.7
 
-# Cấu hình Groq Cloud AI
-groq:
-  api-key: ${GROQ_API_KEY:}
-  model: ${GROQ_MODEL:openai/gpt-oss-120b}
+# Dev: bật log nội dung gốc LLM trả về ở mức INFO (tắt bằng AI_LOG_RAW_RESPONSE=false)
+ai:
+  log-raw-response: ${AI_LOG_RAW_RESPONSE:true}
 
-# Cấu hình Gemini Cloud AI (Tạm tắt / Dự phòng)
+# Ưu tiên 1: Gemini Cloud AI
 gemini:
   api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-flash-latest}
+  model: ${GEMINI_MODEL:}
+
+# Dự phòng 2: Groq Cloud AI
+groq:
+  api-key: ${GROQ_API_KEY:}
+  model: ${GROQ_MODEL:}
 
 logging:
+  file:
+    name: logs/devready.log               # lưu thành file, không bị trôi
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+  exception-conversion-word: "%wEx{5}"    # stack trace chỉ in khoảng 5 dòng "at org..."
   level:
     root: INFO
     com.devready: DEBUG

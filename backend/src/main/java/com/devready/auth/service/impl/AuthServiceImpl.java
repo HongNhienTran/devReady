@@ -122,7 +122,9 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(request.getEmail().toLowerCase().trim())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        // Tài khoản tạo qua Google OAuth không có passwordHash: từ chối như sai thông tin đăng nhập
+        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()
+                || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
@@ -324,7 +326,52 @@ public class AuthServiceImpl implements AuthService {
         reset.setUsedAt(Instant.now());
         passwordResetRepository.save(reset);
 
+        // Vô hiệu hóa ngay mọi access token cũ trên các thiết bị khác và thu hồi refresh token
+        long cutoffMillis = Instant.now().truncatedTo(ChronoUnit.SECONDS).toEpochMilli();
+        tokenBlacklistService.invalidateUserTokensBefore(user.getId(), cutoffMillis,
+                tokenProvider.getAccessTokenExpirationMs());
+        tokenBlacklistService.deleteRefreshToken(user.getId());
+
         log.info("Password reset successful for user ID: {}", user.getId());
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordRequest request, String accessToken) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        User user = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu.");
+        }
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác.");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        // Vô hiệu hóa ngay mọi access token phát hành trước thời điểm đổi mật khẩu (trên mọi thiết bị).
+        // Làm tròn xuống giây cho khớp độ chính xác của claim iat, tránh khóa nhầm lần đăng nhập mới trong cùng giây.
+        long cutoffMillis = Instant.now().truncatedTo(ChronoUnit.SECONDS).toEpochMilli();
+        tokenBlacklistService.invalidateUserTokensBefore(user.getId(), cutoffMillis,
+                tokenProvider.getAccessTokenExpirationMs());
+
+        // Token của phiên hiện tại có thể phát hành trong cùng giây với mốc trên, nên blacklist trực tiếp
+        blacklistAccessToken(accessToken);
+
+        // Thu hồi refresh token cũ để không cấp lại được access token mới
+        tokenBlacklistService.deleteRefreshToken(user.getId());
+
+        log.info("Password changed successfully for user ID: {}", user.getId());
     }
 
     @Override
@@ -385,6 +432,19 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         return mapToUserResponse(user);
+    }
+
+    private void blacklistAccessToken(String accessToken) {
+        if (accessToken != null && accessToken.startsWith("Bearer ")) {
+            accessToken = accessToken.substring(7);
+        }
+        if (accessToken == null || accessToken.isBlank() || !tokenProvider.validateToken(accessToken)) {
+            return;
+        }
+        long remainingTime = tokenProvider.getRemainingExpiration(accessToken);
+        if (remainingTime > 0) {
+            tokenBlacklistService.blacklistToken(accessToken, remainingTime);
+        }
     }
 
     private String createEmailVerificationOtp(UUID userId) {

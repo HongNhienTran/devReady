@@ -1,30 +1,42 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Send,
   Bot,
   User,
   Clock,
-  BrainCircuit,
+  Code2,
   Sparkles,
   Check,
   AlertTriangle,
-  Mic,
-  MicOff,
   Volume2,
-  Lightbulb,
-  Loader2,
-  X,
+  MessagesSquare,
+  LogOut,
+  SkipForward,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
 import { interviewService } from '@/services/interviewService';
 import { FormattedInterviewContent } from './FormattedInterviewContent';
-import { InterviewCodeSnippetInput, formatAnswerWithCode } from './InterviewCodeSnippetInput';
+import { formatAnswerWithCode } from './InterviewCodeSnippetInput';
+import { TextAnswerComposer } from './TextAnswerComposer';
+import { InterviewQuestionBadges } from './InterviewQuestionBadges';
+import { useAnswerDraft } from '@/hooks/useAnswerDraft';
+
+/** Nội dung hiển thị phía ứng viên khi bỏ qua câu hỏi */
+const SKIPPED_MESSAGE = 'Đã bỏ qua câu hỏi này';
 
 interface TextInterviewRoomProps {
   session: InterviewSession;
   currentQuestion: InterviewQuestion | null;
-  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK') => Promise<void>;
+  /** Trả về false khi câu trả lời chưa được lưu, để giữ nguyên bản nháp */
+  onSubmitAnswer: (
+    answerText: string,
+    durationSeconds: number,
+    triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK',
+    voice?: string,
+    skipped?: boolean
+  ) => Promise<boolean>;
   onFinishInterview: () => Promise<void>;
+  /** Mở hộp xác nhận hủy phiên phỏng vấn */
+  onCancelInterview?: () => void;
   isSubmitting: boolean;
   isPreparingNextQuestion?: boolean;
   violationCount?: number;
@@ -46,10 +58,16 @@ interface ChatMessage {
   content: string;
   timestamp: string;
   isPending?: boolean;
+  /** Tin nhắn của ứng viên khi bỏ qua câu hỏi */
+  isSkipped?: boolean;
+  /** Câu hỏi gắn với tin nhắn của Devie (để hiển thị nhãn loại câu hỏi) */
+  question?: InterviewQuestion;
 }
 
+/** Câu đã được xử lý: đã trả lời hoặc đã bỏ qua (có điểm, kể cả 0) */
 const hasRealAnswer = (q: InterviewQuestion): boolean => {
   if (!q.answer) return false;
+  if (q.answer.skipped) return true;
   if (q.answer.score !== null && q.answer.score !== undefined) return true;
   if (q.answer.transcriptText && q.answer.transcriptText !== 'Chưa nhận được câu trả lời từ ứng viên.') {
     return true;
@@ -62,6 +80,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
   currentQuestion,
   onSubmitAnswer,
   onFinishInterview,
+  onCancelInterview,
   isSubmitting,
   isPreparingNextQuestion = false,
   violationCount = 0,
@@ -130,12 +149,18 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     questionId: string;
     content: string;
     timestamp: string;
+    isSkipped?: boolean;
   } | null>(null);
 
-  const [inputText, setInputText] = useState<string>('');
-  const [codeSnippet, setCodeSnippet] = useState<string>('');
-  const [codeLanguage, setCodeLanguage] = useState<string>('java');
-  const [showCodeInput, setShowCodeInput] = useState<boolean>(false);
+  const {
+    text: inputText,
+    code: codeSnippet,
+    language: codeLanguage,
+    setText: setInputText,
+    setCode: setCodeSnippet,
+    setLanguage: setCodeLanguage,
+    clearDraft,
+  } = useAnswerDraft(session.id, currentQuestion?.id || '');
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const [isListening, setIsListening] = useState<boolean>(false);
 
@@ -228,7 +253,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     } catch {
       stopVoiceDictation();
     }
-  }, [inputText, stopVoiceDictation]);
+  }, [inputText, setInputText, stopVoiceDictation]);
 
   useEffect(() => {
     return () => {
@@ -242,8 +267,6 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
       : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   );
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const markQuestionTyped = useCallback(
     (questionId: string) => {
@@ -328,6 +351,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
             id: `q-${q.id}`,
             sender: 'DEVIE',
             content: q.content,
+            question: q,
             timestamp: q.createdAt
               ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : '',
@@ -336,7 +360,8 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
           list.push({
             id: `a-${q.answer.id || q.id}`,
             sender: 'CANDIDATE',
-            content: q.answer.transcriptText,
+            content: q.answer.skipped ? SKIPPED_MESSAGE : q.answer.transcriptText,
+            isSkipped: Boolean(q.answer.skipped),
             timestamp: q.answer.answeredAt
               ? new Date(q.answer.answeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : '',
@@ -360,6 +385,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
               id: `q-${q.id}`,
               sender: 'DEVIE',
               content: q.content,
+              question: q,
               timestamp: q.createdAt
                 ? new Date(q.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : '',
@@ -372,6 +398,7 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
                 content: optimisticAnswer.content,
                 timestamp: optimisticAnswer.timestamp,
                 isPending: true,
+                isSkipped: optimisticAnswer.isSkipped,
               });
             }
           }
@@ -433,10 +460,6 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     }
 
     const questionId = currentQuestion.id;
-    setInputText('');
-    setCodeSnippet('');
-    setShowCodeInput(false);
-
     setOptimisticAnswer({
       questionId,
       content: textToSend,
@@ -444,18 +467,53 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     });
 
     try {
-      await onSubmitAnswer(textToSend, questionDuration, 'MANUAL_CLICK');
+      // Chỉ xoá bản nháp khi câu trả lời đã được lưu; gửi lỗi thì nội dung vẫn còn trong khung soạn thảo
+      const saved = await onSubmitAnswer(textToSend, questionDuration, 'MANUAL_CLICK');
+      if (saved) clearDraft(questionId);
     } finally {
       setOptimisticAnswer(null);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      if (!isTypingQuestion) {
-        handleSend();
-      }
+  // Bỏ qua câu hỏi: không cần nội dung, xoá bản nháp và gửi dạng không trả lời
+  const handleSkip = async () => {
+    stopVoiceDictation();
+    if (!currentQuestion || isSubmitting || isPreparingNextQuestion || isTypingQuestion || isTerminated) {
+      return;
+    }
+
+    const questionId = currentQuestion.id;
+    clearDraft(questionId);
+    setOptimisticAnswer({
+      questionId,
+      content: SKIPPED_MESSAGE,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isSkipped: true,
+    });
+
+    try {
+      await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', undefined, true);
+    } finally {
+      setOptimisticAnswer(null);
+    }
+  };
+
+  // Hủy phỏng vấn: tắt mic và giọng đọc trước khi mở hộp xác nhận
+  const handleCancel = () => {
+    if (!onCancelInterview) return;
+    stopVoiceDictation();
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      setPlayingMsgId(null);
+    }
+    onCancelInterview();
+  };
+
+  const handleChangeText = (value: string) => {
+    setInputText(value);
+    if (isListeningRef.current) {
+      baseInputBeforeVoiceRef.current = value.trim();
+      accumulatedVoiceTextRef.current = '';
     }
   };
 
@@ -465,324 +523,283 @@ export const TextInterviewRoom: React.FC<TextInterviewRoomProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const questionNumber = currentQuestion?.orderIndex || session.currentQuestionIndex + 1;
+  const totalQuestions = session.totalQuestions || session.questions?.length || 5;
+  const answeredCount = session.questions?.filter(hasRealAnswer).length || 0;
+  const progress = Math.min(100, Math.round((answeredCount / totalQuestions) * 100));
+
   return (
-    <div className="space-y-4 max-w-4xl mx-auto animate-fadeIn">
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-1.5rem)] lg:min-h-[620px] p-1 sm:p-1.5 rounded-3xl bg-transparent animate-fadeIn">
       {/* Top Header Card */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold">
-            <BrainCircuit className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
+      <div className="shrink-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 pt-3 pb-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#82B1F8] dark:bg-blue-900/70 border border-[#6FA3F5] dark:border-blue-700/70 flex items-center justify-center text-white shadow-2xs">
+              <Code2 className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="block text-[11px] sm:text-xs font-extrabold text-[#25549E] dark:text-blue-400 uppercase tracking-wide">
                 {session.position} ({session.level})
               </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-[17px] font-extrabold text-slate-900 dark:text-white leading-snug">
+                  Câu hỏi {questionNumber} / {totalQuestions}
+                </h2>
+                <InterviewQuestionBadges question={currentQuestion} hideModule />
+              </div>
             </div>
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
-            </h2>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Cảnh báo vi phạm nếu có */}
-          {violationCount > 0 && !isSubmitting && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
-              <span>Vi phạm: {violationCount}/3</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Cảnh báo vi phạm nếu có */}
+            {violationCount > 0 && !isSubmitting && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                <span>Vi phạm: {violationCount}/3</span>
+              </div>
+            )}
 
-          {/* Số thứ tự câu hỏi */}
-          {currentQuestion && (
-            <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-xs font-bold text-blue-700 dark:text-blue-300 shadow-2xs">
-              <span>Câu {currentQuestion.orderIndex || session.currentQuestionIndex + 1}</span>
-              {session.totalQuestions ? (
-                <span className="text-[11px] font-normal text-blue-500 dark:text-blue-400">
-                  /{session.totalQuestions}
+            {/* Đồng hồ đếm thời gian trả lời câu hỏi */}
+            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-200">
+              <Clock className="w-4 h-4 text-[#2559AE] dark:text-blue-400" />
+              <span className="tabular-nums">{formatTimer(questionDuration)}</span>
+              {currentQuestion?.estimatedDurationMinutes ? (
+                <span className="font-medium text-slate-500 dark:text-slate-400">
+                  / gợi ý {currentQuestion.estimatedDurationMinutes} phút
                 </span>
               ) : null}
             </div>
-          )}
 
-          {/* Đồng hồ đếm thời gian trả lời câu hỏi */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>{formatTimer(questionDuration)}</span>
+            {onCancelInterview && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Hủy phỏng vấn</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onFinishInterview}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-[#1D835C] hover:bg-[#176C4B] text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Hoàn thành & Xem kết quả</span>
+            </button>
           </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={onFinishInterview}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-xs hover:shadow-md transition cursor-pointer"
+        {/* Thanh tiến độ số câu đã trả lời */}
+        <div className="px-3 sm:px-4 pb-2">
+          <div
+            role="progressbar"
+            aria-label="Số câu đã trả lời"
+            aria-valuemin={0}
+            aria-valuemax={totalQuestions}
+            aria-valuenow={answeredCount}
+            className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Hoàn thành & Xem kết quả</span>
-          </button>
+            <div
+              className="h-full bg-[#2769DE] rounded-full transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Chat Messages Feed Container - isolated internal scroll like Messenger/Zalo */}
-      <div
-        ref={chatContainerRef}
-        className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[480px] max-h-[580px] overflow-y-auto space-y-4 scroll-smooth"
-      >
-        {messages.map((msg) => (
+      {/* Hai cột: hội thoại bên trái, khung soạn thảo bên phải */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-1 gap-3.5">
+        <section
+          aria-label="Hội thoại phỏng vấn"
+          className="lg:col-span-5 flex flex-col h-[440px] lg:h-auto min-h-0 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.05)] overflow-hidden"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <MessagesSquare className="w-4 h-4 text-[#235DBB] dark:text-blue-400" />
+              <span>Hội thoại</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">Tốc độ đọc:</span>
+              {(['0.85', '1.0', '1.15'] as const).map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => setTtsRate(rate)}
+                  aria-pressed={ttsRate === rate}
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                    ttsRate === rate
+                      ? 'bg-[#2367D8] border-[#2367D8] text-white shadow-2xs'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Danh sách tin nhắn cuộn độc lập trong khung chat */}
           <div
-            key={msg.id}
-            className={`flex items-end gap-2.5 ${msg.sender === 'CANDIDATE' ? 'flex-row-reverse' : 'flex-row'} transition-all duration-200`}
+            ref={chatContainerRef}
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 scroll-smooth bg-slate-50 dark:bg-slate-900"
           >
-            {/* Avatar */}
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs ${
-                msg.sender === 'DEVIE'
-                  ? 'bg-gradient-to-tr from-brand-600 to-indigo-600 text-white'
-                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              {msg.sender === 'DEVIE' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
-            </div>
-
-            {/* Message Bubble */}
-            <div className="space-y-1 max-w-[85%] sm:max-w-[75%]">
-              <div
-                className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-all ${
-                  msg.sender === 'DEVIE'
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs'
-                    : 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-br-xs font-medium'
-                }`}
-              >
-                <FormattedInterviewContent content={msg.content} />
-              </div>
-
-              <div
-                className={`text-[10px] text-slate-400 px-1 flex flex-wrap items-center gap-2 ${
-                  msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
-                }`}
-              >
-                {msg.timestamp && <span>{msg.timestamp}</span>}
-                {msg.sender === 'CANDIDATE' && <Check className="w-3 h-3 text-emerald-500" />}
-                {msg.sender === 'DEVIE' && (
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handlePlayMessageAudio(msg.id, msg.content)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/50 text-slate-600 hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-                      title="Nghe đọc tin nhắn này"
-                    >
-                      <Volume2 className={`w-3 h-3 ${playingMsgId === msg.id ? 'animate-pulse text-sky-600' : ''}`} />
-                      <span>{playingMsgId === msg.id ? 'Dừng' : 'Nghe đọc'}</span>
-                    </button>
-                    {(['0.85', '1.0', '1.15'] as const).map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        onClick={() => setTtsRate(rate)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
-                          ttsRate === rate
-                            ? 'bg-sky-600 text-white'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200'
-                        }`}
-                      >
-                        {rate}x
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {/* Bong bóng gõ chữ câu hỏi hiện tại: chạy hết 100% mới chuyển sang bong bóng câu hỏi đầy đủ */}
-        {isTypingQuestion && (
-          <div className="flex items-end gap-2.5 flex-row">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div className="space-y-1 max-w-[85%] sm:max-w-[75%]">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs text-sm leading-relaxed shadow-xs">
-                <p className="whitespace-pre-wrap">
-                  {typingText}
-                  <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse align-middle" />
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Realistic Devie Typing Indicator (Zalo / Messenger Style) */}
-        {(isSubmitting || isPreparingNextQuestion) && (
-          <div className="flex items-end gap-2.5 animate-fadeIn">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div className="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 rounded-bl-xs flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 rounded-full bg-brand-500 animate-bounce" style={{ animationDelay: '300ms' }} />
-              </div>
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {isPreparingNextQuestion
-                  ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
-                  : 'Devie đang lắng nghe & suy nghĩ...'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input Text Box Bar */}
-      <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-2.5">
-        {isTerminated && (
-          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
-            <span>Buổi phỏng vấn đã bị đình chỉ do vi phạm quy chế quá số lần cho phép.</span>
-          </div>
-        )}
-
-        {/* AI Coach Hint Banner inside Candidate Input Area */}
-        {coachHint && (
-          <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-950 dark:text-amber-200 flex items-start justify-between gap-2 animate-fadeIn">
-            <div className="space-y-1">
-              <div className="font-bold flex flex-wrap items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>Gợi ý ý chính:</span>
-                {coachHint.keyPoints.map((kp, i) => (
-                  <span
-                    key={i}
-                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 font-semibold"
+            {messages.map((msg) => {
+              const isTransitionMsg = msg.sender === 'DEVIE' && msg.id.startsWith('trans-');
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex items-end gap-2.5 ${
+                    msg.sender === 'CANDIDATE' ? 'flex-row-reverse' : 'flex-row'
+                  } transition-colors duration-200`}
+                >
+                  {/* Avatar */}
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                      msg.sender === 'DEVIE'
+                        ? 'bg-[#2567D8] text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
                   >
-                    {kp}
-                  </span>
-                ))}
+                    {msg.sender === 'DEVIE' ? (
+                      <Bot className="w-4 h-4" />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
+                  </div>
+
+                  {/* Message Bubble */}
+                  <div className="space-y-1.5 min-w-0 max-w-[85%]">
+                    {msg.question && <InterviewQuestionBadges question={msg.question} />}
+                    <div
+                      className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed break-words ${
+                        msg.sender === 'CANDIDATE' && msg.isSkipped
+                          ? 'bg-slate-100 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 italic rounded-br-sm'
+                          : msg.sender === 'CANDIDATE'
+                          ? 'bg-slate-100 dark:bg-blue-950/45 border border-slate-200 dark:border-blue-800/60 text-slate-900 dark:text-slate-100 rounded-br-sm'
+                          : isTransitionMsg
+                            ? 'bg-[#E1F6EA] dark:bg-emerald-950/35 border border-[#C9EBD8] dark:border-emerald-800/50 text-slate-900 dark:text-slate-100 rounded-bl-sm'
+                            : 'bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-slate-100 rounded-bl-sm'
+                      }`}
+                    >
+                      {msg.isSkipped ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          {msg.content}
+                        </span>
+                      ) : (
+                        <FormattedInterviewContent
+                          content={msg.content}
+                          codeCaption={msg.sender === 'CANDIDATE' ? 'Code của bạn' : undefined}
+                        />
+                      )}
+                    </div>
+
+                    <div
+                      className={`text-[11px] text-slate-500 dark:text-slate-400 px-1 flex flex-wrap items-center gap-2 ${
+                        msg.sender === 'CANDIDATE' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      {msg.timestamp && <span>{msg.timestamp}</span>}
+                      {msg.sender === 'CANDIDATE' && (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      )}
+                      {msg.sender === 'DEVIE' && (
+                        <button
+                          type="button"
+                          onClick={() => handlePlayMessageAudio(msg.id, msg.content)}
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-blue-950/50 text-slate-900 hover:text-[#1D5BD6] dark:text-slate-200 dark:hover:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                          title="Nghe đọc tin nhắn này"
+                        >
+                          <Volume2
+                            className={`w-3 h-3 ${
+                              playingMsgId === msg.id ? 'animate-pulse text-[#2367D8]' : ''
+                            }`}
+                          />
+                          <span>{playingMsgId === msg.id ? 'Dừng' : 'Nghe đọc'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Bong bóng gõ chữ câu hỏi hiện tại: chạy hết 100% mới chuyển sang bong bóng câu hỏi đầy đủ */}
+            {isTypingQuestion && (
+              <div className="flex items-end gap-2.5 flex-row">
+                <div className="w-8 h-8 rounded-full bg-[#2567D8] text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="space-y-1 min-w-0 max-w-[85%]">
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-white rounded-bl-sm text-sm leading-relaxed">
+                    <p className="whitespace-pre-wrap">
+                      {typingText}
+                      <span className="inline-block w-2 h-4 ml-1 bg-[#2367D8] animate-pulse align-middle" />
+                    </p>
+                  </div>
+                </div>
               </div>
-              <p className="text-slate-700 dark:text-slate-300">{coachHint.approachTip}</p>
-            </div>
-            {onClearHint && (
-              <button
-                type="button"
-                onClick={onClearHint}
-                className="p-1 rounded hover:bg-amber-200/50 text-amber-700 dark:text-amber-300 shrink-0"
-                title="Đóng gợi ý"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+            )}
+
+            {/* Realistic Devie Typing Indicator (Zalo / Messenger Style) */}
+            {(isSubmitting || isPreparingNextQuestion) && (
+              <div className="flex items-end gap-2.5 animate-fadeIn">
+                <div className="w-8 h-8 rounded-full bg-[#2567D8] text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-bl-sm flex items-center gap-2">
+                  <div className="flex items-center gap-1">
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#2367D8] animate-bounce"
+                      style={{ animationDelay: '0ms' }}
+                    />
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#2367D8] animate-bounce"
+                      style={{ animationDelay: '150ms' }}
+                    />
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#2367D8] animate-bounce"
+                      style={{ animationDelay: '300ms' }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isPreparingNextQuestion
+                      ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
+                      : 'Devie đang lắng nghe & suy nghĩ...'}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
-        )}
+        </section>
 
-        {/* Code Snippet Input Component */}
-        <InterviewCodeSnippetInput
-          code={codeSnippet}
-          onChangeCode={setCodeSnippet}
-          language={codeLanguage}
-          onChangeLanguage={setCodeLanguage}
-          isOpen={showCodeInput}
-          onToggle={() => setShowCodeInput((prev) => !prev)}
-        />
-
-        {isListening && (
-          <div className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-              <span>Đang lắng nghe giọng nói của bạn... Hãy nói để chuyển thành văn bản</span>
-            </div>
-            <button
-              type="button"
-              onClick={stopVoiceDictation}
-              className="text-[11px] font-bold underline hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
-            >
-              Dừng thu
-            </button>
-          </div>
-        )}
-
-        <div className="flex items-end gap-2">
-          {/* Text Area */}
-          <textarea
-            ref={textareaRef}
-            rows={2}
-            value={inputText}
-            disabled={isSubmitting || isPreparingNextQuestion || isTerminated}
-            onChange={(e) => {
-              const val = e.target.value;
-              setInputText(val);
-              if (isListeningRef.current) {
-                baseInputBeforeVoiceRef.current = val.trim();
-                accumulatedVoiceTextRef.current = '';
-              }
-            }}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              isTerminated
-                ? 'Buổi phỏng vấn đã bị đình chỉ...'
-                : isPreparingNextQuestion
-                  ? 'Devie đang chuẩn bị câu hỏi tiếp theo...'
-                  : isTypingQuestion
-                    ? 'Devie đang đặt câu hỏi...'
-                    : isListening
-                      ? 'Đang thu âm giọng nói... Bạn vẫn có thể gõ hoặc chỉnh sửa trực tiếp tại đây'
-                      : 'Nhập câu trả lời hoặc bấm biểu tượng Micro để nói... (Enter để gửi, Shift+Enter xuống dòng)'
-            }
-            className="flex-1 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none transition disabled:opacity-50"
+        <div className="lg:col-span-7 flex flex-col min-h-0 min-w-0 [&>section]:flex-1">
+          <TextAnswerComposer
+            question={currentQuestion}
+            isQuestionReady={isCurrentQuestionTyped && !isPreparingNextQuestion}
+            text={inputText}
+            onChangeText={handleChangeText}
+            code={codeSnippet}
+            onChangeCode={setCodeSnippet}
+            language={codeLanguage}
+            onChangeLanguage={setCodeLanguage}
+            onSend={handleSend}
+            onSkip={handleSkip}
+            isSubmitting={isSubmitting}
+            isPreparingNextQuestion={isPreparingNextQuestion}
+            isTerminated={isTerminated}
+            isListening={isListening}
+            onToggleVoice={toggleVoiceDictation}
+            onStopVoice={stopVoiceDictation}
+            coachHint={coachHint}
+            isLoadingHint={isLoadingHint}
+            onRequestHint={onRequestHint}
+            onClearHint={onClearHint}
           />
-
-          {/* AI Coach Hint Button */}
-          {onRequestHint && currentQuestion && (
-            <button
-              type="button"
-              onClick={onRequestHint}
-              disabled={isSubmitting || isPreparingNextQuestion || isLoadingHint || isTerminated}
-              title="Gợi ý ý chính (AI Coach)"
-              className="p-3 rounded-2xl border bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer"
-            >
-              {isLoadingHint ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Lightbulb className="w-5 h-5" />
-              )}
-            </button>
-          )}
-
-          {/* Voice Dictation Button */}
-          <button
-            type="button"
-            onClick={toggleVoiceDictation}
-            disabled={isSubmitting || isPreparingNextQuestion || isTypingQuestion || isTerminated}
-            title={isListening ? 'Dừng nhập bằng giọng nói' : 'Nhập câu trả lời bằng giọng nói'}
-            className={`p-3 rounded-2xl border transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer ${
-              isListening
-                ? 'bg-rose-500 hover:bg-rose-600 border-rose-500 text-white shadow-md shadow-rose-500/30 animate-pulse'
-                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-          </button>
-
-          {/* Send Button */}
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={
-              isSubmitting ||
-              isPreparingNextQuestion ||
-              isTypingQuestion ||
-              isTerminated ||
-              (!inputText.trim() && !codeSnippet.trim())
-            }
-            className="p-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white shadow-md shadow-brand-500/25 active:scale-95 transition disabled:opacity-50 shrink-0 cursor-pointer"
-          >
-            {isSubmitting ? (
-              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin block" />
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
-          </button>
         </div>
       </div>
     </div>

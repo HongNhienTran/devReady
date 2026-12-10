@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlashcardId } from '@/services/flashcardService';
-import { Clock } from 'lucide-react';
+import { CheckCircle2, Clock } from 'lucide-react';
 
 export interface FlashcardSetCardData {
   id: FlashcardId;
@@ -41,11 +41,11 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
   // Chuẩn hóa tên Topic
   const topicName = set.topic || 'Chung';
 
-  // Định dạng tiêu đề chính xác theo mẫu: "Flashcard – [Topic]"
-  let displayTitle = set.title;
-  if (!displayTitle.includes('–') && !displayTitle.includes('-')) {
-    displayTitle = `Flashcard – ${topicName}`;
-  }
+  // Luôn giữ tên thật của bộ thẻ; chỉ dùng "Flashcard – [Topic]" khi BE không trả về tên
+  const rawTitle = typeof set.title === 'string' ? set.title.trim() : '';
+  const displayTitle = rawTitle || `Flashcard – ${topicName}`;
+  const isCompleted = set.status === 'COMPLETED';
+  const isInProgress = set.status === 'IN_PROGRESS';
 
   // Mô tả chính xác theo thiết kế mẫu
   const description =
@@ -56,16 +56,36 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Học bộ thẻ: ${displayTitle}`}
       onClick={() => onStudy(set.id)}
-      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onStudy(set.id);
+        }
+      }}
+      className="group relative flex flex-col h-full rounded-3xl border-2 border-[#FEF9E7] dark:border-amber-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md motion-safe:hover:-translate-y-1 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
     >
       {/* 1. Phần đỉnh thẻ: Nền trắng tinh khiết hiển thị ảnh 3D folder */}
       <div className="relative w-full h-44 sm:h-48 shrink-0 flex items-center justify-center pt-2 overflow-hidden bg-white dark:bg-slate-900">
+        {isCompleted && (
+          <span className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-sm dark:bg-emerald-950/70 dark:text-emerald-300">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Đã hoàn thành
+          </span>
+        )}
+        {isInProgress && (
+          <span className="absolute top-3 right-3 z-20 inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 shadow-sm dark:bg-blue-950/70 dark:text-blue-300">
+            Đang học
+          </span>
+        )}
         {/* 3D Folder Illustration cho Flashcard đã tách nền trên nền trắng */}
         <img
           src="/icons/flashcard_folder_3d.png"
           alt={displayTitle}
-          className="w-56 sm:w-60 h-auto object-contain select-none pointer-events-none transform -translate-y-2 group-hover:scale-105 group-hover:-translate-y-3 transition-transform duration-300"
+          className="w-56 sm:w-60 h-auto object-contain select-none pointer-events-none transform -translate-y-2 motion-safe:group-hover:scale-105 motion-safe:group-hover:-translate-y-3 transition-transform duration-300"
           loading="lazy"
         />
       </div>
@@ -117,14 +137,23 @@ export const FlashcardFolderCard: React.FC<FlashcardFolderCardProps> = ({ set, o
             {/* Dấu phân cách dọc */}
             <span className="text-[#BFDBFE] dark:text-slate-700 font-light">|</span>
 
-            {/* Clock icon / tiến độ */}
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
-              <strong className="font-bold text-[#1E3A8A] dark:text-white">
-                {set.status === 'IN_PROGRESS' ? `${set.completed}/${set.total}` : `${durationMinutes}`}
-              </strong>{' '}
-              {set.status === 'IN_PROGRESS' ? 'đã học' : 'phút'}
-            </span>
+            {/* Trạng thái: hoàn thành / tiến độ / thời lượng ước tính (chỉ cho bộ mới) */}
+            {isCompleted ? (
+              <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Hoàn thành</span>
+              </span>
+            ) : isInProgress ? (
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
+                <strong className="font-bold text-[#1E3A8A] dark:text-white">{`${set.completed}/${set.total}`}</strong> đã học
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
+                <strong className="font-bold text-[#1E3A8A] dark:text-white">{durationMinutes}</strong> phút
+              </span>
+            )}
           </div>
         </div>
       </div>

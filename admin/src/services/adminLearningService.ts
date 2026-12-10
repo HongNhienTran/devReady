@@ -101,6 +101,15 @@ export const adminLearningService = {
     return apiClient.post('/admin/learning/flashcard-sets/import', formData);
   },
 
+  /** Import nhiều bộ quiz từ Excel (mỗi dòng là một đáp án). Lỗi validation trả về data: ImportError[]. */
+  async importQuizzes(
+    file: File
+  ): Promise<ApiResponse<{ quizzesCreated: number; questionsCreated: number; optionsCreated: number }>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post('/admin/learning/quizzes/import', formData);
+  },
+
   // Individual Flashcards
   async getFlashcards(params?: {
     page?: number;

@@ -25,6 +25,12 @@ public interface InterviewService {
     InterviewSessionResponse startInterview(UUID candidateId, StartInterviewRequest request);
 
     /**
+     * Phỏng vấn lại một phiên cũ: tạo phiên mới với đúng bộ câu hỏi chính của phiên gốc,
+     * không chép câu trả lời và không nâng/hạ độ khó trong lúc làm.
+     */
+    InterviewSessionResponse replayInterviewSession(UUID candidateId, UUID sourceSessionId);
+
+    /**
      * Lấy thông tin chi tiết phiên phỏng vấn, trạng thái FSM hiện tại và danh sách câu hỏi.
      */
     InterviewSessionResponse getInterviewSession(UUID candidateId, UUID sessionId);
@@ -38,6 +44,12 @@ public interface InterviewService {
      * Kết thúc phiên phỏng vấn, nộp chỉ số Proctoring (Focus/Attire) và tạo báo cáo chuẩn STAR.
      */
     InterviewReportResponse finishInterview(UUID candidateId, UUID sessionId, FinishInterviewRequest request);
+
+    /**
+     * Hủy phiên phỏng vấn đang dở: chuyển sang CANCELLED, không chấm điểm, không tạo báo cáo và đóng SSE.
+     * Gọi lại với phiên đã hủy là idempotent; phiên đã hoàn thành thì báo lỗi.
+     */
+    void cancelInterview(UUID candidateId, UUID sessionId);
 
     /**
      * Lấy báo cáo chi tiết Scorecard, biểu đồ năng lực và lộ trình khắc phục kỹ năng.

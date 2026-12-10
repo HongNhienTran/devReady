@@ -76,6 +76,15 @@ public class InterviewSession {
     @Builder.Default
     private Integer currentQuestionIndex = 0;
 
+    /** Phiên phỏng vấn lại dùng đúng bộ câu hỏi của phiên gốc: không nâng/hạ độ khó. */
+    @Column(name = "is_fixed_questions", nullable = false)
+    @Builder.Default
+    private boolean fixedQuestions = false;
+
+    /** Phiên gốc mà phiên này được phỏng vấn lại từ đó (null nếu không phải phiên phỏng vấn lại). */
+    @Column(name = "source_session_id")
+    private UUID sourceSessionId;
+
     @Column(name = "started_at")
     private Instant startedAt;
 

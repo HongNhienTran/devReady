@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import React from 'react';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 
 interface InlineCodeTextProps {
   text: string;
@@ -10,19 +10,7 @@ const CODE_BLOCK_SPLIT_REGEX = /(```[\s\S]*?```)/g;
 const INLINE_MARKUP_PATTERN = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|<u>(.*?)<\/u>/g;
 
 export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className = '' }) => {
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-
   if (!text) return null;
-
-  const handleCopy = async (code: string, index: number) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 2000);
-    } catch {
-      // ignore
-    }
-  };
 
   const renderInlineSegment = (segmentText: string, keyPrefix: string | number) => {
     const parts: React.ReactNode[] = [];
@@ -104,45 +92,17 @@ export const InlineCodeText: React.FC<InlineCodeTextProps> = ({ text, className 
 
           const formattedCode = code.replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
 
+          // compact + stopPropagation: click vào khung code hoặc nút Sao chép không lật thẻ
           return (
-            <span
+            <CodeBlock
               key={`block-${segIdx}`}
-              className="my-1.5 block w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-900 text-left font-mono shadow-sm"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span className="flex items-center justify-between border-b border-slate-800 bg-slate-800/90 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                  <span className="uppercase tracking-wider text-slate-300">
-                    {lang || 'CODE'}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void handleCopy(formattedCode, segIdx);
-                  }}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] text-slate-300 transition hover:bg-slate-700 hover:text-white"
-                  title="Sao chép đoạn mã"
-                >
-                  {copiedIndex === segIdx ? (
-                    <>
-                      <Check size={10} className="text-emerald-400" />
-                      <span className="text-emerald-400">Đã chép</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={10} />
-                      <span>Sao chép</span>
-                    </>
-                  )}
-                </button>
-              </span>
-              <pre className="overflow-x-auto p-2 sm:p-2.5 text-[11px] sm:text-xs font-normal leading-relaxed text-emerald-300">
-                <code>{formattedCode}</code>
-              </pre>
-            </span>
+              code={formattedCode}
+              language={lang}
+              compact
+              stopPropagation
+              highlight
+              maxHeightClass=""
+            />
           );
         }
 

@@ -13,6 +13,8 @@ export interface QuizQuestionItem {
   content: string;
   codeSnippet?: string;
   shortAnswer?: string;
+  /** Tóm tắt đáp án / giải thích chung của câu (chỉ có khi xem ôn tập hoặc ADMIN) */
+  answerSummary?: string;
   referencesUrl?: string;
   explanation?: string;
   orderIndex: number;
@@ -32,7 +34,15 @@ export interface QuizItem {
   createdAt: string;
   updatedAt?: string;
   questions?: QuizQuestionItem[];
+  /** Trạng thái làm bài của user hiện tại (chỉ có khi đã đăng nhập) */
+  userAttemptStatus?: QuizUserAttemptStatus | null;
+  /** Điểm cao nhất (%) trong các lượt đã nộp */
+  bestScore?: number | null;
 }
+
+export type QuizUserAttemptStatus = 'NOT_ATTEMPTED' | 'IN_PROGRESS' | 'FAILED' | 'PASSED';
+export type QuizAttemptStatusFilter = 'ALL' | 'NOT_ATTEMPTED' | 'FAILED' | 'PASSED';
+export type QuizSortOption = 'newest' | 'duration_asc' | 'questions_desc' | 'title_asc';
 
 export interface QuizPageResponse {
   content: QuizItem[];
@@ -47,7 +57,6 @@ export interface QuizPageResponse {
 export interface SavedAnswerItem {
   questionId: number;
   selectedOptionId?: number;
-  isMarkedForReview?: boolean;
   isCorrect?: boolean;
 }
 
@@ -69,7 +78,6 @@ export interface QuizAttemptResponse {
 export interface QuizAnswerRequest {
   questionId: number;
   selectedOptionId?: number;
-  isMarkedForReview?: boolean;
   currentQuestionIndex?: number;
 }
 
@@ -89,7 +97,6 @@ export interface QuestionReviewItem {
   selectedOptionId?: number;
   correctOptionId?: number;
   isCorrect: boolean;
-  isMarkedForReview: boolean;
   options: QuizOptionItem[];
 }
 
@@ -123,6 +130,8 @@ export interface QuizAttemptHistoryItem {
   totalQuestions: number;
   totalCorrect: number;
   durationMinutes?: number;
+  /** Thời gian làm bài thực tế (giây) — BE trả về trường `durationSeconds` */
+  durationSeconds?: number | null;
   timeSpentSeconds?: number;
   status: string;
   startedAt: string;
@@ -130,13 +139,20 @@ export interface QuizAttemptHistoryItem {
 }
 
 export interface QuizFilterParams {
-  targetPosition?: string;
-  topic?: string;
+  targetPosition?: string[];
+  topic?: string[];
   level?: string;
   search?: string;
+  attemptStatus?: QuizAttemptStatusFilter;
+  sort?: QuizSortOption;
   page?: number;
   size?: number;
 }
+
+const nonEmpty = (values?: string[]) => {
+  const cleaned = (values ?? []).map((v) => v?.trim()).filter(Boolean) as string[];
+  return cleaned.length > 0 ? cleaned : undefined;
+};
 
 export const quizService = {
   /**
@@ -149,11 +165,15 @@ export const quizService = {
       params: {
         page,
         size,
-        targetPosition: params?.targetPosition || undefined,
-        topic: params?.topic || undefined,
+        targetPosition: nonEmpty(params?.targetPosition),
+        topic: nonEmpty(params?.topic),
         level: params?.level || undefined,
-        search: params?.search || undefined,
+        search: params?.search?.trim() || undefined,
+        attemptStatus: params?.attemptStatus && params.attemptStatus !== 'ALL' ? params.attemptStatus : undefined,
+        sort: params?.sort && params.sort !== 'newest' ? params.sort : undefined,
       },
+      // Spring bind List<String> từ dạng lặp key: topic=a&topic=b (không dùng topic[]=a)
+      paramsSerializer: { indexes: null },
     });
     const payload = res?.data ?? res;
     return {
@@ -173,6 +193,29 @@ export const quizService = {
   getQuiz: async (quizId: number | string): Promise<QuizItem> => {
     const res: any = await apiClient.get(`/quizzes/${quizId}`);
     return res?.data ?? res;
+  },
+
+  /**
+   * Lấy chi tiết Quiz cho trang xem trước. Ném lỗi (không nuốt) để trang hiển thị trạng thái lỗi;
+   * user thường nhận câu hỏi đã ẩn đáp án/giải thích.
+   */
+  getQuizById: async (quizId: number | string): Promise<QuizItem> => {
+    const res: any = await apiClient.get(`/quizzes/${quizId}`);
+    const payload = res?.data ?? res;
+    if (!payload || typeof payload !== 'object' || payload.id == null) {
+      throw new Error('Dữ liệu bài trắc nghiệm không hợp lệ');
+    }
+    const questions: QuizQuestionItem[] = Array.isArray(payload.questions)
+      ? [...payload.questions]
+          .map((q: QuizQuestionItem) => ({
+            ...q,
+            options: Array.isArray(q?.options)
+              ? [...q.options].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+              : [],
+          }))
+          .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+      : [];
+    return { ...payload, questions };
   },
 
   /**
@@ -210,14 +253,22 @@ export const quizService = {
   },
 
   /**
-   * Lấy lịch sử làm bài trắc nghiệm của candidate từ Database
+   * Lấy lịch sử làm bài trắc nghiệm của candidate từ Database.
+   * Truyền `quizId` để chỉ lấy các lượt của một đề. Mặc định lỗi được nuốt (trả mảng rỗng);
+   * truyền `{ throwOnError: true }` để tự xử lý lỗi (vd: hiển thị nút "Thử lại").
    */
-  getMyHistory: async (): Promise<QuizAttemptHistoryItem[]> => {
+  getMyHistory: async (
+    quizId?: number | string,
+    options?: { throwOnError?: boolean }
+  ): Promise<QuizAttemptHistoryItem[]> => {
     try {
-      const res: any = await apiClient.get('/quiz-attempts/my-history');
+      const res: any = await apiClient.get('/quiz-attempts/my-history', {
+        params: quizId != null && quizId !== '' ? { quizId } : undefined,
+      });
       const payload = res?.data ?? res;
       return Array.isArray(payload) ? payload : [];
     } catch (err) {
+      if (options?.throwOnError) throw err;
       console.warn('>>> Không thể tải lịch sử làm bài Quiz từ Database:', err);
       return [];
     }
@@ -233,6 +284,20 @@ export const quizService = {
       return Array.isArray(payload) ? payload : [];
     } catch (err) {
       console.warn('>>> Không thể tải danh sách topics từ Database:', err);
+      return [];
+    }
+  },
+
+  /**
+   * Lấy danh sách level (mức độ) thực tế của các Quiz đang hoạt động trong Database
+   */
+  getLevels: async (): Promise<string[]> => {
+    try {
+      const res: any = await apiClient.get('/quizzes/levels');
+      const payload = res?.data ?? res;
+      return Array.isArray(payload) ? payload : [];
+    } catch (err) {
+      console.warn('>>> Không thể tải danh sách level từ Database:', err);
       return [];
     }
   },

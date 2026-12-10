@@ -15,7 +15,8 @@ public interface AdminQuestionBankService {
     Page<AdminQuestionBankSummaryResponse> getQuestions(
             String search,
             String position,
-            String level,
+            String targetLevel,
+            String difficultyLevel,
             String category,
             String questionType,
             int page,
@@ -25,6 +26,9 @@ public interface AdminQuestionBankService {
     AdminQuestionBankResponse getQuestionById(UUID id);
 
     AdminQuestionBankResponse createQuestion(AdminQuestionBankRequest request);
+
+    /** Kiểm tra file Excel import (không ghi CSDL): cấu trúc 10 cột, dữ liệu từng dòng, trùng trong file & CSDL. */
+    AdminQuestionBankBatchImportResponse validateQuestionsBatch(AdminQuestionBankBatchImportRequest request);
 
     AdminQuestionBankBatchImportResponse importQuestionsBatch(AdminQuestionBankBatchImportRequest request);
 

@@ -73,11 +73,16 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
         setIsSampleMenuOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSampleMenuOpen(false);
+    };
     if (isSampleMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, [isSampleMenuOpen]);
 
@@ -160,11 +165,10 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
               return (
                 <label
                   key={opt.value}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition border ${
-                    isSelected
-                      ? 'bg-brand-50/80 dark:bg-brand-950/60 border-brand-500 text-brand-700 dark:text-brand-300'
-                      : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition border ${isSelected
+                    ? 'bg-brand-50/80 dark:bg-brand-950/60 border-brand-500 text-brand-700 dark:text-brand-300'
+                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                    }`}
                 >
                   <input
                     type="radio"
@@ -175,11 +179,10 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
                     className="sr-only"
                   />
                   <span
-                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition ${
-                      isSelected
-                        ? 'border-brand-600 bg-brand-600'
-                        : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800'
-                    }`}
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition ${isSelected
+                      ? 'border-brand-600 bg-brand-600'
+                      : 'border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800'
+                      }`}
                   >
                     {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </span>
@@ -198,39 +201,34 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
             Nhập mô tả công việc - JD <span className="text-red-500">*</span>
           </label>
 
-          {/* Nút Chọn JD Mẫu kèm Tooltip khi trỏ chuột & Menu Dropdown trực tiếp */}
-          <div className="relative group" ref={sampleMenuRef}>
+          {/* Nút Chọn JD Mẫu: chỉ mở menu khi bấm, menu hiển thị bên dưới nút */}
+          <div className="relative" ref={sampleMenuRef}>
             <button
               type="button"
+              aria-haspopup="listbox"
+              aria-expanded={isSampleMenuOpen}
               onClick={() => setIsSampleMenuOpen((prev) => !prev)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100/80 dark:bg-blue-950/50 dark:hover:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200/90 dark:border-blue-800 transition cursor-pointer shadow-xs"
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>Chọn JD mẫu</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  isSampleMenuOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${isSampleMenuOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
 
-            {/* Tooltip khi trỏ chuột vào nút (chỉ hiển thị khi menu dropdown đang đóng) */}
-            {!isSampleMenuOpen && (
-              <div className="absolute right-0 bottom-full mb-2 hidden group-hover:flex flex-col w-64 p-3.5 rounded-2xl bg-white dark:bg-slate-900 text-left border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/40 pointer-events-none z-40 transition-all duration-150">
-                <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
-                  Chọn nhanh JD mẫu để luyện tập
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                  Dành cho ứng viên muốn thử sức ngay khi chưa có sẵn JD
-                </span>
-                {/* Mũi tên tooltip */}
-                <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-white dark:bg-slate-900 border-r border-b border-slate-200 dark:border-slate-800 rotate-45" />
-              </div>
-            )}
-
-            {/* Dropdown Menu: Chỉ hiển thị danh sách thông tin JD */}
+            {/* Dropdown Menu: mở khi bấm nút, luôn nằm bên dưới nút */}
             {isSampleMenuOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-30 overflow-hidden">
+              <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-30 overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40">
+                  <p className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
+                    Chọn nhanh JD mẫu để luyện tập
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Dành cho ứng viên muốn thử sức ngay khi chưa có sẵn JD
+                  </p>
+                </div>
                 {isLoadingSamples ? (
                   <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
                     <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />

@@ -15,4 +15,8 @@ public class AdminAiQuestionDraftResponse {
     private String category;
     private String expectedKeywords;
     private String codeExamples;
+    /** Cấp bậc mục tiêu: INTERN | FRESHER */
+    private String targetLevel;
+    /** Độ khó: BASIC | INTERMEDIATE | ADVANCED */
+    private String difficultyLevel;
 }

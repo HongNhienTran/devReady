@@ -7,6 +7,8 @@ import com.devready.admin.dto.response.AdminQuestionDuplicateResponse;
 import com.devready.admin.service.AdminAiService;
 import com.devready.ai.nlp.RagRetriever;
 import com.devready.ai.service.AiService;
+import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.TargetLevel;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.entity.InterviewReport;
 import com.devready.interview.entity.InterviewSession;
@@ -224,9 +226,21 @@ public class AdminAiServiceImpl implements AdminAiService {
 
     @Override
     public AdminAiQuestionDraftResponse generateQuestionDraft(
-            String position, String level, String questionType, String topicHint) {
+            String position, String targetLevel, String difficultyLevel, String questionType, String topicHint) {
         String safePos = position != null && !position.isBlank() ? position : "BACKEND_DEVELOPER";
-        String safeLvl = level != null && !level.isBlank() ? level : "FRESHER";
+        TargetLevel requestedLevel = TargetLevel.fromStrict(targetLevel);
+        if (requestedLevel == null) {
+            requestedLevel = TargetLevel.resolveLegacy(targetLevel);
+        }
+        DifficultyLevel requestedDifficulty = DifficultyLevel.fromStrictOrLabel(difficultyLevel);
+        if (requestedDifficulty == null) {
+            requestedDifficulty = DifficultyLevel.resolveLegacy(difficultyLevel);
+        }
+
+        TargetLevel fallbackLevel = requestedLevel != null ? requestedLevel : TargetLevel.FRESHER;
+        DifficultyLevel fallbackDiff = requestedDifficulty != null
+                ? requestedDifficulty
+                : (fallbackLevel == TargetLevel.INTERN ? DifficultyLevel.BASIC : DifficultyLevel.INTERMEDIATE);
         String safeType = questionType != null && !questionType.isBlank() ? questionType : "TECHNICAL";
         String safeTopic = topicHint != null && !topicHint.isBlank() ? topicHint : "Kiến thức cốt lõi";
 
@@ -235,15 +249,39 @@ public class AdminAiServiceImpl implements AdminAiService {
                 String systemPrompt = """
                         Bạn là chuyên gia kỹ thuật tạo câu hỏi phỏng vấn IT cho nền tảng devReady.
                         Hãy tạo 1 câu hỏi phỏng vấn chuẩn thực tế kèm barem đáp án chi tiết bằng tiếng Việt.
-                        Trả về đúng cấu trúc JSON: question, answerDetail, category, expectedKeywords (phân cách bằng dấu phẩy), codeExamples (có thể để rỗng nếu không cần code).
+                        Câu hỏi phải phù hợp đúng cấp bậc ứng viên (targetLevel) và đúng độ khó (difficultyLevel) được yêu cầu.
+                        Trả về đúng cấu trúc JSON: question, answerDetail, category, expectedKeywords (phân cách bằng dấu phẩy), codeExamples (có thể để rỗng nếu không cần code),
+                        targetLevel (chỉ nhận "INTERN" hoặc "FRESHER"), difficultyLevel (chỉ nhận "BASIC", "INTERMEDIATE" hoặc "ADVANCED").
                         """;
+                String targetLevelHint = requestedLevel != null
+                        ? requestedLevel.name()
+                        : "Tự đề xuất INTERN hoặc FRESHER (ưu tiên FRESHER)";
+                String difficultyHint = requestedDifficulty != null
+                        ? requestedDifficulty.name() + " (" + requestedDifficulty.getLabel() + ")"
+                        : "Tự đề xuất BASIC, INTERMEDIATE hoặc ADVANCED phù hợp với cấp bậc và chủ đề";
                 String userPrompt = String.format(
-                        "Vị trí: %s | Cấp bậc: %s | Loại câu hỏi: %s | Chủ đề gợi ý: %s",
-                        safePos, safeLvl, safeType, safeTopic
+                        "Vị trí: %s | targetLevel: %s | difficultyLevel: %s | Loại câu hỏi: %s | Chủ đề gợi ý: %s",
+                        safePos, targetLevelHint, difficultyHint, safeType, safeTopic
                 );
                 AdminAiQuestionDraftResponse draft =
                         aiService.generateStructured(systemPrompt, userPrompt, AdminAiQuestionDraftResponse.class);
                 if (draft != null && draft.getQuestion() != null && !draft.getQuestion().isBlank()) {
+                    TargetLevel aiLevel = TargetLevel.fromStrict(draft.getTargetLevel());
+                    if (aiLevel == null) {
+                        aiLevel = TargetLevel.resolveLegacy(draft.getTargetLevel());
+                    }
+                    DifficultyLevel aiDiff = DifficultyLevel.fromStrictOrLabel(draft.getDifficultyLevel());
+                    if (aiDiff == null) {
+                        aiDiff = DifficultyLevel.resolveLegacy(draft.getDifficultyLevel());
+                    }
+                    TargetLevel finalLevel = requestedLevel != null
+                            ? requestedLevel
+                            : (aiLevel != null ? aiLevel : fallbackLevel);
+                    DifficultyLevel finalDiff = requestedDifficulty != null
+                            ? requestedDifficulty
+                            : (aiDiff != null ? aiDiff : fallbackDiff);
+                    draft.setTargetLevel(finalLevel.name());
+                    draft.setDifficultyLevel(finalDiff.name());
                     return draft;
                 }
             } catch (Exception ex) {
@@ -257,6 +295,8 @@ public class AdminAiServiceImpl implements AdminAiService {
                 .category(safeTopic)
                 .expectedKeywords(safeTopic + ", hiệu năng, thực tế triển khai")
                 .codeExamples("")
+                .targetLevel(fallbackLevel.name())
+                .difficultyLevel(fallbackDiff.name())
                 .build();
     }
 

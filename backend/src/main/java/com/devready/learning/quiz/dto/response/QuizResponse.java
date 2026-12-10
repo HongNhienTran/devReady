@@ -1,6 +1,7 @@
 package com.devready.learning.quiz.dto.response;
 
 import com.devready.common.enums.Position;
+import com.devready.learning.quiz.enums.UserQuizStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -28,4 +29,10 @@ public class QuizResponse {
     private Instant createdAt;
     private Instant updatedAt;
     private List<QuizQuestionResponse> questions;
+
+    /** Trạng thái làm bài của người dùng hiện tại; null nếu không có người dùng đăng nhập. */
+    private UserQuizStatus userAttemptStatus;
+
+    /** Điểm cao nhất (%) trong các lượt đã nộp của người dùng hiện tại; null nếu chưa nộp lượt nào. */
+    private Float bestScore;
 }

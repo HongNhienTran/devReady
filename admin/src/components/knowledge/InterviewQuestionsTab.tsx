@@ -16,11 +16,14 @@ import {
 import clsx from 'clsx';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { FeedbackModal } from '@/components/ui/FeedbackModal';
-import { AdminQuestionBankItem, AdminQuestionBankRequest } from '@/types';
+import { AdminQuestionBankItem } from '@/types';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
 import { QuestionBankPagination } from './QuestionBankPagination';
 import { InterviewQuestionImportModal } from './InterviewQuestionImportModal';
+import {
+  formatTargetLevelLabel,
+  formatDifficultyLabel,
+} from './interviewQuestionFormOptions';
 
 const PAGE_SIZE = 20;
 
@@ -35,12 +38,39 @@ const POSITION_LABELS: Record<string, string> = {
   DATA_ENGINEER: 'Data Engineer',
 };
 
-const LEVELS = [
+const TARGET_LEVELS = [
   { value: 'ALL', label: 'Tất cả cấp bậc' },
   { value: 'INTERN', label: 'Intern' },
   { value: 'FRESHER', label: 'Fresher' },
-  { value: 'JUNIOR', label: 'Junior' },
 ];
+
+const DIFFICULTY_LEVELS = [
+  { value: 'ALL', label: 'Tất cả độ khó' },
+  { value: 'BASIC', label: 'Cơ bản' },
+  { value: 'INTERMEDIATE', label: 'Trung bình' },
+  { value: 'ADVANCED', label: 'Nâng cao' },
+];
+
+function formatPositionsDisplay(rawPositions?: string): string {
+  if (!rawPositions || !rawPositions.trim()) return 'Tất cả';
+  const labels = rawPositions
+    .split(',')
+    .map((p) => p.trim().toUpperCase())
+    .filter(Boolean)
+    .map((key) => POSITION_LABELS[key] || key);
+  return labels.length > 0 ? labels.join(', ') : 'Tất cả';
+}
+
+function getDifficultyBadgeClass(rawDifficulty?: string): string {
+  const upper = (rawDifficulty || '').trim().toUpperCase();
+  if (upper === 'ADVANCED') {
+    return 'bg-rose-50 text-rose-700 border border-rose-200';
+  }
+  if (upper === 'INTERMEDIATE') {
+    return 'bg-amber-50 text-amber-700 border border-amber-200';
+  }
+  return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+}
 
 const QUESTION_TYPE_LABELS: Record<string, string> = {
   TECHNICAL: 'Chuyên môn (Technical)',
@@ -76,7 +106,8 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
   const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [selectedLevel, setSelectedLevel] = useState('ALL');
+  const [selectedTargetLevel, setSelectedTargetLevel] = useState('ALL');
+  const [selectedDifficulty, setSelectedDifficulty] = useState('ALL');
   const [selectedType, setSelectedType] = useState('ALL');
 
   // Tùy chọn bộ lọc động lấy từ CSDL Backend
@@ -86,11 +117,6 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
 
   // Excel Batch Import Modal
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isImportingBatch, setIsImportingBatch] = useState(false);
-  const [importSuccessModal, setImportSuccessModal] = useState<{
-    title: string;
-    message: string;
-  } | null>(null);
 
   useEffect(() => {
     if (openImportTrigger && openImportTrigger > 0) {
@@ -172,7 +198,8 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
           search: effectiveSearch || undefined,
           position: selectedPosition !== 'ALL' ? selectedPosition : undefined,
           category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
-          level: selectedLevel !== 'ALL' ? selectedLevel : undefined,
+          targetLevel: selectedTargetLevel !== 'ALL' ? selectedTargetLevel : undefined,
+          difficultyLevel: selectedDifficulty !== 'ALL' ? selectedDifficulty : undefined,
           questionType: selectedType !== 'ALL' ? selectedType : undefined,
           page,
           size: PAGE_SIZE,
@@ -198,7 +225,14 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
         }
       }
     },
-    [appliedSearch, selectedPosition, selectedCategory, selectedLevel, selectedType]
+    [
+      appliedSearch,
+      selectedPosition,
+      selectedCategory,
+      selectedTargetLevel,
+      selectedDifficulty,
+      selectedType,
+    ]
   );
 
   // Mỗi khi từ khóa tìm kiếm hoặc bộ lọc thay đổi -> truy vấn lại DB từ trang 0
@@ -226,7 +260,8 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
     Boolean(searchInput.trim()) ||
     selectedPosition !== 'ALL' ||
     selectedCategory !== 'ALL' ||
-    selectedLevel !== 'ALL' ||
+    selectedTargetLevel !== 'ALL' ||
+    selectedDifficulty !== 'ALL' ||
     selectedType !== 'ALL';
 
   const handleResetAllFilters = () => {
@@ -234,7 +269,8 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
     setAppliedSearch('');
     setSelectedPosition('ALL');
     setSelectedCategory('ALL');
-    setSelectedLevel('ALL');
+    setSelectedTargetLevel('ALL');
+    setSelectedDifficulty('ALL');
     setSelectedType('ALL');
   };
 
@@ -248,30 +284,10 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
     navigate('/knowledge/questions/new');
   };
 
-  const handleBatchImport = async (
-    batchItems: AdminQuestionBankRequest[],
-    overwriteDuplicates: boolean
-  ) => {
-    setIsImportingBatch(true);
-    try {
-      const res = await adminQuestionBankService.importBatch({
-        questions: batchItems,
-        overwriteDuplicates,
-      });
-      const summary = res.data;
-      setIsImportModalOpen(false);
-      queryQuestionsFromDb(0);
-      onQuestionsChanged?.();
-
-      setImportSuccessModal({
-        title: 'Import Excel thành công',
-        message: `Đã xử lý ${summary?.totalReceived ?? batchItems.length} dòng: thêm mới ${summary?.importedCount ?? 0} câu hỏi, cập nhật ${summary?.updatedCount ?? 0} câu hỏi, bỏ qua ${summary?.skippedCount ?? 0} câu trùng.`,
-      });
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Import danh sách câu hỏi thất bại. Vui lòng thử lại.');
-    } finally {
-      setIsImportingBatch(false);
-    }
+  /** Modal tự hiển thị kết quả import; ở đây chỉ tải lại danh sách sau khi lưu CSDL */
+  const handleBatchImported = () => {
+    queryQuestionsFromDb(0);
+    onQuestionsChanged?.();
   };
 
   const handleEdit = (q: AdminQuestionBankItem) => {
@@ -394,15 +410,28 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
             ))}
           </select>
 
-          {/* Level */}
+          {/* Target Level */}
           <select
-            value={selectedLevel}
-            onChange={(e) => setSelectedLevel(e.target.value)}
+            value={selectedTargetLevel}
+            onChange={(e) => setSelectedTargetLevel(e.target.value)}
             className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
           >
-            {LEVELS.map((l) => (
+            {TARGET_LEVELS.map((l) => (
               <option key={l.value} value={l.value}>
                 {l.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Difficulty Level */}
+          <select
+            value={selectedDifficulty}
+            onChange={(e) => setSelectedDifficulty(e.target.value)}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+          >
+            {DIFFICULTY_LEVELS.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
               </option>
             ))}
           </select>
@@ -479,6 +508,7 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
                       <th className="py-3.5 px-4">Nội dung câu hỏi</th>
                       <th className="py-3.5 px-4">Vị trí</th>
                       <th className="py-3.5 px-4">Cấp bậc</th>
+                      <th className="py-3.5 px-4">Độ khó</th>
                       <th className="py-3.5 px-4">Loại câu hỏi</th>
                       <th className="py-3.5 px-4">Chủ đề</th>
                       <th className="py-3.5 px-4 text-right">Thao tác</th>
@@ -491,19 +521,30 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
                         onClick={() => handleEdit(q)}
                         className="hover:bg-slate-50/80 transition-colors cursor-pointer"
                       >
-                        <td className="py-3.5 px-4 max-w-[380px]">
+                        <td className="py-3.5 px-4 max-w-[360px]">
                           <p className="font-bold text-slate-900 line-clamp-2">{q.question}</p>
                         </td>
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
-                            {POSITION_LABELS[q.targetPositions || ''] || q.targetPositions || 'Tất cả'}
+                            {formatPositionsDisplay(q.targetPositions)}
                           </span>
                         </td>
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
-                            {q.targetLevel || 'ALL'}
+                            {formatTargetLevelLabel(q.targetLevel)}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span
+                            className={clsx(
+                              'px-2.5 py-1 rounded-lg text-xs font-semibold',
+                              getDifficultyBadgeClass(q.difficultyLevel)
+                            )}
+                          >
+                            {formatDifficultyLabel(q.difficultyLevel)}
                           </span>
                         </td>
 
@@ -560,19 +601,7 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
       <InterviewQuestionImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        isSubmitting={isImportingBatch}
-        onConfirmImport={handleBatchImport}
-      />
-
-      {/* 5. Import Result Feedback Modal */}
-      <FeedbackModal
-        isOpen={Boolean(importSuccessModal)}
-        onClose={() => setImportSuccessModal(null)}
-        type="success"
-        title={importSuccessModal?.title || 'Import thành công'}
-        message={importSuccessModal?.message}
-        confirmText="Đóng"
-        onConfirm={() => setImportSuccessModal(null)}
+        onImported={handleBatchImported}
       />
     </div>
   );

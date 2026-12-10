@@ -25,6 +25,9 @@ export const InterviewHistorySidebar: React.FC<InterviewHistorySidebarProps> = (
   emptyMessage,
   className = '',
 }) => {
+  // Phiên đã hủy không bao giờ hiển thị như phiên "Đang dở dang"
+  const visibleItems = historyItems.filter((item) => item.status !== 'CANCELLED');
+
   return (
     <div
       className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-5 shadow-sm flex flex-col justify-between ${className}`}
@@ -37,13 +40,13 @@ export const InterviewHistorySidebar: React.FC<InterviewHistorySidebarProps> = (
             <span>{title}</span>
           </div>
           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {totalCount !== undefined ? totalCount : historyItems.length} phiên
+            {totalCount !== undefined ? totalCount : visibleItems.length} phiên
           </span>
         </div>
 
         {/* History Items List */}
         <div className={`space-y-3 ${maxListHeight} overflow-y-auto pr-1.5 custom-scrollbar`}>
-        {historyItems.map((item) => {
+        {visibleItems.map((item) => {
           const isVideo = item.type === 'VIDEO_CALL';
           const isCompleted = item.status === 'COMPLETED';
 
@@ -128,7 +131,7 @@ export const InterviewHistorySidebar: React.FC<InterviewHistorySidebarProps> = (
         })}
       </div>
 
-      {historyItems.length === 0 && (
+      {visibleItems.length === 0 && (
         <div className="text-center py-8 text-xs text-slate-400 dark:text-slate-500 space-y-2">
           <History className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
           <p className="font-semibold text-slate-600 dark:text-slate-400">
@@ -144,7 +147,7 @@ export const InterviewHistorySidebar: React.FC<InterviewHistorySidebarProps> = (
       </div>
 
       {/* View All Button if onViewAll provided */}
-      {onViewAll && (totalCount ? totalCount > 0 : historyItems.length > 0) && (
+      {onViewAll && (totalCount ? totalCount > 0 : visibleItems.length > 0) && (
         <div className="pt-2.5 text-center border-t border-slate-200 dark:border-slate-700 mt-2">
           <button
             type="button"

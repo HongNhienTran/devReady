@@ -43,11 +43,30 @@ public class AdminAiController {
     public ResponseEntity<ApiResponse<AdminAiQuestionDraftResponse>> generateQuestionDraft(
             @RequestBody Map<String, String> body) {
         String position = body != null ? body.get("position") : "BACKEND_DEVELOPER";
-        String level = body != null ? body.get("level") : "FRESHER";
+        String targetLevel = body != null ? body.get("targetLevel") : null;
+        String difficultyLevel = body != null ? body.get("difficultyLevel") : null;
+        // Tương thích ngược nếu client cũ gửi trường "level"
+        if (body != null && body.get("level") != null && !body.get("level").isBlank()) {
+            String legacyLvl = body.get("level");
+            if (targetLevel == null || targetLevel.isBlank()) {
+                com.devready.common.enums.TargetLevel resolvedT =
+                        com.devready.common.enums.TargetLevel.resolveLegacy(legacyLvl);
+                if (resolvedT != null) {
+                    targetLevel = resolvedT.name();
+                }
+            }
+            if (difficultyLevel == null || difficultyLevel.isBlank()) {
+                com.devready.common.enums.DifficultyLevel resolvedD =
+                        com.devready.common.enums.DifficultyLevel.resolveLegacy(legacyLvl);
+                if (resolvedD != null) {
+                    difficultyLevel = resolvedD.name();
+                }
+            }
+        }
         String questionType = body != null ? body.get("questionType") : "TECHNICAL";
         String topicHint = body != null ? body.get("topicHint") : "";
         return ResponseEntity.ok(ApiResponse.ok(
-                adminAiService.generateQuestionDraft(position, level, questionType, topicHint)
+                adminAiService.generateQuestionDraft(position, targetLevel, difficultyLevel, questionType, topicHint)
         ));
     }
 }

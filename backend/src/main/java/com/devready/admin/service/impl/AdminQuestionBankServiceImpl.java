@@ -3,9 +3,12 @@ package com.devready.admin.service.impl;
 import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
 import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
+import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse.FieldError;
 import com.devready.admin.dto.response.AdminQuestionBankResponse;
 import com.devready.admin.dto.response.AdminQuestionBankSummaryResponse;
 import com.devready.admin.service.AdminQuestionBankService;
+import com.devready.common.enums.DifficultyLevel;
+import com.devready.common.enums.TargetLevel;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.entity.InterviewQuestionBank;
@@ -37,7 +40,8 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
     public Page<AdminQuestionBankSummaryResponse> getQuestions(
             String search,
             String position,
-            String level,
+            String targetLevel,
+            String difficultyLevel,
             String category,
             String questionType,
             int page,
@@ -62,7 +66,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         Root<InterviewQuestionBank> root = dataQuery.from(InterviewQuestionBank.class);
 
         List<Predicate> dataPredicates = buildFilterPredicates(
-                cb, root, search, position, level, category, questionType);
+                cb, root, search, position, targetLevel, difficultyLevel, category, questionType);
 
         Predicate hasAnswer = cb.and(
                 cb.isNotNull(root.get("answerDetail")),
@@ -85,6 +89,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 root.get("category"),
                 root.get("targetPositions"),
                 root.get("targetLevel"),
+                root.get("difficultyLevel"),
                 root.get("questionType"),
                 hasDetailExpr,
                 root.get("createdAt"),
@@ -107,7 +112,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<InterviewQuestionBank> countRoot = countQuery.from(InterviewQuestionBank.class);
         List<Predicate> countPredicates = buildFilterPredicates(
-                cb, countRoot, search, position, level, category, questionType);
+                cb, countRoot, search, position, targetLevel, difficultyLevel, category, questionType);
         countQuery.select(cb.count(countRoot));
         if (!countPredicates.isEmpty()) {
             countQuery.where(cb.and(countPredicates.toArray(new Predicate[0])));
@@ -122,7 +127,8 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
             Root<InterviewQuestionBank> root,
             String search,
             String position,
-            String level,
+            String targetLevel,
+            String difficultyLevel,
             String category,
             String questionType) {
         List<Predicate> predicates = new ArrayList<>();
@@ -152,15 +158,18 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                     "%" + position.trim().toUpperCase() + "%"));
         }
 
-        if (level != null && !level.isBlank() && !level.equalsIgnoreCase("ALL")) {
-            String normalizedLevel = level.trim().toUpperCase();
-            if ("INTERN".equals(normalizedLevel) || "CƠ BẢN".equals(normalizedLevel)) {
-                predicates.add(cb.upper(root.get("targetLevel")).in("INTERN", "CƠ BẢN"));
-            } else if ("FRESHER".equals(normalizedLevel) || "TRUNG BÌNH".equals(normalizedLevel)) {
-                predicates.add(cb.upper(root.get("targetLevel")).in("FRESHER", "TRUNG BÌNH"));
-            } else {
-                predicates.add(cb.equal(cb.upper(root.get("targetLevel")), normalizedLevel));
-            }
+        if (targetLevel != null && !targetLevel.isBlank() && !targetLevel.equalsIgnoreCase("ALL")) {
+            TargetLevel resolved = TargetLevel.fromStrict(targetLevel);
+            predicates.add(resolved != null
+                    ? cb.equal(root.get("targetLevel"), resolved)
+                    : cb.disjunction());
+        }
+
+        if (difficultyLevel != null && !difficultyLevel.isBlank() && !difficultyLevel.equalsIgnoreCase("ALL")) {
+            DifficultyLevel resolved = DifficultyLevel.fromStrict(difficultyLevel);
+            predicates.add(resolved != null
+                    ? cb.equal(root.get("difficultyLevel"), resolved)
+                    : cb.disjunction());
         }
 
         if (category != null && !category.isBlank() && !category.equalsIgnoreCase("ALL")) {
@@ -202,7 +211,8 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .tags(request.getTags())
                 .targetPositions(request.getTargetPositions() != null ? request.getTargetPositions()
                         : "BACKEND_DEVELOPER,FRONTEND_DEVELOPER")
-                .targetLevel(request.getTargetLevel() != null ? request.getTargetLevel() : "INTERN")
+                .targetLevel(requireTargetLevel(request.getTargetLevel(), TargetLevel.INTERN))
+                .difficultyLevel(requireDifficultyLevel(request.getDifficultyLevel(), DifficultyLevel.BASIC))
                 .questionType(request.getQuestionType() != null ? request.getQuestionType() : "TECHNICAL")
                 .source(request.getSource() != null ? request.getSource() : "DevReady RAG Bank")
                 .build();
@@ -214,109 +224,152 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public AdminQuestionBankBatchImportResponse validateQuestionsBatch(AdminQuestionBankBatchImportRequest batchRequest) {
+        return processBatch(batchRequest, true);
+    }
+
+    @Override
     @Transactional
     public AdminQuestionBankBatchImportResponse importQuestionsBatch(AdminQuestionBankBatchImportRequest batchRequest) {
-        List<AdminQuestionBankRequest> items = batchRequest.getQuestions();
+        return processBatch(batchRequest, false);
+    }
+
+    /**
+     * Kiểm tra (dryRun) hoặc import file Excel 10 cột. Bước import luôn kiểm tra lại toàn bộ trước khi ghi,
+     * chỉ lưu các dòng hợp lệ; dòng lỗi được báo theo dòng/cột và không được ghi.
+     * Chống trùng theo nội dung câu hỏi (trim, không phân biệt hoa/thường) trong file và với CSDL.
+     */
+    private AdminQuestionBankBatchImportResponse processBatch(AdminQuestionBankBatchImportRequest batchRequest,
+            boolean dryRun) {
+        List<AdminQuestionBankRequest> items = batchRequest.getQuestions() != null
+                ? batchRequest.getQuestions()
+                : List.of();
         boolean overwrite = Boolean.TRUE.equals(batchRequest.getOverwriteDuplicates());
 
-        int totalReceived = items != null ? items.size() : 0;
-        int importedCount = 0;
-        int updatedCount = 0;
-        int skippedCount = 0;
+        AdminQuestionBankBatchImportResponse response = AdminQuestionBankBatchImportResponse.builder()
+                .dryRun(dryRun)
+                .totalReceived(items.size())
+                .build();
 
-        if (items == null || items.isEmpty()) {
-            return AdminQuestionBankBatchImportResponse.builder()
-                    .totalReceived(0)
-                    .importedCount(0)
-                    .updatedCount(0)
-                    .skippedCount(0)
-                    .build();
+        List<String> headerErrors = QuestionBankImportValidator.validateHeaders(batchRequest.getHeaders());
+        if (!headerErrors.isEmpty()) {
+            response.setHeaderErrors(headerErrors);
+            response.setInvalidCount(items.size());
+            response.setFailedCount(dryRun ? 0 : items.size());
+            return response;
         }
 
+        Map<String, List<UUID>> existingByKey = loadExistingQuestionIndex();
+        Map<String, Integer> firstRowByKey = new HashMap<>();
         List<InterviewQuestionBank> entitiesToSave = new ArrayList<>();
-        Set<String> seenQuestionsInBatch = new HashSet<>();
 
-        for (AdminQuestionBankRequest req : items) {
-            if (req == null || req.getQuestion() == null || req.getQuestion().isBlank()
-                    || req.getCategory() == null || req.getCategory().isBlank()) {
-                skippedCount++;
-                continue;
+        for (int i = 0; i < items.size(); i++) {
+            AdminQuestionBankRequest req = items.get(i);
+            int rowNumber = req != null && req.getRowNumber() != null ? req.getRowNumber() : i + 2;
+            QuestionBankImportValidator.ValidatedRow row = QuestionBankImportValidator.validateRow(req, rowNumber);
+            List<FieldError> errors = new ArrayList<>(row.errors());
+
+            if (row.duplicateKey() != null) {
+                Integer firstRow = firstRowByKey.putIfAbsent(row.duplicateKey(), rowNumber);
+                if (firstRow != null) {
+                    errors.add(new FieldError("content",
+                            "Trùng nội dung câu hỏi với dòng " + firstRow + " trong cùng file."));
+                }
             }
 
-            String normalizedKey = req.getQuestion().trim().toLowerCase();
-            if (!seenQuestionsInBatch.add(normalizedKey)) {
-                skippedCount++;
-                continue;
+            List<UUID> matches = row.duplicateKey() != null
+                    ? existingByKey.getOrDefault(row.duplicateKey(), List.of())
+                    : List.of();
+            if (errors.isEmpty() && overwrite && matches.size() > 1) {
+                errors.add(new FieldError("content", "Nội dung khớp " + matches.size()
+                        + " câu hỏi trong CSDL nên không thể ghi đè an toàn."));
             }
 
-            Optional<InterviewQuestionBank> existingOpt =
-                    questionBankRepository.findFirstByQuestionTrimmed(req.getQuestion());
-
-            if (existingOpt.isPresent()) {
-                if (!overwrite) {
-                    skippedCount++;
-                    continue;
+            String status;
+            if (!errors.isEmpty()) {
+                status = "INVALID";
+                response.setInvalidCount(response.getInvalidCount() + 1);
+                if (!dryRun) {
+                    response.setFailedCount(response.getFailedCount() + 1);
                 }
-                InterviewQuestionBank existing = existingOpt.get();
-                existing.setQuestion(req.getQuestion().trim());
-                existing.setAnswerDetail(req.getAnswerDetail());
-                existing.setCodeExamples(req.getCodeExamples() != null ? req.getCodeExamples() : "[]");
-                existing.setCategory(req.getCategory().trim());
-                existing.setTags(req.getTags());
-                if (req.getTargetPositions() != null && !req.getTargetPositions().isBlank()) {
-                    existing.setTargetPositions(req.getTargetPositions().trim());
+            } else if (matches.isEmpty()) {
+                response.setValidCount(response.getValidCount() + 1);
+                if (dryRun) {
+                    status = "VALID";
+                } else {
+                    status = "IMPORTED";
+                    entitiesToSave.add(buildNewQuestion(row));
+                    response.setImportedCount(response.getImportedCount() + 1);
                 }
-                if (req.getTargetLevel() != null && !req.getTargetLevel().isBlank()) {
-                    existing.setTargetLevel(req.getTargetLevel().trim());
-                }
-                if (req.getQuestionType() != null && !req.getQuestionType().isBlank()) {
-                    existing.setQuestionType(req.getQuestionType().trim());
-                }
-                if (req.getSource() != null && !req.getSource().isBlank()) {
-                    existing.setSource(req.getSource().trim());
-                }
-                entitiesToSave.add(existing);
-                updatedCount++;
             } else {
-                String extId = "devready-xl-" + UUID.randomUUID().toString().substring(0, 8);
-                InterviewQuestionBank created = InterviewQuestionBank.builder()
-                        .externalId(extId)
-                        .question(req.getQuestion().trim())
-                        .answerDetail(req.getAnswerDetail())
-                        .codeExamples(req.getCodeExamples() != null ? req.getCodeExamples() : "[]")
-                        .category(req.getCategory().trim())
-                        .tags(req.getTags())
-                        .targetPositions(req.getTargetPositions() != null && !req.getTargetPositions().isBlank()
-                                ? req.getTargetPositions().trim()
-                                : "BACKEND_DEVELOPER")
-                        .targetLevel(req.getTargetLevel() != null && !req.getTargetLevel().isBlank()
-                                ? req.getTargetLevel().trim()
-                                : "INTERN")
-                        .questionType(req.getQuestionType() != null && !req.getQuestionType().isBlank()
-                                ? req.getQuestionType().trim()
-                                : "TECHNICAL")
-                        .source(req.getSource() != null && !req.getSource().isBlank()
-                                ? req.getSource().trim()
-                                : "Excel Import")
-                        .build();
-                entitiesToSave.add(created);
-                importedCount++;
+                response.setDuplicateInDbCount(response.getDuplicateInDbCount() + 1);
+                if (dryRun) {
+                    status = "DUPLICATE_IN_DB";
+                } else if (!overwrite) {
+                    status = "SKIPPED_DUPLICATE";
+                    response.setSkippedCount(response.getSkippedCount() + 1);
+                } else {
+                    status = "UPDATED";
+                    InterviewQuestionBank existing = questionBankRepository.findById(matches.get(0))
+                            .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
+                                    "Không tìm thấy câu hỏi cần ghi đè ở dòng " + rowNumber));
+                    applyImportedFields(existing, row);
+                    entitiesToSave.add(existing);
+                    response.setUpdatedCount(response.getUpdatedCount() + 1);
+                }
             }
+
+            response.getRows().add(AdminQuestionBankBatchImportResponse.RowResult.builder()
+                    .rowNumber(rowNumber)
+                    .status(status)
+                    .errors(errors)
+                    .build());
         }
 
-        if (!entitiesToSave.isEmpty()) {
+        if (!dryRun && !entitiesToSave.isEmpty()) {
             questionBankRepository.saveAll(entitiesToSave);
         }
 
-        log.info(">>> [AdminQuestionBank] Import Excel hoàn tất: tổng={}, thêm mới={}, cập nhật={}, bỏ qua={}",
-                totalReceived, importedCount, updatedCount, skippedCount);
+        log.info(">>> [AdminQuestionBank] {} Excel: tổng={}, hợp lệ mới={}, trùng CSDL={}, lỗi={}, thêm mới={}, cập nhật={}, bỏ qua={}",
+                dryRun ? "Kiểm tra" : "Import", response.getTotalReceived(), response.getValidCount(),
+                response.getDuplicateInDbCount(), response.getInvalidCount(), response.getImportedCount(),
+                response.getUpdatedCount(), response.getSkippedCount());
+        return response;
+    }
 
-        return AdminQuestionBankBatchImportResponse.builder()
-                .totalReceived(totalReceived)
-                .importedCount(importedCount)
-                .updatedCount(updatedCount)
-                .skippedCount(skippedCount)
+    /** Chỉ mục nội dung câu hỏi đã có trong CSDL (khóa chuẩn hóa -> danh sách id). */
+    private Map<String, List<UUID>> loadExistingQuestionIndex() {
+        Map<String, List<UUID>> index = new HashMap<>();
+        for (Object[] row : questionBankRepository.findAllIdAndQuestion()) {
+            String key = QuestionBankImportValidator.duplicateKey((String) row[1]);
+            if (key != null) {
+                index.computeIfAbsent(key, k -> new ArrayList<>()).add((UUID) row[0]);
+            }
+        }
+        return index;
+    }
+
+    private InterviewQuestionBank buildNewQuestion(QuestionBankImportValidator.ValidatedRow row) {
+        InterviewQuestionBank created = InterviewQuestionBank.builder()
+                .externalId("devready-xl-" + UUID.randomUUID())
                 .build();
+        applyImportedFields(created, row);
+        return created;
+    }
+
+    /** Ánh xạ đủ 10 cột Excel vào entity (targetLevel & difficultyLevel lưu riêng biệt). */
+    private static void applyImportedFields(InterviewQuestionBank target, QuestionBankImportValidator.ValidatedRow row) {
+        target.setTargetPositions(row.targetPositions());     // position
+        target.setCategory(row.category());                   // category
+        target.setTargetLevel(row.targetLevel());             // targetLevel
+        target.setDifficultyLevel(row.difficultyLevel());     // difficultyLevel
+        target.setQuestionType(row.questionType());           // questionType
+        target.setQuestion(row.question());                   // content
+        target.setAnswerDetail(row.answerDetail());           // sampleAnswer
+        target.setTags(row.tags());                           // expectedKeywords
+        target.setCodeExamples(row.codeExamples());           // codeSnippet
+        target.setSource(row.source());                       // source
     }
 
     @Override
@@ -334,8 +387,11 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         if (request.getTargetPositions() != null) {
             question.setTargetPositions(request.getTargetPositions());
         }
-        if (request.getTargetLevel() != null) {
-            question.setTargetLevel(request.getTargetLevel());
+        if (request.getTargetLevel() != null && !request.getTargetLevel().isBlank()) {
+            question.setTargetLevel(requireTargetLevel(request.getTargetLevel(), question.getTargetLevel()));
+        }
+        if (request.getDifficultyLevel() != null && !request.getDifficultyLevel().isBlank()) {
+            question.setDifficultyLevel(requireDifficultyLevel(request.getDifficultyLevel(), question.getDifficultyLevel()));
         }
         if (request.getQuestionType() != null) {
             question.setQuestionType(request.getQuestionType());
@@ -385,7 +441,61 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
         stats.put("positions", new ArrayList<>(normalizedPositions));
 
+        // Thống kê riêng theo cấp bậc và độ khó (luôn đủ mọi giá trị enum, kể cả 0)
+        Map<String, Long> targetLevelCounts = new LinkedHashMap<>();
+        for (TargetLevel lvl : TargetLevel.values()) {
+            targetLevelCounts.put(lvl.name(), 0L);
+        }
+        for (Object[] row : questionBankRepository.countGroupByTargetLevel()) {
+            if (row[0] instanceof TargetLevel lvl) {
+                targetLevelCounts.put(lvl.name(), ((Number) row[1]).longValue());
+            }
+        }
+        Map<String, Long> difficultyLevelCounts = new LinkedHashMap<>();
+        for (DifficultyLevel diff : DifficultyLevel.values()) {
+            difficultyLevelCounts.put(diff.name(), 0L);
+        }
+        for (Object[] row : questionBankRepository.countGroupByDifficultyLevel()) {
+            if (row[0] instanceof DifficultyLevel diff) {
+                difficultyLevelCounts.put(diff.name(), ((Number) row[1]).longValue());
+            }
+        }
+        stats.put("targetLevels", Arrays.stream(TargetLevel.values()).map(Enum::name).toList());
+        stats.put("difficultyLevels", Arrays.stream(DifficultyLevel.values()).map(Enum::name).toList());
+        stats.put("targetLevelCounts", targetLevelCounts);
+        stats.put("difficultyLevelCounts", difficultyLevelCounts);
+
         return stats;
+    }
+
+    /**
+     * Chuẩn hóa nghiêm ngặt cấp bậc cho CRUD: rỗng -> giá trị mặc định; không hợp lệ -> báo lỗi rõ cách sửa.
+     */
+    private TargetLevel requireTargetLevel(String raw, TargetLevel fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        TargetLevel resolved = TargetLevel.fromStrict(raw);
+        if (resolved == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Cấp bậc '" + raw + "' không hợp lệ. Chỉ chấp nhận INTERN hoặc FRESHER.");
+        }
+        return resolved;
+    }
+
+    /**
+     * Chuẩn hóa nghiêm ngặt độ khó cho CRUD: rỗng -> giá trị mặc định; không hợp lệ -> báo lỗi rõ cách sửa.
+     */
+    private DifficultyLevel requireDifficultyLevel(String raw, DifficultyLevel fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        DifficultyLevel resolved = DifficultyLevel.fromStrict(raw);
+        if (resolved == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Độ khó '" + raw + "' không hợp lệ. Chỉ chấp nhận BASIC, INTERMEDIATE hoặc ADVANCED.");
+        }
+        return resolved;
     }
 
     private AdminQuestionBankResponse mapToResponse(InterviewQuestionBank entity) {
@@ -399,6 +509,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .tags(entity.getTags())
                 .targetPositions(entity.getTargetPositions())
                 .targetLevel(entity.getTargetLevel())
+                .difficultyLevel(entity.getDifficultyLevel())
                 .questionType(entity.getQuestionType())
                 .source(entity.getSource())
                 .createdAt(entity.getCreatedAt())

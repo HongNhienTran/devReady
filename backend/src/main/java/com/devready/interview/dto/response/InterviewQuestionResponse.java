@@ -60,6 +60,9 @@ public class InterviewQuestionResponse {
     @Schema(description = "Câu trả lời của ứng viên (nếu đã trả lời)")
     private InterviewAnswerResponse answer;
 
+    @Schema(description = "Câu hỏi hành vi / kinh nghiệm thực tế, phù hợp gợi ý theo STAR")
+    private boolean starApplicable;
+
     @Schema(description = "Thời điểm tạo câu hỏi")
     private Instant createdAt;
 }

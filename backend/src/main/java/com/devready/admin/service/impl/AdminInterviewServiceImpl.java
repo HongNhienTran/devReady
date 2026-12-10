@@ -79,7 +79,7 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
                         duration = Duration.between(s.getStartedAt(), s.getEndedAt()).getSeconds();
                     }
 
-                    List<InterviewQuestion> questions = interviewQuestionRepository.findBySessionIdOrderByOrderIndexAsc(s.getId());
+                    List<InterviewQuestion> questions = interviewQuestionRepository.findActiveBySessionIdOrderByOrderIndexAsc(s.getId());
                     int answered = (int) questions.stream().filter(q -> !interviewAnswerRepository.findByQuestionId(q.getId()).isEmpty()).count();
 
                     return AdminInterviewSessionResponse.builder()
@@ -128,7 +128,7 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
         }
 
         // Câu hỏi và câu trả lời
-        List<InterviewQuestion> questions = interviewQuestionRepository.findBySessionIdOrderByOrderIndexAsc(s.getId());
+        List<InterviewQuestion> questions = interviewQuestionRepository.findActiveBySessionIdOrderByOrderIndexAsc(s.getId());
         List<AdminInterviewDetailResponse.QuestionDetail> questionDetails = questions.stream()
                 .map(q -> {
                     Optional<InterviewAnswer> ans = interviewAnswerRepository.findByQuestionId(q.getId());
