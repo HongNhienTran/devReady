@@ -52,6 +52,9 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     @Override
     @Transactional(readOnly = true)
     public AdminDashboardStatsResponse getDashboardStats() {
+        if (cacheHelper == null) {
+            return computeDashboardStats();
+        }
         return cacheHelper.getOrCompute(
                 DASHBOARD_STATS_CACHE_KEY,
                 Duration.ofMinutes(2),
@@ -581,7 +584,9 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         }
 
         interviewSessionRepository.saveAll(toCancel);
-        cacheHelper.evict(DASHBOARD_STATS_CACHE_KEY);
+        if (cacheHelper != null) {
+            cacheHelper.evict(DASHBOARD_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminDashboard] Đã dọn dẹp và hủy {} phiên phỏng vấn bị kẹt/treo (zombie).", toCancel.size());
         return toCancel.size();
     }

@@ -33,14 +33,18 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
     @Override
     @Transactional(readOnly = true)
     public List<AdminSampleJdResponse> getAllSampleJds(String search, String position, String level, Boolean isActive) {
-        List<AdminSampleJdResponse> all = cacheHelper.getOrCompute(
-                SAMPLE_JDS_CACHE_KEY,
-                Duration.ofMinutes(15),
-                new TypeReference<List<AdminSampleJdResponse>>() {},
-                () -> sampleJdRepository.findAllByOrderByUpdatedAtDesc().stream()
+        List<AdminSampleJdResponse> all = cacheHelper != null
+                ? cacheHelper.getOrCompute(
+                        SAMPLE_JDS_CACHE_KEY,
+                        Duration.ofMinutes(15),
+                        new TypeReference<List<AdminSampleJdResponse>>() {},
+                        () -> sampleJdRepository.findAllByOrderByUpdatedAtDesc().stream()
+                                .map(this::toResponse)
+                                .toList()
+                )
+                : sampleJdRepository.findAllByOrderByUpdatedAtDesc().stream()
                         .map(this::toResponse)
-                        .toList()
-        );
+                        .toList();
         String q = (search != null && !search.isBlank()) ? search.trim().toLowerCase() : null;
 
         return all.stream()
@@ -85,7 +89,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
                 .build();
 
         SampleJd saved = sampleJdRepository.save(entity);
-        cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
+        if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }
 
@@ -106,7 +110,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
         }
 
         SampleJd saved = sampleJdRepository.save(entity);
-        cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
+        if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }
 
@@ -118,7 +122,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
 
         entity.setIsActive(!Boolean.TRUE.equals(entity.getIsActive()));
         SampleJd saved = sampleJdRepository.save(entity);
-        cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
+        if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }
 
@@ -129,7 +133,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JD mẫu với ID: " + id);
         }
         sampleJdRepository.deleteById(id);
-        cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
+        if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
     }
 
     private String normalizeLevel(String level) {

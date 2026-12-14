@@ -239,7 +239,9 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .build();
 
         InterviewQuestionBank saved = questionBankRepository.save(question);
-        cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Đã tạo câu hỏi phỏng vấn mới id: {}, externalId: {}", saved.getId(),
                 saved.getExternalId());
         return mapToResponse(saved);
@@ -351,7 +353,9 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
 
         if (!dryRun && !entitiesToSave.isEmpty()) {
             questionBankRepository.saveAll(entitiesToSave);
-            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+            if (cacheHelper != null) {
+                cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+            }
         }
 
         log.info(">>> [AdminQuestionBank] {} Excel: tổng={}, hợp lệ mới={}, trùng CSDL={}, lỗi={}, thêm mới={}, cập nhật={}, bỏ qua={}",
@@ -424,7 +428,9 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
 
         InterviewQuestionBank updated = questionBankRepository.save(question);
-        cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Cập nhật thành công câu hỏi id: {}", updated.getId());
         return mapToResponse(updated);
     }
@@ -436,7 +442,9 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "Không tìm thấy câu hỏi với ID: " + id));
         questionBankRepository.delete(question);
-        cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Đã xóa câu hỏi id: {}", id);
     }
 
@@ -444,6 +452,9 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public Map<String, Object> getQuestionBankStats() {
+        if (cacheHelper == null) {
+            return computeQuestionBankStats();
+        }
         return cacheHelper.getOrCompute(
                 QUESTION_STATS_CACHE_KEY,
                 Duration.ofMinutes(10),

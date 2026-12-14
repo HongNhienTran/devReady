@@ -67,32 +67,37 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
     @Override
     @Transactional(readOnly = true)
     public AdminLearningMonitorStatsResponse getMonitorStats() {
+        if (cacheHelper == null) {
+            return computeMonitorStats();
+        }
         return cacheHelper.getOrCompute(
                 LEARNING_STATS_CACHE_KEY,
                 Duration.ofMinutes(2),
                 AdminLearningMonitorStatsResponse.class,
-                () -> {
-                    long activeStreakCandidates = 0L;
-                    long totalFlashcardsReviewed = flashcardAttemptItemRepository.count();
-                    long quizzesCompleted = quizAttemptRepository.countBySubmittedAtIsNotNull();
-                    Double avgScoreObj = quizAttemptRepository.getAverageScore();
-                    double averageQuizScore = avgScoreObj != null ? Math.round(avgScoreObj * 10.0) / 10.0 : 0.0;
-
-                    double retentionRate = 0.0;
-                    if (totalFlashcardsReviewed > 0) {
-                        long masteredCards = flashcardAttemptItemRepository.countByIsDifficultFalse();
-                        retentionRate = Math.round((masteredCards * 1000.0) / totalFlashcardsReviewed) / 10.0;
-                    }
-
-                    return AdminLearningMonitorStatsResponse.builder()
-                            .activeStreakCandidates(activeStreakCandidates)
-                            .totalFlashcardsReviewed(totalFlashcardsReviewed)
-                            .quizzesCompleted(quizzesCompleted)
-                            .averageQuizScore(averageQuizScore)
-                            .retentionRate(retentionRate)
-                            .build();
-                }
+                this::computeMonitorStats
         );
+    }
+
+    private AdminLearningMonitorStatsResponse computeMonitorStats() {
+        long activeStreakCandidates = 0L;
+        long totalFlashcardsReviewed = flashcardAttemptItemRepository.count();
+        long quizzesCompleted = quizAttemptRepository.countBySubmittedAtIsNotNull();
+        Double avgScoreObj = quizAttemptRepository.getAverageScore();
+        double averageQuizScore = avgScoreObj != null ? Math.round(avgScoreObj * 10.0) / 10.0 : 0.0;
+
+        double retentionRate = 0.0;
+        if (totalFlashcardsReviewed > 0) {
+            long masteredCards = flashcardAttemptItemRepository.countByIsDifficultFalse();
+            retentionRate = Math.round((masteredCards * 1000.0) / totalFlashcardsReviewed) / 10.0;
+        }
+
+        return AdminLearningMonitorStatsResponse.builder()
+                .activeStreakCandidates(activeStreakCandidates)
+                .totalFlashcardsReviewed(totalFlashcardsReviewed)
+                .quizzesCompleted(quizzesCompleted)
+                .averageQuizScore(averageQuizScore)
+                .retentionRate(retentionRate)
+                .build();
     }
 
     @Override
