@@ -45,7 +45,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
             </div>
           </div>
           <div className="mt-3.5 flex items-baseline justify-between">
-            <span className="text-3xl font-black text-slate-900 ">
+            <span className="text-3xl font-extrabold text-slate-900 ">
               {stats.totalInterviews}<span className="px-1 space-x-2  text-xs ">
                 /{stats.completedInterviews} {' '} hoàn thành
               </span>
@@ -74,7 +74,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
             </div>
           </div>
           <div className="mt-3.5 flex items-baseline justify-between">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+            <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
               {stats.totalCvEvaluations}
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-xs font-bold">
@@ -119,7 +119,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
                   }
                 </p>
               </div>
-              <span className="text-2xl font-black text-slate-900 tracking-tight">
+              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                 {stats.completedQuizzes}
               </span>
             </div>
@@ -129,7 +129,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
             {/* Flashcard Mastered Summary */}
             <div className="flex items-center justify-between border-b border-slate-500">
               <p className="text-xs font-semibold text-slate-700">Flashcard đã thành thạo</p>
-              <span className="text-2xl font-black text-slate-900 tracking-tight">
+              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                 {stats.masteredFlashcards}
               </span>
             </div>
@@ -160,7 +160,7 @@ export const CandidateDetailStatsSection: React.FC<CandidateDetailStatsSectionPr
 
           <div className="mt-3.5">
             <span
-              className={`text-xl sm:text-2xl font-black tracking-tight ${isActivated ? 'text-emerald-700' : 'text-amber-700'
+              className={`text-xl sm:text-2xl font-extrabold tracking-tight ${isActivated ? 'text-emerald-700' : 'text-amber-700'
                 }`}
             >
               {isActivated ? 'Đã kích hoạt' : 'Chưa kích hoạt'}

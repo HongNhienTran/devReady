@@ -38,4 +38,7 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
 
     @Query("SELECT AVG(q.score) FROM QuizAttempt q WHERE q.candidateId = :candidateId AND q.score IS NOT NULL")
     Double getAverageScoreByCandidateId(@Param("candidateId") UUID candidateId);
+
+    @Query("SELECT q.candidateId, COUNT(q), AVG(q.score), MAX(q.startedAt) FROM QuizAttempt q WHERE q.candidateId IN :candidateIds GROUP BY q.candidateId")
+    List<Object[]> getStatsAndLatestByCandidateIds(@Param("candidateIds") Collection<UUID> candidateIds);
 }

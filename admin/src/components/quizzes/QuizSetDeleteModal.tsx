@@ -35,7 +35,7 @@ export const QuizSetDeleteModal: React.FC<QuizSetDeleteModalProps> = ({
             <AlertTriangle className="w-6 h-6" />
 
           </div>
-          <h3 className="text-base font-black text-slate-900">
+          <h3 className="text-base font-extrabold text-slate-900">
             Xác nhận xóa bộ đề thi?
           </h3>
           <button

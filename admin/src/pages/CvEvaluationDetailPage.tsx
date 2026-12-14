@@ -82,7 +82,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-2xl font-black text-slate-900">{evaluation.candidateName}</h1>
+                  <h1 className="text-2xl font-extrabold text-slate-900">{evaluation.candidateName}</h1>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                     {evaluation.targetLevel || 'Fresher'}
                   </span>
@@ -109,7 +109,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Điểm ATS Tổng thể
                   </p>
-                  <p className="text-3xl font-black text-blue-600 tabular-nums mt-0.5">
+                  <p className="text-3xl font-extrabold text-blue-600 mt-0.5">
                     {(evaluation.score ?? 0).toFixed(1)}
                     <span className="text-sm font-bold text-slate-400"> / 100</span>
                   </p>
@@ -132,7 +132,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
 
           {/* 6 Score Metrics */}
           <Card className="p-6 space-y-4">
-            <h2 className="text-base font-black text-slate-900">Chi tiết các chỉ số chấm điểm ATS</h2>
+            <h2 className="text-base font-extrabold text-slate-900">Chi tiết các chỉ số chấm điểm ATS</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[
                 {
@@ -174,7 +174,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
               ].map((m) => (
                 <div key={m.label} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-center">
                   <p className="text-xs font-semibold text-slate-600">{m.label}</p>
-                  <p className="text-xl font-black text-slate-900 mt-1 tabular-nums">{m.val}</p>
+                  <p className="text-xl font-extrabold text-slate-900 mt-1">{m.val}</p>
                   <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
                     <div className={`${m.color} h-full rounded-full`} style={{ width: `${Math.min(100, m.pct)}%` }} />
                   </div>
@@ -186,7 +186,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
           {/* Matched & Missing Skills */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Card className="p-5 space-y-3">
-              <h3 className="text-sm font-black text-emerald-700 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-emerald-700 uppercase tracking-wider">
                 Kỹ năng phù hợp ({evaluation.matchedSkillsList?.length || 0})
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -206,7 +206,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
             </Card>
 
             <Card className="p-5 space-y-3">
-              <h3 className="text-sm font-black text-rose-700 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-rose-700 uppercase tracking-wider">
                 Kỹ năng còn thiếu ({evaluation.missingSkillsList?.length || 0})
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -232,7 +232,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {evaluation.strengths && (
               <Card className="p-5 space-y-2">
-                <h3 className="text-sm font-black text-emerald-700 uppercase tracking-wider">
+                <h3 className="text-sm font-extrabold text-emerald-700 uppercase tracking-wider">
                   Điểm mạnh nổi bật
                 </h3>
                 <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
@@ -243,7 +243,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
 
             {evaluation.weaknesses && (
               <Card className="p-5 space-y-2">
-                <h3 className="text-sm font-black text-amber-700 uppercase tracking-wider">
+                <h3 className="text-sm font-extrabold text-amber-700 uppercase tracking-wider">
                   Điểm còn hạn chế / Cần lưu ý
                 </h3>
                 <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
@@ -255,7 +255,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
 
           {evaluation.suggestions && (
             <Card className="p-5 space-y-2">
-              <h3 className="text-sm font-black text-blue-700 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-blue-700 uppercase tracking-wider">
                 Đề xuất &amp; Lời khuyên tối ưu CV
               </h3>
               <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
@@ -266,10 +266,10 @@ export const CvEvaluationDetailPage: React.FC = () => {
 
           {evaluation.bulletPointRewrites && (
             <Card className="p-5 space-y-2">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
                 Gợi ý viết lại câu mô tả kinh nghiệm (STAR / XYZ)
               </h3>
-              <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed font-mono bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
                 {evaluation.bulletPointRewrites}
               </div>
             </Card>
@@ -277,7 +277,7 @@ export const CvEvaluationDetailPage: React.FC = () => {
 
           {evaluation.suggestedQuestions && (
             <Card className="p-5 space-y-2">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
                 Bộ câu hỏi phỏng vấn đề xuất theo CV
               </h3>
               <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">

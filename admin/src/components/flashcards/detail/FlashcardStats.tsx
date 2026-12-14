@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from '@/components/ui/Card';
 
 interface FlashcardStatsProps {
   totalSets: number;
@@ -42,31 +43,31 @@ export const FlashcardStats: React.FC<FlashcardStatsProps> = ({
       className="grid grid-cols-1 sm:grid-cols-3 gap-4"
     >
       {stats.map((stat) => (
-        <div
+        <Card
           key={stat.label}
-          className="rounded-2xl bg-white border-[1.5px] border-slate-300 border-b-[3px] border-b-slate-300 px-5 py-4 shadow-sm flex flex-col justify-between gap-1.5 min-w-0"
+          className="p-4 min-h-[112px] flex flex-col justify-between min-w-0"
         >
-          <span className="text-xs font-semibold text-slate-600 truncate">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
             {stat.label}
           </span>
 
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline gap-2 mt-1">
             {isLoading ? (
               <span className="inline-block w-12 h-7 rounded-md bg-slate-100 animate-pulse" />
             ) : (
               <>
-                <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums leading-none">
+                <span className="text-2xl font-extrabold tracking-tight text-slate-900 leading-none">
                   {stat.value.toLocaleString('vi-VN')}
                 </span>
                 {stat.meta && (
-                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  <span className="text-xs font-medium text-slate-500">
                     ({stat.meta})
                   </span>
                 )}
               </>
             )}
           </div>
-        </div>
+        </Card>
       ))}
     </section>
   );

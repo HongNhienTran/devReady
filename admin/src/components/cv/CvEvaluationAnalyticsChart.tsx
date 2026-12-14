@@ -148,7 +148,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 text-center">
               <p className="text-[11px] font-bold text-emerald-800">Xuất sắc</p>
               <p className="text-[11px] text-slate-500">&ge; 80 điểm</p>
-              <p className="text-xl font-black text-emerald-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-emerald-700 mt-1">
                 {scoreSpectrum.topTier}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((scoreSpectrum.topTier / total) * 100)}%)
@@ -159,7 +159,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-center">
               <p className="text-[11px] font-bold text-blue-800">Đạt chuẩn</p>
               <p className="text-[11px] text-slate-500">65 - 79</p>
-              <p className="text-xl font-black text-blue-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-blue-700 mt-1">
                 {scoreSpectrum.qualified}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((scoreSpectrum.qualified / total) * 100)}%)
@@ -170,7 +170,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
               <p className="text-[11px] font-bold text-amber-800">Trung bình</p>
               <p className="text-[11px] text-slate-500">50 - 64</p>
-              <p className="text-xl font-black text-amber-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-amber-700 mt-1">
                 {scoreSpectrum.average}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((scoreSpectrum.average / total) * 100)}%)
@@ -181,7 +181,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
             <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100 text-center">
               <p className="text-[11px] font-bold text-rose-800">Chưa đạt</p>
               <p className="text-[11px] text-slate-500">&lt; 50 điểm</p>
-              <p className="text-xl font-black text-rose-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-rose-700 mt-1">
                 {scoreSpectrum.poor}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((scoreSpectrum.poor / total) * 100)}%)
@@ -230,7 +230,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
                     <span className="font-semibold text-slate-700 truncate max-w-[260px]">
                       {pos.name}
                     </span>
-                    <span className="font-bold text-slate-900 tabular-nums">
+                    <span className="font-bold text-slate-900">
                       {pos.count} hồ sơ{' '}
                       <span className="text-slate-400 font-normal">({pos.percentage}%)</span>
                     </span>
@@ -262,7 +262,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
               <div key={pillar.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700">{pillar.label}</span>
-                  <span className="font-bold text-slate-900 tabular-nums">{pillar.score}/100</span>
+                  <span className="font-bold text-slate-900">{pillar.score}/100</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                   <div
@@ -294,7 +294,7 @@ export const CvEvaluationAnalyticsChart: React.FC<CvEvaluationAnalyticsChartProp
                     <span className="font-semibold text-slate-700 truncate max-w-[260px]">
                       {skill.name}
                     </span>
-                    <span className="font-bold text-rose-700 tabular-nums">
+                    <span className="font-bold text-rose-700">
                       {skill.count} lượt thiếu{' '}
                       <span className="text-slate-400 font-normal">({skill.percentage}%)</span>
                     </span>

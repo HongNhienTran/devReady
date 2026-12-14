@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,4 +35,7 @@ public interface FlashcardAttemptRepository extends JpaRepository<FlashcardAttem
 
     @Query("SELECT fa FROM FlashcardAttempt fa WHERE fa.candidateId = :candidateId AND fa.flashcardSetId = :setId AND fa.status = :status ORDER BY fa.startedAt DESC")
     List<FlashcardAttempt> findByCandidateIdAndFlashcardSetIdAndStatus(@Param("candidateId") UUID candidateId, @Param("setId") Long setId, @Param("status") AttemptStatus status);
+
+    @Query("SELECT a.candidateId, MAX(a.startedAt) FROM FlashcardAttempt a WHERE a.candidateId IN :candidateIds GROUP BY a.candidateId")
+    List<Object[]> findLatestStartedAtByCandidateIds(@Param("candidateIds") Collection<UUID> candidateIds);
 }

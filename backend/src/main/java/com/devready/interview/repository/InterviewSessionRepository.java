@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +24,9 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     Optional<InterviewSession> findByIdAndCandidateIdWithQuestions(@Param("id") UUID id, @Param("candidateId") UUID candidateId);
 
     long countByCandidateId(UUID candidateId);
+
+    @Query("SELECT s.candidateId, COUNT(s) FROM InterviewSession s WHERE s.candidateId IN :candidateIds GROUP BY s.candidateId")
+    List<Object[]> countByCandidateIds(@Param("candidateIds") Collection<UUID> candidateIds);
 
     List<InterviewSession> findTop5ByOrderByCreatedAtDesc();
 

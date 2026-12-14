@@ -51,7 +51,7 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
 
   if (!group) {
     return (
-      <section className="bg-white rounded-2xl border border-slate-300 shadow-sm p-6 text-center">
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 text-center">
         <p className="text-xs text-slate-500">Chọn một bộ thẻ ở cột bên trái.</p>
       </section>
     );
@@ -65,7 +65,7 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
   return (
     <section
       aria-label="Thông tin bộ thẻ và danh sách chủ đề"
-      className="bg-white rounded-2xl border border-slate-300 shadow-sm flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col min-w-0"
     >
       {/* Group Overview Header */}
       <div className="px-4 pt-3.5 pb-3 border-b border-slate-200">
@@ -73,21 +73,21 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
           <h2 className="text-[15px] font-bold text-slate-900 leading-snug break-words text-balance">
             {group.name}
           </h2>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
+          <span className="text-xs font-semibold text-slate-500 shrink-0">
             {group.totalCards.toLocaleString('vi-VN')} thẻ
           </span>
         </div>
 
         <div className="mt-1 text-xs text-slate-500 leading-relaxed space-y-0.5">
           {group.isUnassigned ? (
-            <p className="tabular-nums">Số lượng: {group.totalCards} thẻ độc lập</p>
+            <p className="">Số lượng: {group.totalCards} thẻ độc lập</p>
           ) : (
             <>
               <p>
                 Vị trí: <span className="text-slate-700 font-medium">{formattedPositions}</span>
               </p>
               {group.totalAttempts > 0 && (
-                <p className="tabular-nums">
+                <p className="">
                   Lượt học: <span className="text-slate-700 font-medium">{group.totalAttempts.toLocaleString('vi-VN')}</span>
                 </p>
               )}
@@ -123,12 +123,12 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
                 <button
                   type="button"
                   onClick={() => onSelectSet('ALL')}
-                  className="font-semibold text-blue-600 hover:text-blue-700 tabular-nums transition-colors duration-150 cursor-pointer"
+                  className="font-semibold text-blue-600 hover:text-blue-700 transition-colors duration-150 cursor-pointer"
                 >
                   Tất cả ({group.sets.length})
                 </button>
               ) : (
-                <span className="font-semibold text-slate-500 tabular-nums">
+                <span className="font-semibold text-slate-500">
                   {group.sets.length}
                 </span>
               )}
@@ -192,7 +192,7 @@ export const FlashcardTopicDetailColumn: React.FC<FlashcardTopicDetailColumnProp
                         </span>{' '}
                         <span
                           className={clsx(
-                            'tabular-nums text-xs',
+                            ' text-xs',
                             isSelected ? 'text-blue-600 font-medium' : 'text-slate-500'
                           )}
                         >

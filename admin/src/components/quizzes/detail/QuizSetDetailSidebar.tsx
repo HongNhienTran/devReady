@@ -170,7 +170,7 @@ export const QuizSetDetailSidebar: React.FC<QuizSetDetailSidebarProps> = ({
                     >
                       {s.topic || 'IT'}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-slate-400 font-medium">
                       {qCount} câu
                     </span>
                   </div>

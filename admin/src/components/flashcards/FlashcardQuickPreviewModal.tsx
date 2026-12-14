@@ -77,7 +77,7 @@ export const FlashcardQuickPreviewModal: React.FC<FlashcardQuickPreviewModalProp
             )}
           </div>
 
-          <span className="font-semibold text-slate-500 tabular-nums">
+          <span className="font-semibold text-slate-500">
             {currentIndex + 1} / {cards.length}
           </span>
         </div>

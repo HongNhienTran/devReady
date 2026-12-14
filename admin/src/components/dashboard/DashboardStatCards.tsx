@@ -38,54 +38,49 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Ô 1: Ứng viên Đăng ký */}
-      <Card className="p-4 sm:p-5 flex flex-col justify-between">
+      <Card className="p-4 min-h-[112px] flex flex-col justify-between">
         <div>
-          {/* Header */}
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Người dùng đã đăng ký
             </span>
           </div>
 
-          {/* Metric */}
-          <div className="mt-3.5 flex items-baseline">
+          <div className="mt-2 flex items-baseline">
             {isLoading ? (
-              <span className="inline-block w-14 h-8 bg-slate-100 rounded-lg animate-pulse" />
+              <span className="inline-block w-14 h-7 bg-slate-100 rounded-lg animate-pulse" />
             ) : (
               <>
-                <span className="text-3xl font-black text-slate-900 tracking-tight leading-none">
+                <span className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
                   {totalCandidates}
                 </span>
-                <span className="text-sm font-medium text-slate-500 ml-1.5">
+                <span className="text-xs font-medium text-slate-500 ml-1.5">
                   / {totalUsers} tài khoản đã xác thực
                 </span>
               </>
             )}
           </div>
         </div>
-
       </Card>
 
       {/* Ô 2: Tổng Phiên Phỏng vấn */}
-      <Card className="p-4 sm:p-5 flex flex-col justify-between">
+      <Card className="p-4 min-h-[112px] flex flex-col justify-between">
         <div>
-          {/* Header */}
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Tổng phiên phỏng vấn
             </span>
           </div>
 
-          {/* Metric */}
-          <div className="mt-3.5 flex items-baseline">
+          <div className="mt-2 flex items-baseline">
             {isLoading ? (
-              <span className="inline-block w-14 h-8 bg-slate-100 rounded-lg animate-pulse" />
+              <span className="inline-block w-14 h-7 bg-slate-100 rounded-lg animate-pulse" />
             ) : (
               <>
-                <span className="text-3xl font-black text-slate-900 tracking-tight leading-none">
+                <span className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
                   {completedInterviews}
                 </span>
-                <span className="text-sm font-medium text-slate-500 ml-1.5">
+                <span className="text-xs font-medium text-slate-500 ml-1.5">
                   / {totalInterviews} phiên hoàn tất
                 </span>
               </>
@@ -95,25 +90,23 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
       </Card>
 
       {/* Ô 3: Lượt Phân tích CV (ATS) */}
-      <Card className="p-4 sm:p-5 flex flex-col justify-between">
+      <Card className="p-4 min-h-[112px] flex flex-col justify-between">
         <div>
-          {/* Header */}
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Lượt phân tích CV
             </span>
           </div>
 
-          {/* Metric */}
-          <div className="mt-3.5 flex items-baseline">
+          <div className="mt-2 flex items-baseline">
             {isLoading ? (
-              <span className="inline-block w-14 h-8 bg-slate-100 rounded-lg animate-pulse" />
+              <span className="inline-block w-14 h-7 bg-slate-100 rounded-lg animate-pulse" />
             ) : (
               <>
-                <span className="text-3xl font-black text-slate-900 tracking-tight leading-none">
+                <span className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
                   {totalCvEvals}
                 </span>
-                <span className="text-sm font-medium text-slate-500 ml-1.5">
+                <span className="text-xs font-medium text-slate-500 ml-1.5">
                   trên {totalUploadedCvs} hồ sơ CV
                 </span>
               </>
@@ -122,9 +115,9 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
         </div>
 
         {/* Footer: Alert hoặc Progress */}
-        {atsTodo && (<div className="mt-4 pt-1 flex flex-col justify-end min-h-[32px]">
+        {atsTodo && (<div className="mt-2.5 flex flex-col justify-end">
 
-          <div className="rounded-lg border border-amber-300 bg-amber-50/70 px-2.5 py-1.5 flex items-center justify-between text-xs">
+          <div className="rounded-lg border border-amber-300 bg-amber-50/70 px-2.5 py-1 flex items-center justify-between text-xs">
             <span className="text-amber-950 font-medium truncate pr-2">
               {atsTodo.count ? `${atsTodo.count} vị trí khớp ATS thấp (<30%)` : '1 vị trí khớp ATS thấp (<30%)'}
             </span>
@@ -141,25 +134,23 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
       </Card>
 
       {/* Ô 4: Điểm Đánh giá Trung bình */}
-      <Card className="p-4 sm:p-5 flex flex-col justify-between">
+      <Card className="p-4 min-h-[112px] flex flex-col justify-between">
         <div>
-          {/* Header */}
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Điểm đánh giá phỏng vấn
             </span>
           </div>
 
-          {/* Metric */}
-          <div className="mt-3.5 flex items-baseline">
+          <div className="mt-2 flex items-baseline">
             {isLoading ? (
-              <span className="inline-block w-14 h-8 bg-slate-100 rounded-lg animate-pulse" />
+              <span className="inline-block w-14 h-7 bg-slate-100 rounded-lg animate-pulse" />
             ) : (
               <>
-                <span className="text-3xl font-black text-slate-900 tracking-tight leading-none">
+                <span className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
                   {avgScore.toFixed(1)}
                 </span>
-                <span className="text-sm font-medium text-slate-500 ml-1.5">
+                <span className="text-xs font-medium text-slate-500 ml-1.5">
                   / 100
                 </span>
               </>
@@ -169,8 +160,8 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
 
         {/* Footer: Alert hoặc Progress */}
         {hasZombies && (
-          <div className="mt-4 pt-1 flex flex-col justify-end min-h-[32px]">
-            <div className="rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 flex items-center justify-between text-xs">
+          <div className="mt-2.5 flex flex-col justify-end">
+            <div className="rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1 flex items-center justify-between text-xs">
               <span className="text-rose-900 font-medium truncate pr-2">
                 {stats?.totalZombieSessions} phiên bị treo / quá hạn
               </span>

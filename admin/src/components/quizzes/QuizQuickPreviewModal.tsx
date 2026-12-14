@@ -90,7 +90,7 @@ export const QuizQuickPreviewModal: React.FC<QuizQuickPreviewModalProps> = ({
             )}
           </div>
 
-          <span className="font-semibold text-slate-500 tabular-nums">
+          <span className="font-semibold text-slate-500">
             {currentIndex + 1} / {questions.length}
           </span>
         </div>

@@ -50,7 +50,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
 
   if (!group) {
     return (
-      <section className="bg-white rounded-2xl border border-slate-300 shadow-sm p-6 text-center">
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 text-center">
         <p className="text-xs text-slate-500">Chọn một chủ đề ở cột bên trái.</p>
       </section>
     );
@@ -64,7 +64,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
   return (
     <section
       aria-label="Thông tin chủ đề và danh sách bộ đề Quiz"
-      className="bg-white rounded-2xl border border-slate-300 shadow-sm flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col min-w-0"
     >
       {/* Group Overview Header */}
       <div className="px-4 pt-3.5 pb-3 border-b border-slate-200">
@@ -72,7 +72,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
           <h2 className="text-[15px] font-bold text-slate-900 leading-snug break-words text-balance">
             {group.name}
           </h2>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
+          <span className="text-xs font-semibold text-slate-500 shrink-0">
             {group.totalQuestions.toLocaleString('vi-VN')} câu
           </span>
         </div>
@@ -94,12 +94,12 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSet('ALL')}
-                className="font-semibold text-blue-600 hover:text-blue-700 tabular-nums transition-colors duration-150 cursor-pointer"
+                className="font-semibold text-blue-600 hover:text-blue-700 transition-colors duration-150 cursor-pointer"
               >
                 Tất cả ({group.sets.length})
               </button>
             ) : (
-              <span className="font-semibold text-slate-500 tabular-nums">
+              <span className="font-semibold text-slate-500">
                 {group.sets.length}
               </span>
             )}
@@ -170,7 +170,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
                         </span>{' '}
                         <span
                           className={clsx(
-                            'tabular-nums text-xs',
+                            ' text-xs',
                             isSelected ? 'text-blue-600 font-medium' : 'text-slate-500'
                           )}
                         >
@@ -178,7 +178,7 @@ export const QuizTopicDetailColumn: React.FC<QuizTopicDetailColumnProps> = ({
                         </span>
                       </div>
 
-                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-slate-500 leading-snug tabular-nums">
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-slate-500 leading-snug">
                         <span>
                           Thời gian: <strong className="font-medium text-slate-700">{duration} phút</strong>
                         </span>

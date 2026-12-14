@@ -62,7 +62,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
   return (
     <aside
       aria-label="Danh sách nhóm Flashcard"
-      className="bg-white rounded-2xl border border-slate-300 shadow-sm flex flex-col min-w-0"
+      className="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col min-w-0"
     >
       {/* Header + Search */}
       <div className="px-3.5 pt-3.5 pb-3 border-b border-slate-200 space-y-2.5">
@@ -70,7 +70,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
             Bộ thẻ
           </h2>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">
+          <span className="text-xs font-semibold text-slate-500">
             {regularGroups.length}
           </span>
         </div>
@@ -151,7 +151,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
 
                   <span
                     className={clsx(
-                      'text-[11.5px] tabular-nums shrink-0 px-1.5 py-0.5 rounded-md border',
+                      'text-[11.5px] shrink-0 px-1.5 py-0.5 rounded-md border',
                       isSelected
                         ? 'bg-blue-100/80 border-blue-200 text-blue-700 font-semibold'
                         : 'bg-slate-100 border-slate-200 text-slate-600 font-medium'
@@ -199,7 +199,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
 
                       <span
                         className={clsx(
-                          'text-[11.5px] tabular-nums shrink-0 px-1.5 py-0.5 rounded-md border',
+                          'text-[11.5px] shrink-0 px-1.5 py-0.5 rounded-md border',
                           isSelected
                             ? 'bg-blue-100/80 border-blue-200 text-blue-700 font-semibold'
                             : 'bg-slate-100 border-slate-200 text-slate-600 font-medium'
@@ -224,7 +224,7 @@ export const FlashcardTopicSidebar: React.FC<FlashcardTopicSidebarProps> = ({
             onClick={() => setIsExpanded((prev) => !prev)}
             className="w-full h-8 rounded-lg inline-flex items-center justify-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors duration-150 cursor-pointer"
           >
-            <span className="tabular-nums">
+            <span className="">
               {isExpanded
                 ? 'Thu gọn'
                 : `Xem thêm (${filteredRegularGroups.length - INITIAL_VISIBLE_COUNT})`}

@@ -74,7 +74,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 text-center">
               <p className="text-[11px] font-bold text-emerald-800">Xuất sắc</p>
               <p className="text-[11px] text-slate-500">&ge; 80 điểm</p>
-              <p className="text-xl font-black text-emerald-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-emerald-700 mt-1">
                 {quizSpectrum.excellent}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((quizSpectrum.excellent / total) * 100)}%)
@@ -85,7 +85,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-center">
               <p className="text-[11px] font-bold text-blue-800">Khá tốt</p>
               <p className="text-[11px] text-slate-500">65 - 79</p>
-              <p className="text-xl font-black text-blue-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-blue-700 mt-1">
                 {quizSpectrum.good}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((quizSpectrum.good / total) * 100)}%)
@@ -96,7 +96,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
               <p className="text-[11px] font-bold text-amber-800">Trung bình</p>
               <p className="text-[11px] text-slate-500">50 - 64</p>
-              <p className="text-xl font-black text-amber-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-amber-700 mt-1">
                 {quizSpectrum.average}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((quizSpectrum.average / total) * 100)}%)
@@ -107,7 +107,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100 text-center">
               <p className="text-[11px] font-bold text-rose-800">Cần ôn thêm</p>
               <p className="text-[11px] text-slate-500">&lt; 50 / Chưa thi</p>
-              <p className="text-xl font-black text-rose-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-rose-700 mt-1">
                 {quizSpectrum.needsWork}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((quizSpectrum.needsWork / total) * 100)}%)
@@ -142,7 +142,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <h3 className="text-sm font-bold text-slate-900">
               Chỉ số Hiệu quả Flashcard &amp; Quiz
             </h3>
-            <span className="text-xs font-bold text-slate-500 tabular-nums">
+            <span className="text-xs font-bold text-slate-500">
               {totalFlashcards} thẻ · {totalQuizzes} bài Quiz
             </span>
           </div>
@@ -151,7 +151,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="flex items-center justify-between text-xs mb-1.5">
                 <span className="font-bold text-slate-700">Độ ghi nhớ Flashcard Trung bình</span>
-                <span className="font-black text-blue-700 tabular-nums">{avgMastery}%</span>
+                <span className="font-extrabold text-blue-700">{avgMastery}%</span>
               </div>
               <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                 <div className="bg-blue-600 h-full rounded-full" style={{ width: `${avgMastery}%` }} />
@@ -161,7 +161,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="flex items-center justify-between text-xs mb-1.5">
                 <span className="font-bold text-slate-700">Điểm bài thi Quiz Trung bình</span>
-                <span className="font-black text-amber-700 tabular-nums">{avgQuizScore} / 100</span>
+                <span className="font-extrabold text-amber-700">{avgQuizScore} / 100</span>
               </div>
               <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                 <div
@@ -193,7 +193,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
               >
                 <div className="flex items-center justify-between text-xs gap-2">
                   <span className="font-bold text-slate-800 truncate">{pos.name}</span>
-                  <span className="font-bold text-slate-600 shrink-0 tabular-nums">
+                  <span className="font-bold text-slate-600 shrink-0">
                     {pos.count} học viên ({pos.percentage}%)
                   </span>
                 </div>
@@ -203,7 +203,7 @@ export const LearningMonitorAnalyticsChart: React.FC<LearningMonitorAnalyticsCha
                     style={{ width: `${Math.max(pos.avgQuiz, 4)}%` }}
                   />
                 </div>
-                <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                <p className="text-[11px] font-semibold text-slate-600">
                   Điểm Quiz TB: <strong className="text-slate-900">{pos.avgQuiz}/100</strong>
                 </p>
               </div>

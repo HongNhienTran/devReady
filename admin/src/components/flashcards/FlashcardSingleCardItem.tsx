@@ -34,7 +34,7 @@ export const FlashcardSingleCardItem: React.FC<FlashcardSingleCardItemProps> = (
           </div>
         </div>
 
-        <h4 className="text-sm font-black text-slate-900"><InlineCodeText text={displayTerm} /></h4>
+        <h4 className="text-sm font-extrabold text-slate-900"><InlineCodeText text={displayTerm} /></h4>
         <p className="mt-1.5 text-xs text-slate-600 line-clamp-3 leading-relaxed">
           <InlineCodeText text={displayDef} />
         </p>

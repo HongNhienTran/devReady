@@ -70,7 +70,7 @@ export const CandidateReengageEmailModal: React.FC<CandidateReengageEmailModalPr
               <Mail className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900">
                 Gửi email mời trải nghiệm
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -180,7 +180,7 @@ export const CandidateReengageEmailModal: React.FC<CandidateReengageEmailModalPr
 
             <div className="bg-white p-5 rounded-2xl border border-slate-500 shadow-2xs space-y-4">
               <div className="text-center pb-2 border-b border-slate-100">
-                <span className="text-lg font-black text-slate-900 tracking-tight">
+                <span className="text-lg font-extrabold text-slate-900 tracking-tight">
                   dev<span className="text-blue-600">Ready</span>
                 </span>
                 <p className="text-[11px] text-slate-400 mt-0.5">
