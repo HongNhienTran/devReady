@@ -102,10 +102,14 @@
             <artifactId>spring-modulith-starter-jpa</artifactId>
         </dependency>
 
-        <!-- 3. Spring AI (Ollama Local & OpenAI integration) -->
+        <!-- 3. Spring AI (Ollama Local & Transformers ONNX In-Process Embedding) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-ollama-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-transformers-spring-boot-starter</artifactId>
         </dependency>
 
         <!-- 4. Database & Migration -->

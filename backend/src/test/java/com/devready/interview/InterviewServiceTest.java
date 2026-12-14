@@ -581,9 +581,11 @@ class InterviewServiceTest {
 
         List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
         List<InterviewQuestion> activeQuestions = allInvocations.get(0);
-        // Kiểm tra đúng 5 câu (1 Warm-up giới thiệu + 4 câu chuyên môn theo quota cho Intern)
-        assertEquals(5, activeQuestions.size());
-        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        // Kiểm tra bộ câu hỏi cố định 10 câu theo trình tự FSM (GREETING -> WARM_UP -> 5 TECHNICAL -> SITUATIONAL -> BEHAVIORAL -> WRAP_UP)
+        assertEquals(10, activeQuestions.size());
+        assertEquals(QuestionType.GREETING, activeQuestions.get(0).getQuestionType());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(1).getQuestionType());
+        assertEquals(QuestionType.WRAP_UP, activeQuestions.get(9).getQuestionType());
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
         // Mọi câu (từ Ngân hàng lẫn câu AI sinh không ghi độ khó) đều có difficultyLevel và Intern không mang ADVANCED
@@ -643,9 +645,13 @@ class InterviewServiceTest {
 
         List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
         List<InterviewQuestion> activeQuestions = allInvocations.get(0);
-        // Kiểm tra đúng 6 câu (1 Warm-up giới thiệu + 2 Fundamentals + 2 Problem Solving + 1 Debugging)
-        assertEquals(6, activeQuestions.size());
-        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        // Kiểm tra bộ câu hỏi cố định 10 câu theo trình tự FSM (1 GREETING + 1 WARM_UP + 5 TECHNICAL + 1 SITUATIONAL + 1 BEHAVIORAL + 1 WRAP_UP)
+        assertEquals(10, activeQuestions.size());
+        assertEquals(QuestionType.GREETING, activeQuestions.get(0).getQuestionType());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(1).getQuestionType());
+        assertEquals(QuestionType.SITUATIONAL, activeQuestions.get(7).getQuestionType());
+        assertEquals(QuestionType.BEHAVIORAL, activeQuestions.get(8).getQuestionType());
+        assertEquals(QuestionType.WRAP_UP, activeQuestions.get(9).getQuestionType());
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
     }

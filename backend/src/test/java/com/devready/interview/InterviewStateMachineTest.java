@@ -65,11 +65,15 @@ class InterviewStateMachineTest {
     @Test
     @DisplayName("Should correctly determine stage directly by QuestionType")
     void testDetermineStageByQuestionType() {
+        assertEquals(InterviewStage.GREETING, stateMachine.determineStageByQuestionType(QuestionType.GREETING));
         assertEquals(InterviewStage.WARM_UP, stateMachine.determineStageByQuestionType(QuestionType.WARM_UP));
         assertEquals(InterviewStage.TECHNICAL_CORE, stateMachine.determineStageByQuestionType(QuestionType.TECHNICAL));
         assertEquals(InterviewStage.FOLLOW_UP_DEEP_DIVE, stateMachine.determineStageByQuestionType(QuestionType.FOLLOW_UP));
         assertEquals(InterviewStage.SYSTEM_SCENARIO, stateMachine.determineStageByQuestionType(QuestionType.SITUATIONAL));
         assertEquals(InterviewStage.BEHAVIORAL_STAR, stateMachine.determineStageByQuestionType(QuestionType.BEHAVIORAL));
+        assertEquals(InterviewStage.WRAP_UP, stateMachine.determineStageByQuestionType(QuestionType.WRAP_UP));
+        assertNotEquals(stateMachine.getStageTitle(InterviewStage.GREETING),
+                stateMachine.getStageTitle(InterviewStage.WARM_UP));
     }
 
     @Test

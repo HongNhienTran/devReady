@@ -1,6 +1,8 @@
 package com.devready.admin.service.impl;
 
 import com.devready.admin.cache.AdminRedisCacheHelper;
+import com.devready.ai.embedding.SemanticEmbeddingService;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
 import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
@@ -37,23 +39,41 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
     private final InterviewQuestionBankRepository questionBankRepository;
     private final EntityManager entityManager;
     private final AdminRedisCacheHelper cacheHelper;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
 
     private static final String QUESTION_STATS_CACHE_KEY = "admin:question-bank:stats";
 
     public AdminQuestionBankServiceImpl(
             InterviewQuestionBankRepository questionBankRepository,
             EntityManager entityManager) {
-        this(questionBankRepository, entityManager, new AdminRedisCacheHelper(null, new ObjectMapper()));
+        this(questionBankRepository, entityManager, new AdminRedisCacheHelper(null, new ObjectMapper()), null, null);
     }
 
     @Autowired
     public AdminQuestionBankServiceImpl(
             InterviewQuestionBankRepository questionBankRepository,
             EntityManager entityManager,
-            AdminRedisCacheHelper cacheHelper) {
+            AdminRedisCacheHelper cacheHelper,
+            @Autowired(required = false) SemanticEmbeddingService embeddingService,
+            @Autowired(required = false) VectorEmbeddingRepository vectorRepository) {
         this.questionBankRepository = questionBankRepository;
         this.entityManager = entityManager;
         this.cacheHelper = cacheHelper;
+        this.embeddingService = embeddingService;
+        this.vectorRepository = vectorRepository;
+    }
+
+    private void syncQuestionEmbedding(InterviewQuestionBank q) {
+        if (q == null || q.getId() == null || embeddingService == null || !embeddingService.isAvailable()
+                || vectorRepository == null || !vectorRepository.isPgVectorAvailable()) {
+            return;
+        }
+        String text = embeddingService.buildQuestionEmbeddingText(q.getQuestion(), q.getCategory(), q.getTags());
+        String literal = embeddingService.toPgVectorLiteral(embeddingService.embed(text));
+        if (literal != null) {
+            vectorRepository.updateQuestionEmbedding(q.getId(), literal);
+        }
     }
 
     @Override
@@ -239,6 +259,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .build();
 
         InterviewQuestionBank saved = questionBankRepository.save(question);
+        syncQuestionEmbedding(saved);
         if (cacheHelper != null) {
             cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
         }
@@ -352,7 +373,8 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
 
         if (!dryRun && !entitiesToSave.isEmpty()) {
-            questionBankRepository.saveAll(entitiesToSave);
+            List<InterviewQuestionBank> savedBatch = questionBankRepository.saveAll(entitiesToSave);
+            savedBatch.forEach(this::syncQuestionEmbedding);
             if (cacheHelper != null) {
                 cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
             }
@@ -428,6 +450,7 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
 
         InterviewQuestionBank updated = questionBankRepository.save(question);
+        syncQuestionEmbedding(updated);
         if (cacheHelper != null) {
             cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
         }

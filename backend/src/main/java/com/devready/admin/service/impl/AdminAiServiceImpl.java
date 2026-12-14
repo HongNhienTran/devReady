@@ -5,7 +5,7 @@ import com.devready.admin.dto.response.AdminAiInsightsResponse.SkillGapItem;
 import com.devready.admin.dto.response.AdminAiQuestionDraftResponse;
 import com.devready.admin.dto.response.AdminQuestionDuplicateResponse;
 import com.devready.admin.service.AdminAiService;
-import com.devready.ai.nlp.RagRetriever;
+import com.devready.ai.embedding.SemanticEmbeddingService;
 import com.devready.ai.service.AiService;
 import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.TargetLevel;
@@ -16,6 +16,7 @@ import com.devready.interview.enums.InterviewStatus;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
 import com.devready.interview.repository.InterviewReportRepository;
 import com.devready.interview.repository.InterviewSessionRepository;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.devready.learning.flashcard.entity.Flashcard;
 import com.devready.learning.flashcard.repository.FlashcardRepository;
 import com.devready.learning.quiz.entity.QuizQuestion;
@@ -47,6 +48,8 @@ public class AdminAiServiceImpl implements AdminAiService {
     private final InterviewQuestionBankRepository questionBankRepository;
     private final FlashcardRepository flashcardRepository;
     private final QuizQuestionRepository quizQuestionRepository;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -201,25 +204,21 @@ public class AdminAiServiceImpl implements AdminAiService {
         if (questionText == null || questionText.isBlank()) {
             return Collections.emptyList();
         }
-        List<InterviewQuestionBank> all = questionBankRepository.findAll();
-        List<RagRetriever.RagDocument<InterviewQuestionBank>> docs = all.stream()
-                .map(q -> new RagRetriever.RagDocument<>(
-                        q.getId().toString(),
-                        q.getQuestion() + " " + (q.getCategory() != null ? q.getCategory() : ""),
-                        q
-                ))
-                .toList();
-
-        List<RagRetriever.ScoredDocument<InterviewQuestionBank>> matches =
-                RagRetriever.retrieveTopK(questionText, docs, 3, 0.45);
-
-        return matches.stream()
+        if (embeddingService == null || !embeddingService.isAvailable()
+                || vectorRepository == null || !vectorRepository.isPgVectorAvailable()) {
+            return Collections.emptyList();
+        }
+        String queryVec = embeddingService.toPgVectorLiteral(embeddingService.embed(questionText));
+        if (queryVec == null) {
+            return Collections.emptyList();
+        }
+        return vectorRepository.findTopDuplicateQuestions(queryVec, 3, 0.55).stream()
                 .map(m -> AdminQuestionDuplicateResponse.builder()
-                        .id(m.payload().getId().toString())
-                        .question(m.payload().getQuestion())
-                        .category(m.payload().getCategory())
-                        .targetPositions(m.payload().getTargetPositions())
-                        .similarityPercent((int) Math.min(100, Math.round(m.score() * 100)))
+                        .id(m.id().toString())
+                        .question(m.question())
+                        .category(m.category())
+                        .targetPositions(m.targetPositions())
+                        .similarityPercent(m.similarityPercent())
                         .build())
                 .toList();
     }

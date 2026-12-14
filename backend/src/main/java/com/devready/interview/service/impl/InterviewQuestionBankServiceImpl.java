@@ -1,16 +1,17 @@
 package com.devready.interview.service.impl;
 
-import com.devready.ai.nlp.RagRetriever;
+import com.devready.ai.embedding.SemanticEmbeddingService;
 import com.devready.interview.dto.InterviewBlueprintDto;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.InterviewModule;
 import com.devready.common.enums.TargetLevel;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.devready.interview.service.InterviewQuestionBankService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -21,11 +22,30 @@ import java.util.stream.Stream;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankService {
 
     private final InterviewQuestionBankRepository questionBankRepository;
     private final ObjectMapper objectMapper;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
+
+    public InterviewQuestionBankServiceImpl(
+            InterviewQuestionBankRepository questionBankRepository,
+            ObjectMapper objectMapper) {
+        this(questionBankRepository, objectMapper, null, null);
+    }
+
+    @Autowired
+    public InterviewQuestionBankServiceImpl(
+            InterviewQuestionBankRepository questionBankRepository,
+            ObjectMapper objectMapper,
+            SemanticEmbeddingService embeddingService,
+            VectorEmbeddingRepository vectorRepository) {
+        this.questionBankRepository = questionBankRepository;
+        this.objectMapper = objectMapper;
+        this.embeddingService = embeddingService;
+        this.vectorRepository = vectorRepository;
+    }
 
     // Mẫu nhận diện module. Tất cả khớp trọn từ: "star" không khớp "startsWith", "test" không khớp "latest".
     private static final Pattern BEHAVIORAL_TEXT = wholeWords("làm việc nhóm|bất đồng(?!\\s+bộ)|star");
@@ -244,40 +264,43 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     /**
-     * Re-ranking bằng Hybrid RAG (TF-IDF Cosine + Keyword Overlap) theo ngữ cảnh CV Skills & Vị trí,
-     * chỉ sắp xếp lại bên trong một tầng.
+     * Re-ranking bằng Hybrid RAG (ONNX Vector Cosine 70% + Skill Match 30%) theo ngữ cảnh CV Skills & Vị trí.
      */
-    private static List<InterviewQuestionBank> rerankByRag(List<InterviewQuestionBank> tier, String ragQuery,
+    private List<InterviewQuestionBank> rerankByRag(List<InterviewQuestionBank> tier, String ragQuery,
             List<String> skills) {
         if (tier.size() <= 1 || skills == null || skills.isEmpty()) {
             return tier;
         }
-        List<RagRetriever.RagDocument<InterviewQuestionBank>> docs = new ArrayList<>(tier.size());
+        boolean useVector = embeddingService != null && embeddingService.isAvailable();
+        float[] queryVec = useVector ? embeddingService.embed(ragQuery) : new float[0];
+        List<String> lowerSkills = skills.stream()
+                .filter(Objects::nonNull)
+                .map(s -> s.trim().toLowerCase(Locale.ROOT))
+                .filter(s -> !s.isBlank())
+                .toList();
+
+        record ScoredItem(InterviewQuestionBank q, double score) {}
+        List<ScoredItem> scored = new ArrayList<>(tier.size());
         for (InterviewQuestionBank q : tier) {
             String docText = (q.getCategory() != null ? q.getCategory() : "") + " "
                     + (q.getTags() != null ? q.getTags() : "") + " "
                     + (q.getQuestion() != null ? q.getQuestion() : "");
-            docs.add(new RagRetriever.RagDocument<>(
-                    q.getId() != null ? q.getId().toString() : "",
-                    docText,
-                    q));
+            String lowerDoc = docText.toLowerCase(Locale.ROOT);
+            long matched = lowerSkills.stream().filter(lowerDoc::contains).count();
+            double skillScore = lowerSkills.isEmpty() ? 0.0 : (double) matched / lowerSkills.size();
+
+            double semanticScore = 0.0;
+            if (useVector && queryVec.length > 0) {
+                semanticScore = embeddingService.cosineSimilarity(queryVec, embeddingService.embed(docText));
+            }
+            double hybrid = useVector ? (0.70 * semanticScore + 0.30 * skillScore) : skillScore;
+            scored.add(new ScoredItem(q, hybrid));
         }
-        List<RagRetriever.ScoredDocument<InterviewQuestionBank>> ranked = RagRetriever.retrieveTopK(ragQuery, docs,
-                tier.size(), 0.0);
-        if (ranked.isEmpty()) {
-            return tier;
-        }
+        scored.sort((a, b) -> Double.compare(b.score(), a.score()));
+
         List<InterviewQuestionBank> reranked = new ArrayList<>(tier.size());
-        Set<InterviewQuestionBank> seen = new HashSet<>();
-        for (RagRetriever.ScoredDocument<InterviewQuestionBank> sd : ranked) {
-            if (seen.add(sd.payload())) {
-                reranked.add(sd.payload());
-            }
-        }
-        for (InterviewQuestionBank q : tier) {
-            if (seen.add(q)) {
-                reranked.add(q);
-            }
+        for (ScoredItem s : scored) {
+            reranked.add(s.q());
         }
         return reranked;
     }
@@ -288,35 +311,43 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
             return Optional.empty();
         }
         String normalizedPos = normalizePositionKey(position);
-        // Giữ nguyên phạm vi barem như trước: các câu Cơ bản + Trung bình theo vị trí (mọi cấp bậc)
-        List<InterviewQuestionBank> pool = new ArrayList<>();
-        List<InterviewQuestionBank> candidates = questionBankRepository.findByPositionAndDifficulties(
+
+        // Ưu tiên truy vấn trực tiếp trên pgvector (HNSW)
+        if (embeddingService != null && embeddingService.isAvailable()
+                && vectorRepository != null && vectorRepository.isPgVectorAvailable()) {
+            String queryVec = embeddingService.toPgVectorLiteral(embeddingService.embed(questionText));
+            Optional<UUID> bestId = vectorRepository.findTopGroundTruthQuestionId(queryVec, normalizedPos, 0.62);
+            if (bestId.isPresent()) {
+                return questionBankRepository.findById(bestId.get());
+            }
+        }
+
+        // Trường hợp chưa có vector trong DB hoặc test H2: đối chiếu theo tập ứng viên cùng vị trí
+        List<InterviewQuestionBank> pool = questionBankRepository.findByPositionAndDifficulties(
                 normalizedPos, List.of(DifficultyLevel.BASIC, DifficultyLevel.INTERMEDIATE));
-        if (candidates != null)
-            pool.addAll(candidates);
-        if (pool.isEmpty()) {
+        if (pool == null || pool.isEmpty()) {
             return Optional.empty();
         }
 
-        List<RagRetriever.RagDocument<InterviewQuestionBank>> docs = new ArrayList<>(pool.size());
+        String[] queryWords = questionText.toLowerCase(Locale.ROOT).split("\\s+");
+        InterviewQuestionBank best = null;
+        double bestScore = 0.0;
         for (InterviewQuestionBank q : pool) {
-            if (q.getAnswerDetail() == null || q.getAnswerDetail().isBlank())
-                continue;
-            String docText = (q.getQuestion() != null ? q.getQuestion() : "") + " "
+            if (q.getAnswerDetail() == null || q.getAnswerDetail().isBlank()) continue;
+            String docText = ((q.getQuestion() != null ? q.getQuestion() : "") + " "
                     + (q.getCategory() != null ? q.getCategory() : "") + " "
-                    + (q.getTags() != null ? q.getTags() : "");
-            docs.add(new RagRetriever.RagDocument<>(
-                    q.getId() != null ? q.getId().toString() : "",
-                    docText,
-                    q));
+                    + (q.getTags() != null ? q.getTags() : "")).toLowerCase(Locale.ROOT);
+            int hits = 0;
+            for (String w : queryWords) {
+                if (w.length() >= 3 && docText.contains(w)) hits++;
+            }
+            double score = queryWords.length == 0 ? 0.0 : (double) hits / queryWords.length;
+            if (score > bestScore && score >= 0.25) {
+                bestScore = score;
+                best = q;
+            }
         }
-
-        List<RagRetriever.ScoredDocument<InterviewQuestionBank>> top = RagRetriever.retrieveTopK(questionText, docs, 1,
-                0.25);
-        if (!top.isEmpty()) {
-            return Optional.of(top.get(0).payload());
-        }
-        return Optional.empty();
+        return Optional.ofNullable(best);
     }
 
     @Override

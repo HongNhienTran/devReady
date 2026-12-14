@@ -53,8 +53,19 @@ spring:
           writetimeout: 10000
 
   ai:
+    embedding:
+      transformer:
+        enabled: true
+        onnx:
+          modelUri: ${ONNX_MODEL_URI:https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx}
+        tokenizer:
+          uri: ${ONNX_TOKENIZER_URI:https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer.json}
+        cache:
+          enabled: true
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      embedding:
+        enabled: false
       chat:
         options:
           model: ${OLLAMA_MODEL:}

@@ -101,8 +101,9 @@ export const CandidatesPage: React.FC = () => {
           }
         }
       }
-    } catch (err) {
-      console.warn('Could not load candidates from backend, using fallback data:', err);
+    } catch (err: any) {
+      console.error('Failed to load candidates from backend:', err);
+      notify('Không thể tải danh sách ứng viên từ máy chủ.');
     }
   }, []);
 

@@ -4,10 +4,12 @@ import com.devready.admin.cache.AdminRedisCacheHelper;
 import com.devready.admin.dto.request.AdminSampleJdRequest;
 import com.devready.admin.dto.response.AdminSampleJdResponse;
 import com.devready.admin.service.AdminSampleJdService;
+import com.devready.ai.embedding.SemanticEmbeddingService;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.entity.SampleJd;
 import com.devready.interview.repository.SampleJdRepository;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,8 +29,23 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
 
     private final SampleJdRepository sampleJdRepository;
     private final AdminRedisCacheHelper cacheHelper;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
 
     private static final String SAMPLE_JDS_CACHE_KEY = "admin:sample-jds:all";
+
+    private void syncSampleJdEmbedding(SampleJd jd) {
+        if (jd == null || jd.getId() == null || embeddingService == null || !embeddingService.isAvailable()
+                || vectorRepository == null || !vectorRepository.isPgVectorAvailable()) {
+            return;
+        }
+        String text = embeddingService.buildSampleJdEmbeddingText(
+                jd.getTitle(), jd.getPosition(), jd.getCoreSkills(), jd.getContent());
+        String literal = embeddingService.toPgVectorLiteral(embeddingService.embed(text));
+        if (literal != null) {
+            vectorRepository.updateSampleJdEmbedding(jd.getId(), literal);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -89,6 +106,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
                 .build();
 
         SampleJd saved = sampleJdRepository.save(entity);
+        syncSampleJdEmbedding(saved);
         if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }
@@ -110,6 +128,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
         }
 
         SampleJd saved = sampleJdRepository.save(entity);
+        syncSampleJdEmbedding(saved);
         if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }
@@ -122,6 +141,7 @@ public class AdminSampleJdServiceImpl implements AdminSampleJdService {
 
         entity.setIsActive(!Boolean.TRUE.equals(entity.getIsActive()));
         SampleJd saved = sampleJdRepository.save(entity);
+        syncSampleJdEmbedding(saved);
         if (cacheHelper != null) cacheHelper.evict(SAMPLE_JDS_CACHE_KEY);
         return toResponse(saved);
     }

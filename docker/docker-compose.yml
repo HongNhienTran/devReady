@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  # 1. PostgreSQL 16
+  # 1. PostgreSQL 16 + pgvector
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: devready-postgres
     restart: unless-stopped
     environment:
