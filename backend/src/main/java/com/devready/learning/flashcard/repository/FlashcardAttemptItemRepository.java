@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,4 +25,8 @@ public interface FlashcardAttemptItemRepository extends JpaRepository<FlashcardA
     long countTotalCardsLearnedByCandidate(@Param("candidateId") UUID candidateId);
 
     long countByIsDifficultFalse();
+
+    @Query("SELECT a.candidateId, COUNT(i), COALESCE(SUM(CASE WHEN i.isDifficult = false THEN 1 ELSE 0 END), 0) " +
+           "FROM FlashcardAttemptItem i JOIN i.attempt a WHERE a.candidateId IN :candidateIds GROUP BY a.candidateId")
+    List<Object[]> countTotalAndMasteredByCandidateIds(@Param("candidateIds") Collection<UUID> candidateIds);
 }

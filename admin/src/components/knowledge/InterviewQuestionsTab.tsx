@@ -18,14 +18,13 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { AdminQuestionBankItem } from '@/types';
 import { adminQuestionBankService } from '@/services/adminQuestionBankService';
-import { QuestionBankPagination } from './QuestionBankPagination';
+import { AdminPagination } from '@/components/ui/AdminPagination';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { InterviewQuestionImportModal } from './InterviewQuestionImportModal';
 import {
   formatTargetLevelLabel,
   formatDifficultyLabel,
 } from './interviewQuestionFormOptions';
-
-const PAGE_SIZE = 20;
 
 const POSITION_LABELS: Record<string, string> = {
   BACKEND_DEVELOPER: 'Backend',
@@ -83,11 +82,17 @@ const QUESTION_TYPE_LABELS: Record<string, string> = {
 interface InterviewQuestionsTabProps {
   onQuestionsChanged?: () => void;
   openImportTrigger?: number;
+  initialFilterOptions?: {
+    categories: string[];
+    positions: string[];
+    questionTypes: string[];
+  };
 }
 
 export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
   onQuestionsChanged,
   openImportTrigger,
+  initialFilterOptions,
 }) => {
   const navigate = useNavigate();
   const listTopRef = useRef<HTMLDivElement>(null);
@@ -97,6 +102,7 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(0);
+  const pageSize = useResponsivePageSize({ rowHeight: 68, reservedHeight: 430, min: 4, max: 14 });
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,10 +116,28 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
   const [selectedDifficulty, setSelectedDifficulty] = useState('ALL');
   const [selectedType, setSelectedType] = useState('ALL');
 
-  // Tùy chọn bộ lọc động lấy từ CSDL Backend
-  const [dbCategories, setDbCategories] = useState<string[]>([]);
-  const [dbPositions, setDbPositions] = useState<string[]>([]);
-  const [dbQuestionTypes, setDbQuestionTypes] = useState<string[]>([]);
+  // Tùy chọn bộ lọc động lấy từ CSDL Backend (hoặc nhận từ trang cha để tránh gọi trùng stats)
+  const dbCategories = useMemo(
+    () =>
+      (initialFilterOptions?.categories || []).filter(
+        (c): c is string => typeof c === 'string' && Boolean(c.trim())
+      ),
+    [initialFilterOptions?.categories]
+  );
+  const dbPositions = useMemo(
+    () =>
+      (initialFilterOptions?.positions || []).filter(
+        (p): p is string => typeof p === 'string' && Boolean(p.trim())
+      ),
+    [initialFilterOptions?.positions]
+  );
+  const dbQuestionTypes = useMemo(
+    () =>
+      (initialFilterOptions?.questionTypes || []).filter(
+        (t): t is string => typeof t === 'string' && Boolean(t.trim())
+      ),
+    [initialFilterOptions?.questionTypes]
+  );
 
   // Excel Batch Import Modal
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -123,37 +147,6 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
       setIsImportModalOpen(true);
     }
   }, [openImportTrigger]);
-
-  // Tải danh sách danh mục, vị trí, loại câu hỏi thực tế từ CSDL
-  useEffect(() => {
-    let active = true;
-    adminQuestionBankService
-      .getStats()
-      .then((res) => {
-        if (!active || !res.data) return;
-        if (Array.isArray(res.data.categories)) {
-          setDbCategories(
-            res.data.categories.filter((c): c is string => typeof c === 'string' && Boolean(c.trim()))
-          );
-        }
-        if (Array.isArray(res.data.positions)) {
-          setDbPositions(
-            res.data.positions.filter((p): p is string => typeof p === 'string' && Boolean(p.trim()))
-          );
-        }
-        if (Array.isArray(res.data.questionTypes)) {
-          setDbQuestionTypes(
-            res.data.questionTypes.filter((t): t is string => typeof t === 'string' && Boolean(t.trim()))
-          );
-        }
-      })
-      .catch(() => {
-        // Giữ danh sách mặc định nếu lỗi kết nối
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const positionOptions = useMemo(() => {
     const keys = new Set<string>(Object.keys(POSITION_LABELS));
@@ -202,7 +195,7 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
           difficultyLevel: selectedDifficulty !== 'ALL' ? selectedDifficulty : undefined,
           questionType: selectedType !== 'ALL' ? selectedType : undefined,
           page,
-          size: PAGE_SIZE,
+          size: pageSize,
         });
 
         // Bỏ qua kết quả cũ nếu đã có truy vấn mới hơn đang chạy
@@ -232,6 +225,7 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
       selectedTargetLevel,
       selectedDifficulty,
       selectedType,
+      pageSize,
     ]
   );
 
@@ -311,8 +305,8 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
 
   return (
     <div ref={listTopRef} className="space-y-4">
-      {/* 1. Thanh Tìm kiếm & Bộ lọc (Truy vấn trực tiếp CSDL ở Backend) */}
-      <Card className="p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3.5">
+      {/* 1. Thanh Tìm kiếm & Bộ lọc */}
+      <Card className="p-4 space-y-3.5">
         <form
           onSubmit={handleSearchSubmit}
           className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5"
@@ -581,19 +575,17 @@ export const InterviewQuestionsTab: React.FC<InterviewQuestionsTabProps> = ({
                   </tbody>
                 </table>
               </div>
+
+              <AdminPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalElements={totalElements}
+                itemLabel="câu hỏi"
+                isLoading={isFetching}
+                onPageChange={handlePageChange}
+              />
             </Card>
           )}
-
-          {/* 3. Pagination Bar */}
-          <QuestionBankPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalElements={totalElements}
-            pageSize={PAGE_SIZE}
-            currentCount={questions.length}
-            isLoading={isFetching}
-            onPageChange={handlePageChange}
-          />
         </div>
       )}
 

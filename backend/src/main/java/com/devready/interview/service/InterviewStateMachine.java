@@ -15,7 +15,8 @@ public class InterviewStateMachine {
     public InterviewStage determineStageByQuestionType(QuestionType questionType) {
         if (questionType == null) return InterviewStage.TECHNICAL_CORE;
         return switch (questionType) {
-            case GREETING, WARM_UP -> InterviewStage.WARM_UP;
+            case GREETING -> InterviewStage.GREETING;
+            case WARM_UP -> InterviewStage.WARM_UP;
             case TECHNICAL -> InterviewStage.TECHNICAL_CORE;
             case FOLLOW_UP -> InterviewStage.FOLLOW_UP_DEEP_DIVE;
             case SITUATIONAL -> InterviewStage.SYSTEM_SCENARIO;
@@ -91,12 +92,13 @@ public class InterviewStateMachine {
     }
 
     /**
-     * Trả về tiêu đề hiển thị thân thiện của 5 giai đoạn phỏng vấn chuẩn.
+     * Trả về tiêu đề hiển thị thân thiện của 8 giai đoạn phỏng vấn độc lập trong FSM.
      */
     public String getStageTitle(InterviewStage stage) {
         if (stage == null) return "Khởi tạo";
         return switch (stage) {
-            case GREETING, WARM_UP -> "1. Khởi động & Giới thiệu bản thân (Warm-up)";
+            case GREETING -> "0. Chào hỏi & Làm quen (Greeting)";
+            case WARM_UP -> "1. Khởi động & Giới thiệu bản thân (Warm-up)";
             case TECHNICAL_CORE -> "2. Phỏng vấn Kỹ thuật Nền tảng (Technical Core)";
             case FOLLOW_UP_DEEP_DIVE -> "3. Kỹ thuật Nâng cao & Đào sâu (Deep-Dive)";
             case SYSTEM_SCENARIO -> "4. Xử lý Tình huống & Sự cố (Situational)";

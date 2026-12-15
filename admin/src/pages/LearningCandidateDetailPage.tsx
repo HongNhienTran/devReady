@@ -73,7 +73,7 @@ export const LearningCandidateDetailPage: React.FC = () => {
           {/* Top Summary Card */}
           <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-black text-slate-900">{detailData.fullName}</h1>
+              <h1 className="text-2xl font-extrabold text-slate-900">{detailData.fullName}</h1>
               <p className="text-sm text-slate-600 mt-1">
                 {detailData.email} · Vị trí: <strong className="text-slate-800">{detailData.targetPosition}</strong>
               </p>
@@ -86,7 +86,7 @@ export const LearningCandidateDetailPage: React.FC = () => {
           {/* 28-Day Consistency Heatmap */}
           <Card className="p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900">
                 Tần suất hoạt động 4 tuần gần nhất
               </h2>
               <span className="text-xs font-bold text-slate-500">
@@ -119,7 +119,7 @@ export const LearningCandidateDetailPage: React.FC = () => {
           {/* Studied Flashcards Sets & Recent Quizzes */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card className="p-6 space-y-3">
-              <h2 className="text-base font-black text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900">
                 Bộ thẻ Flashcard đã ôn tập ({studiedSets.length})
               </h2>
               {studiedSets.length === 0 ? (
@@ -149,7 +149,7 @@ export const LearningCandidateDetailPage: React.FC = () => {
             </Card>
 
             <Card className="p-6 space-y-3">
-              <h2 className="text-base font-black text-slate-900">
+              <h2 className="text-base font-extrabold text-slate-900">
                 Lịch sử làm bài Quiz gần đây ({recentQuizHistory.length})
               </h2>
               {recentQuizHistory.length === 0 ? (
@@ -170,7 +170,7 @@ export const LearningCandidateDetailPage: React.FC = () => {
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-black text-base text-emerald-600 tabular-nums">{q.score}</span>
+                        <span className="font-extrabold text-base text-emerald-600">{q.score}</span>
                         <span className="text-xs text-slate-400"> / 100</span>
                       </div>
                     </div>

@@ -40,19 +40,21 @@ export const LearningMonitorStatCards: React.FC<LearningMonitorStatCardsProps> =
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {cards.map((c, idx) => (
-        <Card key={idx} className="p-5">
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-            {c.title}
-          </span>
-          <div className="mt-2.5 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
-              {c.value}
+        <Card key={idx} className="p-4 min-h-[112px] flex flex-col justify-between">
+          <div>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              {c.title}
             </span>
-            {c.suffix && (
-              <span className="text-sm font-bold text-slate-400">{c.suffix}</span>
-            )}
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                {c.value}
+              </span>
+              {c.suffix && (
+                <span className="text-xs font-medium text-slate-400">{c.suffix}</span>
+              )}
+            </div>
           </div>
-          <p className="text-xs text-slate-500 mt-2">{c.subValue}</p>
+          <p className="text-[11px] text-slate-400 mt-2">{c.subValue}</p>
         </Card>
       ))}
     </div>

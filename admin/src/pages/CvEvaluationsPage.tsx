@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -30,9 +31,13 @@ export const CvEvaluationsPage: React.FC = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize] = useState(10);
+  const pageSize = useResponsivePageSize({ rowHeight: 68, reservedHeight: 370, min: 5, max: 14 });
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [pageSize]);
 
   // Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; fileName: string } | null>(null);
@@ -62,7 +67,7 @@ export const CvEvaluationsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, pageSize, searchQuery, positionFilter, levelFilter]);
+  }, [isListView, currentPage, pageSize, searchQuery, positionFilter, levelFilter]);
 
   useEffect(() => {
     loadEvaluations();
@@ -177,29 +182,29 @@ export const CvEvaluationsPage: React.FC = () => {
         <>
           {/* Top Stat Overview Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-5">
-              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tổng lượt chấm CV</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">{totalElements}</h3>
+            <Card className="p-4 min-h-[112px] flex flex-col justify-between">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng lượt chấm CV</p>
+              <h3 className="text-2xl font-extrabold text-slate-900 mt-1">{totalElements}</h3>
             </Card>
 
-            <Card className="p-5">
-              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Điểm ATS trung bình</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">
+            <Card className="p-4 min-h-[112px] flex flex-col justify-between">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Điểm ATS trung bình</p>
+              <h3 className="text-2xl font-extrabold text-slate-900 mt-1">
                 {averageScore}
-                <span className="text-sm font-bold text-slate-400"> / 100</span>
+                <span className="text-xs font-normal text-slate-400"> / 100</span>
               </h3>
             </Card>
 
-            <Card className="p-5">
-              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Khớp Tech Stack TB</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">
+            <Card className="p-4 min-h-[112px] flex flex-col justify-between">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Khớp Tech Stack TB</p>
+              <h3 className="text-2xl font-extrabold text-slate-900 mt-1">
                 {averageTechMatch}%
               </h3>
             </Card>
 
-            <Card className="p-5">
-              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Ứng viên đã chấm CV</p>
-              <h3 className="text-3xl font-black text-slate-900 mt-2 tabular-nums">{uniqueCandidates}</h3>
+            <Card className="p-4 min-h-[112px] flex flex-col justify-between">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ứng viên đã chấm CV</p>
+              <h3 className="text-2xl font-extrabold text-slate-900 mt-1">{uniqueCandidates}</h3>
             </Card>
           </div>
 

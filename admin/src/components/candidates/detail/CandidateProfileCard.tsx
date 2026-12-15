@@ -71,13 +71,13 @@ export const CandidateProfileCard: React.FC<CandidateProfileCardProps> = ({
               className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-blue-200 shadow-sm shrink-0"
             />
           ) : (
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl sm:text-3xl font-black tracking-wider shrink-0 shadow-md shadow-blue-500/10 border-2 border-blue-100">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl sm:text-3xl font-extrabold tracking-wider shrink-0 shadow-md shadow-blue-500/10 border-2 border-blue-100">
               {initials}
             </div>
           )}
 
           <div className="space-y-2.5">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               {candidate.fullName || 'Chưa cập nhật họ tên'}
             </h1>
 

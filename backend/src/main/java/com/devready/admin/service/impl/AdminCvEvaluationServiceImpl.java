@@ -13,6 +13,8 @@ import com.devready.resume.entity.Cv;
 import com.devready.resume.entity.CvAnalysis;
 import com.devready.resume.repository.CvAnalysisRepository;
 import com.devready.resume.repository.CvRepository;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +41,15 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
     @Override
     @Transactional(readOnly = true)
     public Page<AdminCvEvaluationResponse> getCvEvaluations(String search, String position, String level, Pageable pageable) {
+        final List<UUID> matchingUserIds = (search != null && !search.isBlank())
+                ? userRepository.findIdsBySearch(search.trim())
+                : Collections.emptyList();
+
         Specification<CvAnalysis> spec = (root, query, cb) -> {
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                root.fetch("cv", JoinType.LEFT);
+            }
+
             List<Predicate> predicates = new ArrayList<>();
 
             if (position != null && !position.isBlank() && !"ALL".equalsIgnoreCase(position)) {
@@ -50,21 +60,44 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
                 predicates.add(cb.equal(cb.lower(root.get("targetLevel")), level.toLowerCase().trim()));
             }
 
+            if (search != null && !search.isBlank()) {
+                String pattern = "%" + search.trim().toLowerCase() + "%";
+                Join<CvAnalysis, Cv> cvJoin = root.join("cv", JoinType.LEFT);
+                List<Predicate> searchOrs = new ArrayList<>();
+                searchOrs.add(cb.like(cb.lower(cvJoin.get("fileName")), pattern));
+                searchOrs.add(cb.like(cb.lower(root.get("targetPosition")), pattern));
+                if (!matchingUserIds.isEmpty()) {
+                    searchOrs.add(cvJoin.get("candidateId").in(matchingUserIds));
+                }
+                predicates.add(cb.or(searchOrs.toArray(new Predicate[0])));
+            }
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
         Page<CvAnalysis> analysisPage = cvAnalysisRepository.findAll(spec, pageable);
+        List<CvAnalysis> analyses = analysisPage.getContent();
+        if (analyses.isEmpty()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, analysisPage.getTotalElements());
+        }
 
-        Map<UUID, User> userCache = new HashMap<>();
+        Set<UUID> candidateIds = analyses.stream()
+                .map(CvAnalysis::getCv)
+                .filter(Objects::nonNull)
+                .map(Cv::getCandidateId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        List<AdminCvEvaluationResponse> responses = analysisPage.getContent().stream()
+        Map<UUID, User> userMap = candidateIds.isEmpty()
+                ? Collections.emptyMap()
+                : userRepository.findAllById(candidateIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u));
+
+        List<AdminCvEvaluationResponse> responses = analyses.stream()
                 .map(a -> {
                     Cv cv = a.getCv();
                     UUID candidateId = cv != null ? cv.getCandidateId() : null;
-
-                    User candidate = candidateId != null
-                            ? userCache.computeIfAbsent(candidateId, id -> userRepository.findById(id).orElse(null))
-                            : null;
+                    User candidate = candidateId != null ? userMap.get(candidateId) : null;
 
                     String candidateName = candidate != null ? candidate.getFullName() : "Ứng viên";
                     String candidateEmail = candidate != null ? candidate.getEmail() : "";
@@ -92,24 +125,10 @@ public class AdminCvEvaluationServiceImpl implements AdminCvEvaluationService {
                             .techMatchPercentage(a.getTechMatchPercentage())
                             .targetPosition(a.getTargetPosition())
                             .targetLevel(a.getTargetLevel())
-                            .targetTechStack(a.getTargetTechStack())
-                            .matchedSkills(a.getMatchedSkills())
-                            .missingSkills(a.getMissingSkills())
                             .matchLevel(a.getMatchLevel())
                             .suggestedJob(a.getSuggestedJob())
-                            .strengths(a.getStrengths())
-                            .weaknesses(a.getWeaknesses())
-                            .suggestions(a.getSuggestions())
                             .analyzedAt(a.getAnalyzedAt())
                             .build();
-                })
-                .filter(res -> {
-                    if (search == null || search.isBlank()) return true;
-                    String q = search.toLowerCase().trim();
-                    return (res.getCandidateName() != null && res.getCandidateName().toLowerCase().contains(q))
-                            || (res.getCandidateEmail() != null && res.getCandidateEmail().toLowerCase().contains(q))
-                            || (res.getFileName() != null && res.getFileName().toLowerCase().contains(q))
-                            || (res.getTargetPosition() != null && res.getTargetPosition().toLowerCase().contains(q));
                 })
                 .collect(Collectors.toList());
 

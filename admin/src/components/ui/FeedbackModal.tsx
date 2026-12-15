@@ -99,7 +99,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         <div className="flex items-start justify-between">
           <div className="flex flex-row items-center gap-2">
             {renderIcon()}
-            <h3 className="text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
               {title}
             </h3>
           </div>

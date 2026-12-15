@@ -1,5 +1,8 @@
 package com.devready.admin.service.impl;
 
+import com.devready.admin.cache.AdminRedisCacheHelper;
+import com.devready.ai.embedding.SemanticEmbeddingService;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.devready.admin.dto.request.AdminQuestionBankBatchImportRequest;
 import com.devready.admin.dto.request.AdminQuestionBankRequest;
 import com.devready.admin.dto.response.AdminQuestionBankBatchImportResponse;
@@ -13,20 +16,21 @@ import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.interview.entity.InterviewQuestionBank;
 import com.devready.interview.repository.InterviewQuestionBankRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.*;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
@@ -34,6 +38,43 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
 
     private final InterviewQuestionBankRepository questionBankRepository;
     private final EntityManager entityManager;
+    private final AdminRedisCacheHelper cacheHelper;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
+
+    private static final String QUESTION_STATS_CACHE_KEY = "admin:question-bank:stats";
+
+    public AdminQuestionBankServiceImpl(
+            InterviewQuestionBankRepository questionBankRepository,
+            EntityManager entityManager) {
+        this(questionBankRepository, entityManager, new AdminRedisCacheHelper(null, new ObjectMapper()), null, null);
+    }
+
+    @Autowired
+    public AdminQuestionBankServiceImpl(
+            InterviewQuestionBankRepository questionBankRepository,
+            EntityManager entityManager,
+            AdminRedisCacheHelper cacheHelper,
+            @Autowired(required = false) SemanticEmbeddingService embeddingService,
+            @Autowired(required = false) VectorEmbeddingRepository vectorRepository) {
+        this.questionBankRepository = questionBankRepository;
+        this.entityManager = entityManager;
+        this.cacheHelper = cacheHelper;
+        this.embeddingService = embeddingService;
+        this.vectorRepository = vectorRepository;
+    }
+
+    private void syncQuestionEmbedding(InterviewQuestionBank q) {
+        if (q == null || q.getId() == null || embeddingService == null || !embeddingService.isAvailable()
+                || vectorRepository == null || !vectorRepository.isPgVectorAvailable()) {
+            return;
+        }
+        String text = embeddingService.buildQuestionEmbeddingText(q.getQuestion(), q.getCategory(), q.getTags());
+        String literal = embeddingService.toPgVectorLiteral(embeddingService.embed(text));
+        if (literal != null) {
+            vectorRepository.updateQuestionEmbedding(q.getId(), literal);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -218,6 +259,10 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .build();
 
         InterviewQuestionBank saved = questionBankRepository.save(question);
+        syncQuestionEmbedding(saved);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Đã tạo câu hỏi phỏng vấn mới id: {}, externalId: {}", saved.getId(),
                 saved.getExternalId());
         return mapToResponse(saved);
@@ -328,7 +373,11 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
 
         if (!dryRun && !entitiesToSave.isEmpty()) {
-            questionBankRepository.saveAll(entitiesToSave);
+            List<InterviewQuestionBank> savedBatch = questionBankRepository.saveAll(entitiesToSave);
+            savedBatch.forEach(this::syncQuestionEmbedding);
+            if (cacheHelper != null) {
+                cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+            }
         }
 
         log.info(">>> [AdminQuestionBank] {} Excel: tổng={}, hợp lệ mới={}, trùng CSDL={}, lỗi={}, thêm mới={}, cập nhật={}, bỏ qua={}",
@@ -401,6 +450,10 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
         }
 
         InterviewQuestionBank updated = questionBankRepository.save(question);
+        syncQuestionEmbedding(updated);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Cập nhật thành công câu hỏi id: {}", updated.getId());
         return mapToResponse(updated);
     }
@@ -412,12 +465,28 @@ public class AdminQuestionBankServiceImpl implements AdminQuestionBankService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "Không tìm thấy câu hỏi với ID: " + id));
         questionBankRepository.delete(question);
+        if (cacheHelper != null) {
+            cacheHelper.evict(QUESTION_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminQuestionBank] Đã xóa câu hỏi id: {}", id);
     }
 
     @Override
     @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
     public Map<String, Object> getQuestionBankStats() {
+        if (cacheHelper == null) {
+            return computeQuestionBankStats();
+        }
+        return cacheHelper.getOrCompute(
+                QUESTION_STATS_CACHE_KEY,
+                Duration.ofMinutes(10),
+                Map.class,
+                this::computeQuestionBankStats
+        );
+    }
+
+    private Map<String, Object> computeQuestionBankStats() {
         long total = questionBankRepository.count();
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalQuestions", total);

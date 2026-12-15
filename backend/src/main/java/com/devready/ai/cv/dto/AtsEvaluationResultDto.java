@@ -34,8 +34,9 @@ public class AtsEvaluationResultDto {
     @JsonAlias({"match_level", "level"})
     private String matchLevel;         // HIGH, MEDIUM, LOW
 
-    private String suggestedJob;       // Vị trí dự đoán phù hợp nhất qua KNN Classifier
-    private Float cosineScore;         // Điểm số tương đồng ngữ nghĩa TF-IDF Cosine
+    @JsonAlias({"suggested_job"})
+    private String suggestedJob;       // Vị trí phù hợp nhất (thuộc enum Position) do AI/pgvector gợi ý
+    private Float cosineScore;         // Điểm tương đồng ngữ nghĩa Vector Embedding (ONNX Cosine)
     private Float techMatchPercentage; // Tỷ lệ phần trăm khớp công nghệ
     private Boolean hasJd;             // true nếu ứng viên có cung cấp JD cụ thể
 

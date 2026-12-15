@@ -9,6 +9,7 @@ import { CandidateTable } from '@/components/candidates/CandidateTable';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { CandidateReengageEmailModal } from '@/components/candidates/CandidateReengageEmailModal';
 import { adminCandidateService } from '@/services/adminCandidateService';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import {
   Candidate,
   CandidateFilterSegment,
@@ -26,6 +27,8 @@ export const CandidatesPage: React.FC = () => {
   const [segment, setSegment] = useState<CandidateFilterSegment>('all');
   const [positionFilter, setPositionFilter] = useState<string>('ALL');
   const [search, setSearch] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(0);
+  const pageSize = useResponsivePageSize({ rowHeight: 64, reservedHeight: 370, min: 5, max: 14 });
   const [toast, setToast] = useState<string | null>(null);
 
   // State cho Modal xác nhận Khóa & Mở khóa tài khoản ứng viên (chuẩn FeedbackModal Flashcards)
@@ -98,8 +101,9 @@ export const CandidatesPage: React.FC = () => {
           }
         }
       }
-    } catch (err) {
-      console.warn('Could not load candidates from backend, using fallback data:', err);
+    } catch (err: any) {
+      console.error('Failed to load candidates from backend:', err);
+      notify('Không thể tải danh sách ứng viên từ máy chủ.');
     }
   }, []);
 
@@ -303,6 +307,17 @@ export const CandidatesPage: React.FC = () => {
     });
   }, [candidates, segment, positionFilter, search]);
 
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [segment, positionFilter, search, pageSize]);
+
+  const totalCandidatePages = Math.max(1, Math.ceil(filteredCandidates.length / pageSize));
+  const safeCandidatePage = Math.min(currentPage, totalCandidatePages - 1);
+  const pagedCandidates = useMemo(() => {
+    const start = safeCandidatePage * pageSize;
+    return filteredCandidates.slice(start, start + pageSize);
+  }, [filteredCandidates, safeCandidatePage, pageSize]);
+
   return (
     <div className="space-y-6 animate-fadeIn pb-10">
       {/* Toast thông báo hành động (Success Toast tự động biến mất) */}
@@ -367,11 +382,15 @@ export const CandidatesPage: React.FC = () => {
 
           {/* Bảng dữ liệu ứng viên */}
           <CandidateTable
-            candidates={filteredCandidates}
+            candidates={pagedCandidates}
             onRequestLock={handleRequestLock}
             onRequestUnlock={handleRequestUnlock}
             onSendReengage={(cand) => handleOpenReengageModal([cand])}
             onViewCandidateDetail={(id) => navigate(`/candidates/${id}`)}
+            currentPage={safeCandidatePage}
+            totalPages={totalCandidatePages}
+            totalElements={filteredCandidates.length}
+            onPageChange={setCurrentPage}
           />
         </div>
       )}

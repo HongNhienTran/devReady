@@ -197,7 +197,7 @@ export const FlashcardRichFieldEditor: React.FC<FlashcardRichFieldEditorProps> =
                 e.preventDefault();
                 execFormat('bold');
               }}
-              className="flex h-7 w-7 items-center justify-center rounded text-xs font-black text-slate-800 hover:bg-white hover:text-blue-600 hover:shadow-2xs transition cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded text-xs font-extrabold text-slate-800 hover:bg-white hover:text-blue-600 hover:shadow-2xs transition cursor-pointer"
               title="In đậm (Ctrl+B)"
             >
               B

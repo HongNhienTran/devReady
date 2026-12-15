@@ -109,7 +109,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
   };
 
   return (
-    <section className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-300 border-b-[3px] border-b-slate-400/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 overflow-hidden">
+    <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200 overflow-hidden">
       {/* Clickable Section Header */}
       <button
         type="button"
@@ -164,9 +164,9 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
             return (
               <div
                 key={q.id}
-                className={`group rounded-xl border-2 transition-colors duration-200 overflow-hidden [overflow-anchor:none] ${isExpanded
-                  ? 'bg-white dark:bg-slate-900 border-blue-400 dark:border-blue-700 shadow-xs'
-                  : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 hover:bg-slate-50/80 hover:border-slate-400 dark:hover:bg-slate-800/60'
+                className={`group rounded-xl transition-colors duration-200 overflow-hidden [overflow-anchor:none] ${isExpanded
+                  ? 'bg-white dark:bg-slate-900 border-2 border-blue-400 dark:border-blue-600'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50/80 hover:border-slate-300 dark:hover:bg-slate-800/60'
                   }`}
               >
                 {/* Accordion Question Header */}
@@ -213,7 +213,7 @@ export const InterviewQuestionsTranscript: React.FC<InterviewQuestionsTranscript
                     </div>
                   </button>
                 ) : (
-                  <div className="w-full px-4 py-4 sm:px-5 sm:py-4 bg-blue-200 dark:bg-blue-950/20 flex items-start justify-between gap-4">
+                  <div className="w-full px-4 py-4 sm:px-5 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <button
                         type="button"

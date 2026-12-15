@@ -66,7 +66,7 @@ export const Textarea: React.FC<TextareaProps> = ({
         />
 
         {showCount && (
-          <span className="pointer-events-none absolute right-3.5 bottom-2 text-xs font-medium text-[#6E859C] tabular-nums">
+          <span className="pointer-events-none absolute right-3.5 bottom-2 text-xs font-medium text-[#6E859C]">
             {value.length}
             {maxLength ? ` / ${maxLength}` : ''}
           </span>

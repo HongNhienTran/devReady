@@ -381,7 +381,7 @@ export const QuizImportModal: React.FC<QuizImportModalProps> = ({
               <Upload className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-slate-900">
+              <h2 className="text-lg font-extrabold text-slate-900">
                 Nhập Ngân Hàng Câu Hỏi Trắc Nghiệm Từ File
               </h2>
               <p className="text-xs text-slate-500 font-medium">

@@ -207,7 +207,7 @@ export const QuizBulkImportModal: React.FC<QuizBulkImportModalProps> = ({ isOpen
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl bg-white border border-emerald-100 p-3">
                     <div className="text-slate-500">{label}</div>
-                    <div className="text-lg font-bold text-slate-900 tabular-nums">{value}</div>
+                    <div className="text-lg font-bold text-slate-900">{value}</div>
                   </div>
                 ))}
               </div>
@@ -270,7 +270,7 @@ export const QuizBulkImportModal: React.FC<QuizBulkImportModalProps> = ({ isOpen
                   <tbody className="divide-y divide-rose-50">
                     {errors.map((e, idx) => (
                       <tr key={idx}>
-                        <td className="px-4 py-2 tabular-nums text-slate-700">{e.row > 0 ? e.row : '-'}</td>
+                        <td className="px-4 py-2 text-slate-700">{e.row > 0 ? e.row : '-'}</td>
                         <td className="px-4 py-2 text-slate-700">{e.column}</td>
                         <td className="px-4 py-2 text-rose-700">{e.message}</td>
                       </tr>
@@ -307,10 +307,10 @@ export const QuizBulkImportModal: React.FC<QuizBulkImportModalProps> = ({ isOpen
                         <td className="px-4 py-2 text-slate-600">
                           {q.position ? formatPositionToVietnamese(q.position) : '-'}
                         </td>
-                        <td className="px-4 py-2 text-right tabular-nums font-semibold text-slate-900">
+                        <td className="px-4 py-2 text-right font-semibold text-slate-900">
                           {q.questionCount}
                         </td>
-                        <td className="px-4 py-2 text-right tabular-nums text-slate-600">{q.optionCount}</td>
+                        <td className="px-4 py-2 text-right text-slate-600">{q.optionCount}</td>
                       </tr>
                     ))}
                   </tbody>

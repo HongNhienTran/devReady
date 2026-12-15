@@ -106,9 +106,11 @@ class QuestionSelectionDiversityTest {
     }
 
     @Test
-    @DisplayName("Câu khớp kỹ năng CV đứng trước câu bù; câu bù cũng xen kẽ category")
+    @DisplayName("Câu khớp kỹ năng CV đứng trước câu bù; câu bù xen kẽ category trung lập, không lấy ngôn ngữ khác")
     void matchedSkillsComeBeforeFiller() {
         add("Java", 4, DifficultyLevel.BASIC);
+        add("GraphQL", 30, DifficultyLevel.BASIC);
+        add("System Design", 30, DifficultyLevel.BASIC);
         add("Django", 30, DifficultyLevel.BASIC);
         add("NestJS", 30, DifficultyLevel.BASIC);
 
@@ -117,7 +119,7 @@ class QuestionSelectionDiversityTest {
         assertEquals(12, result.size());
         assertTrue(result.subList(0, 4).stream().allMatch(q -> "Java".equals(q.getCategory())));
         List<InterviewQuestionBank> filler = result.subList(4, 12);
-        assertEquals(Map.of("Django", 4L, "NestJS", 4L), countByCategory(filler));
+        assertEquals(Map.of("GraphQL", 4L, "System Design", 4L), countByCategory(filler));
         assertNotEquals(filler.get(0).getCategory(), filler.get(1).getCategory());
     }
 
@@ -152,7 +154,7 @@ class QuestionSelectionDiversityTest {
     @DisplayName("L10: đủ câu mới thì không lấy câu đã hỏi, kể cả khi câu mới thuộc tầng khó hơn hay ngoài kỹ năng CV")
     void recentQuestionsAreSkippedWhileFreshOnesRemain() {
         add("Java", 10, DifficultyLevel.BASIC);
-        add("Golang", 30, DifficultyLevel.BASIC);
+        add("System Design", 30, DifficultyLevel.BASIC);
         add("Java", 15, DifficultyLevel.ADVANCED);
         Set<String> recent = bank.stream().filter(q -> q.getCategory().equals("Java")
                 && q.getDifficultyLevel() == DifficultyLevel.BASIC)
@@ -168,7 +170,7 @@ class QuestionSelectionDiversityTest {
     @DisplayName("L10: thiếu câu mới thì dùng lại câu đã hỏi, xếp sau toàn bộ câu mới và không lặp")
     void recentQuestionsAreReusedLast() {
         add("Java", 6, DifficultyLevel.BASIC);
-        add("Golang", 4, DifficultyLevel.BASIC);
+        add("GraphQL", 4, DifficultyLevel.BASIC);
         Set<String> recent = texts("Java");
 
         List<InterviewQuestionBank> result = selectByModules("Java", recent);

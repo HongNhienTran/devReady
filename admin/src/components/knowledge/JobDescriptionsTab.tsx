@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -12,6 +12,8 @@ import {
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { AdminPagination } from '@/components/ui/AdminPagination';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { AdminSampleJd } from '@/types';
 
 export const SAMPLE_JD_POSITIONS: { value: string; label: string }[] = [
@@ -73,6 +75,8 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
   }, [initialPosition]);
   const [levelFilter, setLevelFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [currentPage, setCurrentPage] = useState(0);
+  const pageSize = useResponsivePageSize({ rowHeight: 68, reservedHeight: 420, min: 4, max: 12 });
 
   const filteredJds = jds.filter((j) => {
     if (search.trim()) {
@@ -90,6 +94,17 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
     if (statusFilter === 'INACTIVE' && j.isActive) return false;
     return true;
   });
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [search, positionFilter, levelFilter, statusFilter, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredJds.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages - 1);
+  const pagedJds = useMemo(() => {
+    const start = safePage * pageSize;
+    return filteredJds.slice(start, start + pageSize);
+  }, [filteredJds, safePage, pageSize]);
 
   const getLevelBadgeClass = (level: string) => {
     switch ((level || 'ALL').toUpperCase()) {
@@ -243,7 +258,7 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                {filteredJds.map((jd) => {
+                {pagedJds.map((jd) => {
                   const isToggling = togglingId === jd.id;
                   const coreSkills = jd.coreSkills || [];
 
@@ -344,6 +359,14 @@ export const JobDescriptionsTab: React.FC<JobDescriptionsTabProps> = ({
               </tbody>
             </table>
           </div>
+
+          <AdminPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalElements={filteredJds.length}
+            itemLabel="JD mẫu"
+            onPageChange={setCurrentPage}
+          />
         </Card>
       )}
     </div>

@@ -24,7 +24,7 @@ import {
 } from '@/components/quizzes/QuizQuestionsListColumn';
 import { QuizQuickPreviewModal } from '@/components/quizzes/QuizQuickPreviewModal';
 import QuizStats from "../components/quizzes/detail/QuizStats.tsx";
-const QUESTIONS_PAGE_SIZE = 5;
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 
 export const QuizzesManagePage: React.FC = () => {
   const navigate = useNavigate();
@@ -52,6 +52,11 @@ export const QuizzesManagePage: React.FC = () => {
   const [questionSortMode, setQuestionSortMode] =
     useState<QuizQuestionSortMode>('DEFAULT');
   const [questionsCurrentPage, setQuestionsCurrentPage] = useState(0);
+  const questionsPageSize = useResponsivePageSize({ rowHeight: 86, reservedHeight: 420, min: 4, max: 10 });
+
+  useEffect(() => {
+    setQuestionsCurrentPage(0);
+  }, [questionsPageSize]);
 
   // Modals State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -434,32 +439,26 @@ export const QuizzesManagePage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-[1440px] mx-auto">
-      {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-[22px] font-bold tracking-tight text-slate-900 leading-tight text-balance">
-          Ngân hàng Quiz
-        </h1>
+      {/* Action Toolbar */}
+      <div className="flex items-center justify-end gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setIsImportModalOpen(true)}
+          className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        >
+          <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+          <span>Nhập Excel</span>
+        </button>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsImportModalOpen(true)}
-            className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
-            <span>Nhập Excel</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/quizzes/sets/new')}
-            className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>Tạo bộ đề</span>
-          </button>
-        </div>
-      </header>
+        <button
+          type="button"
+          onClick={() => navigate('/quizzes/sets/new')}
+          className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+          <span>Tạo bộ đề</span>
+        </button>
+      </div>
 
       <QuizStats
         sets={sets}
@@ -539,7 +538,7 @@ export const QuizzesManagePage: React.FC = () => {
               setQuestionsCurrentPage(0);
             }}
             currentPage={questionsCurrentPage}
-            pageSize={QUESTIONS_PAGE_SIZE}
+            pageSize={questionsPageSize}
             onPageChange={setQuestionsCurrentPage}
             isLoading={isLoadingSets || isLoadingQuestions}
             onPreviewQuestion={(question, list) => {

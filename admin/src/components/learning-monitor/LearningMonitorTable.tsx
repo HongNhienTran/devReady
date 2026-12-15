@@ -1,8 +1,8 @@
 import React from 'react';
-import { Layers, Award, Eye, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Layers, Award, Eye, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { AdminPagination } from '@/components/ui/AdminPagination';
 
 export interface CandidateLearningRecord {
   id: string;
@@ -157,36 +157,14 @@ export const LearningMonitorTable: React.FC<LearningMonitorTableProps> = ({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="p-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>
-            Trang <strong className="text-slate-900">{currentPage + 1}</strong> trên <strong className="text-slate-900">{totalPages}</strong> ({totalElements} học viên)
-          </span>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage === 0 || isLoading}
-              onClick={() => onPageChange(Math.max(0, currentPage - 1))}
-              leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-              className="h-7 text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage >= totalPages - 1 || isLoading}
-              onClick={() => onPageChange(currentPage + 1)}
-              rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-              className="h-7 text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-            >
-              Tiếp theo
-            </Button>
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalElements={totalElements}
+        itemLabel="học viên"
+        isLoading={isLoading}
+        onPageChange={onPageChange}
+      />
     </Card>
   );
 };

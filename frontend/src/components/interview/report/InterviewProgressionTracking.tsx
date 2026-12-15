@@ -192,7 +192,7 @@ export const InterviewProgressionTracking: React.FC<InterviewProgressionTracking
   const prevScoreStyle = getSessionScoreStyle(prevScoreVal);
 
   return (
-    <section className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-300 border-b-[3px] border-b-slate-400/90 dark:border-slate-800 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200 overflow-hidden">
+    <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200 overflow-hidden">
       {/* Clickable Header */}
       <button
         type="button"

@@ -192,7 +192,7 @@ export const InterviewDetailPage: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
               Báo cáo Phỏng vấn: {session.candidateName || 'Ứng viên'}
             </h1>
 
@@ -223,7 +223,7 @@ export const InterviewDetailPage: React.FC = () => {
               <p className="text-xs font-bold text-purple-300 uppercase tracking-wider">
                 Điểm Tổng kết AI
               </p>
-              <p className="text-3xl font-black text-white mt-0.5">
+              <p className="text-3xl font-extrabold text-white mt-0.5">
                 {overall !== undefined && overall !== null ? `${Math.round(overall)} / 100` : 'N/A'}
               </p>
               {evalReport?.recommendation && (
@@ -251,7 +251,7 @@ export const InterviewDetailPage: React.FC = () => {
                   <p className="text-[11px] text-slate-300 font-medium truncate" title={m.label}>
                     {m.label}
                   </p>
-                  <p className="text-lg font-black text-white">
+                  <p className="text-lg font-extrabold text-white">
                     {Math.round(m.score!)}/100
                   </p>
                 </div>
@@ -302,7 +302,7 @@ export const InterviewDetailPage: React.FC = () => {
                   {/* Top Bar of Card: Dark number badge + stage + score */}
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="px-3 py-1 rounded-lg text-xs font-black bg-slate-900 text-white shadow-2xs">
+                      <span className="px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-2xs">
                         Câu #{q.orderIndex ?? idx + 1}
                       </span>
                       {q.stage && (

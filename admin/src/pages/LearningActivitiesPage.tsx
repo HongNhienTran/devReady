@@ -7,6 +7,7 @@ import { LearningMonitorFilterBar } from '@/components/learning-monitor/Learning
 import { LearningMonitorTable, CandidateLearningRecord } from '@/components/learning-monitor/LearningMonitorTable';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
 import { adminLearningMonitorService, LearningMonitorStats } from '@/services/adminLearningMonitorService';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 
 export const LearningActivitiesPage: React.FC = () => {
   const location = useLocation();
@@ -15,7 +16,12 @@ export const LearningActivitiesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(0);
+  const pageSize = useResponsivePageSize({ rowHeight: 68, reservedHeight: 370, min: 5, max: 14 });
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [pageSize]);
 
   const [stats, setStats] = useState<LearningMonitorStats>({
     totalFlashcardsReviewed: 0,
@@ -48,7 +54,7 @@ export const LearningActivitiesPage: React.FC = () => {
         search: isListView ? (searchQuery.trim() || undefined) : undefined,
         positionFilter: isListView ? positionFilter : 'ALL',
         page: isListView ? currentPage : 0,
-        size: isListView ? 10 : 500,
+        size: isListView ? pageSize : 500,
       });
 
       if (res?.data?.content) {
@@ -66,7 +72,7 @@ export const LearningActivitiesPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, positionFilter, currentPage, isListView]);
+  }, [searchQuery, positionFilter, currentPage, pageSize, isListView]);
 
   useEffect(() => {
     fetchStats();

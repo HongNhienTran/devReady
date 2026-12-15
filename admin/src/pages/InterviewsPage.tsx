@@ -8,6 +8,7 @@ import { InterviewAnalyticsChart } from '@/components/interviews/InterviewAnalyt
 import { InterviewFilterBar } from '@/components/interviews/InterviewFilterBar';
 import { InterviewTable } from '@/components/interviews/InterviewTable';
 import { exportUtils, ExportColumn } from '@/utils/exportUtils';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 
 export const InterviewsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -22,9 +23,13 @@ export const InterviewsPage: React.FC = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize] = useState(10);
+  const pageSize = useResponsivePageSize({ rowHeight: 68, reservedHeight: 370, min: 5, max: 14 });
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [pageSize]);
 
   const loadSessions = useCallback(async () => {
     setIsLoading(true);
@@ -48,7 +53,7 @@ export const InterviewsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, pageSize, searchQuery, statusFilter]);
+  }, [isListView, currentPage, pageSize, searchQuery, statusFilter]);
 
   useEffect(() => {
     loadSessions();

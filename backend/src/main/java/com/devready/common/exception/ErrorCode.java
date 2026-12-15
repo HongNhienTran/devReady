@@ -13,6 +13,7 @@ public enum ErrorCode {
     UNAUTHORIZED(1003, "Chưa xác thực hoặc token không hợp lệ", HttpStatus.UNAUTHORIZED),
     FORBIDDEN(1004, "Không có quyền truy cập tài nguyên này", HttpStatus.FORBIDDEN),
     RATE_LIMIT_EXCEEDED(1005, "Đã vượt quá giới hạn yêu cầu, vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
+    AI_SERVICE_UNAVAILABLE(1006, "Dịch vụ AI tạm thời không khả dụng, vui lòng thử lại sau ít phút", HttpStatus.SERVICE_UNAVAILABLE),
 
     // Auth Errors (2000 - 2999)
     USER_ALREADY_EXISTS(2001, "Email đã được đăng ký trong hệ thống", HttpStatus.BAD_REQUEST),

@@ -116,7 +116,7 @@ export const SampleJdDetailPage: React.FC = () => {
         <Card className="p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="border-b border-slate-100 pb-4">
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
                 {isNew ? 'Thêm JD Mẫu Luyện Tập Mới' : 'Chỉnh sửa JD Mẫu Luyện Tập'}
               </h1>
             </div>

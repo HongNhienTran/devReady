@@ -588,7 +588,7 @@ export const InterleavedCodeEditor: React.FC<InterleavedCodeEditorProps> = ({
             )}
           </span>
 
-          <span className="text-[#6E859C] font-medium tabular-nums shrink-0">
+          <span className="text-[#6E859C] font-medium shrink-0">
             {charCount} / {maxLength}
           </span>
         </div>

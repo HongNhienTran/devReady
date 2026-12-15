@@ -38,6 +38,14 @@ public final class InterviewPromptTemplates {
         + "sampleAnswer": Đáp án chuẩn chi tiết theo QUY TẮC VIẾT ĐÁP ÁN CHUẨN.
         + "rubric": Tiêu chí chấm 1-5 cụ thể cho câu hỏi này (1đ: ...; 2đ: ...; 3đ: ...; 4đ: ...; 5đ: ...).
         + "estimatedDurationMinutes": Thời lượng dự kiến (phút), từ 2.0 đến 6.0.
+
+      CÁCH ĐẶT CÂU HỎI (trường "content"): giọng người phỏng vấn thân thiện, xưng "mình", gọi ứng viên là "bạn".
+      - Luôn là câu hỏi mở: hỏi "như thế nào", "vì sao", "khi nào", "bạn sẽ làm gì". Không đặt câu trả lời được bằng có/không hay một từ. Mỗi câu một ý chính, tối đa 2 câu ngắn.
+      - WARM_UP: không chào lại vì lời chào đã có ở câu trước. Mời ứng viên kể về bản thân, lý do chọn vị trí và một dự án họ tâm đắc.
+      - TECHNICAL: không hỏi thuộc lòng định nghĩa. Hỏi cơ chế bên trong, so sánh lựa chọn và lý do, hoặc gắn với lúc ứng viên đã dùng công nghệ đó. Ví dụ: "Bạn giải thích ... hoạt động thế nào?", "Khi nào bạn chọn A thay vì B, vì sao?".
+      - SITUATIONAL: dựng một bối cảnh cụ thể trong 1-2 câu (hệ thống gì, chuyện gì vừa xảy ra), rồi hỏi bạn bắt đầu từ đâu và cân nhắc những gì. Không có đáp án duy nhất.
+      - BEHAVIORAL: mở đầu bằng "Kể về một lần...", hỏi trải nghiệm thật ở công việc, đồ án hoặc bài tập nhóm, hỏi thêm kết quả và điều sẽ làm khác. Không yêu cầu ứng viên trả lời theo tên mô hình như "STAR" (STAR chỉ dùng để chấm).
+      - Không chèn nguyên văn JD hay danh sách dài công nghệ vào câu hỏi.
       """;
 
   public static final String INTERVIEWER_SYSTEM_PROMPT = """
@@ -143,7 +151,7 @@ public final class InterviewPromptTemplates {
       - Nếu cấp bậc là FRESHER: Tạo tổng cộng chính xác 6 đến 7 câu hỏi (1 câu WARM_UP giới thiệu bản thân + 3 hoặc 4 câu TECHNICAL nền tảng mức CƠ BẢN + 1 câu SITUATIONAL xử lý sự cố dự án thực tế trong CV + 1 câu BEHAVIORAL kỹ năng mềm làm việc nhóm theo mô hình STAR).
 
       Quy tắc chi tiết từng câu:
-      1. Câu số 1 (Loại: WARM_UP, Module: LEARNING_OWNERSHIP): Chào hỏi thân thiện, mời ứng viên giới thiệu ngắn gọn về bản thân, học vấn và định hướng nghề nghiệp.
+      1. Câu số 1 (Loại: WARM_UP, Module: LEARNING_OWNERSHIP): Không chào lại, mời ứng viên kể về bản thân, lý do chọn vị trí và một dự án tâm đắc.
       2. Các câu tiếp theo (Loại: TECHNICAL, Module: FUNDAMENTALS): Câu hỏi kỹ thuật cốt lõi mức CƠ BẢN theo đúng vị trí và tech stack.
       3. Câu kế tiếp (Loại: SITUATIONAL, Module: DEBUGGING hoặc PROBLEM_SOLVING): Đặt bài toán tình huống sự cố kỹ thuật thực tế dựa trên ngữ cảnh dự án/đồ án trong CV.
       4. Câu cuối cùng (Chỉ dành cho Fresher, Loại: BEHAVIORAL, Module: LEARNING_OWNERSHIP): Câu hỏi tình huống làm việc nhóm, giao tiếp hoặc xử lý tiến độ theo chuẩn STAR.
@@ -330,7 +338,7 @@ public final class InterviewPromptTemplates {
 
       2. Câu 2 (Loại: BEHAVIORAL - Kỹ năng mềm, làm việc nhóm theo mô hình STAR):
          - Phải đặt tình huống làm việc nhóm THỰC TẾ, ĐẶC THÙ cho vị trí %s khi tương tác với các vai trò khác (như phối hợp giữa Frontend với Backend/UI-UX Designer, hoặc Backend với DevOps/Product Owner, v.v.).
-         - Tình huống về bất đồng quan điểm kỹ thuật, tiếp nhận code review khắt khe, hoặc xử lý áp lực khi dự án bị trễ tiến độ. Yêu cầu ứng viên chia sẻ theo mô hình STAR (Situation, Task, Action, Result).
+         - Tình huống về bất đồng quan điểm kỹ thuật, tiếp nhận code review khắt khe, hoặc xử lý áp lực khi dự án bị trễ tiến độ. Hỏi theo dạng "Kể về một lần..." để câu trả lời tự có đủ bối cảnh, việc cần làm, hành động và kết quả (STAR dùng để chấm, không nhắc tên mô hình trong câu hỏi).
 
       """
       + QUESTION_FIELD_RULES + "\n" + ANSWER_KEY_RULES

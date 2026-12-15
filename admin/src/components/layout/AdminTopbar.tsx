@@ -1,117 +1,28 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { Menu, X, ChevronRight, ChevronDown, LogOut } from 'lucide-react';
-import { useLocation, useNavigate, Link, NavLink } from 'react-router-dom';
-import clsx from 'clsx';
+import React, { useMemo } from 'react';
+import { Menu, X, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAdminAuthStore } from '@/store/adminAuthStore';
 
-interface NavSubItem {
-  to: string;
-  label: string;
+interface AdminTopbarProps {
+  mobileSidebarOpen: boolean;
+  onToggleMobileSidebar: () => void;
+  sidebarCollapsed: boolean;
+  onToggleDesktopSidebar: () => void;
 }
 
-interface NavGroupItem {
-  id: string;
-  label: string;
-  to?: string;
-  matchPrefixes: string[];
-  children?: NavSubItem[];
-}
-
-export const AdminTopbar: React.FC = () => {
+export const AdminTopbar: React.FC<AdminTopbarProps> = ({
+  mobileSidebarOpen,
+  onToggleMobileSidebar,
+  sidebarCollapsed,
+  onToggleDesktopSidebar,
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useAdminAuthStore();
 
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const navRef = useRef<HTMLDivElement>(null);
-
   const handleLogout = () => {
     logout();
     navigate('/login');
-  };
-
-  useEffect(() => {
-    setOpenDropdownId(null);
-    setMobileMenuOpen(false);
-  }, [location.pathname, location.search]);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenDropdownId(null);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenDropdownId(null);
-        setMobileMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
-  const navItems: NavGroupItem[] = [
-    {
-      id: 'dashboard',
-      label: 'Tổng quan',
-      to: '/dashboard',
-      matchPrefixes: ['/dashboard'],
-    },
-    {
-      id: 'users',
-      label: 'Hoạt động người dùng',
-      matchPrefixes: ['/candidates', '/interviews', '/cv-evaluations', '/learning-monitor'],
-      children: [
-        { to: '/candidates', label: 'Quản lý Ứng viên' },
-        { to: '/interviews', label: 'Phiên phỏng vấn AI' },
-        { to: '/cv-evaluations', label: 'Lượt phân tích CV' },
-        { to: '/learning-monitor', label: 'Theo dõi Học tập' },
-      ],
-    },
-    {
-      id: 'knowledge',
-      label: 'Kho Tri Thức',
-      matchPrefixes: ['/knowledge', '/rag-knowledge-hub'],
-      children: [
-        { to: '/knowledge?tab=jds', label: 'JD Mẫu Luyện Tập' },
-        { to: '/knowledge?tab=questions', label: 'Ngân Hàng Câu Hỏi Phỏng Vấn' },
-      ],
-    },
-    {
-      id: 'learning',
-      label: 'Học tập',
-      matchPrefixes: ['/flashcards', '/quizzes'],
-      children: [
-        { to: '/flashcards?tab=sets', label: 'Bộ thẻ Flashcard' },
-        { to: '/flashcards?tab=cards', label: 'Kho thẻ Flashcard lẻ' },
-        { to: '/quizzes?tab=sets', label: 'Bộ đề trắc nghiệm (Quiz)' },
-        { to: '/quizzes?tab=questions', label: 'Kho câu hỏi Quiz lẻ' },
-      ],
-    },
-  ];
-
-  const isGroupActive = (item: NavGroupItem) => {
-    if (item.id === 'dashboard' && location.pathname === '/') return true;
-    return item.matchPrefixes.some((prefix) => location.pathname.startsWith(prefix));
-  };
-
-  const isSubItemActive = (subTo: string) => {
-    const [path, query] = subTo.split('?');
-    if (!location.pathname.startsWith(path)) return false;
-    if (!query) return true;
-    const targetParams = new URLSearchParams(query);
-    const currentParams = new URLSearchParams(location.search);
-    const targetTab = targetParams.get('tab');
-    const currentTab = currentParams.get('tab');
-    if (path === '/knowledge') return (currentTab || 'jds') === targetTab;
-    if (path === '/flashcards' || path === '/quizzes') return (currentTab || 'sets') === targetTab;
-    return true;
   };
 
   const breadcrumbData = useMemo(() => {
@@ -198,196 +109,60 @@ export const AdminTopbar: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div ref={navRef} className="sticky top-0 z-40">
-      {/* Main Top Header Navigation */}
-      <header className="bg-[#172554] text-white border-b border-blue-900/60 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
-          {/* Left: Brand Logo */}
+    <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+      <div className="h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Left: Mobile Sidebar Toggle + Brand + Breadcrumb */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onToggleMobileSidebar}
+            className="p-2 -ml-1 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 lg:hidden transition cursor-pointer"
+            aria-label="Mở menu điều hướng"
+          >
+            {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            title={sidebarCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            aria-label={sidebarCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            className="hidden lg:inline-flex p-2 -ml-1 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="w-5 h-5" />
+            ) : (
+              <PanelLeftClose className="w-5 h-5" />
+            )}
+          </button>
+
           <Link
             to="/dashboard"
-            className="flex items-center text-white font-extrabold text-xl tracking-tighter select-none shrink-0"
+            className="flex items-center gap-2 text-slate-900 font-extrabold text-xl tracking-tight select-none shrink-0"
           >
-            <span>dev</span>
-            <span className="text-[#60a5fa]">Ready</span>
-            <span className="w-2 h-2 rounded-full bg-amber-400 ml-0.5 mb-2 inline-block" />
+            <span>
+              dev<span className="text-brand-600">Ready</span>
+            </span>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200">
+              Admin
+            </span>
           </Link>
 
-          {/* Center: Blue Navbar with White Rectangular Active Tab + Colored Bottom Border */}
-          <nav className="hidden lg:flex flex-1 items-center justify-center h-full gap-8 xl:gap-14" aria-label="Main Navigation">
-            {navItems.map((item) => {
-              const active = isGroupActive(item);
-              const isOpen = openDropdownId === item.id;
+          <div className="hidden md:block h-5 w-px bg-slate-200 mx-1 shrink-0" />
 
-              if (item.to && !item.children) {
-                return (
-                  <NavLink
-                    key={item.id}
-                    to={item.to}
-                    className={clsx(
-                      'h-full inline-flex items-center px-3 border-b-[3px] text-[13px] transition-colors whitespace-nowrap',
-                      active
-                        ? 'bg-white text-[#172554] border-blue-500 font-bold'
-                        : 'border-transparent text-blue-100/90 font-semibold hover:text-white hover:bg-white/10'
-                    )}
-                  >
-                    {item.label}
-                  </NavLink>
-                );
-              }
-
-              return (
-                <div key={item.id} className="relative h-full flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setOpenDropdownId((prev) => (prev === item.id ? null : item.id))}
-                    aria-expanded={isOpen}
-                    className={clsx(
-                      'h-full inline-flex items-center gap-1 px-3 border-b-[3px] text-[13px] transition-colors whitespace-nowrap cursor-pointer',
-                      active || isOpen
-                        ? 'bg-white text-[#172554] border-blue-500 font-bold'
-                        : 'border-transparent text-blue-100/90 font-semibold hover:text-white hover:bg-white/10'
-                    )}
-                  >
-                    <span>{item.label}</span>
-                    <ChevronDown
-                      className={clsx(
-                        'w-3.5 h-3.5 transition-transform duration-200',
-                        isOpen && 'rotate-180'
-                      )}
-                    />
-                  </button>
-
-                  {isOpen && item.children && (
-                    <div className="absolute left-0 top-full mt-1 w-64 rounded-2xl bg-white text-slate-900 border border-slate-200/95 shadow-xl shadow-slate-900/15 p-1.5 z-50 animate-fadeIn">
-                      {item.children.map((sub) => {
-                        const subActive = isSubItemActive(sub.to);
-                        return (
-                          <Link
-                            key={sub.to}
-                            to={sub.to}
-                            onClick={() => setOpenDropdownId(null)}
-                            className={clsx(
-                              'block px-3.5 py-2.5 rounded-xl text-sm transition-colors',
-                              subActive
-                                ? 'bg-blue-50 text-blue-700 font-bold'
-                                : 'text-slate-700 font-semibold hover:bg-slate-50 hover:text-slate-900'
-                            )}
-                          >
-                            {sub.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-
-          {/* Right: Logout + Mobile Toggle */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Đăng xuất Quản trị viên"
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold text-blue-100/90 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Đăng xuất</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="p-2 rounded-lg text-blue-100 hover:text-white hover:bg-white/10 lg:hidden transition cursor-pointer"
-              aria-label="Mở menu điều hướng"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Collapsible Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-blue-900/60 bg-[#131f47] px-4 py-3 space-y-3 max-h-[75vh] overflow-y-auto">
-            {navItems.map((item) => {
-              if (item.to && !item.children) {
-                return (
-                  <NavLink
-                    key={item.id}
-                    to={item.to}
-                    className={clsx(
-                      'block px-3 py-2.5 border-l-[3px] text-sm',
-                      isGroupActive(item)
-                        ? 'bg-white text-[#172554] border-blue-500 font-bold'
-                        : 'border-transparent text-blue-100 font-semibold hover:bg-white/10'
-                    )}
-                  >
-                    {item.label}
-                  </NavLink>
-                );
-              }
-
-              return (
-                <div key={item.id} className="space-y-1">
-                  <div className="px-3 pt-1 text-[11px] font-extrabold uppercase tracking-wider text-blue-300/70">
-                    {item.label}
-                  </div>
-                  {item.children?.map((sub) => {
-                    const subActive = isSubItemActive(sub.to);
-                    return (
-                      <Link
-                        key={sub.to}
-                        to={sub.to}
-                        className={clsx(
-                          'block px-3 py-2 border-l-[3px] text-sm',
-                          subActive
-                            ? 'bg-white text-[#172554] border-blue-500 font-bold'
-                            : 'border-transparent text-blue-100/85 font-semibold hover:bg-white/10 hover:text-white'
-                        )}
-                      >
-                        {sub.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              );
-            })}
-
-            <div className="pt-2 border-t border-blue-900/60">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full flex items-center gap-2 px-3 py-2.5 text-sm font-bold text-rose-200 hover:bg-rose-500/20 rounded-lg cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Secondary Compact Breadcrumb Strip */}
-      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold">
-            <Link
-              to="/dashboard"
-              className="text-slate-600 hover:text-blue-600 transition font-bold"
-            >
-              devReady
-            </Link>
-
+          <nav
+            aria-label="Breadcrumb"
+            className="hidden md:flex items-center gap-1.5 text-sm min-w-0"
+          >
             {breadcrumbData.map((item, index) => (
               <React.Fragment key={item.to + index}>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                {index > 0 && <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />}
                 {item.isCurrent ? (
-                  <span className="font-bold text-slate-900 truncate">{item.label}</span>
+                  <span className="font-semibold text-slate-800 truncate">{item.label}</span>
                 ) : (
                   <Link
                     to={item.to}
-                    className="text-slate-500 hover:text-blue-600 transition font-medium truncate"
+                    className="text-slate-500 hover:text-brand-600 transition font-medium truncate"
                   >
                     {item.label}
                   </Link>
@@ -396,7 +171,20 @@ export const AdminTopbar: React.FC = () => {
             ))}
           </nav>
         </div>
+
+        {/* Right: Logout */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Đăng xuất Quản trị viên"
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200 transition cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Đăng xuất</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </header>
   );
 };

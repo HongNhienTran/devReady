@@ -4,6 +4,8 @@ import com.devready.ai.interview.InterviewAiEngine;
 import com.devready.ai.interview.dto.AnswerEvaluationResult;
 import com.devready.ai.interview.dto.GeneratedQuestionBatchResult;
 import com.devready.ai.service.AiService;
+import com.devready.ai.embedding.SemanticEmbeddingService;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import com.devready.admin.service.AdminInterviewService;
 import com.devready.admin.service.impl.AdminInterviewServiceImpl;
 import com.devready.candidate.entity.Candidate;
@@ -109,6 +111,10 @@ class InterviewQuestionBankQueryPostgresIT {
     private ResumeService resumeService;
     @MockBean
     private AiService aiService;
+    @MockBean
+    private SemanticEmbeddingService embeddingService;
+    @MockBean
+    private VectorEmbeddingRepository vectorRepository;
 
     private float score;
 

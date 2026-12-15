@@ -5,14 +5,14 @@ import com.devready.ai.cv.dto.CvExperienceDto;
 import com.devready.ai.cv.dto.CvProjectDto;
 import com.devready.ai.cv.dto.CvStructuredContentDto;
 import com.devready.ai.service.AiService;
+import com.devready.common.exception.BusinessException;
+import com.devready.common.exception.ErrorCode;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Component
 @Slf4j
@@ -21,11 +21,6 @@ public class CvStructuredParser {
     private final ObjectMapper objectMapper;
     private final AiService aiService;
 
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("(?i)[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}");
-    private static final Pattern PHONE_PATTERN = Pattern.compile("(\\+84|84|0)\\s?(\\d{1,3})[\\s.-]?(\\d{3})[\\s.-]?(\\d{3,4})\\b");
-    private static final Pattern GITHUB_PATTERN = Pattern.compile("(?i)https?:\\/\\/(www\\.)?github\\.com\\/[a-zA-Z0-9_-]+");
-    private static final Pattern LINKEDIN_PATTERN = Pattern.compile("(?i)https?:\\/\\/(www\\.)?linkedin\\.com\\/in\\/[a-zA-Z0-9_-]+");
-
     public CvStructuredParser(AiService aiService) {
         this.aiService = aiService;
         this.objectMapper = new ObjectMapper()
@@ -33,15 +28,14 @@ public class CvStructuredParser {
     }
 
     public CvStructuredContentDto parse(String rawText, String cachedStructuredContent) {
-        // 1. Nếu đã có structuredContent dạng JSON, deserialize và kiểm tra xem có phải bản mock cũ không
+        // 1. Nếu đã có structuredContent dạng JSON, deserialize trực tiếp
         if (cachedStructuredContent != null && !cachedStructuredContent.isBlank()) {
             try {
                 CvStructuredContentDto cached = objectMapper.readValue(cachedStructuredContent, CvStructuredContentDto.class);
-                if (!isLegacyMockData(cached)) {
+                if (cached != null) {
                     normalizeAndCategorizeSkills(cached);
                     return cached;
                 }
-                log.info(">>> [CvStructuredParser] Phát hiện structuredContent cũ là dữ liệu mẫu giả định (mock), tiến hành bóc tách lại chính xác từ CV gốc.");
             } catch (Exception e) {
                 log.warn(">>> [CvStructuredParser] Không thể parse JSON structuredContent cũ: {}", e.getMessage());
             }
@@ -52,32 +46,31 @@ public class CvStructuredParser {
             return new CvStructuredContentDto();
         }
 
-        // 2. ƯU TIÊN SỐ 1: Bóc tách chính xác tuyệt đối từ văn bản gốc CV bằng AI
-        if (aiService != null && aiService.isAvailable()) {
-            try {
-                log.info(">>> [CvStructuredParser] Tiến hành bóc tách CV chính xác bằng AI từ văn bản gốc...");
-                CvStructuredContentDto aiParsed = parseWithAi(safeRawText);
-                if (aiParsed != null && isValidParsedResult(aiParsed)) {
-                    if (aiParsed.getSoftSkills() == null || aiParsed.getSoftSkills().isEmpty()) {
-                        CvStructureAnalyzer.StructureAnalysisResult structAnalysis = CvStructureAnalyzer.analyze(safeRawText);
-                        if (structAnalysis != null && structAnalysis.getFoundSoftSkills() != null && !structAnalysis.getFoundSoftSkills().isEmpty()) {
-                            aiParsed.setSoftSkills(new ArrayList<>(structAnalysis.getFoundSoftSkills()));
-                        }
-                    }
-                    normalizeAndCategorizeSkills(aiParsed);
-                    log.info(">>> [CvStructuredParser] Đã bóc tách thành công CV bằng AI với đúng dữ liệu thực tế của ứng viên.");
-                    return aiParsed;
-                }
-            } catch (Exception e) {
-                log.warn(">>> [CvStructuredParser] Trích xuất qua AI gặp sự cố: {}", e.getMessage());
-            }
+        // 2. Bóc tách trực tiếp từ văn bản gốc CV bằng AI (không fallback heuristic/mockup nếu AI lỗi)
+        if (aiService == null || !aiService.isAvailable()) {
+            log.error(">>> [CvStructuredParser] Dịch vụ AI Gateway hiện không khả dụng.");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+                    "Dịch vụ AI Gateway hiện không khả dụng, không thể bóc tách cấu trúc CV.");
         }
 
-        // 3. DỰ PHÒNG CUỐI CÙNG: Heuristic Parser CHỈ khi AI offline (giới hạn chặt chẽ trong mục Kỹ năng)
-        log.warn(">>> [CvStructuredParser] AI Gateway không khả dụng, sử dụng Heuristic Parser dự phòng có chọn lọc.");
-        CvStructuredContentDto heuristicResult = parseHeuristic(safeRawText);
-        normalizeAndCategorizeSkills(heuristicResult);
-        return heuristicResult;
+        try {
+            log.info(">>> [CvStructuredParser] Tiến hành bóc tách CV chính xác bằng AI từ văn bản gốc...");
+            CvStructuredContentDto aiParsed = parseWithAi(safeRawText);
+            if (aiParsed == null || !isValidParsedResult(aiParsed)) {
+                log.error(">>> [CvStructuredParser] Kết quả bóc tách CV từ AI rỗng hoặc không hợp lệ.");
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+                        "AI không thể bóc tách được nội dung hợp lệ từ CV này. Vui lòng thử lại sau.");
+            }
+            normalizeAndCategorizeSkills(aiParsed);
+            log.info(">>> [CvStructuredParser] Đã bóc tách thành công CV bằng AI với đúng dữ liệu thực tế của ứng viên.");
+            return aiParsed;
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error(">>> [CvStructuredParser] Trích xuất qua AI gặp sự cố: {}", e.getMessage(), e);
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+                    "Lỗi khi gọi AI bóc tách cấu trúc CV: " + e.getMessage());
+        }
     }
 
     public CvStructuredContentDto parse(String rawText) {
@@ -103,19 +96,53 @@ public class CvStructuredParser {
             dto.setSoftSkills(cleanSoft);
         }
 
-        List<String> rawSkills = dto.getSkills();
-        if (rawSkills == null || rawSkills.isEmpty()) {
-            return;
+        Map<String, List<String>> cleanCategorized = new LinkedHashMap<>();
+        if (dto.getCategorizedSkills() != null) {
+            for (Map.Entry<String, List<String>> entry : dto.getCategorizedSkills().entrySet()) {
+                if (entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null) {
+                    continue;
+                }
+                List<String> groupClean = new ArrayList<>();
+                for (String skill : entry.getValue()) {
+                    if (skill != null && !skill.isBlank()) {
+                        String trimmed = skill.trim();
+                        if (groupClean.stream().noneMatch(existing -> existing.equalsIgnoreCase(trimmed))) {
+                            groupClean.add(trimmed);
+                        }
+                    }
+                }
+                if (!groupClean.isEmpty()) {
+                    cleanCategorized.put(entry.getKey().trim(), groupClean);
+                }
+            }
         }
 
-        // Phân nhóm kỹ năng qua TechStackMatcher
-        java.util.Map<String, List<String>> categorized = TechStackMatcher.categorizeSkills(rawSkills);
-        dto.setCategorizedSkills(categorized);
+        List<String> rawSkills = dto.getSkills();
+        if (cleanCategorized.isEmpty() && rawSkills != null && !rawSkills.isEmpty()) {
+            List<String> flatClean = new ArrayList<>();
+            for (String skill : rawSkills) {
+                if (skill != null && !skill.isBlank()) {
+                    String trimmed = skill.trim();
+                    if (flatClean.stream().noneMatch(existing -> existing.equalsIgnoreCase(trimmed))) {
+                        flatClean.add(trimmed);
+                    }
+                }
+            }
+            if (!flatClean.isEmpty()) {
+                cleanCategorized.put("Kỹ năng chuyên môn", flatClean);
+            }
+        }
 
-        // Chuẩn hóa lại danh sách phẳng đã loại trừ trùng lặp
+        dto.setCategorizedSkills(cleanCategorized);
+
+        // Đồng bộ danh sách phẳng từ categorizedSkills để tránh trùng lặp
         List<String> canonicalFlat = new ArrayList<>();
-        for (List<String> groupList : categorized.values()) {
-            canonicalFlat.addAll(groupList);
+        for (List<String> groupList : cleanCategorized.values()) {
+            for (String s : groupList) {
+                if (canonicalFlat.stream().noneMatch(existing -> existing.equalsIgnoreCase(s))) {
+                    canonicalFlat.add(s);
+                }
+            }
         }
         if (!canonicalFlat.isEmpty()) {
             dto.setSkills(canonicalFlat);
@@ -324,16 +351,18 @@ public class CvStructuredParser {
             sb.append("\nTÓM TẮT NGHỀ NGHIỆP / SUMMARY:\n").append(dto.getSummary()).append("\n");
         }
 
-        if (dto.getSkills() != null && !dto.getSkills().isEmpty()) {
+        if ((dto.getSkills() != null && !dto.getSkills().isEmpty())
+                || (dto.getCategorizedSkills() != null && !dto.getCategorizedSkills().isEmpty())) {
             sb.append("\nKỸ NĂNG CHUYÊN MÔN / SKILLS:\n");
-            java.util.Map<String, List<String>> categorized = (dto.getCategorizedSkills() != null && !dto.getCategorizedSkills().isEmpty())
-                    ? dto.getCategorizedSkills()
-                    : TechStackMatcher.categorizeSkills(dto.getSkills());
-            for (java.util.Map.Entry<String, List<String>> entry : categorized.entrySet()) {
-                if (entry.getValue() != null && !entry.getValue().isEmpty()) {
-                    sb.append("• ").append(entry.getKey()).append(": ")
-                      .append(String.join(", ", entry.getValue())).append("\n");
+            if (dto.getCategorizedSkills() != null && !dto.getCategorizedSkills().isEmpty()) {
+                for (Map.Entry<String, List<String>> entry : dto.getCategorizedSkills().entrySet()) {
+                    if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                        sb.append("• ").append(entry.getKey()).append(": ")
+                          .append(String.join(", ", entry.getValue())).append("\n");
+                    }
                 }
+            } else {
+                sb.append("• Kỹ năng chuyên môn: ").append(String.join(", ", dto.getSkills())).append("\n");
             }
         }
 
@@ -401,156 +430,5 @@ public class CvStructuredParser {
         }
 
         return sb.toString();
-    }
-
-    private CvStructuredContentDto parseHeuristic(String rawText) {
-        CvStructuredContentDto dto = new CvStructuredContentDto();
-
-        // 1. Trích xuất Email
-        Matcher emailMatcher = EMAIL_PATTERN.matcher(rawText);
-        if (emailMatcher.find()) {
-            dto.setEmail(emailMatcher.group());
-        }
-
-        // 2. Trích xuất SĐT
-        Matcher phoneMatcher = PHONE_PATTERN.matcher(rawText);
-        if (phoneMatcher.find()) {
-            dto.setPhone(phoneMatcher.group());
-        }
-
-        // 3. Trích xuất Github / LinkedIn
-        Matcher ghMatcher = GITHUB_PATTERN.matcher(rawText);
-        if (ghMatcher.find()) dto.setGithub(ghMatcher.group());
-
-        Matcher inMatcher = LINKEDIN_PATTERN.matcher(rawText);
-        if (inMatcher.find()) dto.setLinkedin(inMatcher.group());
-
-        // 4. Trích xuất Tên (Lọc bỏ các từ khóa tiêu đề rác)
-        Set<String> blacklist = Set.of(
-                "curriculum vitae", "resume", "cv", "hồ sơ", "thông tin", "profile", "contact",
-                "developer", "engineer", "software", "fresher", "intern", "junior", "senior",
-                "cộng hòa", "độc lập", "mục tiêu", "objective", "summary", "about me", "giới thiệu"
-        );
-        String[] lines = rawText.split("\\r?\\n");
-        for (String line : lines) {
-            String trimmed = line.trim();
-            String lower = trimmed.toLowerCase();
-            boolean isBlacklisted = blacklist.stream().anyMatch(lower::contains);
-            if (!isBlacklisted && trimmed.length() >= 3 && trimmed.length() <= 35
-                    && !trimmed.contains("@") && !trimmed.contains("http") && !trimmed.matches(".*\\d.*")) {
-                String[] words = trimmed.split("\\s+");
-                if (words.length >= 2 && words.length <= 5) {
-                    dto.setFullName(trimmed);
-                    break;
-                }
-            }
-        }
-
-        // 5. Trích xuất Vị trí chuyên môn
-        Pattern titlePattern = Pattern.compile("(?i)(?:backend|frontend|fullstack|mobile|software|devops|data|ai|web|java|python|react|flutter|ios|android)\\s*(?:developer|engineer|lập trình viên)");
-        Matcher titleMatcher = titlePattern.matcher(rawText);
-        if (titleMatcher.find()) {
-            dto.setTitle(titleMatcher.group());
-        }
-
-        // 6. Trích xuất Địa chỉ / Thành phố
-        Pattern cityPattern = Pattern.compile("(?i)\\b(hà nội|tp\\.?\\s*hồ chí minh|hồ chí minh|đà nẵng|hải phòng|cần thơ|bình dương|đồng nai|vietnam|việt nam)\\b");
-        Matcher cityMatcher = cityPattern.matcher(rawText);
-        if (cityMatcher.find()) {
-            dto.setLocation(cityMatcher.group());
-        }
-
-        // 7. Trích xuất Skills: CHỈ quét trong phần KỸ NĂNG thực tế của CV, tuyệt đối không quét bừa toàn bộ văn bản
-        Pattern skillSectionPattern = Pattern.compile("(?i)(?:kỹ năng|skills|technical skills|công nghệ|chuyên môn)[\\s:–-]*\\n?([\\s\\S]*?)(?=\\n\\s*(?:kinh nghiệm|dự án|học vấn|chứng chỉ|giải thưởng|experience|projects|education|certifications|[A-ZÀ-Ỹ\\s]{4,}:)|\\Z)");
-        Matcher skillSectionMatcher = skillSectionPattern.matcher(rawText);
-        Set<String> techMatch;
-        if (skillSectionMatcher.find()) {
-            String skillSectionText = skillSectionMatcher.group(1).trim();
-            techMatch = TechStackMatcher.extractTechnologies(skillSectionText);
-        } else {
-            // Nếu không có phần mục Kỹ năng riêng, chỉ tìm các dòng có từ khóa 'công nghệ' hoặc liệt kê kỹ thuật
-            techMatch = new LinkedHashSet<>();
-            Pattern linePattern = Pattern.compile("(?i)(?:công nghệ|technologies|tech stack|skills?)[:\\s]+([^\\r\\n]+)");
-            Matcher lineMatcher = linePattern.matcher(rawText);
-            while (lineMatcher.find()) {
-                techMatch.addAll(TechStackMatcher.extractTechnologies(lineMatcher.group(1)));
-            }
-        }
-        List<String> foundSkills = new ArrayList<>(techMatch);
-        dto.setSkills(foundSkills);
-        dto.setCategorizedSkills(TechStackMatcher.categorizeSkills(foundSkills));
-
-        // 7.1 Trích xuất Kỹ năng mềm (Soft Skills) dự phòng qua CvStructureAnalyzer
-        CvStructureAnalyzer.StructureAnalysisResult structResult = CvStructureAnalyzer.analyze(rawText);
-        if (structResult != null && structResult.getFoundSoftSkills() != null && !structResult.getFoundSoftSkills().isEmpty()) {
-            dto.setSoftSkills(new ArrayList<>(structResult.getFoundSoftSkills()));
-        }
-
-        // 8. Trích xuất Tóm tắt nghề nghiệp (Summary) chuẩn mục, không lấy rác
-        Pattern summarySection = Pattern.compile("(?i)(?:tóm tắt|mục tiêu nghề nghiệp|mục tiêu|summary|objective|about me|giới thiệu)[\\s:–-]*\\n?([\\s\\S]*?)(?=\\n\\s*(?:kỹ năng|kinh nghiệm|dự án|học vấn|skills|experience|projects|education|[A-ZÀ-Ỹ\\s]{4,}:)|\\Z)");
-        Matcher sumMatcher = summarySection.matcher(rawText);
-        if (sumMatcher.find()) {
-            String candidateSummary = sumMatcher.group(1).trim().replaceAll("\\s+", " ");
-            if (candidateSummary.length() > 20) {
-                dto.setSummary(candidateSummary.substring(0, Math.min(500, candidateSummary.length())));
-            }
-        }
-        if (dto.getSummary() == null || dto.getSummary().isBlank()) {
-            String skillsPreview = foundSkills.isEmpty() ? "công nghệ hiện đại" : String.join(", ", foundSkills.subList(0, Math.min(4, foundSkills.size())));
-            dto.setSummary("Lập trình viên với nền tảng kỹ thuật về " + skillsPreview + ". Đam mê xây dựng các giải pháp phần mềm tối ưu và mang lại giá trị cao cho người dùng.");
-        }
-
-        // 9. Trích xuất Học vấn (Đại học / Học viện)
-        Pattern eduPattern = Pattern.compile("(?i)(?:đại học|học viện|cao đẳng|university|college|institute)\\s+[^\\r\\n,;]+");
-        Matcher eduMatcher = eduPattern.matcher(rawText);
-        List<CvEducationDto> edus = new ArrayList<>();
-        if (eduMatcher.find()) {
-            String schoolName = eduMatcher.group().trim();
-            if (schoolName.length() > 5 && schoolName.length() < 80) {
-                edus.add(CvEducationDto.builder()
-                        .school(schoolName)
-                        .degree("Cử nhân / Kỹ sư")
-                        .fieldOfStudy("Công nghệ thông tin")
-                        .duration("2020 - 2024")
-                        .build());
-            }
-        }
-        dto.setEducation(edus);
-
-        // 10. Trích xuất Dự án thực tế (loại bỏ học bổng / thành tích học tập để không bị nhầm lẫn)
-        Pattern projPattern = Pattern.compile("(?i)(?:dự án|project)[:\\s]+([^\\r\\n]+)");
-        Matcher projMatcher = projPattern.matcher(rawText);
-        List<CvProjectDto> extractedProjects = new ArrayList<>();
-        Set<String> academicBlacklist = Set.of("học bổng", "scholarship", "khuyến khích", "sinh viên 5 tốt", "sinh viên xuất sắc", "gpa");
-
-        while (projMatcher.find()) {
-            String pName = projMatcher.group(1).trim();
-            String pLower = pName.toLowerCase();
-            boolean isAcademicHonor = academicBlacklist.stream().anyMatch(pLower::contains);
-
-            if (!isAcademicHonor && pName.length() > 2 && pName.length() < 60) {
-                extractedProjects.add(CvProjectDto.builder()
-                        .name(pName)
-                        .role(dto.getTitle() != null ? dto.getTitle() : "Developer")
-                        .technologies(foundSkills.subList(0, Math.min(3, foundSkills.size())))
-                        .bulletPoints(List.of("Phát triển các module chức năng cốt lõi và tối ưu hóa hệ thống"))
-                        .build());
-            }
-        }
-        dto.setProjects(extractedProjects);
-
-        // 11. Trích xuất Giải thưởng & Thành tựu / Học bổng (Awards & Achievements)
-        Pattern awardPattern = Pattern.compile("(?i)(?:giải thưởng|thành tựu|awards|achievements|honors|khen thưởng|học bổng|scholarship)[:\\s]+([^\\r\\n]+)");
-        Matcher awardMatcher = awardPattern.matcher(rawText);
-        List<String> extractedAwards = new ArrayList<>();
-        while (awardMatcher.find() && extractedAwards.size() < 6) {
-            String aName = awardMatcher.group(1).trim();
-            if (aName.length() > 3 && aName.length() < 120 && !extractedAwards.contains(aName)) {
-                extractedAwards.add(aName);
-            }
-        }
-        dto.setAwards(extractedAwards);
-
-        return dto;
     }
 }

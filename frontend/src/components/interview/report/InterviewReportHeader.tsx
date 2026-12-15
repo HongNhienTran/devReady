@@ -151,7 +151,7 @@ export const InterviewReportHeader: React.FC<InterviewReportHeaderProps> = ({
           {/* Right Column: Overall Score (Left) + Vertical Criteria Bars (Right) (7 cols) */}
           <div
             style={{ backgroundColor: colors.boxBg }}
-            className={`lg:col-span-7 relative p-5 sm:p-6 rounded-2xl border-2 border-b-[3px] ${colors.borderColor} shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_12px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-6px_rgba(15,23,42,0.13),0_8px_16px_-4px_rgba(15,23,42,0.07)] dark:shadow-none transition-all duration-200`}
+            className={`lg:col-span-7 relative p-5 sm:p-6 rounded-2xl border ${colors.borderColor} shadow-sm transition-colors duration-200`}
           >
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
               {/* Left Side inside Score Box: Circular Gauge + Score + Badge + Overall Bar */}

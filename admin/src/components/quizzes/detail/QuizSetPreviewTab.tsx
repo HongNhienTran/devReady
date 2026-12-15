@@ -110,7 +110,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
         <div className="lg:col-span-8 xl:col-span-9 p-2 sm:p-4 rounded-3xl bg-white border-2 border-blue-200 shadow-sm space-y-6">
           {/* Question Header */}
           <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-black">
+            <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-extrabold">
               Câu {currentIndex + 1}
             </span>
             <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
@@ -153,7 +153,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
                   className={`p-3.5 rounded-2xl border text-xs font-medium flex items-center justify-between transition-all cursor-pointer ${cardStyle}`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-6 h-6  text-slate-700 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6  text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">
                       {optionLabels[optIdx]}
                     </span>
                     <span>{opt.content || `Phương án ${optionLabels[optIdx]}`}</span>

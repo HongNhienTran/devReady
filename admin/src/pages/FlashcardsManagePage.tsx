@@ -21,7 +21,7 @@ import {
 } from '@/components/flashcards/FlashcardCardsListColumn';
 import { FlashcardQuickPreviewModal } from '@/components/flashcards/FlashcardQuickPreviewModal';
 import { FlashcardStats } from '../components/flashcards/detail/FlashcardStats';
-const CARDS_PAGE_SIZE = 5;
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 
 export const FlashcardsManagePage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,6 +55,11 @@ export const FlashcardsManagePage: React.FC = () => {
   const [cardSearchQuery, setCardSearchQuery] = useState('');
   const [cardSortMode, setCardSortMode] = useState<CardListSortMode>('DEFAULT');
   const [cardsCurrentPage, setCardsCurrentPage] = useState(0);
+  const cardsPageSize = useResponsivePageSize({ rowHeight: 86, reservedHeight: 420, min: 4, max: 10 });
+
+  useEffect(() => {
+    setCardsCurrentPage(0);
+  }, [cardsPageSize]);
 
   // Modals State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -505,32 +510,26 @@ export const FlashcardsManagePage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-[1440px] mx-auto">
-      {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-[22px] font-bold tracking-tight text-slate-900 leading-tight text-balance">
-          Kho Flashcard
-        </h1>
+      {/* Action Toolbar */}
+      <div className="flex items-center justify-end gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setIsImportModalOpen(true)}
+          className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        >
+          <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+          <span>Nhập Excel</span>
+        </button>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsImportModalOpen(true)}
-            className="h-9 pl-3 pr-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
-            <span>Nhập Excel</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleNavigateToCreateSet()}
-            className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>Tạo bộ thẻ</span>
-          </button>
-        </div>
-      </header>
+        <button
+          type="button"
+          onClick={() => handleNavigateToCreateSet()}
+          className="h-9 pl-3 pr-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+          <span>Tạo bộ thẻ</span>
+        </button>
+      </div>
 
       <FlashcardStats
         totalSets={totalFlashcardSets}
@@ -613,7 +612,7 @@ export const FlashcardsManagePage: React.FC = () => {
               setCardsCurrentPage(0);
             }}
             currentPage={cardsCurrentPage}
-            pageSize={CARDS_PAGE_SIZE}
+            pageSize={cardsPageSize}
             onPageChange={setCardsCurrentPage}
             isLoading={isLoadingSets || isLoadingCards}
             onPreviewCard={(card, list) => {

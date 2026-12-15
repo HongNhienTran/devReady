@@ -404,7 +404,7 @@ export const QuizSetEditorTab: React.FC<QuizSetEditorTabProps> = ({
                   : 'border-blue-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
                   }`}
               />
-              <div className="absolute right-3.5 bottom-2 text-[10px] text-slate-400 font-mono select-none">
+              <div className="absolute right-3.5 bottom-2 text-[10px] text-slate-400 font-medium select-none">
                 {(currentQuestion.questionText || '').length}/500
               </div>
             </div>

@@ -115,7 +115,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 text-center">
               <p className="text-[11px] font-bold text-emerald-800">Xuất sắc</p>
               <p className="text-[11px] text-slate-500">85 - 100</p>
-              <p className="text-xl font-black text-emerald-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-emerald-700 mt-1">
                 {spectrum.excellent}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((spectrum.excellent / totalEvaluated) * 100)}%)
@@ -126,7 +126,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-center">
               <p className="text-[11px] font-bold text-blue-800">Khá tốt</p>
               <p className="text-[11px] text-slate-500">70 - 84</p>
-              <p className="text-xl font-black text-blue-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-blue-700 mt-1">
                 {spectrum.good}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((spectrum.good / totalEvaluated) * 100)}%)
@@ -137,7 +137,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
               <p className="text-[11px] font-bold text-amber-800">Trung bình</p>
               <p className="text-[11px] text-slate-500">50 - 69</p>
-              <p className="text-xl font-black text-amber-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-amber-700 mt-1">
                 {spectrum.average}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((spectrum.average / totalEvaluated) * 100)}%)
@@ -148,7 +148,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100 text-center">
               <p className="text-[11px] font-bold text-rose-800">Cần cải thiện</p>
               <p className="text-[11px] text-slate-500">&lt; 50</p>
-              <p className="text-xl font-black text-rose-700 mt-1 tabular-nums">
+              <p className="text-xl font-extrabold text-rose-700 mt-1">
                 {spectrum.needsWork}
                 <span className="text-xs font-normal text-slate-500 block">
                   ({Math.round((spectrum.needsWork / totalEvaluated) * 100)}%)
@@ -197,7 +197,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
                     <span className="font-semibold text-slate-700 truncate max-w-[260px]">
                       {pos.name}
                     </span>
-                    <span className="font-bold text-slate-900 tabular-nums">
+                    <span className="font-bold text-slate-900">
                       {pos.count} phiên{' '}
                       <span className="text-slate-400 font-normal">({pos.percentage}%)</span>
                     </span>
@@ -230,7 +230,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
           <div className="grid grid-cols-3 gap-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <p className="text-xs font-bold text-slate-600">Hoàn thành</p>
-              <p className="text-2xl font-black text-emerald-600 mt-1 tabular-nums">
+              <p className="text-2xl font-extrabold text-emerald-600 mt-1">
                 {statusCounts.completed}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -239,7 +239,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <p className="text-xs font-bold text-slate-600">Đang / Chờ</p>
-              <p className="text-2xl font-black text-blue-600 mt-1 tabular-nums">
+              <p className="text-2xl font-extrabold text-blue-600 mt-1">
                 {statusCounts.inProgress}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -248,7 +248,7 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <p className="text-xs font-bold text-slate-600">Đã hủy</p>
-              <p className="text-2xl font-black text-rose-600 mt-1 tabular-nums">
+              <p className="text-2xl font-extrabold text-rose-600 mt-1">
                 {statusCounts.cancelled}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -269,15 +269,15 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700">Phỏng vấn Video</span>
-                <span className="text-xs font-extrabold text-blue-600 tabular-nums">
+                <span className="text-xs font-extrabold text-blue-600">
                   {sessions.length ? Math.round((modeStats.video.count / totalSessions) * 100) : 0}%
                 </span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-2xl font-black text-slate-900 tabular-nums">
+                <span className="text-2xl font-extrabold text-slate-900">
                   {modeStats.video.count} <span className="text-xs font-semibold text-slate-500">phiên</span>
                 </span>
-                <span className="text-xs font-bold text-slate-600 tabular-nums">
+                <span className="text-xs font-bold text-slate-600">
                   TB: <strong className="text-slate-900">{videoAvg}</strong>/100
                 </span>
               </div>
@@ -286,15 +286,15 @@ export const InterviewAnalyticsChart: React.FC<InterviewAnalyticsChartProps> = (
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700">Phỏng vấn Chat</span>
-                <span className="text-xs font-extrabold text-emerald-600 tabular-nums">
+                <span className="text-xs font-extrabold text-emerald-600">
                   {sessions.length ? Math.round((modeStats.chat.count / totalSessions) * 100) : 0}%
                 </span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-2xl font-black text-slate-900 tabular-nums">
+                <span className="text-2xl font-extrabold text-slate-900">
                   {modeStats.chat.count} <span className="text-xs font-semibold text-slate-500">phiên</span>
                 </span>
-                <span className="text-xs font-bold text-slate-600 tabular-nums">
+                <span className="text-xs font-bold text-slate-600">
                   TB: <strong className="text-slate-900">{chatAvg}</strong>/100
                 </span>
               </div>

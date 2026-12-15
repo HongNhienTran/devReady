@@ -1,5 +1,6 @@
 package com.devready.admin.service.impl;
 
+import com.devready.admin.cache.AdminRedisCacheHelper;
 import com.devready.admin.dto.response.AdminLearnerDetailResponse;
 import com.devready.admin.dto.response.AdminLearnerProgressResponse;
 import com.devready.admin.dto.response.AdminLearningMonitorStatsResponse;
@@ -56,6 +57,9 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
     private final FlashcardRepository flashcardRepository;
     private final QuizAttemptRepository quizAttemptRepository;
     private final QuizRepository quizRepository;
+    private final AdminRedisCacheHelper cacheHelper;
+
+    private static final String LEARNING_STATS_CACHE_KEY = "admin:learning-monitor:stats";
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -63,6 +67,18 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
     @Override
     @Transactional(readOnly = true)
     public AdminLearningMonitorStatsResponse getMonitorStats() {
+        if (cacheHelper == null) {
+            return computeMonitorStats();
+        }
+        return cacheHelper.getOrCompute(
+                LEARNING_STATS_CACHE_KEY,
+                Duration.ofMinutes(2),
+                AdminLearningMonitorStatsResponse.class,
+                this::computeMonitorStats
+        );
+    }
+
+    private AdminLearningMonitorStatsResponse computeMonitorStats() {
         long activeStreakCandidates = 0L;
         long totalFlashcardsReviewed = flashcardAttemptItemRepository.count();
         long quizzesCompleted = quizAttemptRepository.countBySubmittedAtIsNotNull();
@@ -103,17 +119,114 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
         };
 
         Page<User> userPage = userRepository.findAll(spec, pageable);
+        List<User> users = userPage.getContent();
+        if (users.isEmpty()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, userPage.getTotalElements());
+        }
 
-        List<AdminLearnerProgressResponse> list = userPage.getContent().stream()
-                .map(this::mapToLearnerProgress)
+        Set<UUID> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
+
+        Map<UUID, Candidate> candidateMap = candidateRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(Candidate::getId, c -> c));
+        Map<UUID, LearningProgress> progressMap = learningProgressRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(LearningProgress::getCandidateId, p -> p));
+
+        Map<UUID, long[]> fcCountsMap = new HashMap<>();
+        for (Object[] row : flashcardAttemptItemRepository.countTotalAndMasteredByCandidateIds(userIds)) {
+            fcCountsMap.put((UUID) row[0], new long[]{
+                    ((Number) row[1]).longValue(),
+                    ((Number) row[2]).longValue()
+            });
+        }
+
+        Map<UUID, Instant> fcLatestMap = new HashMap<>();
+        for (Object[] row : flashcardAttemptRepository.findLatestStartedAtByCandidateIds(userIds)) {
+            if (row[1] instanceof Instant inst) {
+                fcLatestMap.put((UUID) row[0], inst);
+            }
+        }
+
+        Map<UUID, long[]> quizCountMap = new HashMap<>();
+        Map<UUID, Double> quizAvgMap = new HashMap<>();
+        Map<UUID, Instant> quizLatestMap = new HashMap<>();
+        for (Object[] row : quizAttemptRepository.getStatsAndLatestByCandidateIds(userIds)) {
+            UUID cid = (UUID) row[0];
+            quizCountMap.put(cid, new long[]{((Number) row[1]).longValue()});
+            if (row[2] != null) {
+                quizAvgMap.put(cid, ((Number) row[2]).doubleValue());
+            }
+            if (row[3] instanceof Instant inst) {
+                quizLatestMap.put(cid, inst);
+            }
+        }
+
+        List<AdminLearnerProgressResponse> list = users.stream()
+                .map(user -> {
+                    UUID candidateId = user.getId();
+                    Candidate candidate = candidateMap.get(candidateId);
+                    LearningProgress progress = progressMap.get(candidateId);
+
+                    long[] fcCounts = fcCountsMap.getOrDefault(candidateId, new long[]{0L, 0L});
+                    long totalFlashcardsLearned = fcCounts[0];
+                    long masteredCards = fcCounts[1];
+                    double masteryPct = totalFlashcardsLearned > 0
+                            ? Math.round((masteredCards * 1000.0) / totalFlashcardsLearned) / 10.0
+                            : 0.0;
+
+                    long quizzesTaken = quizCountMap.containsKey(candidateId) ? quizCountMap.get(candidateId)[0] : 0L;
+                    Double avgQuizScore = quizAvgMap.get(candidateId);
+                    double averageScore = avgQuizScore != null ? Math.round(avgQuizScore * 10.0) / 10.0 : 0.0;
+
+                    Instant latest = fcLatestMap.get(candidateId);
+                    Instant qLatest = quizLatestMap.get(candidateId);
+                    if (qLatest != null && (latest == null || qLatest.isAfter(latest))) {
+                        latest = qLatest;
+                    }
+                    if (progress != null && progress.getUpdatedAt() != null) {
+                        Instant pInstant = progress.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant();
+                        if (latest == null || pInstant.isAfter(latest)) {
+                            latest = pInstant;
+                        }
+                    }
+                    if (latest == null && user.getUpdatedAt() != null) {
+                        latest = user.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant();
+                    }
+                    Instant lastActiveInstant = latest != null ? latest : Instant.now();
+                    String lastActiveFormatted = formatRelativeTime(lastActiveInstant);
+
+                    String statusLevel = "NEEDS_REMINDER";
+                    if (totalFlashcardsLearned >= 30 || (quizzesTaken >= 5 && averageScore >= 80.0)) {
+                        statusLevel = "DILIGENT";
+                    } else if (isWithinDays(lastActiveInstant, 7)) {
+                        statusLevel = "ACTIVE";
+                    }
+
+                    String targetPosition = "Chưa cập nhật";
+                    if (candidate != null && candidate.getPositionGoal() != null) {
+                        targetPosition = formatPosition(candidate.getPositionGoal().name());
+                    }
+
+                    return AdminLearnerProgressResponse.builder()
+                            .id(user.getId())
+                            .fullName(user.getFullName() != null ? user.getFullName() : "Học viên")
+                            .email(user.getEmail())
+                            .avatar(candidate != null ? candidate.getAvatar() : null)
+                            .targetPosition(targetPosition)
+                            .streak(0)
+                            .totalFlashcardsLearned((int) totalFlashcardsLearned)
+                            .flashcardMasteryPct(masteryPct)
+                            .totalQuizzesTaken((int) quizzesTaken)
+                            .averageQuizScore(averageScore)
+                            .lastActiveAt(lastActiveFormatted)
+                            .statusLevel(statusLevel)
+                            .build();
+                })
                 .filter(res -> {
-                    // Filter by streak
                     if ("STREAK_7".equalsIgnoreCase(streakFilter) && res.getStreak() < 7) return false;
                     if ("STREAK_3".equalsIgnoreCase(streakFilter) && res.getStreak() < 3) return false;
                     if ("STREAK_ACTIVE".equalsIgnoreCase(streakFilter) && res.getStreak() < 1) return false;
                     if ("STREAK_BROKEN".equalsIgnoreCase(streakFilter) && res.getStreak() > 0) return false;
 
-                    // Filter by position
                     if (positionFilter != null && !positionFilter.isBlank() && !"ALL".equalsIgnoreCase(positionFilter)) {
                         if (!res.getTargetPosition().toUpperCase().contains(positionFilter.toUpperCase())) {
                             return false;
@@ -228,86 +341,6 @@ public class AdminLearningMonitorServiceImpl implements AdminLearningMonitorServ
                 .studiedSets(studiedSets)
                 .recentQuizzes(recentQuizzes)
                 .build();
-    }
-
-    private AdminLearnerProgressResponse mapToLearnerProgress(User user) {
-        UUID candidateId = user.getId();
-        Candidate candidate = candidateRepository.findById(candidateId).orElse(null);
-        LearningProgress progress = learningProgressRepository.findById(candidateId).orElse(null);
-
-        int streak = 0;
-
-        long totalFlashcardsLearned = flashcardAttemptItemRepository.countTotalCardsLearnedByCandidate(candidateId);
-        long masteredCards = flashcardAttemptItemRepository.countMasteredCardsByCandidate(candidateId);
-        double masteryPct = totalFlashcardsLearned > 0
-                ? Math.round((masteredCards * 1000.0) / totalFlashcardsLearned) / 10.0
-                : 0.0;
-
-        long quizzesTaken = quizAttemptRepository.countByCandidateId(candidateId);
-        Double avgQuizScore = quizAttemptRepository.getAverageScoreByCandidateId(candidateId);
-        double averageScore = avgQuizScore != null ? Math.round(avgQuizScore * 10.0) / 10.0 : 0.0;
-
-        // Determine last active time
-        Instant lastActiveInstant = resolveLastActive(candidateId, progress, user);
-        String lastActiveFormatted = formatRelativeTime(lastActiveInstant);
-
-        // Status Level
-        String statusLevel = "NEEDS_REMINDER";
-        if (totalFlashcardsLearned >= 30 || (quizzesTaken >= 5 && averageScore >= 80.0)) {
-            statusLevel = "DILIGENT";
-        } else if (isWithinDays(lastActiveInstant, 7)) {
-            statusLevel = "ACTIVE";
-        }
-
-        String targetPosition = "Chưa cập nhật";
-        if (candidate != null && candidate.getPositionGoal() != null) {
-            targetPosition = formatPosition(candidate.getPositionGoal().name());
-        }
-
-        return AdminLearnerProgressResponse.builder()
-                .id(user.getId())
-                .fullName(user.getFullName() != null ? user.getFullName() : "Học viên")
-                .email(user.getEmail())
-                .avatar(candidate != null ? candidate.getAvatar() : null)
-                .targetPosition(targetPosition)
-                .streak(streak)
-                .totalFlashcardsLearned((int) totalFlashcardsLearned)
-                .flashcardMasteryPct(masteryPct)
-                .totalQuizzesTaken((int) quizzesTaken)
-                .averageQuizScore(averageScore)
-                .lastActiveAt(lastActiveFormatted)
-                .statusLevel(statusLevel)
-                .build();
-    }
-
-    private Instant resolveLastActive(UUID candidateId, LearningProgress progress, User user) {
-        Instant latest = null;
-
-        List<FlashcardAttempt> fcAttempts = flashcardAttemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId);
-        if (!fcAttempts.isEmpty() && fcAttempts.get(0).getStartedAt() != null) {
-            latest = fcAttempts.get(0).getStartedAt();
-        }
-
-        List<QuizAttempt> qAttempts = quizAttemptRepository.findByCandidateIdOrderByStartedAtDesc(candidateId);
-        if (!qAttempts.isEmpty() && qAttempts.get(0).getStartedAt() != null) {
-            Instant qInstant = qAttempts.get(0).getStartedAt();
-            if (latest == null || qInstant.isAfter(latest)) {
-                latest = qInstant;
-            }
-        }
-
-        if (progress != null && progress.getUpdatedAt() != null) {
-            Instant pInstant = progress.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant();
-            if (latest == null || pInstant.isAfter(latest)) {
-                latest = pInstant;
-            }
-        }
-
-        if (latest == null && user.getUpdatedAt() != null) {
-            latest = user.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant();
-        }
-
-        return latest != null ? latest : Instant.now();
     }
 
     private String formatRelativeTime(Instant instant) {

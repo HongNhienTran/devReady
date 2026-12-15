@@ -1,6 +1,7 @@
 import React from 'react';
 import { User, Lock, Unlock, Mail, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { AdminPagination } from '@/components/ui/AdminPagination';
 import { Candidate } from '@/types/candidateManagement';
 
 interface CandidateTableProps {
@@ -11,6 +12,10 @@ interface CandidateTableProps {
   onUnlock?: (candidate: Candidate) => void;
   onSendReengage: (candidate: Candidate) => void;
   onViewCandidateDetail?: (id: string) => void;
+  currentPage?: number;
+  totalPages?: number;
+  totalElements?: number;
+  onPageChange?: (page: number) => void;
 }
 
 export const CandidateTable: React.FC<CandidateTableProps> = ({
@@ -21,6 +26,10 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
   onUnlock,
   onSendReengage,
   onViewCandidateDetail,
+  currentPage = 0,
+  totalPages = 1,
+  totalElements,
+  onPageChange,
 }) => {
   if (candidates.length === 0) {
     return (
@@ -35,7 +44,7 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-500">
               <th className="py-3.5 px-5">Ứng viên</th>
               <th className="py-3.5 px-4">Vị trí mục tiêu</th>
               <th className="py-3.5 px-4">Phỏng vấn</th>
@@ -44,7 +53,7 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
               <th className="py-3.5 px-5 text-right">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
+          <tbody className="divide-y divide-slate-100 text-sm">
             {candidates.map((cand) => {
               const isInactiveOver7d =
                 cand.interviewsCount === 0 &&
@@ -174,6 +183,16 @@ export const CandidateTable: React.FC<CandidateTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      {onPageChange && (
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalElements={totalElements ?? candidates.length}
+          itemLabel="ứng viên"
+          onPageChange={onPageChange}
+        />
+      )}
     </div>
   );
 };
