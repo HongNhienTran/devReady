@@ -403,6 +403,89 @@ class InterviewServiceTest {
         verifyNoInteractions(aiEngine);
     }
 
+    private InterviewQuestion mainQuestion(QuestionType type, int orderIndex) {
+        return InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu " + orderIndex).questionType(type).orderIndex(orderIndex).isReserve(false).build();
+    }
+
+    private void assertSubmitRejected(InterviewQuestion submitted) {
+        com.devready.common.exception.BusinessException ex = assertThrows(
+                com.devready.common.exception.BusinessException.class,
+                () -> interviewService.submitAnswer(candidateId, sessionId, SubmitAnswerRequest.builder()
+                        .questionId(submitted.getId()).answerText("Trả lời").durationSeconds(10).build()));
+        assertEquals(com.devready.common.exception.ErrorCode.INVALID_INPUT, ex.getErrorCode());
+        verify(answerRepository, never()).save(any());
+        verify(streamingService, never()).broadcastTransition(any(), any(), any(), any());
+        verify(sessionRepository, never()).save(any());
+        verifyNoInteractions(aiEngine);
+    }
+
+    @Test
+    @DisplayName("Nộp câu #10 khi câu #3 chưa trả lời: bị từ chối, không lưu, không chấm")
+    void testSubmitAnswerOutOfOrderRejected() {
+        InterviewQuestion greeting = mainQuestion(QuestionType.GREETING, 1);
+        InterviewQuestion warmUp = mainQuestion(QuestionType.WARM_UP, 2);
+        InterviewQuestion tech = mainQuestion(QuestionType.TECHNICAL, 3);
+        InterviewQuestion wrapUp = mainQuestion(QuestionType.WRAP_UP, 10);
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(wrapUp.getId())).thenReturn(Optional.of(wrapUp));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        when(answerRepository.findByQuestionId(greeting.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        when(answerRepository.findByQuestionId(warmUp.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(greeting, warmUp, tech, wrapUp));
+
+        assertSubmitRejected(wrapUp);
+    }
+
+    @Test
+    @DisplayName("Nộp vào câu dự phòng (isReserve): bị từ chối, không lưu, không chấm")
+    void testSubmitAnswerToReserveRejected() {
+        InterviewQuestion tech = mainQuestion(QuestionType.TECHNICAL, 3);
+        InterviewQuestion reserve = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu dự phòng").questionType(QuestionType.TECHNICAL).orderIndex(3)
+                .isReserve(true).parentQuestionId(tech.getId()).build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(reserve.getId())).thenReturn(Optional.of(reserve));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        lenient().when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(tech));
+
+        assertSubmitRejected(reserve);
+    }
+
+    @Test
+    @DisplayName("Nộp đúng câu kế tiếp sau các câu đã trả lời: thành công")
+    void testSubmitAnswerInOrderAccepted() {
+        InterviewQuestion greeting = mainQuestion(QuestionType.GREETING, 1);
+        InterviewQuestion warmUp = mainQuestion(QuestionType.WARM_UP, 2);
+        InterviewQuestion wrapUp = mainQuestion(QuestionType.WRAP_UP, 3);
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(warmUp.getId())).thenReturn(Optional.of(warmUp));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        when(answerRepository.findByQuestionId(greeting.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        // Lần đầu: chưa trả lời; sau khi lưu: đã có câu trả lời
+        when(answerRepository.findByQuestionId(warmUp.getId()))
+                .thenReturn(Optional.empty(), Optional.of(InterviewAnswer.builder().score(80f).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(greeting, warmUp, wrapUp));
+        when(aiEngine.evaluateAnswer(any(), any(), any(), any(), anyBoolean(), any(), any(), any()))
+                .thenReturn(AnswerEvaluationResult.builder().score(80f).feedback("Tốt").build());
+        when(answerRepository.save(any(InterviewAnswer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(warmUp.getId()).answerText("Em học CNTT").durationSeconds(20).build());
+
+        assertEquals(80f, response.getScore());
+        assertEquals(wrapUp.getId(), response.getNextQuestion().getId());
+    }
+
     @Test
     @DisplayName("Hủy phỏng vấn: chuyển CANCELLED, không tạo báo cáo, đóng SSE, gọi lại vẫn thành công")
     void testCancelInterview() {

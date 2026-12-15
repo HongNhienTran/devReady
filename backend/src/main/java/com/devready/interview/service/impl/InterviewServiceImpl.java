@@ -675,6 +675,23 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_FINISHED);
         }
 
+        // Câu dự phòng chỉ dùng để thay thế, không nhận câu trả lời trực tiếp
+        if (Boolean.TRUE.equals(question.getIsReserve())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Câu hỏi dự phòng không thể nhận câu trả lời");
+        }
+        // Chỉ nhận câu kế tiếp theo thứ tự FSM. Câu đang nộp đã biết là chưa trả lời nên không tra lại.
+        List<InterviewQuestion> unansweredForOrder = questionRepository
+                .findActiveBySessionIdOrderByOrderIndexAsc(sessionId).stream()
+                .filter(q -> q.getId().equals(question.getId())
+                        || answerRepository.findByQuestionId(q.getId()).isEmpty())
+                .toList();
+        InterviewQuestion expectedQuestion = pickNextQuestionByFsmOrder(unansweredForOrder);
+        if (expectedQuestion != null && !expectedQuestion.getId().equals(question.getId())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Câu hỏi này chưa đến lượt, vui lòng trả lời câu hỏi số "
+                            + expectedQuestion.getOrderIndex() + " trước");
+        }
+
         // Bỏ qua câu hỏi: không dùng nội dung gõ dở, không gọi AI chấm điểm, không sinh
         // follow-up
         boolean skipped = Boolean.TRUE.equals(request.getSkipped());
