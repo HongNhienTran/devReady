@@ -41,6 +41,9 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class TextToSpeechServiceImpl implements TextToSpeechService {
 
+    private static final java.util.regex.Pattern CODE_BLOCK =
+            java.util.regex.Pattern.compile("```[\\s\\S]*?```|\\{\\{code:[a-zA-Z0-9_-]+}}");
+
     private static final String DEFAULT_VI_VOICE = "vi-VN-HoaiMyNeural";
     private static final String DEFAULT_EN_VOICE = "en-US-AriaNeural";
 
@@ -151,6 +154,11 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
         }
     }
 
+    /** Thay khối mã nguồn bằng lời nhắc ngắn: giọng đọc không đọc từng dòng code. */
+    static String stripCodeBlocks(String text) {
+        return CODE_BLOCK.matcher(text).replaceAll(" (xem đoạn mã trên màn hình) ").trim();
+    }
+
     @Override
     public byte[] synthesizeSpeech(String text, String voice, String rate, String pitch) {
         if (text == null || text.isBlank()) {
@@ -158,7 +166,7 @@ public class TextToSpeechServiceImpl implements TextToSpeechService {
         }
 
         // 1. Chuẩn hóa văn bản và đồng bộ khóa voice giữa Pre-warm Backend và Frontend
-        String normalizedText = ItSpeechNormalizer.normalize(text);
+        String normalizedText = ItSpeechNormalizer.normalize(stripCodeBlocks(text));
         String resolvedVoice = resolveOptimalVoice(normalizedText, voice);
         String resolvedRate = (rate != null && !rate.isBlank()) ? rate.trim() : "+0%";
         String resolvedPitch = (pitch != null && !pitch.isBlank()) ? pitch.trim() : "+0Hz";

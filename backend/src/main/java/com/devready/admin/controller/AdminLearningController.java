@@ -7,6 +7,8 @@ import com.devready.admin.dto.response.AdminFlashcardResponse;
 import com.devready.admin.dto.response.AdminFlashcardSetResponse;
 import com.devready.admin.dto.response.AdminQuizQuestionResponse;
 import com.devready.admin.dto.response.FlashcardImportResponse;
+import com.devready.admin.dto.response.QuizImportResponse;
+import com.devready.admin.service.AdminQuizImportService;
 import com.devready.admin.service.AdminLearningService;
 import com.devready.common.response.ApiResponse;
 import com.devready.learning.flashcard.dto.response.FlashcardFilterOptionsResponse;
@@ -31,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminLearningController {
 
     private final AdminLearningService adminLearningService;
+    private final AdminQuizImportService adminQuizImportService;
 
     @PostMapping(value = "/flashcard-sets/import", consumes = "multipart/form-data")
     @Operation(summary = "Import nhiều bộ flashcard từ file Excel")
@@ -144,15 +147,32 @@ public class AdminLearningController {
     // 3. Quizzes & Question Bank Management
     // ==========================================
 
+    @PostMapping(value = "/quizzes/import", consumes = "multipart/form-data")
+    @Operation(summary = "Import nhiều bộ quiz (kèm câu hỏi và đáp án) từ file Excel, mỗi dòng là một đáp án")
+    public ResponseEntity<ApiResponse<QuizImportResponse>> importQuizzes(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.ok(adminQuizImportService.importQuizzes(file), "Import quiz thành công"));
+    }
+
     @GetMapping("/quizzes")
-    @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang và bộ lọc")
+    @Operation(summary = "Lấy danh sách câu hỏi trắc nghiệm có phân trang, tìm kiếm và bộ lọc tại Backend")
     public ResponseEntity<ApiResponse<Page<AdminQuizQuestionResponse>>> getQuizQuestions(
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) String tech,
             @RequestParam(required = false) String level,
+            @RequestParam(required = false) String position,
+            @RequestParam(required = false, defaultValue = "NEWEST") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(tech, level, pageable);
+        Sort sortSpec = switch (sort != null ? sort.toUpperCase() : "NEWEST") {
+            case "OLDEST" -> Sort.by(Sort.Order.asc("id"));
+            case "QUESTION_AZ" -> Sort.by(Sort.Order.asc("content"), Sort.Order.desc("id"));
+            case "QUESTION_ZA" -> Sort.by(Sort.Order.desc("content"), Sort.Order.desc("id"));
+            default -> Sort.by(Sort.Order.desc("id"));
+        };
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size), sortSpec);
+        Page<AdminQuizQuestionResponse> response = adminLearningService.getQuizQuestions(
+                search, tech, level, position, pageable
+        );
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

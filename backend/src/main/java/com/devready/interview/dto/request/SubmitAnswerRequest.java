@@ -30,4 +30,8 @@ public class SubmitAnswerRequest {
 
     @Schema(description = "Tên giọng đọc Microsoft Neural (ví dụ: vi-VN-HoaiMyNeural hoặc vi-VN-NamMinhNeural)", example = "vi-VN-HoaiMyNeural")
     private String voice;
+
+    @Schema(description = "Ứng viên bỏ qua câu hỏi: lưu là không trả lời (0 điểm), không gọi AI chấm điểm và không sinh follow-up", example = "false")
+    @Builder.Default
+    private Boolean skipped = false;
 }

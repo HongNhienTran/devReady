@@ -151,6 +151,12 @@ export const flashcardService = {
     };
   },
 
+  getFlashcardSetDetail: async (setId: FlashcardId): Promise<FlashcardStudySessionResponse> => {
+    const res: any = await apiClient.get(`/flashcards/sets/${setId}`);
+    const payload = res?.data ?? res;
+    return payload ?? { id: setId, title: 'Bộ flashcard', totalCards: 0, masteredCards: 0, difficultCards: 0, cards: [] };
+  },
+
   startStudySession: async (setId: FlashcardId): Promise<FlashcardStudySessionResponse> => {
     const res: any = await apiClient.post('/flashcards/study/start', {
       flashcardSetId: setId,

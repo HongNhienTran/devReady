@@ -38,6 +38,17 @@ public class GlobalExceptionHandler {
                 .build());
     }
 
+    @ExceptionHandler(QuizImportValidationException.class)
+    public ResponseEntity<ApiResponse<List<FlashcardImportResponse.ValidationError>>> handleQuizImportValidation(
+            QuizImportValidationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.<List<FlashcardImportResponse.ValidationError>>builder()
+                .success(false)
+                .status(ErrorCode.INVALID_INPUT.getCode())
+                .message("File Excel có lỗi validation, chưa có dữ liệu nào được tạo")
+                .data(ex.getErrors())
+                .build());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationException(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();

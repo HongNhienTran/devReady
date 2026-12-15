@@ -27,6 +27,14 @@ spring:
     host: localhost
     port: 25
 
+  ai:
+    embedding:
+      transformer:
+        enabled: false
+    ollama:
+      embedding:
+        enabled: false
+
 logging:
   level:
     root: WARN

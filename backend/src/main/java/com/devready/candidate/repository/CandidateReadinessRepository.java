@@ -12,6 +12,34 @@ import java.util.UUID;
 public interface CandidateReadinessRepository extends JpaRepository<Candidate, UUID> {
 
     @Query(value = """
+        SELECT COUNT(*)
+        FROM cv_analyses ca
+        JOIN cvs c ON ca.cv_id = c.id
+        WHERE c.candidate_id = :candidateId
+        """, nativeQuery = true)
+    long countCvAnalysesByCandidate(@Param("candidateId") UUID candidateId);
+
+    @Query(value = """
+        SELECT ca.score
+        FROM cv_analyses ca
+        JOIN cvs c ON ca.cv_id = c.id
+        WHERE c.candidate_id = :candidateId
+        ORDER BY ca.analyzed_at DESC
+        LIMIT 1
+        """, nativeQuery = true)
+    Float findLatestCvScoreAll(@Param("candidateId") UUID candidateId);
+
+    @Query(value = """
+        SELECT ca.missing_skills
+        FROM cv_analyses ca
+        JOIN cvs c ON ca.cv_id = c.id
+        WHERE c.candidate_id = :candidateId
+        ORDER BY ca.analyzed_at DESC
+        LIMIT 1
+        """, nativeQuery = true)
+    String findLatestCvMissingSkillsByCandidate(@Param("candidateId") UUID candidateId);
+
+    @Query(value = """
         SELECT ca.score 
         FROM cv_analyses ca
         JOIN cvs c ON ca.cv_id = c.id
@@ -28,6 +56,78 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
     Float findLatestCvScoreByPosition(@Param("candidateId") UUID candidateId,
                                       @Param("positionName") String positionName,
                                       @Param("positionPattern") String positionPattern);
+
+    @Query(value = """
+        SELECT ir.overall_score
+        FROM interview_reports ir
+        JOIN interview_sessions ises ON ir.session_id = ises.id
+        WHERE ises.candidate_id = :candidateId
+          AND ises.status = 'COMPLETED'
+          AND ir.overall_score IS NOT NULL
+          AND ir.overall_score > 0
+          AND EXISTS (
+            SELECT 1 FROM interview_questions iq
+            JOIN interview_answers ia ON ia.question_id = iq.id
+            WHERE iq.session_id = ises.id
+          )
+          AND ises.position IS NOT NULL
+          AND (
+            REPLACE(UPPER(TRIM(ises.position)), ' ', '_') = :positionName
+            OR REPLACE(UPPER(TRIM(ises.position)), '_', ' ') = REPLACE(:positionName, '_', ' ')
+            OR (:positionPattern IS NOT NULL AND ises.position ILIKE :positionPattern)
+          )
+        ORDER BY ir.evaluated_at ASC
+        """, nativeQuery = true)
+    java.util.List<Double> findChronologicalInterviewScoresByPosition(@Param("candidateId") UUID candidateId,
+                                                                      @Param("positionName") String positionName,
+                                                                      @Param("positionPattern") String positionPattern);
+
+    @Query(value = """
+        SELECT ir.overall_score
+        FROM interview_reports ir
+        JOIN interview_sessions ises ON ir.session_id = ises.id
+        WHERE ises.candidate_id = :candidateId
+          AND ises.status = 'COMPLETED'
+          AND ir.overall_score IS NOT NULL
+          AND ir.overall_score > 0
+          AND EXISTS (
+            SELECT 1 FROM interview_questions iq
+            JOIN interview_answers ia ON ia.question_id = iq.id
+            WHERE iq.session_id = ises.id
+          )
+        ORDER BY ir.evaluated_at ASC
+        """, nativeQuery = true)
+    java.util.List<Double> findChronologicalInterviewScoresAll(@Param("candidateId") UUID candidateId);
+
+    @Query(value = """
+        SELECT AVG(ir.overall_score)
+        FROM interview_reports ir
+        JOIN interview_sessions ises ON ir.session_id = ises.id
+        WHERE ises.candidate_id = :candidateId
+          AND ises.status = 'COMPLETED'
+          AND ir.overall_score IS NOT NULL
+          AND ir.overall_score > 0
+          AND ises.position IS NOT NULL
+          AND (
+            REPLACE(UPPER(TRIM(ises.position)), ' ', '_') = :positionName
+            OR REPLACE(UPPER(TRIM(ises.position)), '_', ' ') = REPLACE(:positionName, '_', ' ')
+            OR (:positionPattern IS NOT NULL AND ises.position ILIKE :positionPattern)
+          )
+        """, nativeQuery = true)
+    Double findAverageInterviewScoreByPosition(@Param("candidateId") UUID candidateId,
+                                                 @Param("positionName") String positionName,
+                                                 @Param("positionPattern") String positionPattern);
+
+    @Query(value = """
+        SELECT AVG(ir.overall_score)
+        FROM interview_reports ir
+        JOIN interview_sessions ises ON ir.session_id = ises.id
+        WHERE ises.candidate_id = :candidateId
+          AND ises.status = 'COMPLETED'
+          AND ir.overall_score IS NOT NULL
+          AND ir.overall_score > 0
+        """, nativeQuery = true)
+    Double findAverageInterviewScoreAll(@Param("candidateId") UUID candidateId);
 
     @Query(value = """
         SELECT ir.overall_score

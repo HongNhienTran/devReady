@@ -26,10 +26,17 @@ public class AdminQuestionBankRequest {
 
     private String targetPositions;
 
+    /** Cấp bậc mục tiêu: INTERN | FRESHER */
     private String targetLevel;
+
+    /** Độ khó: BASIC | INTERMEDIATE | ADVANCED */
+    private String difficultyLevel;
 
     private String questionType;
 
     private String source;
+
+    /** Số dòng trong file Excel (chỉ dùng khi Import hàng loạt để báo lỗi theo dòng). */
+    private Integer rowNumber;
 }
 

@@ -1,5 +1,6 @@
 package com.devready.admin.service.impl;
 
+import com.devready.admin.cache.AdminRedisCacheHelper;
 import com.devready.admin.dto.response.AdminDashboardStatsResponse;
 import com.devready.admin.service.AdminDashboardService;
 import com.devready.auth.entity.User;
@@ -44,10 +45,25 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     private final QuizQuestionRepository quizQuestionRepository;
     private final FlashcardSetRepository flashcardSetRepository;
     private final FlashcardRepository flashcardRepository;
+    private final AdminRedisCacheHelper cacheHelper;
+
+    private static final String DASHBOARD_STATS_CACHE_KEY = "admin:dashboard:stats";
 
     @Override
     @Transactional(readOnly = true)
     public AdminDashboardStatsResponse getDashboardStats() {
+        if (cacheHelper == null) {
+            return computeDashboardStats();
+        }
+        return cacheHelper.getOrCompute(
+                DASHBOARD_STATS_CACHE_KEY,
+                Duration.ofMinutes(2),
+                AdminDashboardStatsResponse.class,
+                this::computeDashboardStats
+        );
+    }
+
+    private AdminDashboardStatsResponse computeDashboardStats() {
         // 1. Overview KPIs
         long totalUsers = userRepository.count();
         long totalCandidates = userRepository.countByRole(Role.CANDIDATE);
@@ -568,6 +584,9 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         }
 
         interviewSessionRepository.saveAll(toCancel);
+        if (cacheHelper != null) {
+            cacheHelper.evict(DASHBOARD_STATS_CACHE_KEY);
+        }
         log.info(">>> [AdminDashboard] Đã dọn dẹp và hủy {} phiên phỏng vấn bị kẹt/treo (zombie).", toCancel.size());
         return toCancel.size();
     }

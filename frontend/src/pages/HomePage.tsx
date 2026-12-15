@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { TargetGoalBanner } from '@/components/shared/TargetGoalBanner';
 import { CandidateOverviewSection } from '@/components/dashboard/CandidateOverviewSection';
+import { DashboardReadinessCard } from '@/components/dashboard/DashboardReadinessCard';
 import { ModeSelectorSection } from '@/components/shared/ModeSelectorSection';
 import { useAuthStore } from '@/store/authStore';
 import { candidateService, CandidateProfile } from '@/services/candidateService';
@@ -78,9 +79,14 @@ export const HomePage: React.FC = () => {
             <TargetGoalBanner onGoalChange={() => navigate('/interview')} />
           </section>
 
-          {/* 2. Candidate Overview Section (Thống kê hoạt động, Streak, Phỏng vấn gần đây, Thử thách) */}
+          {/* 2. Candidate Overview Section (Thống kê hoạt động, Phỏng vấn gần đây, Thử thách) */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6">
             <CandidateOverviewSection profile={profile} />
+          </section>
+
+          {/* 3. Trợ lý Lộ trình Hôm nay & Mức độ sẵn sàng ứng tuyển */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6">
+            <DashboardReadinessCard />
           </section>
         </>
       ) : (

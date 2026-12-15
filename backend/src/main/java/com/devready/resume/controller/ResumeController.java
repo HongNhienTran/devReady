@@ -4,10 +4,12 @@ import com.devready.ai.cv.dto.CvStructuredContentDto;
 import com.devready.common.response.ApiResponse;
 import com.devready.common.security.SecurityUtils;
 import com.devready.resume.dto.request.EvaluateCvRequest;
+import com.devready.resume.dto.request.OptimizeBulletRequest;
 import com.devready.resume.dto.request.ReEvaluateCvRequest;
 import com.devready.resume.dto.response.CvAnalysisResponse;
 import com.devready.resume.dto.response.CvDataResponse;
 import com.devready.resume.dto.response.CvResponse;
+import com.devready.resume.dto.response.OptimizeBulletResponse;
 import com.devready.resume.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -133,5 +135,13 @@ public class ResumeController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         CvAnalysisResponse response = resumeService.reEvaluateStructuredCv(currentUserId, cvId, request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Chấm điểm lại CV thành công"));
+    }
+
+    @PostMapping("/optimize-bullet")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Dùng AI tối ưu câu mô tả kinh nghiệm/dự án theo chuẩn ATS và JD")
+    public ResponseEntity<ApiResponse<OptimizeBulletResponse>> optimizeBullet(
+            @Valid @RequestBody OptimizeBulletRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(resumeService.optimizeBullet(request)));
     }
 }

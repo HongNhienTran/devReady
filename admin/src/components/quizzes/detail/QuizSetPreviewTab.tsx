@@ -5,11 +5,11 @@ import {
   HelpCircle,
   CheckCircle2,
   Clock,
-  Code2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { QuizQuestionDetailItem } from '@/types';
 import { parseCodeSnippet } from '@/utils/codeSnippetUtils';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 
 interface QuizSetPreviewTabProps {
   title?: string;
@@ -110,7 +110,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
         <div className="lg:col-span-8 xl:col-span-9 p-2 sm:p-4 rounded-3xl bg-white border-2 border-blue-200 shadow-sm space-y-6">
           {/* Question Header */}
           <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-black">
+            <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-extrabold">
               Câu {currentIndex + 1}
             </span>
             <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
@@ -125,17 +125,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
             </h4>
 
             {currentSnippet.code && (
-              <div className="rounded-2xl bg-slate-900 overflow-hidden border border-slate-800">
-                <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/80 border-b border-slate-800">
-                  <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Code2 className="w-3 h-3 text-blue-400" />
-                    {currentSnippet.lang}
-                  </span>
-                </div>
-                <pre className="p-4 text-emerald-300 font-mono text-xs overflow-x-auto leading-relaxed">
-                  <code>{currentSnippet.code}</code>
-                </pre>
-              </div>
+              <CodeBlock code={currentSnippet.code} language={currentSnippet.lang} highlight />
             )}
           </div>
 
@@ -163,7 +153,7 @@ export const QuizSetPreviewTab: React.FC<QuizSetPreviewTabProps> = ({
                   className={`p-3.5 rounded-2xl border text-xs font-medium flex items-center justify-between transition-all cursor-pointer ${cardStyle}`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-6 h-6  text-slate-700 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6  text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">
                       {optionLabels[optIdx]}
                     </span>
                     <span>{opt.content || `Phương án ${optionLabels[optIdx]}`}</span>

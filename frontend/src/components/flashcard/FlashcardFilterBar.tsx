@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Search, ArrowUpDown, X, RotateCcw, Plus, Check, Filter } from 'lucide-react';
 import { POSITION_SELECT_OPTIONS } from '@/utils/positionUtils';
 
@@ -72,6 +72,12 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   onReset,
 }) => {
   const activeLevelOptions = levelOptions || DEFAULT_LEVEL_OPTIONS;
+  const idPrefix = useId();
+  const searchInputId = `${idPrefix}-search`;
+  const sortSelectId = `${idPrefix}-sort`;
+  const careerSelectId = `${idPrefix}-career`;
+  const levelLabelId = `${idPrefix}-level`;
+  const techLabelId = `${idPrefix}-tech`;
 
   // Chỉ hiển thị các kỹ năng công nghệ (topic) thực sự tồn tại trong Database của phân hệ hiện tại
   // Giữ nguyên tên topic gốc trong DB (ví dụ HTML&CSS, React, JavaScript) để khi lọc khớp 100% với dữ liệu
@@ -116,20 +122,28 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   };
 
   const handleResetAll = () => {
+    // Nếu trang cha cung cấp onReset thì để trang cha reset toàn bộ state (kể cả về trang 1) trong một lần,
+    // tránh gọi trùng lặp các setter dẫn tới nhiều lần fetch.
+    if (onReset) {
+      onReset();
+      return;
+    }
     onSearchChange?.('');
     onTechsChange([]);
     onCareersChange([]);
     onLevelChange?.('');
-    onReset?.();
+    if (onSortChange && sortOptions.length > 0) {
+      onSortChange(sortOptions[0].value);
+    }
   };
 
   if (layout === 'vertical') {
     return (
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
         {/* Header Bộ lọc */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+            <Filter className="w-4 h-4 text-brand-600 dark:text-brand-400" aria-hidden="true" />
             <h3 className="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
               Bộ Lọc Tìm Kiếm
             </h3>
@@ -138,9 +152,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
             <button
               type="button"
               onClick={handleResetAll}
-              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
+              className="-my-2 inline-flex min-h-[44px] items-center gap-1 px-1 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Đặt lại</span>
             </button>
           )}
@@ -148,26 +162,28 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
 
         {/* 1. Ô Tìm kiếm */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <label htmlFor={searchInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Từ khoá tìm kiếm
           </label>
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
-              type="text"
+              id={searchInputId}
+              type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange?.(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-2xs placeholder-slate-400"
+              className="w-full h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange?.('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
+                className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 title="Xoá từ khoá"
+                aria-label="Xoá từ khoá"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -176,14 +192,15 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         {/* 2. Dropdown Sắp xếp */}
         {sortOptions.length > 0 && onSortChange && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <label htmlFor={sortSelectId} className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Sắp xếp theo
             </label>
             <div className="relative">
               <select
+                id={sortSelectId}
                 value={sortBy}
                 onChange={(e) => onSortChange(e.target.value)}
-                className="w-full h-10 px-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-2xs"
+                className="w-full h-11 px-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
               >
                 {sortOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -197,16 +214,17 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
 
         {/* 3. Vị trí chuyên môn */}
         <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <label htmlFor={careerSelectId} className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Vị trí chuyên môn
           </label>
           <select
+            id={careerSelectId}
             value={selectedCareers[0] || ''}
             onChange={(e) => {
               const val = e.target.value;
               onCareersChange(val ? [val] : []);
             }}
-            className="w-full h-10 px-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-2xs"
+            className="w-full h-11 px-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
           >
             <option value="">-- Tất cả vị trí chuyên môn --</option>
             {availableCareers.map((opt) => (
@@ -220,10 +238,10 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         {/* 4. Mức độ thẻ / câu hỏi */}
         {onLevelChange && (
           <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span id={levelLabelId} className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {levelLabel}
-            </label>
-            <div className="flex flex-wrap gap-1.5">
+            </span>
+            <div role="group" aria-labelledby={levelLabelId} className="flex flex-wrap gap-1.5">
               {activeLevelOptions.map((opt) => {
                 const isSelected = (level || '') === opt.value;
                 return (
@@ -231,9 +249,10 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                     key={opt.value}
                     type="button"
                     onClick={() => onLevelChange(opt.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition border cursor-pointer ${
+                    aria-pressed={isSelected}
+                    className={`min-h-[44px] lg:min-h-[32px] px-3 py-1.5 rounded-xl text-xs font-medium transition border cursor-pointer ${
                       isSelected
-                        ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-bold shadow-2xs'
+                        ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-bold shadow-sm'
                         : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
                     }`}
                   >
@@ -248,14 +267,14 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         {/* 5. Kỹ năng công nghệ */}
         <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center justify-between">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span id={techLabelId} className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Kỹ năng công nghệ
-            </label>
+            </span>
             {selectedTechs.length > 0 && (
               <button
                 type="button"
                 onClick={() => onTechsChange([])}
-                className="text-[11px] text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
+                className="-my-2 inline-flex min-h-[44px] items-center px-1 text-[11px] text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
               >
                 Bỏ chọn ({selectedTechs.length})
               </button>
@@ -266,7 +285,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               Chưa có tag công nghệ.
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto pr-1">
+            <div role="group" aria-labelledby={techLabelId} className="flex flex-wrap items-center gap-1.5 lg:max-h-48 lg:overflow-y-auto lg:pr-1">
               {availableTechs.map((tech) => {
                 const isSelected = selectedTechs.some((t) => t.toLowerCase() === tech.toLowerCase());
                 return (
@@ -274,16 +293,17 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                     key={tech}
                     type="button"
                     onClick={() => toggleTech(tech)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer border ${
+                    aria-pressed={isSelected}
+                    className={`inline-flex min-h-[44px] lg:min-h-[28px] items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer border ${
                       isSelected
-                        ? 'bg-brand-600 text-white border-brand-600 font-semibold shadow-2xs'
+                        ? 'bg-brand-600 text-white border-brand-600 font-semibold shadow-sm'
                         : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400'
                     }`}
                   >
                     {isSelected ? (
-                      <Check className="w-3 h-3" />
+                      <Check className="w-3 h-3" aria-hidden="true" />
                     ) : (
-                      <Plus className="w-3 h-3 text-slate-400" />
+                      <Plus className="w-3 h-3 text-slate-400" aria-hidden="true" />
                     )}
                     <span>{tech}</span>
                   </button>
@@ -302,22 +322,25 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         {/* Ô Tìm kiếm */}
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
-            type="text"
+            id={searchInputId}
+            type="search"
+            aria-label="Từ khoá tìm kiếm"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder={searchPlaceholder}
-            className="w-full h-11 pl-10 pr-9 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
+            className="w-full h-11 pl-10 pr-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange?.('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
+              className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               title="Xoá từ khoá"
+              aria-label="Xoá từ khoá"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -325,11 +348,13 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         {/* Dropdown Sắp xếp */}
         {sortOptions.length > 0 && onSortChange && (
           <div className="flex items-center gap-2 shrink-0">
-            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+            <label htmlFor={sortSelectId} className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1">
+              <ArrowUpDown className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" aria-hidden="true" />
               <span>Sắp xếp:</span>
             </label>
             <select
+              id={sortSelectId}
+              aria-label="Sắp xếp theo"
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value)}
               className="h-11 px-3.5 pr-8 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition cursor-pointer shadow-sm"
@@ -351,7 +376,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
             className="h-11 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition cursor-pointer shrink-0 shadow-sm"
             title="Xoá tất cả bộ lọc và từ khoá"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-brand-600" />
+            <RotateCcw className="w-3.5 h-3.5 text-brand-600" aria-hidden="true" />
             <span>Đặt lại</span>
           </button>
         )}
@@ -361,11 +386,12 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-slate-200 dark:border-slate-800">
         {/* Vị trí chuyên môn */}
         <div className="md:col-span-6 space-y-2">
-          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <label htmlFor={careerSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Vị trí chuyên môn
           </label>
           <div className="relative">
             <select
+              id={careerSelectId}
               value={selectedCareers[0] || ''}
               onChange={(e) => {
                 const val = e.target.value;
@@ -386,16 +412,16 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         {/* Mức độ thẻ */}
         {onLevelChange && (
           <div className="md:col-span-6 space-y-2 md:pl-8 lg:pl-14">
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <span id={levelLabelId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
               {levelLabel}
-            </label>
-            <div className="flex items-center flex-wrap gap-2 pt-0.5">
+            </span>
+            <div role="radiogroup" aria-labelledby={levelLabelId} className="flex items-center flex-wrap gap-2 pt-0.5">
               {activeLevelOptions.map((opt) => {
                 const isSelected = (level || '') === opt.value;
                 return (
                   <label
                     key={opt.value}
-                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer transition-all duration-200 border ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer transition-all duration-200 border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
                       isSelected
                         ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-500 text-brand-700 dark:text-brand-300 font-semibold shadow-sm'
                         : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
@@ -403,7 +429,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                   >
                     <input
                       type="radio"
-                      name="filter_flashcard_level"
+                      name={`${idPrefix}-level-radio`}
                       value={opt.value}
                       checked={isSelected}
                       onChange={() => onLevelChange(opt.value)}
@@ -430,14 +456,14 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
       {/* 3. Hàng dưới: Kỹ năng công nghệ */}
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between">
-          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <span id={techLabelId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
             Kỹ năng công nghệ
-          </label>
+          </span>
           {selectedTechs.length > 0 && (
             <button
               type="button"
               onClick={() => onTechsChange([])}
-              className="text-xs text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
+              className="-my-2 inline-flex min-h-[44px] items-center px-1 text-xs text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
             >
               Bỏ chọn tất cả ({selectedTechs.length})
             </button>
@@ -449,7 +475,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
             Hiện chưa có thẻ công nghệ nào trong cơ sở dữ liệu.
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <div role="group" aria-labelledby={techLabelId} className="flex flex-wrap items-center gap-2 pt-0.5">
             {availableTechs.map((tech) => {
               const isSelected = selectedTechs.some((t) => t.toLowerCase() === tech.toLowerCase());
               return (
@@ -457,16 +483,17 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                   key={tech}
                   type="button"
                   onClick={() => toggleTech(tech)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                  aria-pressed={isSelected}
+                  className={`inline-flex min-h-[44px] lg:min-h-[32px] items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                     isSelected
-                      ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
                       : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:bg-slate-50 dark:hover:bg-slate-700/60'
                   }`}
                 >
                   {isSelected ? (
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
-                    <Plus className="w-3.5 h-3.5 text-slate-400" />
+                    <Plus className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                   )}
                   <span>{tech}</span>
                 </button>

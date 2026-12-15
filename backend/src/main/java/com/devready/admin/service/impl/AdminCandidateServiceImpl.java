@@ -85,12 +85,31 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
         };
 
         Page<User> userPage = userRepository.findAll(spec, pageable);
+        List<User> users = userPage.getContent();
+        if (users.isEmpty()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, userPage.getTotalElements());
+        }
 
-        List<AdminCandidateResponse> candidateResponses = userPage.getContent().stream()
+        Set<UUID> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
+
+        Map<UUID, Candidate> candidateMap = candidateRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(Candidate::getId, c -> c));
+
+        Map<UUID, Integer> interviewCountMap = new HashMap<>();
+        for (Object[] row : interviewSessionRepository.countByCandidateIds(userIds)) {
+            interviewCountMap.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+
+        Map<UUID, Integer> cvCountMap = new HashMap<>();
+        for (Object[] row : cvRepository.countByCandidateIds(userIds)) {
+            cvCountMap.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+
+        List<AdminCandidateResponse> candidateResponses = users.stream()
                 .map(u -> {
-                    Candidate c = candidateRepository.findById(u.getId()).orElse(null);
-                    long interviewsCount = interviewSessionRepository.countByCandidateId(u.getId());
-                    long cvsCount = cvRepository.countByCandidateId(u.getId());
+                    Candidate c = candidateMap.get(u.getId());
+                    int interviewsCount = interviewCountMap.getOrDefault(u.getId(), 0);
+                    int cvsCount = cvCountMap.getOrDefault(u.getId(), 0);
 
                     return AdminCandidateResponse.builder()
                             .id(u.getId())
@@ -100,8 +119,8 @@ public class AdminCandidateServiceImpl implements AdminCandidateService {
                             .avatar(c != null ? c.getAvatar() : null)
                             .status(u.getStatus().name())
                             .positionGoal(c != null && c.getPositionGoal() != null ? c.getPositionGoal().name() : null)
-                            .totalInterviews((int) interviewsCount)
-                            .totalCvEvaluations((int) cvsCount)
+                            .totalInterviews(interviewsCount)
+                            .totalCvEvaluations(cvsCount)
                             .createdAt(u.getCreatedAt())
                             .reengagementSentAt(c != null ? c.getReengagementSentAt() : null)
                             .build();

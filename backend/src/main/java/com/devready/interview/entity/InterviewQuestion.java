@@ -1,5 +1,6 @@
 package com.devready.interview.entity;
 
+import com.devready.common.enums.DifficultyLevel;
 import com.devready.interview.enums.QuestionType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -62,6 +63,14 @@ public class InterviewQuestion {
 
     @Column(name = "sample_answer", columnDefinition = "TEXT")
     private String sampleAnswer;
+
+    /**
+     * Độ khó thực tế của câu hỏi (nguồn dữ liệu chính cho nâng/hạ độ khó thích ứng).
+     * Không suy ra độ khó từ hậu tố trong category.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "difficulty_level", length = 20)
+    private DifficultyLevel difficultyLevel;
 
     @Column(name = "module", length = 50)
     private String module;

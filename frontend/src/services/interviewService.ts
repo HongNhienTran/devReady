@@ -8,6 +8,7 @@ import {
   StartInterviewRequest,
   SubmitAnswerRequest,
   FinishInterviewRequest,
+  StarRewriteData,
   SampleJd,
 } from '@/types';
 
@@ -26,6 +27,14 @@ export const interviewService = {
    */
   startInterview: async (payload: StartInterviewRequest): Promise<InterviewSession> => {
     const res: any = await apiClient.post('/interviews/start', payload, { timeout: 180000 });
+    return res?.data ?? res;
+  },
+
+  /**
+   * Phỏng vấn lại một phiên cũ với đúng bộ câu hỏi; kết quả lưu thành phiên mới
+   */
+  replayInterviewSession: async (sessionId: string): Promise<InterviewSession> => {
+    const res: any = await apiClient.post(`/interviews/${sessionId}/replay`);
     return res?.data ?? res;
   },
 
@@ -59,6 +68,13 @@ export const interviewService = {
   finishInterview: async (sessionId: string, payload?: FinishInterviewRequest): Promise<InterviewReport> => {
     const res: any = await apiClient.post(`/interviews/${sessionId}/finish`, payload || {}, { timeout: 180000 });
     return res?.data ?? res;
+  },
+
+  /**
+   * Hủy phiên phỏng vấn đang dở: không lưu điểm, không tạo báo cáo
+   */
+  cancelInterview: async (sessionId: string): Promise<void> => {
+    await apiClient.post(`/interviews/${sessionId}/cancel`);
   },
 
   /**
@@ -164,5 +180,40 @@ export const interviewService = {
       { responseType: 'blob', timeout: 30000 }
     );
     return res as unknown as Blob;
+  },
+
+  generateQuestionHint: async (
+    sessionId: string,
+    questionId: string
+  ): Promise<{ keyPoints: string[]; approachTip: string }> => {
+    const res: any = await apiClient.post(
+      `/interviews/${sessionId}/questions/${questionId}/hint`,
+      {},
+      { timeout: 30000 }
+    );
+    return res?.data ?? res;
+  },
+
+  rewriteAnswerWithStar: async (
+    sessionId: string,
+    questionId: string
+  ): Promise<StarRewriteData> => {
+    const res: any = await apiClient.post(
+      `/interviews/${sessionId}/questions/${questionId}/rewrite-star`,
+      {},
+      { timeout: 45000 }
+    );
+    return res?.data ?? res;
+  },
+
+  getQuickDrillConfig: async (): Promise<{
+    position: string;
+    level: string;
+    cvId?: string | null;
+    focusAreas: string[];
+    synthesizedJd: string;
+  }> => {
+    const res: any = await apiClient.get('/interviews/quick-drill/config');
+    return res?.data ?? res;
   },
 };

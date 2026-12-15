@@ -265,11 +265,10 @@ export const ResumeRadarChart: React.FC<ResumeRadarChartProps> = ({
                 x={pos.x}
                 y={pos.y + pos.dy}
                 textAnchor={pos.textAnchor}
-                className={`${size <= 180 ? 'text-[10px]' : 'text-xs'} font-semibold transition-colors duration-200 ${
-                  isHovered
+                className={`${size <= 180 ? 'text-[10px]' : 'text-xs'} font-semibold transition-colors duration-200 ${isHovered
                     ? 'fill-slate-900 dark:fill-white font-bold'
                     : 'fill-slate-600 dark:fill-slate-300'
-                }`}
+                  }`}
               >
                 {pos.label}
               </text>

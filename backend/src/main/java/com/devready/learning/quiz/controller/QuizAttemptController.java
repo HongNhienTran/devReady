@@ -8,6 +8,7 @@ import com.devready.learning.quiz.dto.request.SubmitQuizRequest;
 import com.devready.learning.quiz.dto.response.QuizAttemptHistoryResponse;
 import com.devready.learning.quiz.dto.response.QuizAttemptResponse;
 import com.devready.learning.quiz.dto.response.QuizResultResponse;
+import com.devready.learning.quiz.dto.response.WrongQuizQuestionResponse;
 import com.devready.learning.quiz.service.QuizAttemptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -79,10 +80,19 @@ public class QuizAttemptController {
 
     @GetMapping("/my-history")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lấy lịch sử làm bài Quiz của ứng viên hiện tại")
-    public ResponseEntity<ApiResponse<List<QuizAttemptHistoryResponse>>> getMyHistory() {
+    @Operation(summary = "Lấy lịch sử làm bài Quiz của ứng viên hiện tại (lọc theo quizId nếu có)")
+    public ResponseEntity<ApiResponse<List<QuizAttemptHistoryResponse>>> getMyHistory(
+            @RequestParam(required = false) Long quizId) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
-        List<QuizAttemptHistoryResponse> response = quizAttemptService.getMyHistory(candidateId);
+        List<QuizAttemptHistoryResponse> response = quizAttemptService.getMyHistory(candidateId, quizId);
         return ResponseEntity.ok(ApiResponse.ok(response, "Lấy lịch sử làm bài Quiz thành công"));
+    }
+
+    @GetMapping("/wrong-questions")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lấy danh sách các câu hỏi Quiz ứng viên từng trả lời sai để ôn tập lại (Wrong Answer Bank)")
+    public ResponseEntity<ApiResponse<List<WrongQuizQuestionResponse>>> getWrongQuestions() {
+        UUID candidateId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(quizAttemptService.getWrongQuestions(candidateId)));
     }
 }

@@ -9,8 +9,6 @@ interface LearningMonitorFilterBarProps {
   onRefresh: () => void;
   searchQuery: string;
   onSearchChange: (val: string) => void;
-  streakFilter: string;
-  onStreakChange: (val: string) => void;
   positionFilter: string;
   onPositionChange: (val: string) => void;
   onExportExcel: () => void;
@@ -22,8 +20,6 @@ export const LearningMonitorFilterBar: React.FC<LearningMonitorFilterBarProps> =
   onRefresh,
   searchQuery,
   onSearchChange,
-  streakFilter,
-  onStreakChange,
   positionFilter,
   onPositionChange,
   onExportExcel,
@@ -33,8 +29,8 @@ export const LearningMonitorFilterBar: React.FC<LearningMonitorFilterBarProps> =
     <Card className="p-3.5 bg-white border-slate-200 shadow-xs">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5">
-            🔥 Đang theo dõi: {totalCandidates} học viên
+          <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+            Đang theo dõi: {totalCandidates} học viên
           </span>
         </div>
 
@@ -72,7 +68,7 @@ export const LearningMonitorFilterBar: React.FC<LearningMonitorFilterBarProps> =
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-6">
+        <div className="md:col-span-8">
           <Input
             placeholder="Tìm kiếm theo tên học viên, email..."
             value={searchQuery}
@@ -82,24 +78,7 @@ export const LearningMonitorFilterBar: React.FC<LearningMonitorFilterBarProps> =
           />
         </div>
 
-        <div className="md:col-span-3">
-          <div className="relative">
-            <select
-              value={streakFilter}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onStreakChange(e.target.value)}
-              aria-label="Lọc theo chuỗi ngày học streak"
-              className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition cursor-pointer"
-            >
-              <option value="ALL">Tất cả chuỗi học (Streak)</option>
-              <option value="STREAK_7">Chuỗi xuất sắc (≥ 7 ngày 🔥)</option>
-              <option value="STREAK_3">Chuỗi đều đặn (≥ 3 ngày 🔥)</option>
-              <option value="STREAK_ACTIVE">Đang có chuỗi (≥ 1 ngày)</option>
-              <option value="STREAK_BROKEN">Đứt chuỗi (0 ngày)</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="md:col-span-3">
+        <div className="md:col-span-4">
           <div className="relative">
             <select
               value={positionFilter}

@@ -1,14 +1,13 @@
 package com.devready.ai.cv;
 
 import com.devready.ai.cv.dto.AtsEvaluationResultDto;
+import com.devready.ai.embedding.SemanticEmbeddingService;
 import com.devready.ai.service.AiService;
-import com.devready.ai.ml.KnnClassifier;
-import com.devready.ai.nlp.CosineSimilarity;
 import com.devready.ai.nlp.PiiSanitizer;
-import com.devready.ai.nlp.TextPreprocessor;
-import com.devready.ai.nlp.TfidfVectorizer;
+import com.devready.common.enums.Position;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
+import com.devready.ai.embedding.VectorEmbeddingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp Hybrid AI (NLP + KNN + TF-IDF + Local LLM / Gemini)
+ * Dịch vụ chấm điểm và phân tích CV chuẩn ATS kết hợp ONNX Vector Embedding (pgvector) + LLM.
  */
 @Slf4j
 @Service
@@ -24,6 +23,8 @@ import java.util.*;
 public class AtsEvaluationService {
 
     private final AiService aiService;
+    private final SemanticEmbeddingService embeddingService;
+    private final VectorEmbeddingRepository vectorRepository;
 
     /**
      * Đánh giá CV toàn diện đối soát với vị trí, cấp bậc và Tech Stack mục tiêu
@@ -49,50 +50,27 @@ public class AtsEvaluationService {
         boolean hasUserJd = (jobDescription != null && !jobDescription.trim().isBlank() && jobDescription.trim().split("\\s+").length >= 10);
         String safeJdText = hasUserJd ? jobDescription.trim() : null;
 
-        // 2. Tiền xử lý văn bản CV qua TextPreprocessor
-        List<String> cvTokens = TextPreprocessor.preprocess(safeCvText);
-
-        // 3. Phân loại vị trí phù hợp nhất bằng thuật toán KNN Classifier dựa trên kỹ năng thực tế trong CV
-        List<KnnClassifier.ClassificationResult> classificationResults = KnnClassifier.classify(cvTokens);
-        String suggestedJob = "Backend Developer";
-        if (!classificationResults.isEmpty()) {
-            suggestedJob = standardizePosition(classificationResults.get(0).getJobTitle());
-        } else if (position != null && !position.isBlank()) {
-            suggestedJob = standardizePosition(position);
-        }
-
-        // 4. So khớp công nghệ (Tech Stack Matcher)
-        List<String> userTechStack = new ArrayList<>();
-        if (techStack != null && !techStack.isBlank()) {
-            userTechStack.addAll(Arrays.stream(techStack.split("[,;+]"))
-                    .map(String::trim)
-                    .filter(s -> !s.isEmpty())
-                    .toList());
-        }
-
-        double cosineScore = 0.0;
-        TechStackMatcher.MatchResult techMatch;
-        if (hasUserJd) {
-            // Có JD cụ thể: Tính Cosine Similarity và đối soát kỹ năng trực tiếp với JD
-            List<String> jdTokens = TextPreprocessor.preprocess(safeJdText);
-            if (!cvTokens.isEmpty() && !jdTokens.isEmpty()) {
-                Map<String, double[]> vectors = TfidfVectorizer.vectorize(cvTokens, jdTokens);
-                double[] cvVector = vectors.get("CV");
-                double[] jdVector = vectors.get("JD");
-                cosineScore = CosineSimilarity.calculate(cvVector, jdVector);
+        // 2. Xác định vị trí tham chiếu từ pgvector (sample_jds) làm fallback nếu LLM không trả hoặc trả ngoài enum Position
+        String pgVectorFallbackPosition = (position != null && !position.isBlank())
+                ? standardizePosition(position)
+                : "Backend Developer";
+        if (embeddingService.isAvailable() && vectorRepository.isPgVectorAvailable()) {
+            String cvVecLiteral = embeddingService.toPgVectorLiteral(embeddingService.embed(safeCvText));
+            Optional<String> matchedPos = vectorRepository.findTopMatchingSampleJdPosition(cvVecLiteral);
+            if (matchedPos.isPresent()) {
+                pgVectorFallbackPosition = standardizePosition(matchedPos.get());
             }
-            techMatch = TechStackMatcher.match(cvTokens, safeJdText, userTechStack);
-        } else {
-            // KHÔNG CÓ JD: Không áp dụng JD mẫu. Trích xuất toàn bộ kỹ năng kỹ thuật thực tế có trong CV
-            Set<String> actualCvSkills = TechStackMatcher.extractTechnologies(safeCvText);
-            techMatch = new TechStackMatcher.MatchResult(actualCvSkills, Collections.emptySet(), 0.0);
-            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD -> Đánh giá chất lượng viết CV tổng thể và gợi ý vị trí phù hợp: {}", suggestedJob);
         }
 
-        // 5. Phân tích cấu trúc CV (CvStructureAnalyzer)
-        CvStructureAnalyzer.StructureAnalysisResult structure = CvStructureAnalyzer.analyze(safeCvText);
+        // 3. Tính độ tương đồng ngữ nghĩa Vector Embedding (ONNX in-process) khi có JD cụ thể
+        double cosineScore = 0.0;
+        if (hasUserJd) {
+            cosineScore = embeddingService.cosineSimilarity(safeCvText, safeJdText);
+        } else {
+            log.info(">>> [AtsEvaluationService] Ứng viên không nhập JD -> Đánh giá chất lượng viết CV tổng thể và gợi ý vị trí phù hợp.");
+        }
 
-        // 6. Kích hoạt AI Gateway (Groq Cloud AI hoặc Ollama Local) để lập luận ngữ cảnh chuyên sâu
+        // 4. Kích hoạt AI Gateway (Groq Cloud AI hoặc Ollama Local) để lập luận ngữ cảnh chuyên sâu
         if (!aiService.isAvailable()) {
             log.error(">>> [AtsEvaluationService] Dịch vụ AI Gateway hiện không khả dụng.");
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Dịch vụ AI Gateway hiện không khả dụng, vui lòng thử lại sau.");
@@ -100,26 +78,33 @@ public class AtsEvaluationService {
 
         // Ẩn danh hóa thông tin PII nhạy cảm trước khi gửi sang LLM
         String sanitizedCvText = PiiSanitizer.sanitize(safeCvText);
-        AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText, hasUserJd, suggestedJob);
-        
+        AtsEvaluationResultDto llmResult = evaluateWithLlm(sanitizedCvText, position, level, techStack, safeJdText, hasUserJd);
+
         if (llmResult == null) {
             log.error(">>> [AtsEvaluationService] Không nhận được phản hồi suy luận từ AI LLM (Groq Cloud AI và Ollama Local đều thất bại).");
-            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, 
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
                     "Không thể kết nối hoặc nhận phản hồi suy luận từ dịch vụ AI (Groq & Ollama). Vui lòng kiểm tra cấu hình GROQ_API_KEY hoặc Ollama.");
         }
 
-        // Ghép nối các chỉ số phân tích máy học & so khớp công nghệ
-        llmResult.setSuggestedJob(suggestedJob);
+        // 5. Chuẩn hóa suggestedJob theo đúng 8 vị trí thuộc enum Position (fallback về pgvector nếu LLM trả rỗng/ngoài danh sách)
+        String resolvedSuggestedJob = resolveEnumPositionOrFallback(llmResult.getSuggestedJob(), pgVectorFallbackPosition);
+        llmResult.setSuggestedJob(resolvedSuggestedJob);
         llmResult.setHasJd(hasUserJd);
 
         if (hasUserJd) {
             llmResult.setCosineScore((float) Math.round(cosineScore * 100.0 * 10.0) / 10.0f);
-            llmResult.setTechMatchPercentage((float) Math.round(techMatch.getMatchPercentage() * 10.0) / 10.0f);
-            if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
-                llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+            List<String> matched = llmResult.getMatchedSkills() != null ? llmResult.getMatchedSkills() : Collections.emptyList();
+            List<String> missing = llmResult.getMissingSkills() != null ? llmResult.getMissingSkills() : Collections.emptyList();
+            int totalSkills = matched.size() + missing.size();
+            float techMatchPct = totalSkills > 0
+                    ? (float) Math.round(((double) matched.size() / totalSkills) * 100.0 * 10.0) / 10.0f
+                    : 0.0f;
+            llmResult.setTechMatchPercentage(techMatchPct);
+            if (llmResult.getMatchedSkills() == null) {
+                llmResult.setMatchedSkills(Collections.emptyList());
             }
-            if (llmResult.getMissingSkills() == null || llmResult.getMissingSkills().isEmpty()) {
-                llmResult.setMissingSkills(new ArrayList<>(techMatch.getMissingSkills()));
+            if (llmResult.getMissingSkills() == null) {
+                llmResult.setMissingSkills(Collections.emptyList());
             }
             // Đảm bảo overallScore tính chuẩn có trọng số kỹ năng theo JD
             float fScore = llmResult.getFormatScore() != null ? llmResult.getFormatScore() : 75.0f;
@@ -133,8 +118,8 @@ public class AtsEvaluationService {
             llmResult.setTechMatchPercentage(null);
             llmResult.setSkillsScore(null);
             llmResult.setMissingSkills(Collections.emptyList());
-            if (llmResult.getMatchedSkills() == null || llmResult.getMatchedSkills().isEmpty()) {
-                llmResult.setMatchedSkills(new ArrayList<>(techMatch.getMatchedSkills()));
+            if (llmResult.getMatchedSkills() == null) {
+                llmResult.setMatchedSkills(Collections.emptyList());
             }
             // Tính overallScore từ 3 trụ cột chất lượng viết CV: Format (25%), Kinh nghiệm/Dự án (45%), Tác động số liệu (30%)
             float fScore = llmResult.getFormatScore() != null ? llmResult.getFormatScore() : 75.0f;
@@ -143,31 +128,11 @@ public class AtsEvaluationService {
             llmResult.setOverallScore((float) Math.round(fScore * 0.25f + eScore * 0.45f + iScore * 0.30f));
         }
 
-        // 5.1 Đảm bảo phân tích Kỹ năng mềm (Soft Skills) luôn đầy đủ và chuẩn xác
-        if (llmResult.getMatchedSoftSkills() == null || llmResult.getMatchedSoftSkills().isEmpty()) {
-            llmResult.setMatchedSoftSkills(new ArrayList<>(structure.getFoundSoftSkills()));
+        // 5.1 Đảm bảo danh sách Kỹ năng mềm (Soft Skills) không null
+        if (llmResult.getMatchedSoftSkills() == null) {
+            llmResult.setMatchedSoftSkills(Collections.emptyList());
         }
-        if (hasUserJd) {
-            if (llmResult.getMissingSoftSkills() == null || llmResult.getMissingSoftSkills().isEmpty()) {
-                List<String> defaultSoftRequirements = Arrays.asList(
-                        "Làm việc nhóm (Teamwork)",
-                        "Giao tiếp (Communication)",
-                        "Giải quyết vấn đề (Problem Solving)",
-                        "Quản lý thời gian (Time Management)",
-                        "Khả năng tự học (Self-learning)"
-                );
-                List<String> missingSoft = new ArrayList<>();
-                List<String> currentMatchedSoft = llmResult.getMatchedSoftSkills() != null ? llmResult.getMatchedSoftSkills() : Collections.emptyList();
-                for (String req : defaultSoftRequirements) {
-                    String firstWord = req.split("\\s+")[0].toLowerCase();
-                    boolean exists = currentMatchedSoft.stream().anyMatch(m -> m.toLowerCase().contains(firstWord));
-                    if (!exists) {
-                        missingSoft.add(req);
-                    }
-                }
-                llmResult.setMissingSoftSkills(missingSoft);
-            }
-        } else {
+        if (!hasUserJd || llmResult.getMissingSoftSkills() == null) {
             llmResult.setMissingSoftSkills(Collections.emptyList());
         }
 
@@ -309,39 +274,90 @@ public class AtsEvaluationService {
     }
 
     public static String standardizePosition(String title) {
-        if (title == null || title.isBlank() || title.equalsIgnoreCase("Chưa xác định")) {
-            return "Backend Developer";
-        }
-        String upper = title.trim().toUpperCase().replace("_", " ");
-
-        if (upper.contains("FULLSTACK") || upper.contains("FULL STACK")) {
-            return "Fullstack Developer";
-        }
-        if (upper.contains("FRONTEND") || upper.contains("FRONT END") || upper.contains("UI UX")) {
-            return "Frontend Developer";
-        }
-        if (upper.contains("MOBILE") || upper.contains("ANDROID") || upper.contains("IOS") || upper.contains("FLUTTER")) {
-            return "Mobile Developer";
-        }
-        if (upper.contains("DEVOPS") || upper.contains("CLOUD") || upper.contains("SRE")) {
-            return "DevOps Engineer";
-        }
-        if (upper.contains("DATA") || upper.contains("BIG DATA") || upper.contains("ANALYST")) {
-            return "Data Engineer";
-        }
-        if (upper.contains("AI") || upper.contains("MACHINE LEARNING") || upper.contains("DEEP LEARNING") || upper.contains("NLP")) {
-            return "AI Engineer";
-        }
-        if (upper.contains("QA") || upper.contains("QC") || upper.contains("TEST")) {
-            return "QA Automation";
-        }
-        if (upper.contains("BACKEND") || upper.contains("BACK END") || upper.contains("JAVA") || upper.contains("NODE") || upper.contains("SPRING") || upper.contains("GOLANG") || upper.contains(".NET")) {
-            return "Backend Developer";
-        }
-        return title;
+        String mapped = mapToEnumPosition(title);
+        return mapped != null ? mapped : (title != null && !title.isBlank() ? title : "Backend Developer");
     }
 
-    private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription, boolean hasUserJd, String suggestedJob) {
+    /**
+     * Chuẩn hóa vị trí gợi ý từ LLM về đúng 1 trong 8 giá trị của enum Position;
+     * nếu không khớp giá trị nào trong enum thì fallback sang kết quả từ pgvector.
+     */
+    public static String resolveEnumPositionOrFallback(String llmSuggestedJob, String pgVectorFallback) {
+        String mapped = mapToEnumPosition(llmSuggestedJob);
+        if (mapped != null) {
+            return mapped;
+        }
+        String fallbackMapped = mapToEnumPosition(pgVectorFallback);
+        return fallbackMapped != null ? fallbackMapped : "Backend Developer";
+    }
+
+    private static String mapToEnumPosition(String title) {
+        if (title == null || title.isBlank() || title.equalsIgnoreCase("Chưa xác định")) {
+            return null;
+        }
+        String upper = title.trim().toUpperCase().replace("_", " ");
+        for (Position pos : Position.values()) {
+            if (pos.name().replace("_", " ").equals(upper)) {
+                return formatEnumPosition(pos);
+            }
+        }
+
+        if (upper.contains("FULLSTACK") || upper.contains("FULL STACK")) {
+            return formatEnumPosition(Position.FULLSTACK_DEVELOPER);
+        }
+        if (upper.contains("FRONTEND") || upper.contains("FRONT END") || upper.contains("UI UX")) {
+            return formatEnumPosition(Position.FRONTEND_DEVELOPER);
+        }
+        if (upper.contains("MOBILE") || upper.contains("ANDROID") || upper.contains("IOS") || upper.contains("FLUTTER")) {
+            return formatEnumPosition(Position.MOBILE_DEVELOPER);
+        }
+        if (upper.contains("DEVOPS") || upper.contains("CLOUD") || upper.contains("SRE")) {
+            return formatEnumPosition(Position.DEVOPS_ENGINEER);
+        }
+        if (upper.contains("DATA") || upper.contains("BIG DATA") || upper.contains("ANALYST")) {
+            return formatEnumPosition(Position.DATA_ENGINEER);
+        }
+        if (upper.contains("AI") || upper.contains("MACHINE LEARNING") || upper.contains("DEEP LEARNING") || upper.contains("NLP")) {
+            return formatEnumPosition(Position.AI_ENGINEER);
+        }
+        if (upper.contains("QA") || upper.contains("QC") || upper.contains("TEST")) {
+            return formatEnumPosition(Position.QA_AUTOMATION);
+        }
+        if (upper.contains("BACKEND") || upper.contains("BACK END") || upper.contains("JAVA") || upper.contains("NODE") || upper.contains("SPRING") || upper.contains("GOLANG") || upper.contains(".NET")) {
+            return formatEnumPosition(Position.BACKEND_DEVELOPER);
+        }
+        return null;
+    }
+
+    private static String formatEnumPosition(Position pos) {
+        return switch (pos) {
+            case BACKEND_DEVELOPER -> "Backend Developer";
+            case FRONTEND_DEVELOPER -> "Frontend Developer";
+            case FULLSTACK_DEVELOPER -> "Fullstack Developer";
+            case MOBILE_DEVELOPER -> "Mobile Developer";
+            case DEVOPS_ENGINEER -> "DevOps Engineer";
+            case DATA_ENGINEER -> "Data Engineer";
+            case AI_ENGINEER -> "AI Engineer";
+            case QA_AUTOMATION -> "QA Automation";
+        };
+    }
+
+    /**
+     * Quy tắc ngôn ngữ đầu ra: kết quả thẩm định luôn bằng tiếng Việt, kể cả khi CV viết bằng tiếng Anh.
+     * Nếu thiếu quy tắc này, LLM có xu hướng trả lời theo ngôn ngữ của CV.
+     */
+    private static final String OUTPUT_LANGUAGE_RULE = """
+
+                QUY TẮC NGÔN NGỮ ĐẦU RA (BẮT BUỘC, ƯU TIÊN CAO NHẤT):
+                - TOÀN BỘ nội dung nhận xét PHẢI viết bằng TIẾNG VIỆT có dấu, KỂ CẢ KHI CV được viết bằng tiếng Anh.
+                  Áp dụng cho: strengths, weaknesses, suggestions, matchedSoftSkills, missingSoftSkills và phần "Feedback" trong bulletPointRewrites.
+                - Giữ nguyên tên công nghệ/thuật ngữ kỹ thuật bằng tiếng Anh (Java, Spring Boot, REST API, CI/CD, Docker...) trong matchedSkills, missingSkills và trong câu nhận xét.
+                - Trong bulletPointRewrites: phần "Before" trích NGUYÊN VĂN câu gốc trong CV; phần "After (Google XYZ)" viết cùng ngôn ngữ với CV
+                  (CV tiếng Anh thì câu viết lại bằng tiếng Anh để ứng viên dán thẳng vào CV); phần "Location" và "Feedback" viết bằng tiếng Việt.
+                - Giữ nguyên các khóa JSON và các giá trị enum matchLevel (HIGH/MEDIUM/LOW), cũng như các nhãn "Location:", "Before:", "Feedback:", "After (Google XYZ):".
+                """;
+
+    private AtsEvaluationResultDto evaluateWithLlm(String sanitizedText, String position, String level, String techStack, String jobDescription, boolean hasUserJd) {
         boolean isEnglishCv = isEnglishText(sanitizedText);
 
         if (hasUserJd) {
@@ -360,6 +376,7 @@ public class AtsEvaluationService {
                 QUY TẮC BẮT BUỘC:
                 - Tính overallScore = Math.round(formatScore * 0.20 + skillsScore * 0.35 + experienceScore * 0.30 + impactScore * 0.15).
                 - Phân loại matchLevel: 'HIGH' (>= 85), 'MEDIUM' (70-84), 'LOW' (< 70).
+                - suggestedJob: Dựa trên kỹ năng và dự án thực tế trong CV, chọn ĐÚNG 1 trong 8 vị trí chuẩn sau phù hợp nhất với hồ sơ: "Backend Developer", "Frontend Developer", "Fullstack Developer", "Mobile Developer", "DevOps Engineer", "Data Engineer", "AI Engineer", "QA Automation".
                 - matchedSkills: Danh sách kỹ năng mà JD yêu cầu và ứng viên THỰC TẾ ĐÃ CÓ trong CV.
                 - missingSkills: Danh sách kỹ năng quan trọng mà JD yêu cầu nhưng CV CÒN THIẾU.
                 - matchedSoftSkills & missingSoftSkills: Đối soát kỹ năng mềm có trong CV và kỹ năng mềm còn thiếu so với JD.
@@ -376,6 +393,7 @@ public class AtsEvaluationService {
                   "experienceScore": number,
                   "impactScore": number,
                   "matchLevel": "HIGH" | "MEDIUM" | "LOW",
+                  "suggestedJob": "Backend Developer" | "Frontend Developer" | "Fullstack Developer" | "Mobile Developer" | "DevOps Engineer" | "Data Engineer" | "AI Engineer" | "QA Automation",
                   "matchedSkills": ["skill1", "skill2"],
                   "missingSkills": ["skill3", "skill4"],
                   "matchedSoftSkills": ["Làm việc nhóm", "Giao tiếp"],
@@ -387,7 +405,7 @@ public class AtsEvaluationService {
                     "Location: Mục Dự án: ... | Before: '...' | Feedback: '...' | After (Google XYZ): '...'"
                   ]
                 }
-                """;
+                """ + OUTPUT_LANGUAGE_RULE;
 
             String userPrompt = """
                 THÔNG TIN ĐỐI SOÁT THEO CÔNG VIỆC (CÓ JD):
@@ -435,6 +453,7 @@ public class AtsEvaluationService {
                 - matchedSkills: Liệt kê các kỹ năng công nghệ chính mà ứng viên THỰC TẾ ĐANG CÓ trong CV.
                 - Tính overallScore = Math.round(formatScore * 0.25 + experienceScore * 0.45 + impactScore * 0.30).
                 - Phân loại matchLevel: 'HIGH' (>= 85: CV viết rất ấn tượng, chuẩn mực), 'MEDIUM' (70-84: CV viết khá tốt nhưng cần trau chuốt thêm), 'LOW' (< 70: CV viết còn sơ sài, thiếu số liệu).
+                - suggestedJob: Dựa vào kỹ năng và dự án thực tế trong CV, chọn ĐÚNG 1 trong 8 vị trí chuẩn sau phù hợp nhất với hồ sơ: "Backend Developer", "Frontend Developer", "Fullstack Developer", "Mobile Developer", "DevOps Engineer", "Data Engineer", "AI Engineer", "QA Automation".
                 - strengths: 3-5 điểm mạnh nổi bật trong cách viết, cấu trúc và nội dung hồ sơ.
                 - weaknesses: 3-5 điểm còn hạn chế trong cách trình bày, hành văn thụ động hoặc thiếu minh chứng số liệu.
                 - suggestions: 3-4 lời khuyên thiết thực để viết CV chuyên nghiệp, thuyết phục hơn.
@@ -448,6 +467,7 @@ public class AtsEvaluationService {
                   "experienceScore": number,
                   "impactScore": number,
                   "matchLevel": "HIGH" | "MEDIUM" | "LOW",
+                  "suggestedJob": "Backend Developer" | "Frontend Developer" | "Fullstack Developer" | "Mobile Developer" | "DevOps Engineer" | "Data Engineer" | "AI Engineer" | "QA Automation",
                   "matchedSkills": ["skill1", "skill2"],
                   "missingSkills": [],
                   "matchedSoftSkills": ["Làm việc nhóm", "Giao tiếp"],
@@ -459,13 +479,12 @@ public class AtsEvaluationService {
                     "Location: Mục Dự án: ... | Before: '...' | Feedback: '...' | After (Google XYZ): '...'"
                   ]
                 }
-                """;
+                """ + OUTPUT_LANGUAGE_RULE;
 
             String userPrompt = """
                 THÔNG TIN ĐÁNH GIÁ (KHÔNG CÓ JD - ĐÁNH GIÁ CHẤT LƯỢNG VIẾT CV TỔNG QUAN):
                 - Vị trí định hướng ứng viên chọn: %s
                 - Cấp bậc: %s
-                - Vị trí mà hệ thống máy học phân loại phù hợp nhất với kỹ năng trong CV: %s
                 - Ngôn ngữ nhận diện của CV: %s
                 
                 NỘI DUNG VĂN BẢN CV (ĐÃ ĐƯỢC ẨN DANH HÓA THÔNG TIN CÁ NHÂN):
@@ -475,13 +494,12 @@ public class AtsEvaluationService {
 
                 HÃY NHẬN XÉT:
                 1. CV này viết đã "OK" chưa (bố cục, cách hành văn, độ tin cậy của dự án)?
-                2. Dựa vào các kỹ năng thực tế trong CV, ứng viên phù hợp với công việc nào nhất?
+                2. Dựa vào các kỹ năng thực tế trong CV, ứng viên phù hợp với vị trí nào nhất (trong 8 vị trí chuẩn) và giải thích ngắn gọn?
                 """;
 
             return aiService.generateStructured(systemPrompt, userPrompt.formatted(
                     position,
                     level,
-                    suggestedJob,
                     isEnglishCv ? "TIẾNG ANH (ENGLISH)" : "TIẾNG VIỆT (VIETNAMESE)",
                     sanitizedText.length() > 6500 ? sanitizedText.substring(0, 6500) + "..." : sanitizedText
             ), AtsEvaluationResultDto.class);

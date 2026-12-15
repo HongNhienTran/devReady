@@ -158,7 +158,7 @@ export const FlashcardSetDetailSidebar: React.FC<FlashcardSetDetailSidebarProps>
                     >
                       {s.topic || 'IT'}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">{cardCount} thẻ</span>
+                    <span className="text-[10px] text-slate-400 font-medium">{cardCount} thẻ</span>
                   </div>
                   <p className="text-xs line-clamp-1 leading-snug">{s.title}</p>
                 </button>

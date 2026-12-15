@@ -397,7 +397,7 @@ export const FlashcardSetCardsImportModal: React.FC<FlashcardSetCardsImportModal
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Thẻ 1: Hợp lệ */}
                 <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-                  <span className="text-3xl font-black text-blue-600 leading-none">
+                  <span className="text-3xl font-extrabold text-blue-600 leading-none">
                     {validCount}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
@@ -408,7 +408,7 @@ export const FlashcardSetCardsImportModal: React.FC<FlashcardSetCardsImportModal
 
                 {/* Thẻ 2: Có lỗi */}
                 <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-                  <span className="text-3xl font-black text-rose-500 leading-none">
+                  <span className="text-3xl font-extrabold text-rose-500 leading-none">
                     {errorCount}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
@@ -419,7 +419,7 @@ export const FlashcardSetCardsImportModal: React.FC<FlashcardSetCardsImportModal
 
                 {/* Thẻ 3: Tổng thẻ */}
                 <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-                  <span className="text-3xl font-black text-slate-800 leading-none">
+                  <span className="text-3xl font-extrabold text-slate-800 leading-none">
                     {totalCount}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">

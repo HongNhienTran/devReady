@@ -49,7 +49,7 @@ export const QuizSidebar: React.FC<QuizSidebarProps> = ({ onRetake }) => {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-xs">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
       <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
         <History className="w-5 h-5 text-brand-600" />
         <h3 className="font-bold text-slate-900 dark:text-white text-sm">
@@ -71,7 +71,7 @@ export const QuizSidebar: React.FC<QuizSidebarProps> = ({ onRetake }) => {
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+        <div className="space-y-3 lg:max-h-[500px] lg:overflow-y-auto lg:pr-1">
           {history.slice(0, 5).map((item) => {
             const score = item.score !== undefined && item.score !== null ? Math.round(item.score) : 0;
             const percentage = score;
@@ -124,9 +124,9 @@ export const QuizSidebar: React.FC<QuizSidebarProps> = ({ onRetake }) => {
                   <button
                     type="button"
                     onClick={() => handleRetakeClick(item.quizId || item.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-brand-300 transition cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-brand-300 transition cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" />
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     <span>Làm lại</span>
                   </button>
                 </div>

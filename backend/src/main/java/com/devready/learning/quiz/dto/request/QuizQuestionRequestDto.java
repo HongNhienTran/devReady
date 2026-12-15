@@ -1,5 +1,6 @@
 package com.devready.learning.quiz.dto.request;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,6 +23,7 @@ public class QuizQuestionRequestDto {
     private String answerSummary;
     private String referencesUrl;
     private Integer orderIndex;
+    @Valid
     private List<QuizOptionRequestDto> options;
 
     public String getContent() {

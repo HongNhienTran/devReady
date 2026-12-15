@@ -5,7 +5,7 @@ import com.devready.auth.repository.UserRepository;
 import com.devready.candidate.dto.request.SetCareerGoalRequest;
 import com.devready.candidate.dto.request.UpdateProfileRequest;
 import com.devready.candidate.dto.response.CandidateProfileResponse;
-import com.devready.candidate.dto.response.MatchScoreBreakdownResponse;
+import com.devready.candidate.dto.response.CandidateReadinessResponse;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
@@ -15,11 +15,15 @@ import com.devready.common.enums.Position;
 import com.devready.common.exception.BusinessException;
 import com.devready.common.exception.ErrorCode;
 import com.devready.candidate.repository.CandidateReadinessRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -31,6 +35,7 @@ public class CandidateServiceImpl implements CandidateService {
     private final CandidateProfileRepository candidateProfileRepository;
     private final CandidateReadinessRepository candidateReadinessRepository;
     private final UserRepository userRepository;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -97,102 +102,12 @@ public class CandidateServiceImpl implements CandidateService {
         return mapToResponse(user, savedCandidate, profile);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Integer calculateMatchScore(UUID candidateId, Position positionGoal) {
-        MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(candidateId, positionGoal);
-        return breakdown != null ? breakdown.getOverallScore() : null;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public MatchScoreBreakdownResponse calculateMatchScoreBreakdown(UUID candidateId, Position positionGoal) {
-        if (candidateId == null || positionGoal == null) {
-            return null;
-        }
-
-        String positionName = positionGoal.name();
-        String positionPattern = "%" + positionName.replace("_", "%") + "%";
-
-        // 1. Điểm CV gần nhất của đúng vị trí mục tiêu (không lấy vị trí khác)
-        Float cvScore = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionName, positionPattern);
-
-        // 2. Điểm phỏng vấn gần nhất của đúng vị trí mục tiêu (không lấy vị trí khác)
-        Double interviewScore = candidateReadinessRepository.findLatestInterviewScoreByPosition(candidateId, positionName, positionPattern);
-
-        // 3. Điểm học tập rèn luyện (Quiz + Flashcards) giữ lại để tham khảo thống kê nếu cần, nhưng không tham gia tính điểm mục tiêu
-        Double quizScore = candidateReadinessRepository.findAverageQuizScore(candidateId);
-        Double flashcardMastery = candidateReadinessRepository.findFlashcardMasteryRate(candidateId);
-
-        boolean hasCv = cvScore != null;
-        boolean hasInterview = interviewScore != null;
-
-        // Chỉ tính toán dựa trên CV và Phỏng vấn theo đúng vị trí mục tiêu
-        if (!hasCv && !hasInterview) {
-            return null;
-        }
-
-        double finalScore;
-        Double realityGap = null;
-        Double penalty = null;
-        String formulaDescription;
-
-        if (hasCv && hasInterview) {
-            finalScore = 0.50 * cvScore + 0.50 * interviewScore;
-            realityGap = (double) Math.abs(cvScore - interviewScore);
-            formulaDescription = "50% CV + 50% Phỏng vấn";
-        } else if (hasCv) {
-            finalScore = cvScore;
-            formulaDescription = "100% Điểm CV (Cần thực hiện phỏng vấn thử đúng vị trí này để tăng độ tin cậy)";
-        } else {
-            finalScore = interviewScore;
-            formulaDescription = "100% Điểm Phỏng vấn (Cần nộp CV đánh giá đúng vị trí này để hoàn thiện)";
-        }
-
-        int scoreRounded = (int) Math.round(Math.min(100.0, Math.max(0.0, finalScore)));
-
-        String ratingLabel;
-        String evaluationSummary;
-        if (scoreRounded >= 80) {
-            ratingLabel = "Rất phù hợp";
-            evaluationSummary = "Năng lực của bạn đang đáp ứng xuất sắc yêu cầu của vị trí này. Hãy tiếp tục duy trì phong độ!";
-        } else if (scoreRounded >= 65) {
-            ratingLabel = "Khá phù hợp";
-            evaluationSummary = "Bạn đã có nền tảng tốt. Luyện tập thêm phỏng vấn thực tế và tối ưu CV để bứt phá lên mức xuất sắc.";
-        } else if (scoreRounded >= 50) {
-            ratingLabel = "Cần rèn luyện thêm";
-            evaluationSummary = "Bạn có tiềm năng nhưng điểm số kỹ năng CV hoặc phỏng vấn còn cần cải thiện. Hãy thử thách thêm các buổi mock interview.";
-        } else {
-            ratingLabel = "Cần bổ sung kiến thức";
-            evaluationSummary = "Khoảng cách giữa kỹ năng hiện tại và chuẩn vị trí còn khá lớn. Hãy tối ưu lại CV theo chuẩn ATS và luyện tập phỏng vấn thường xuyên.";
-        }
-
-        return MatchScoreBreakdownResponse.builder()
-                .overallScore(scoreRounded)
-                .cvScore(cvScore != null ? Math.round(cvScore * 10.0f) / 10.0f : null)
-                .interviewScore(interviewScore != null ? Math.round(interviewScore * 10.0) / 10.0 : null)
-                .quizScore(quizScore != null ? Math.round(quizScore * 10.0) / 10.0 : null)
-                .flashcardMastery(flashcardMastery != null ? Math.round(flashcardMastery * 10.0) / 10.0 : null)
-                .learningScore(null)
-                .realityGap(realityGap != null ? Math.round(realityGap * 10.0) / 10.0 : null)
-                .penalty(penalty != null ? Math.round(penalty * 10.0) / 10.0 : null)
-                .formulaDescription(formulaDescription)
-                .hasCv(hasCv)
-                .hasInterview(hasInterview)
-                .hasLearning(false)
-                .ratingLabel(ratingLabel)
-                .evaluationSummary(evaluationSummary)
-                .build();
-    }
-
     private CandidateProfileResponse mapToResponse(User user, Candidate candidate, CandidateProfile profile) {
         String avatar = (candidate != null && candidate.getAvatar() != null && !candidate.getAvatar().isBlank())
                 ? candidate.getAvatar()
                 : "/devie.svg";
 
         Position positionGoal = candidate != null ? candidate.getPositionGoal() : null;
-        MatchScoreBreakdownResponse breakdown = calculateMatchScoreBreakdown(user.getId(), positionGoal);
-        Integer matchScore = breakdown != null ? breakdown.getOverallScore() : null;
 
         return CandidateProfileResponse.builder()
                 .id(user.getId())
@@ -201,12 +116,204 @@ public class CandidateServiceImpl implements CandidateService {
                 .phone(candidate != null ? candidate.getPhone() : null)
                 .avatar(avatar)
                 .positionGoal(positionGoal)
-                .matchScore(matchScore)
-                .matchScoreBreakdown(breakdown)
                 .address(profile != null ? profile.getAddress() : null)
                 .bio(profile != null ? profile.getBio() : null)
                 .education(profile != null ? profile.getEducation() : null)
                 .experience(profile != null ? profile.getExperience() : null)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CandidateReadinessResponse getReadinessOverview(UUID candidateId, Position requestedPosition) {
+        Candidate candidate = candidateRepository.findById(candidateId).orElse(null);
+        Position defaultGoal = candidate != null ? candidate.getPositionGoal() : null;
+        Position effectivePosition = requestedPosition != null ? requestedPosition : defaultGoal;
+
+        Double cvScore = null;
+        Double interviewScore = null;
+        List<Double> chronologicalScores = new ArrayList<>();
+        if (effectivePosition != null) {
+            String positionName = effectivePosition.name();
+            String positionPattern = "%" + positionName.replace("_", "%") + "%";
+            Float rawCv = candidateReadinessRepository.findLatestCvScoreByPosition(candidateId, positionName, positionPattern);
+            if (rawCv != null) cvScore = Math.round(rawCv * 10.0) / 10.0;
+            chronologicalScores = candidateReadinessRepository.findChronologicalInterviewScoresByPosition(candidateId, positionName, positionPattern);
+        } else {
+            chronologicalScores = candidateReadinessRepository.findChronologicalInterviewScoresAll(candidateId);
+        }
+
+        if (chronologicalScores != null && !chronologicalScores.isEmpty()) {
+            double avg = chronologicalScores.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+            interviewScore = Math.round(avg * 10.0) / 10.0;
+        }
+
+        long cvAnalysisCount = candidateReadinessRepository.countCvAnalysesByCandidate(candidateId);
+        if (effectivePosition == null && cvAnalysisCount > 0) {
+            Float rawCvAll = candidateReadinessRepository.findLatestCvScoreAll(candidateId);
+            if (rawCvAll != null) cvScore = Math.round(rawCvAll * 10.0) / 10.0;
+        }
+
+        Double quizScore = candidateReadinessRepository.findAverageQuizScore(candidateId);
+        if (quizScore != null) quizScore = Math.round(quizScore * 10.0) / 10.0;
+
+        Double flashcardMastery = candidateReadinessRepository.findFlashcardMasteryRate(candidateId);
+        if (flashcardMastery != null) flashcardMastery = Math.round(flashcardMastery * 10.0) / 10.0;
+
+        List<String> topMissingSkills = new ArrayList<>();
+        String latestMissingSkillsJson = candidateReadinessRepository.findLatestCvMissingSkillsByCandidate(candidateId);
+        if (latestMissingSkillsJson != null && !latestMissingSkillsJson.isBlank()) {
+            try {
+                List<String> parsed = objectMapper.readValue(
+                        latestMissingSkillsJson,
+                        new TypeReference<List<String>>() {}
+                );
+                if (parsed != null) {
+                    topMissingSkills = parsed.stream().limit(4).toList();
+                }
+            } catch (Exception ignored) {}
+        }
+
+        // Compute Job Readiness using Holt's Linear Trend + Volatility Penalty (Confidence-Adjusted)
+        int sessionCount = chronologicalScores != null ? chronologicalScores.size() : 0;
+        Double forecastScore = null;
+        Double trendSlope = null;
+        Double volatility = null;
+        String trendLabel;
+        String trendConclusion;
+        int overallReadiness;
+
+        if (sessionCount == 0) {
+            overallReadiness = 0;
+            trendLabel = "Chưa có dữ liệu";
+            trendConclusion = "Hoàn thành ít nhất 1 buổi phỏng vấn AI ở vị trí này để phân tích xu hướng sẵn sàng.";
+        } else if (sessionCount == 1) {
+            double y1 = chronologicalScores.get(0);
+            forecastScore = Math.round(y1 * 10.0) / 10.0;
+            trendSlope = 0.0;
+            volatility = 0.0;
+            overallReadiness = (int) Math.round(Math.min(100.0, Math.max(0.0, y1)));
+            trendLabel = "Cần thêm dữ liệu";
+            trendConclusion = String.format("Mới có 1 phiên đạt %.1f/100đ. Luyện thêm để xác định xu hướng tăng trưởng.", forecastScore);
+        } else {
+            double alpha = 0.45;
+            double beta = 0.25;
+            double level = chronologicalScores.get(0);
+            double trend = 0.5 * (chronologicalScores.get(1) - chronologicalScores.get(0));
+
+            for (int i = 1; i < sessionCount; i++) {
+                double y = chronologicalScores.get(i);
+                double prevLevel = level;
+                level = alpha * y + (1.0 - alpha) * (level + trend);
+                trend = beta * (level - prevLevel) + (1.0 - beta) * trend;
+            }
+
+            double rawForecast = Math.min(100.0, Math.max(0.0, level + trend));
+            forecastScore = Math.round(rawForecast * 10.0) / 10.0;
+            trendSlope = Math.round(trend * 10.0) / 10.0;
+
+            double mean = chronologicalScores.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+            double variance = chronologicalScores.stream()
+                    .mapToDouble(s -> Math.pow(s - mean, 2))
+                    .sum() / (sessionCount - 1);
+            double sigma = Math.sqrt(Math.max(0.0, variance));
+            volatility = Math.round(sigma * 10.0) / 10.0;
+
+            double penalty = sessionCount >= 3 ? 0.25 * sigma : 0.0;
+            overallReadiness = (int) Math.round(Math.min(100.0, Math.max(0.0, rawForecast - penalty)));
+
+            if (overallReadiness < 40) {
+                if (trendSlope >= 2.0) {
+                    trendLabel = "Đang khởi sắc";
+                    trendConclusion = "Bạn đang bắt đầu tiến bộ qua các buổi gần đây. Hãy tiếp tục ôn tập đều đặn và luyện thêm phỏng vấn để bứt phá nhé!";
+                } else {
+                    trendLabel = "Cần củng cố nền tảng";
+                    trendConclusion = "Nền tảng hiện tại còn mỏng. Hãy ôn lại Flashcard/Quiz các kiến thức cốt lõi và luyện trả lời từng câu ngắn cùng AI.";
+                }
+            } else if (overallReadiness < 65) {
+                if (trendSlope >= 2.0) {
+                    trendLabel = "Đang tiến bộ rõ rệt";
+                    trendConclusion = "Bạn đang cải thiện rất tốt! Hãy giữ nhịp luyện tập và bổ sung thêm ví dụ thực tế theo cấu trúc STAR.";
+                } else if (trendSlope <= -2.0) {
+                    trendLabel = "Phong độ đang chững lại";
+                    trendConclusion = "Kết quả gần đây hơi chững lại. Hãy xem lại nhận xét ở các câu điểm thấp và luyện lại đúng chủ đề còn yếu.";
+                } else {
+                    trendLabel = "Cần rèn luyện thêm";
+                    trendConclusion = "Bạn đã có nền tảng cơ bản, hãy luyện thêm cách diễn đạt mạch lạc và xử lý tình huống sâu hơn để đạt ngưỡng sẵn sàng.";
+                }
+            } else {
+                if (trendSlope >= 2.0 && sigma <= 15.0) {
+                    trendLabel = "Tăng trưởng tích cực";
+                    trendConclusion = "Phong độ đang lên rất tốt! Bạn đã sẵn sàng thử sức với các buổi phỏng vấn nâng cao hoặc ứng tuyển thực tế.";
+                } else if (trendSlope <= -2.0) {
+                    trendLabel = "Cần giữ vững phong độ";
+                    trendConclusion = "Nền tảng của bạn khá vững, chỉ cần ôn lại các điểm yếu ở buổi gần nhất để lấy lại đà tăng trưởng.";
+                } else if (sigma > 15.0) {
+                    trendLabel = "Phong độ chưa đồng đều";
+                    trendConclusion = "Năng lực tốt nhưng kết quả giữa các buổi còn chênh lệch. Hãy rà soát lại các mảng hay mất điểm để ổn định hơn.";
+                } else {
+                    trendLabel = "Sẵn sàng ứng tuyển tốt";
+                    trendConclusion = "Phong độ của bạn rất ổn định và đáp ứng tốt yêu cầu vị trí. Hãy duy trì bằng các buổi luyện tập định kỳ!";
+                }
+            }
+        }
+
+        List<CandidateReadinessResponse.DailyTaskItem> tasks = new ArrayList<>();
+        if (cvAnalysisCount == 0) {
+            tasks.add(CandidateReadinessResponse.DailyTaskItem.builder()
+                    .id("upload-cv")
+                    .title("Tải lên & chấm điểm ATS cho CV")
+                    .description("Phân tích CV giúp AI phát hiện kỹ năng còn thiếu và cá nhân hóa câu hỏi phỏng vấn.")
+                    .actionPath("/resumes")
+                    .actionLabel("Đánh giá CV")
+                    .priority("HIGH")
+                    .build());
+        } else if (!topMissingSkills.isEmpty()) {
+            String firstSkill = topMissingSkills.get(0).replaceAll("\\(.*?\\)", "").trim();
+            tasks.add(CandidateReadinessResponse.DailyTaskItem.builder()
+                    .id("bridge-missing-skill")
+                    .title("Bù đắp kỹ năng thiếu: " + firstSkill)
+                    .description("Kỹ năng này đang thiếu trên CV gần nhất. Hãy ôn tập nhanh bằng Flashcard hoặc Quiz.")
+                    .actionPath("/flashcards?search=" + java.net.URLEncoder.encode(firstSkill, java.nio.charset.StandardCharsets.UTF_8))
+                    .actionLabel("Ôn Flashcard")
+                    .priority("HIGH")
+                    .build());
+        }
+        if (interviewScore == null || interviewScore < 70.0) {
+            tasks.add(CandidateReadinessResponse.DailyTaskItem.builder()
+                    .id("quick-interview")
+                    .title("Luyện nhanh phỏng vấn 3 phút")
+                    .description("Thực hành trả lời 3 câu hỏi trọng tâm với Devie để cải thiện phản xạ và điểm STAR.")
+                    .actionPath("/interview?mode=quick")
+                    .actionLabel("Luyện nhanh")
+                    .priority("MEDIUM")
+                    .build());
+        }
+        tasks.add(CandidateReadinessResponse.DailyTaskItem.builder()
+                .id("wrong-quiz-bank")
+                .title("Ôn lại các câu Quiz từng làm sai")
+                .description("Củng cố kiến thức nền tảng từ ngân hàng câu hỏi bạn đã từng trả lời nhầm.")
+                .actionPath("/quizzes?tab=wrong")
+                .actionLabel("Mở Wrong Bank")
+                .priority("LOW")
+                .build());
+
+        return CandidateReadinessResponse.builder()
+                .selectedPosition(effectivePosition != null ? effectivePosition.name() : null)
+                .defaultPositionGoal(defaultGoal != null ? defaultGoal.name() : null)
+                .overallReadinessScore(overallReadiness)
+                .forecastScore(forecastScore)
+                .trendSlope(trendSlope)
+                .volatility(volatility)
+                .sessionCount(sessionCount)
+                .trendLabel(trendLabel)
+                .trendConclusion(trendConclusion)
+                .cvScore(cvScore)
+                .interviewScore(interviewScore)
+                .quizScore(quizScore)
+                .flashcardMastery(flashcardMastery)
+                .topMissingSkills(topMissingSkills)
+                .dailyTasks(tasks)
                 .build();
     }
 }

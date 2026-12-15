@@ -13,7 +13,11 @@ interface AuthState {
   setAccessToken: (accessToken: string) => void;
   refreshAccessToken: () => Promise<void>;
   fetchCurrentUser: () => Promise<void>;
-  logout: () => void;
+  /**
+   * Đăng xuất phía client. Truyền `true` để bỏ qua gọi `/auth/logout`
+   * khi Backend đã thu hồi token sẵn (VD: ngay sau khi đổi mật khẩu).
+   */
+  logout: (skipServerLogout?: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -75,9 +79,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  logout: () => {
+  logout: (skipServerLogout?: boolean) => {
     const token = get().accessToken;
-    if (token) {
+    if (token && skipServerLogout !== true) {
       authService.logout().catch(() => {});
     }
     localStorage.removeItem('access_token');

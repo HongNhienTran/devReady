@@ -1,268 +1,310 @@
-import React from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import clsx from 'clsx';
 import {
   LayoutDashboard,
   Users,
-  Video,
-  FileText,
-  Layers,
-  HelpCircle,
+  MessageSquare,
+  FileCheck2,
   GraduationCap,
-  Database,
-  LogOut,
+  Briefcase,
+  HelpCircle,
+  Layers,
+  BookOpen,
+  ClipboardList,
+  ListChecks,
+  X,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import clsx from 'clsx';
-import { useAdminAuthStore } from '@/store/adminAuthStore';
+
+interface SidebarItem {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  matchPaths?: string[];
+}
+
+interface SidebarSection {
+  id: string;
+  title: string;
+  items: SidebarItem[];
+}
+
+const SIDEBAR_SECTIONS: SidebarSection[] = [
+  {
+    id: 'overview',
+    title: 'Tổng quan',
+    items: [
+      {
+        to: '/dashboard',
+        label: 'Tổng quan hệ thống',
+        icon: LayoutDashboard,
+        matchPaths: ['/dashboard', '/'],
+      },
+    ],
+  },
+  {
+    id: 'users',
+    title: 'Hoạt động người dùng',
+    items: [
+      {
+        to: '/candidates',
+        label: 'Quản lý Ứng viên',
+        icon: Users,
+      },
+      {
+        to: '/interviews',
+        label: 'Phiên phỏng vấn AI',
+        icon: MessageSquare,
+      },
+      {
+        to: '/cv-evaluations',
+        label: 'Lượt phân tích CV',
+        icon: FileCheck2,
+      },
+      {
+        to: '/learning-monitor',
+        label: 'Theo dõi Học tập',
+        icon: GraduationCap,
+      },
+    ],
+  },
+  {
+    id: 'knowledge',
+    title: 'Kho Tri Thức',
+    items: [
+      {
+        to: '/knowledge?tab=jds',
+        label: 'JD Mẫu Luyện Tập',
+        icon: Briefcase,
+        matchPaths: ['/knowledge', '/rag-knowledge-hub'],
+      },
+      {
+        to: '/knowledge?tab=questions',
+        label: 'Ngân Hàng Câu Hỏi',
+        icon: HelpCircle,
+        matchPaths: ['/knowledge', '/rag-knowledge-hub'],
+      },
+    ],
+  },
+  {
+    id: 'learning',
+    title: 'Học tập',
+    items: [
+      {
+        to: '/flashcards?tab=sets',
+        label: 'Bộ thẻ Flashcard',
+        icon: Layers,
+      },
+      {
+        to: '/flashcards?tab=cards',
+        label: 'Kho thẻ Flashcard lẻ',
+        icon: BookOpen,
+      },
+      {
+        to: '/quizzes?tab=sets',
+        label: 'Bộ đề trắc nghiệm',
+        icon: ClipboardList,
+      },
+      {
+        to: '/quizzes?tab=questions',
+        label: 'Kho câu hỏi Quiz lẻ',
+        icon: ListChecks,
+      },
+    ],
+  },
+];
 
 interface AdminSidebarProps {
-  isOpen: boolean;
-  onCloseMobile?: () => void;
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
-  isOpen,
+  mobileOpen,
   onCloseMobile,
-  isCollapsed = false,
+  collapsed,
   onToggleCollapse,
 }) => {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { logout } = useAdminAuthStore();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileOpen) {
+        onCloseMobile();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
+  const isItemActive = (item: SidebarItem) => {
+    const [path, query] = item.to.split('?');
+    const pathname = location.pathname;
+
+    if (item.to === '/dashboard') {
+      return pathname === '/' || pathname.startsWith('/dashboard');
+    }
+
+    const matchesPath = item.matchPaths
+      ? item.matchPaths.some((p) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))
+      : pathname.startsWith(path);
+
+    if (!matchesPath) return false;
+    if (!query) return true;
+
+    const targetParams = new URLSearchParams(query);
+    const currentParams = new URLSearchParams(location.search);
+    const targetTab = targetParams.get('tab');
+    const currentTab = currentParams.get('tab');
+
+    if (path === '/knowledge') {
+      if (pathname.includes('/questions/')) return targetTab === 'questions';
+      if (pathname.includes('/jds/')) return targetTab === 'jds';
+      return (currentTab || 'jds') === targetTab;
+    }
+    if (path === '/flashcards') {
+      if (pathname.includes('/flashcards/cards/')) return targetTab === 'cards';
+      if (pathname.includes('/flashcards/sets/')) return targetTab === 'sets';
+      return (currentTab || 'sets') === targetTab;
+    }
+    if (path === '/quizzes') {
+      if (pathname.includes('/quizzes/questions/')) return targetTab === 'questions';
+      if (pathname.includes('/quizzes/sets/')) return targetTab === 'sets';
+      return (currentTab || 'sets') === targetTab;
+    }
+
+    return true;
   };
 
-  // Functional navigation groups requested by user
-  const navGroups = [
-    {
-      title: 'TỔNG QUAN',
-      items: [
-        {
-          to: '/dashboard',
-          label: 'Tổng quan',
-          icon: LayoutDashboard,
-        },
-      ],
-    },
-    {
-      title: 'HOẠT ĐỘNG NGƯỜI DÙNG',
-      items: [
-        {
-          to: '/candidates',
-          label: 'Quản lý Ứng viên',
-          icon: Users,
-        },
-        {
-          to: '/interviews',
-          label: 'Phiên phỏng vấn AI',
-          icon: Video,
-        },
-        {
-          to: '/cv-evaluations',
-          label: 'Lượt phân tích CV',
-          icon: FileText,
-        },
-        {
-          to: '/learning-monitor',
-          label: 'Theo dõi Học tập',
-          icon: GraduationCap,
-        },
-      ],
-    },
-    {
-      title: 'QUẢN LÝ TRI THỨC',
-      items: [
-        {
-          to: '/knowledge',
-          label: 'Kho Tri Thức & Câu Hỏi',
-          icon: Database,
-        },
-      ],
-    },
-    {
-      title: 'HỌC TẬP',
-      items: [
-        {
-          to: '/flashcards',
-          label: 'Kho Flashcard',
-          icon: Layers,
-        },
-        {
-          to: '/quizzes',
-          label: 'Ngân hàng đề Quiz',
-          icon: HelpCircle,
-        },
-      ],
-    },
-  ];
+  const renderNavContent = (isCollapsed: boolean, onItemClick?: () => void) => (
+    <nav
+      className={clsx(
+        'flex-1 overflow-y-auto py-5',
+        isCollapsed ? 'px-2 space-y-4' : 'px-3 space-y-6'
+      )}
+      aria-label="Menu quản trị"
+    >
+      {SIDEBAR_SECTIONS.map((section, sectionIdx) => (
+        <div key={section.id}>
+          {isCollapsed ? (
+            sectionIdx > 0 && <div className="my-2 mx-2 border-t border-slate-100" />
+          ) : (
+            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {section.title}
+            </div>
+          )}
+          <div className="space-y-1">
+            {section.items.map((item) => {
+              const active = isItemActive(item);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={onItemClick}
+                  title={isCollapsed ? item.label : undefined}
+                  className={clsx(
+                    'group flex items-center rounded-xl text-sm transition-colors',
+                    isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5',
+                    active
+                      ? 'bg-brand-50 text-brand-700 border border-brand-200 font-semibold'
+                      : 'text-slate-600 border border-transparent font-medium hover:bg-slate-50 hover:text-slate-900'
+                  )}
+                >
+                  <Icon
+                    className={clsx(
+                      'w-4 h-4 shrink-0 transition-colors',
+                      active
+                        ? 'text-brand-600'
+                        : 'text-slate-400 group-hover:text-slate-600'
+                    )}
+                  />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
 
   return (
     <>
-      {/* Mobile Backdrop */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
-          onClick={onCloseMobile}
-        />
-      )}
-
-      {/* Sidebar Aside - Frontend Brand Dark Blue (#172554) Theme */}
+      {/* Desktop Left Sidebar */}
       <aside
         className={clsx(
-          'fixed top-0 left-0 bottom-0 z-50 bg-[#172554] border-r border-[#1e40af]/30 flex flex-col justify-between transition-all duration-300 ease-in-out lg:translate-x-0 shadow-lg select-none',
-          isOpen ? 'translate-x-0' : '-translate-x-full',
-          isCollapsed ? 'w-64 lg:w-20' : 'w-64'
+          'hidden lg:flex shrink-0 border-r border-slate-200 bg-white/95 flex-col h-[calc(100vh-4rem)] sticky top-16 transition-all duration-200',
+          collapsed ? 'w-[72px]' : 'w-64'
         )}
       >
-        <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
-          {/* Brand Header */}
-          <div
-            className={clsx(
-              'h-16 border-b border-[#1e40af]/30 shrink-0 flex items-center transition-all duration-300',
-              isCollapsed ? 'px-2 lg:justify-center' : 'px-4 justify-between'
-            )}
-          >
-            {isCollapsed ? (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                className="hidden lg:flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white transition-all group cursor-pointer"
-                title="Mở rộng thanh bên"
-                aria-label="Mở rộng thanh bên"
-              >
-                <div className="flex items-center text-white font-extrabold text-base tracking-tight">
-                  <span>d</span>
-                  <span className="text-[#60a5fa]">R</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 ml-0.5" />
-                </div>
-                <PanelLeftOpen className="w-3.5 h-3.5 text-blue-300 group-hover:text-white" />
-              </button>
-            ) : (
-              <>
-                <div className="flex items-center text-white font-extrabold text-2xl tracking-tighter select-none">
-                  <span>dev</span>
-                  <span className="text-[#60a5fa]">Ready</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#FFC107] to-[#F59E0B] ml-0.5 mb-2.5 shadow-sm shadow-amber-500/50 inline-block" />
-                </div>
-
-                {onToggleCollapse && (
-                  <button
-                    type="button"
-                    onClick={onToggleCollapse}
-                    className="hidden lg:flex items-center justify-center p-2 rounded-xl text-blue-200/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                    title="Thu gọn thanh bên qua trái"
-                    aria-label="Thu gọn thanh bên"
-                  >
-                    <PanelLeftClose className="w-4.5 h-4.5" />
-                  </button>
-                )}
-              </>
-            )}
-
-            {/* Mobile view brand logo */}
-            <div className="flex lg:hidden items-center text-white font-extrabold text-2xl tracking-tighter">
-              <span>dev</span>
-              <span className="text-[#60a5fa]">Ready</span>
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ml-0.5 mb-2.5 inline-block" />
-            </div>
-          </div>
-
-          {/* Grouped Navigation Links */}
-          <nav className={clsx('p-3 space-y-6 flex-1 transition-all', isCollapsed && 'lg:px-2 lg:space-y-4')}>
-            {navGroups.map((group, groupIdx) => (
-              <div key={groupIdx} className="space-y-1">
-                {/* Group Title */}
-                {isCollapsed ? (
-                  <div className="hidden lg:block my-2 border-t border-white/10" />
-                ) : (
-                  <div className="px-3 pt-1 pb-1.5 text-[11px] font-extrabold text-[#93c5fd]/70 uppercase tracking-wider truncate">
-                    {group.title}
-                  </div>
-                )}
-
-                {/* Group Items */}
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const isItemActive = location.pathname === item.to;
-
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        onClick={onCloseMobile}
-                        title={item.label}
-                        className={clsx(
-                          'flex items-center rounded-xl font-semibold transition-all duration-150 group',
-                          isCollapsed
-                            ? 'lg:justify-center lg:px-0 lg:py-2.5 lg:w-11 lg:h-11 lg:mx-auto px-3.5 py-2.5 gap-3 text-[13.5px]'
-                            : 'gap-3 px-3.5 py-2.5 text-[13.5px]',
-                          isItemActive
-                            ? 'bg-[#2563eb] text-white font-bold shadow-md shadow-blue-950/40 border border-blue-400/30'
-                            : 'text-blue-100/80 hover:text-white hover:bg-white/10'
-                        )}
-                      >
-                        <Icon
-                          className={clsx(
-                            'w-4.5 h-4.5 shrink-0 transition-colors',
-                            isItemActive ? 'text-white' : 'text-blue-300/70 group-hover:text-white'
-                          )}
-                        />
-                        <span
-                          className={clsx(
-                            'truncate transition-opacity duration-200',
-                            isCollapsed && 'lg:hidden'
-                          )}
-                        >
-                          {item.label}
-                        </span>
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        {/* Bottom Section: Logout */}
+        {renderNavContent(collapsed)}
         <div
           className={clsx(
-            'p-3 border-t border-[#1e40af]/30 shrink-0 bg-[#0f172a]/40 flex flex-col gap-1.5',
-            isCollapsed && 'lg:px-2'
+            'border-t border-slate-100 flex items-center shrink-0',
+            collapsed ? 'p-2 justify-center' : 'px-3 py-2.5 justify-between'
           )}
         >
-
-          {/* Đăng xuất Hệ thống */}
+          {!collapsed && (
+            <span className="text-xs text-slate-400 font-medium pl-1">
+              devReady Admin
+            </span>
+          )}
           <button
             type="button"
-            onClick={handleLogout}
-            title="Đăng xuất Quản trị viên"
-            className={clsx(
-              'flex items-center rounded-xl font-semibold transition-all duration-150 group text-rose-300/80 hover:text-rose-100 hover:bg-rose-500/20 cursor-pointer',
-              isCollapsed
-                ? 'lg:justify-center lg:px-0 lg:py-2.5 lg:w-11 lg:h-11 lg:mx-auto px-3.5 py-2.5 gap-3 text-[13.5px]'
-                : 'gap-3 px-3.5 py-2.5 text-[13.5px] w-full'
-            )}
+            onClick={onToggleCollapse}
+            title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <LogOut className="w-4.5 h-4.5 shrink-0 text-rose-400/80 group-hover:text-rose-200 transition-colors" />
-            <span
-              className={clsx(
-                'truncate transition-opacity duration-200',
-                isCollapsed && 'lg:hidden'
-              )}
-            >
-              Đăng xuất
-            </span>
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
           </button>
         </div>
       </aside>
+
+      {/* Mobile Slide-Over Sidebar */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-white border-r border-slate-200 h-full flex flex-col shadow-xl z-10 animate-fadeIn">
+            <div className="h-16 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <Link
+                to="/dashboard"
+                onClick={onCloseMobile}
+                className="flex items-center gap-2 font-extrabold text-xl tracking-tight text-slate-900"
+              >
+                <span>
+                  dev<span className="text-brand-600">Ready</span>
+                </span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200">
+                  Admin
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Đóng menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderNavContent(false, onCloseMobile)}
+          </aside>
+        </div>
+      )}
     </>
   );
 };

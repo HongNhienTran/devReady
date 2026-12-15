@@ -5,13 +5,11 @@ import {
   Trash2,
   Award,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Filter
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { AdminPagination } from '@/components/ui/AdminPagination';
 import { AdminCvEvaluationItem } from '@/types';
 
 interface CvEvaluationTableProps {
@@ -78,38 +76,30 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
     );
   };
 
-  const formatMatchLevel = (matchLevel?: string, techMatch?: number) => {
-    if (techMatch !== undefined && techMatch !== null) {
-      return (
-        <div className="space-y-1">
-          <span className="text-xs font-bold text-slate-800">{techMatch.toFixed(0)}% khớp Tech</span>
-          <div className="w-20 bg-slate-100 h-1.5 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full ${
-                techMatch >= 75
-                  ? 'bg-emerald-500'
-                  : techMatch >= 50
-                  ? 'bg-blue-500'
-                  : techMatch >= 30
-                  ? 'bg-amber-500'
-                  : 'bg-rose-500'
-              }`}
-              style={{ width: `${Math.min(100, techMatch)}%` }}
-            />
-          </div>
-        </div>
-      );
+  const formatMatchLevel = (techMatch?: number) => {
+    if (techMatch === undefined || techMatch === null) {
+      return <span className="text-xs text-slate-300">—</span>;
     }
 
-    if (!matchLevel) return <span className="text-xs text-slate-400">N/A</span>;
-    const upper = matchLevel.toUpperCase();
-    if (upper.includes('HIGH') || upper.includes('CAO')) {
-      return <Badge variant="success">Rất phù hợp</Badge>;
-    }
-    if (upper.includes('MEDIUM') || upper.includes('TRUNG')) {
-      return <Badge variant="info">Phù hợp</Badge>;
-    }
-    return <Badge variant="warning">Cần cải thiện</Badge>;
+    return (
+      <div className="space-y-1">
+        <span className="text-xs font-bold text-slate-800">{techMatch.toFixed(0)}% khớp Tech</span>
+        <div className="w-20 bg-slate-100 h-1.5 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full ${
+              techMatch >= 75
+                ? 'bg-emerald-500'
+                : techMatch >= 50
+                ? 'bg-blue-500'
+                : techMatch >= 30
+                ? 'bg-amber-500'
+                : 'bg-rose-500'
+            }`}
+            style={{ width: `${Math.min(100, techMatch)}%` }}
+          />
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -205,7 +195,7 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
 
                     {/* Match Level */}
                     <td className="px-6 py-4">
-                      {formatMatchLevel(item.matchLevel, item.techMatchPercentage)}
+                      {formatMatchLevel(item.techMatchPercentage)}
                     </td>
 
                     {/* Analyzed Date */}
@@ -246,36 +236,14 @@ export const CvEvaluationTable: React.FC<CvEvaluationTableProps> = ({
       </div>
 
       {/* Pagination Bar */}
-      {totalPages > 1 && (
-        <div className="p-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>
-            Trang <strong className="text-slate-900">{currentPage + 1}</strong> trên tổng số <strong className="text-slate-900">{totalPages}</strong> trang ({totalElements} lượt chấm)
-          </span>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage === 0 || isLoading}
-              onClick={() => onPageChange(Math.max(0, currentPage - 1))}
-              leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-              className="h-8 text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={currentPage >= totalPages - 1 || isLoading}
-              onClick={() => onPageChange(currentPage + 1)}
-              rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-              className="h-8 text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-            >
-              Tiếp theo
-            </Button>
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalElements={totalElements}
+        itemLabel="lượt chấm"
+        isLoading={isLoading}
+        onPageChange={onPageChange}
+      />
     </Card>
   );
 };

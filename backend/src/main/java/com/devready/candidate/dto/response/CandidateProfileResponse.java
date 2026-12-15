@@ -22,8 +22,6 @@ public class CandidateProfileResponse {
     private String phone;
     private String avatar;
     private Position positionGoal;
-    private Integer matchScore;
-    private MatchScoreBreakdownResponse matchScoreBreakdown;
     private String address;
     private String bio;
     private String education;

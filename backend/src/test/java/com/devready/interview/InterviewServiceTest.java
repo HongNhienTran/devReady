@@ -201,6 +201,7 @@ class InterviewServiceTest {
                 .content("Spring Boot Bean Lifecycle hoạt động như thế nào?")
                 .questionType(QuestionType.TECHNICAL)
                 .category("Spring Boot")
+                .difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC)
                 .orderIndex(2)
                 .build();
 
@@ -228,6 +229,7 @@ class InterviewServiceTest {
                 .session(testSession)
                 .content("Câu hỏi trung bình dự phòng")
                 .category("Spring Boot (Trung bình)")
+                .difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE)
                 .orderIndex(2)
                 .isReserve(true)
                 .parentQuestionId(nextQuestion.getId())
@@ -243,6 +245,41 @@ class InterviewServiceTest {
         assertEquals(85.0f, response.getScore());
         verify(questionRepository, times(1)).save(nextQuestion); // Next technical question updated in-place
         verify(sessionRepository, times(1)).save(testSession);
+    }
+
+    @Test
+    @DisplayName("Nộp lại câu đã trả lời: trả kết quả cũ, không chấm lại, không tăng chỉ số, câu kế tiếp là câu đầu chưa trả lời")
+    void testResubmitReturnsExistingResult() {
+        testQuestion.setOrderIndex(1);
+        testSession.setCurrentQuestionIndex(1);
+        InterviewQuestion nextQuestion = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu chưa trả lời?").questionType(QuestionType.TECHNICAL).orderIndex(2).build();
+        InterviewAnswer existing = InterviewAnswer.builder().id(UUID.randomUUID()).question(testQuestion)
+                .transcriptText("Câu trả lời đầu tiên").score(75.0f).feedback("Ổn").suggestedAnswer("Mẫu").build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.of(existing));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(testQuestion, nextQuestion));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("Câu trả lời khác").build());
+
+        assertEquals(75.0f, response.getScore());
+        assertEquals("Câu trả lời đầu tiên", response.getTranscriptText());
+        assertEquals("Câu trả lời đầu tiên", existing.getTranscriptText());
+        assertEquals(nextQuestion.getId(), response.getNextQuestion().getId());
+        assertNull(response.getTransitionText());
+        assertEquals(1, testSession.getCurrentQuestionIndex());
+        verifyNoInteractions(aiEngine);
+        verify(answerRepository, never()).save(any());
+        verify(sessionRepository, never()).save(any());
+
+        // Phiên đã kết thúc: nộp lại vẫn nhận kết quả cũ thay vì lỗi
+        testSession.setStatus(InterviewStatus.COMPLETED);
+        assertEquals(75.0f, interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("lần ba").build()).getScore());
     }
 
     @Test
@@ -290,6 +327,440 @@ class InterviewServiceTest {
     }
 
     @Test
+    @DisplayName("Bỏ qua câu hỏi: lưu không trả lời 0 điểm, không gọi AI chấm, không follow-up, chuyển sang câu kế tiếp")
+    void testSubmitAnswerSkipped() {
+        testQuestion.setQuestionType(QuestionType.TECHNICAL);
+        testQuestion.setOrderIndex(1);
+        InterviewQuestion nextQuestion = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu tiếp theo?").questionType(QuestionType.TECHNICAL).orderIndex(2).build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        // Lần đầu: chưa có câu trả lời; sau khi lưu: câu bị bỏ qua đã được xử lý
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.empty(),
+                Optional.of(InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT).build()));
+        when(answerRepository.findByQuestionId(nextQuestion.getId())).thenReturn(Optional.empty());
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(testQuestion, nextQuestion));
+        org.mockito.ArgumentCaptor<InterviewAnswer> answerCaptor = org.mockito.ArgumentCaptor.forClass(InterviewAnswer.class);
+        when(answerRepository.save(answerCaptor.capture())).thenAnswer(invocation -> {
+            InterviewAnswer a = invocation.getArgument(0);
+            a.setId(UUID.randomUUID());
+            return a;
+        });
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("đang gõ dở").skipped(true).build());
+
+        InterviewAnswer saved = answerCaptor.getValue();
+        assertEquals(InterviewServiceImpl.SKIPPED_ANSWER_TEXT, saved.getTranscriptText());
+        assertEquals(0.0f, saved.getScore());
+        assertEquals(InterviewServiceImpl.SKIPPED_ANSWER_FEEDBACK, saved.getFeedback());
+        assertTrue(response.getSkipped());
+        assertEquals(0.0f, response.getScore());
+        assertEquals(nextQuestion.getId(), response.getNextQuestion().getId());
+        assertEquals(1, testSession.getCurrentQuestionIndex());
+        assertEquals(InterviewStatus.IN_PROGRESS, testSession.getStatus());
+        verifyNoInteractions(aiEngine);
+        verify(questionBankService, never()).retrieveBestGroundTruthByRag(any(), any());
+        verify(questionRepository, never()).save(any(InterviewQuestion.class));
+    }
+
+    @Test
+    @DisplayName("Báo cáo: câu bị bỏ qua không được tính là câu đã trả lời")
+    void testFinishInterviewWithOnlySkippedAnswers() {
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.of(
+                InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT)
+                        .feedback(InterviewServiceImpl.SKIPPED_ANSWER_FEEDBACK).build()));
+        when(reportRepository.findBySessionId(sessionId)).thenReturn(Optional.empty());
+        when(reportRepository.save(any(InterviewReport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewReportResponse response = interviewService.finishInterview(candidateId, sessionId, null);
+
+        assertEquals(0.0f, response.getOverallScore());
+        assertEquals(HireRecommendation.NO_HIRE, response.getRecommendation());
+        verifyNoInteractions(aiEngine);
+    }
+
+    @Test
+    @DisplayName("Bỏ qua câu cuối cùng: phiên hoàn tất, không có câu kế tiếp, không gọi AI")
+    void testSubmitAnswerSkippedLastQuestion() {
+        testQuestion.setOrderIndex(1);
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(questionId)).thenReturn(Optional.of(testQuestion));
+        when(answerRepository.findByQuestionId(questionId)).thenReturn(Optional.empty(),
+                Optional.of(InterviewAnswer.builder().score(0.0f).transcriptText(InterviewServiceImpl.SKIPPED_ANSWER_TEXT).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId)).thenReturn(List.of(testQuestion));
+        when(answerRepository.save(any(InterviewAnswer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(questionId).answerText("").skipped(true).build());
+
+        assertNull(response.getNextQuestion());
+        assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
+        verifyNoInteractions(aiEngine);
+    }
+
+    private InterviewQuestion mainQuestion(QuestionType type, int orderIndex) {
+        return InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu " + orderIndex).questionType(type).orderIndex(orderIndex).isReserve(false).build();
+    }
+
+    private void assertSubmitRejected(InterviewQuestion submitted) {
+        com.devready.common.exception.BusinessException ex = assertThrows(
+                com.devready.common.exception.BusinessException.class,
+                () -> interviewService.submitAnswer(candidateId, sessionId, SubmitAnswerRequest.builder()
+                        .questionId(submitted.getId()).answerText("Trả lời").durationSeconds(10).build()));
+        assertEquals(com.devready.common.exception.ErrorCode.INVALID_INPUT, ex.getErrorCode());
+        verify(answerRepository, never()).save(any());
+        verify(streamingService, never()).broadcastTransition(any(), any(), any(), any());
+        verify(sessionRepository, never()).save(any());
+        verifyNoInteractions(aiEngine);
+    }
+
+    @Test
+    @DisplayName("Nộp câu #10 khi câu #3 chưa trả lời: bị từ chối, không lưu, không chấm")
+    void testSubmitAnswerOutOfOrderRejected() {
+        InterviewQuestion greeting = mainQuestion(QuestionType.GREETING, 1);
+        InterviewQuestion warmUp = mainQuestion(QuestionType.WARM_UP, 2);
+        InterviewQuestion tech = mainQuestion(QuestionType.TECHNICAL, 3);
+        InterviewQuestion wrapUp = mainQuestion(QuestionType.WRAP_UP, 10);
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(wrapUp.getId())).thenReturn(Optional.of(wrapUp));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        when(answerRepository.findByQuestionId(greeting.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        when(answerRepository.findByQuestionId(warmUp.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(greeting, warmUp, tech, wrapUp));
+
+        assertSubmitRejected(wrapUp);
+    }
+
+    @Test
+    @DisplayName("Nộp vào câu dự phòng (isReserve): bị từ chối, không lưu, không chấm")
+    void testSubmitAnswerToReserveRejected() {
+        InterviewQuestion tech = mainQuestion(QuestionType.TECHNICAL, 3);
+        InterviewQuestion reserve = InterviewQuestion.builder().id(UUID.randomUUID()).session(testSession)
+                .content("Câu dự phòng").questionType(QuestionType.TECHNICAL).orderIndex(3)
+                .isReserve(true).parentQuestionId(tech.getId()).build();
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(reserve.getId())).thenReturn(Optional.of(reserve));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        lenient().when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(tech));
+
+        assertSubmitRejected(reserve);
+    }
+
+    @Test
+    @DisplayName("Nộp đúng câu kế tiếp sau các câu đã trả lời: thành công")
+    void testSubmitAnswerInOrderAccepted() {
+        InterviewQuestion greeting = mainQuestion(QuestionType.GREETING, 1);
+        InterviewQuestion warmUp = mainQuestion(QuestionType.WARM_UP, 2);
+        InterviewQuestion wrapUp = mainQuestion(QuestionType.WRAP_UP, 3);
+
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+        when(questionRepository.findById(warmUp.getId())).thenReturn(Optional.of(warmUp));
+        when(answerRepository.findByQuestionId(any())).thenReturn(Optional.empty());
+        when(answerRepository.findByQuestionId(greeting.getId()))
+                .thenReturn(Optional.of(InterviewAnswer.builder().score(70f).build()));
+        // Lần đầu: chưa trả lời; sau khi lưu: đã có câu trả lời
+        when(answerRepository.findByQuestionId(warmUp.getId()))
+                .thenReturn(Optional.empty(), Optional.of(InterviewAnswer.builder().score(80f).build()));
+        when(questionRepository.findActiveBySessionIdOrderByOrderIndexAsc(sessionId))
+                .thenReturn(List.of(greeting, warmUp, wrapUp));
+        when(aiEngine.evaluateAnswer(any(), any(), any(), any(), anyBoolean(), any(), any(), any()))
+                .thenReturn(AnswerEvaluationResult.builder().score(80f).feedback("Tốt").build());
+        when(answerRepository.save(any(InterviewAnswer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        InterviewAnswerResponse response = interviewService.submitAnswer(candidateId, sessionId,
+                SubmitAnswerRequest.builder().questionId(warmUp.getId()).answerText("Em học CNTT").durationSeconds(20).build());
+
+        assertEquals(80f, response.getScore());
+        assertEquals(wrapUp.getId(), response.getNextQuestion().getId());
+    }
+
+    @Test
+    @DisplayName("Hủy phỏng vấn: chuyển CANCELLED, không tạo báo cáo, đóng SSE, gọi lại vẫn thành công")
+    void testCancelInterview() {
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+
+        interviewService.cancelInterview(candidateId, sessionId);
+
+        assertEquals(InterviewStatus.CANCELLED, testSession.getStatus());
+        assertNotNull(testSession.getEndedAt());
+        verify(sessionRepository, times(1)).save(testSession);
+        verify(streamingService, times(1)).completeStream(sessionId);
+        verifyNoInteractions(reportRepository);
+        verifyNoInteractions(aiEngine);
+
+        // Idempotent: hủy lần nữa không lỗi và không lưu lại
+        assertDoesNotThrow(() -> interviewService.cancelInterview(candidateId, sessionId));
+        verify(sessionRepository, times(1)).save(testSession);
+    }
+
+    @Test
+    @DisplayName("Hủy phỏng vấn: phiên đã hoàn thành thì báo lỗi, phiên lạ thì không tìm thấy")
+    void testCancelInterviewRejectsCompletedSession() {
+        testSession.setStatus(InterviewStatus.COMPLETED);
+        when(sessionRepository.findByIdAndCandidateId(sessionId, candidateId)).thenReturn(Optional.of(testSession));
+
+        com.devready.common.exception.BusinessException ex = assertThrows(
+                com.devready.common.exception.BusinessException.class,
+                () -> interviewService.cancelInterview(candidateId, sessionId));
+        assertEquals(com.devready.common.exception.ErrorCode.INTERVIEW_ALREADY_FINISHED, ex.getErrorCode());
+        assertEquals(InterviewStatus.COMPLETED, testSession.getStatus());
+        verify(sessionRepository, never()).save(any());
+
+        UUID otherSession = UUID.randomUUID();
+        when(sessionRepository.findByIdAndCandidateId(otherSession, candidateId)).thenReturn(Optional.empty());
+        assertThrows(com.devready.common.exception.BusinessException.class,
+                () -> interviewService.cancelInterview(candidateId, otherSession));
+    }
+
+    @Test
+    @DisplayName("Phiên đã hủy không xuất hiện trong lịch sử phỏng vấn và không được tạo báo cáo")
+    void testCancelledSessionHiddenFromHistoryAndFinish() {
+        InterviewSession cancelled = InterviewSession.builder().id(UUID.randomUUID()).candidateId(candidateId)
+                .status(InterviewStatus.CANCELLED).currentStage(InterviewStage.WARM_UP).currentQuestionIndex(0).build();
+        when(sessionRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).thenReturn(List.of(cancelled, testSession));
+
+        List<InterviewSessionResponse> history = interviewService.getCandidateInterviewHistory(candidateId);
+
+        assertEquals(1, history.size());
+        assertEquals(sessionId, history.get(0).getId());
+
+        when(sessionRepository.findByIdAndCandidateId(cancelled.getId(), candidateId)).thenReturn(Optional.of(cancelled));
+        assertThrows(com.devready.common.exception.BusinessException.class,
+                () -> interviewService.finishInterview(candidateId, cancelled.getId(), null));
+        verify(reportRepository, never()).save(any());
+    }
+
+    private static InterviewQuestionBank diversityBank(String text, String category,
+            com.devready.common.enums.DifficultyLevel difficulty) {
+        return InterviewQuestionBank.builder().id(UUID.randomUUID()).question(text).category(category).tags(category)
+                .targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(difficulty)
+                .questionType("TECHNICAL").build();
+    }
+
+    /** Chạy startInterview với ngân hàng giả lập 2 module; trả về nội dung câu được lấy từ ngân hàng. */
+    private List<String> startWithBank(String topic, List<InterviewQuestionBank> fundamentals,
+            List<InterviewQuestionBank> problemSolving) {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Backend Developer").level("Fresher").topic(topic)
+                .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).type(InterviewType.FULL).build();
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, fundamentals);
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, problemSolving);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder().build());
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        return captor.getAllValues().get(0).stream().map(InterviewQuestion::getContent).toList();
+    }
+
+    /** Mỗi module có nhiều câu Java đứng đầu (đủ lấp hết suất của module), câu khác category đứng sau. */
+    private static List<InterviewQuestionBank> javaHeavy(List<String> javaTexts, InterviewQuestionBank last) {
+        List<InterviewQuestionBank> list = new ArrayList<>(javaTexts.stream()
+                .map(t -> diversityBank(t, "Java", com.devready.common.enums.DifficultyLevel.BASIC)).toList());
+        list.add(last);
+        return list;
+    }
+
+    private static final List<String> JAVA_FUNDAMENTALS = List.of(
+            "Trình bày vòng đời một đối tượng trong JVM?",
+            "Interface khác abstract class ở những điểm nào?",
+            "HashMap xử lý va chạm khóa bằng cơ chế gì?");
+    private static final List<String> JAVA_PROBLEMS = List.of(
+            "Làm sao tránh tràn bộ nhớ khi đọc tệp lớn bằng stream?",
+            "Hai luồng cùng cập nhật số dư tài khoản, đồng bộ ra sao?",
+            "Truy vấn phân trang chậm dần theo offset, cải thiện thế nào?");
+
+    @Test
+    @DisplayName("Chọn câu cho phiên: category chưa dùng được ưu tiên khi còn lựa chọn khớp kỹ năng, cùng độ khó")
+    void testStartInterview_PrefersUnusedCategoryAcrossModules() {
+        var basic = com.devready.common.enums.DifficultyLevel.BASIC;
+        List<String> contents = startWithBank("Java, Golang",
+                javaHeavy(JAVA_FUNDAMENTALS, diversityBank("Slice và array khác nhau ra sao trong Go?", "Golang", basic)),
+                javaHeavy(JAVA_PROBLEMS, diversityBank("Goroutine rò rỉ được phát hiện bằng cách nào?", "Golang", basic)));
+
+        assertTrue(contents.stream().anyMatch(c -> c.contains("Slice") || c.contains("Goroutine")), contents.toString());
+        assertTrue(contents.stream().anyMatch(JAVA_FUNDAMENTALS::contains), contents.toString());
+    }
+
+    @Test
+    @DisplayName("Chọn câu cho phiên: không đổi sang câu bù ngoài kỹ năng hay khác độ khó chỉ để đa dạng")
+    void testStartInterview_DiversityKeepsSkillMatchAndDifficulty() {
+        List<String> contents = startWithBank("Java",
+                javaHeavy(JAVA_FUNDAMENTALS, diversityBank("Goroutine rò rỉ được phát hiện bằng cách nào?", "Golang",
+                        com.devready.common.enums.DifficultyLevel.BASIC)),
+                javaHeavy(JAVA_PROBLEMS, diversityBank("Django ORM xử lý truy vấn N+1 thế nào?", "Java",
+                        com.devready.common.enums.DifficultyLevel.ADVANCED)));
+
+        assertTrue(contents.stream().anyMatch(JAVA_FUNDAMENTALS::contains), contents.toString());
+        assertTrue(contents.stream().noneMatch(c -> c.contains("Goroutine") || c.contains("Django")), contents.toString());
+    }
+
+    /** JD nhiều dòng đúng như phiên lỗi thật (topic = nguyên văn JD người dùng dán vào). */
+    private static final String JAVA_JD = """
+            Vị trí: Intern/Fresher Backend Developer (Java, Spring Boot)
+            Yêu cầu:
+            - Nắm vững Java Core, OOP, Collections
+            - Biết Spring Boot, RESTful API, SQL (MySQL/PostgreSQL)
+            - Ưu tiên biết Docker, Git
+            """;
+
+    private static InterviewQuestionBank bankQ(String text, String category, String type,
+            com.devready.common.enums.DifficultyLevel difficulty) {
+        return InterviewQuestionBank.builder().id(UUID.randomUUID()).question(text).category(category).tags(category)
+                .targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(difficulty)
+                .questionType(type).build();
+    }
+
+    /** Chạy startInterview với topic là JD và blueprint cho trước; trả về 10 câu chính theo thứ tự FSM. */
+    private List<InterviewQuestion> startWithJd(InterviewBlueprintDto blueprint,
+            Map<InterviewModule, List<InterviewQuestionBank>> bankMap) {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Backend Developer").level("Intern").topic(JAVA_JD)
+                .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).type(InterviewType.FULL).build();
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+        when(questionBankService.buildInterviewBlueprint(any(), any(), any(), any(), any(), any())).thenReturn(blueprint);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder().build());
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        return captor.getAllValues().get(0);
+    }
+
+    private static void assertNoRawJd(InterviewQuestion q) {
+        String c = q.getContent();
+        assertFalse(c.contains("Vị trí:"), "Chèn nguyên JD: " + c);
+        assertFalse(c.contains("Yêu cầu:"), "Chèn nguyên JD: " + c);
+        assertFalse(c.contains("\n"), "Có xuống dòng từ JD: " + c);
+        assertTrue(c.length() < 300, "Câu quá dài (" + c.length() + "): " + c);
+    }
+
+    @Test
+    @DisplayName("Câu tình huống mẫu dùng công nghệ chính, không chèn nguyên văn JD")
+    void testStartInterview_SituationalTemplateUsesSkillsNotRawJd() {
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "RESTful API", "SQL", "Docker")).build();
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, new LinkedHashMap<>());
+
+        InterviewQuestion situational = questions.get(7);
+        assertEquals(QuestionType.SITUATIONAL, situational.getQuestionType());
+        assertNoRawJd(situational);
+        assertTrue(situational.getContent().contains("Java, Spring Boot"), situational.getContent());
+        // Câu kỹ thuật dự phòng (ngân hàng và LLM đều rỗng) cũng không được chèn JD
+        questions.forEach(InterviewServiceTest::assertNoRawJd);
+    }
+
+    @Test
+    @DisplayName("Không có blueprint: câu mẫu vẫn không chèn nguyên văn JD")
+    void testStartInterview_SituationalTemplateWithoutBlueprint() {
+        List<InterviewQuestion> questions = startWithJd(null, new LinkedHashMap<>());
+
+        assertEquals(QuestionType.SITUATIONAL, questions.get(7).getQuestionType());
+        questions.forEach(InterviewServiceTest::assertNoRawJd);
+    }
+
+    @Test
+    @DisplayName("Câu mẫu theo từng loại: khởi động không chào lại, câu kỹ thuật không trùng nhau, câu sau lời chào là câu mở")
+    void testStartInterview_TemplateQuestionsAreOpenPerType() {
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "RESTful API")).build();
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, new LinkedHashMap<>());
+        List<String> contents = questions.stream().map(InterviewQuestion::getContent).toList();
+
+        assertEquals(QuestionType.WARM_UP, questions.get(1).getQuestionType());
+        assertFalse(contents.get(1).contains("Xin chào") || contents.get(1).contains("Chào bạn"),
+                "Câu khởi động lặp lời chào: " + contents.get(1));
+
+        // WRAP_UP: câu chốt buổi mời ứng viên hỏi lại nhà tuyển dụng
+        assertEquals(QuestionType.WRAP_UP, questions.get(9).getQuestionType());
+        assertEquals("Phần chính của buổi phỏng vấn vị trí Backend Developer đến đây là xong. "
+                + "Trước khi kết thúc, bạn có câu hỏi nào dành cho nhà tuyển dụng hoặc muốn chia sẻ thêm điều gì không?",
+                contents.get(9));
+
+        List<String> technical = contents.subList(2, 7);
+        assertEquals(5, technical.stream().distinct().count(), "Câu kỹ thuật dự phòng bị trùng: " + technical);
+        technical.forEach(c -> assertFalse(c.contains("#"), "Câu kỹ thuật còn đánh số: " + c));
+
+        for (int i = 1; i < contents.size(); i++) {
+            String c = contents.get(i).trim();
+            assertTrue(c.endsWith("?"), "Câu không kết thúc bằng câu hỏi: " + c);
+            if (questions.get(i).getQuestionType() != QuestionType.WRAP_UP) {
+                assertFalse(c.endsWith("không?") || c.endsWith("chưa?"), "Câu hỏi đóng (có/không): " + c);
+            }
+            assertFalse(c.contains("mô hình STAR"), "Câu bắt ứng viên trả lời theo tên mô hình: " + c);
+        }
+    }
+
+    @Test
+    @DisplayName("Prompt sinh câu hỏi có quy tắc đặt câu mở cho từng loại và không chứa ký tự phần trăm")
+    void testQuestionFieldRulesContainStyleRulesPerType() {
+        String rules = com.devready.ai.interview.InterviewPromptTemplates.QUESTION_FIELD_RULES;
+        for (String type : List.of("WARM_UP", "TECHNICAL", "SITUATIONAL", "BEHAVIORAL")) {
+            assertTrue(rules.contains("- " + type + ":"), "Thiếu quy tắc đặt câu cho " + type);
+        }
+        assertTrue(rules.contains("câu hỏi mở"), rules);
+        assertFalse(rules.contains("%"), "Khối nối vào String.format không được chứa %");
+    }
+
+    @Test
+    @DisplayName("Câu tình huống ưu tiên câu thuộc công nghệ của JD hơn câu trung lập (GraphQL)")
+    void testStartInterview_SituationalPrefersJdStack() {
+        var basic = com.devready.common.enums.DifficultyLevel.BASIC;
+        var mid = com.devready.common.enums.DifficultyLevel.INTERMEDIATE;
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "GraphQL")).build();
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, List.of(
+                bankQ("Một thread trong Java đi qua những trạng thái nào?", "Java", "TECHNICAL", basic),
+                bankQ("Ba từ khóa final, finally và finalize khác nhau thế nào?", "Java", "TECHNICAL", basic),
+                bankQ("Năm đặc điểm nổi bật của Java là gì?", "Java", "TECHNICAL", basic)));
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, List.of(
+                bankQ("Phản hồi GraphQL có thể vừa có dữ liệu vừa có lỗi không? Client nên xử lý thế nào?",
+                        "GraphQL", "SITUATIONAL", mid),
+                bankQ("Xóa phần tử khi đang duyệt List bằng for-each thì gặp lỗi gì? Sửa thế nào?",
+                        "Java", "SITUATIONAL", mid)));
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, bankMap);
+
+        InterviewQuestion situational = questions.get(7);
+        assertEquals(QuestionType.SITUATIONAL, situational.getQuestionType());
+        assertEquals("Java", situational.getCategory(), situational.getContent());
+        assertTrue(situational.getContent().startsWith("Xóa phần tử"), situational.getContent());
+    }
+
+    @Test
     @DisplayName("Adaptive Allocation: Should allocate 4 questions for INTERN in 20 minutes")
     void testStartInterviewInternSparseCv_ShouldAllocate4Questions() {
         StartInterviewRequest request = StartInterviewRequest.builder()
@@ -310,16 +781,16 @@ class InterviewServiceTest {
 
         // Question bank has 3 matching questions
         List<InterviewQuestionBank> bankFundamentals = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("HTML Box Model là gì?").category("HTML").targetLevel("CƠ BẢN").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("CSS Flexbox hoạt động ra sao?").category("CSS").targetLevel("CƠ BẢN").questionType("TECHNICAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("HTML Box Model là gì?").category("HTML").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("CSS Flexbox hoạt động ra sao?").category("CSS").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("TECHNICAL").build()
         );
         List<InterviewQuestionBank> bankProblemSolving = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Xử lý layout bị tràn chữ trên mobile?").category("CSS").targetLevel("CƠ BẢN").questionType("SITUATIONAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Xử lý layout bị tràn chữ trên mobile?").category("CSS").targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(com.devready.common.enums.DifficultyLevel.BASIC).questionType("SITUATIONAL").build()
         );
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankFundamentals);
         bankMap.put(InterviewModule.PROBLEM_SOLVING, bankProblemSolving);
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         // LLM generates 1 missing question for Learning Ownership
         when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder()
@@ -336,11 +807,18 @@ class InterviewServiceTest {
 
         List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
         List<InterviewQuestion> activeQuestions = allInvocations.get(0);
-        // Kiểm tra đúng 5 câu (1 Warm-up giới thiệu + 4 câu chuyên môn theo quota cho Intern)
-        assertEquals(5, activeQuestions.size());
-        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        // Kiểm tra bộ câu hỏi cố định 10 câu theo trình tự FSM (GREETING -> WARM_UP -> 5 TECHNICAL -> SITUATIONAL -> BEHAVIORAL -> WRAP_UP)
+        assertEquals(10, activeQuestions.size());
+        assertEquals(QuestionType.GREETING, activeQuestions.get(0).getQuestionType());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(1).getQuestionType());
+        assertEquals(QuestionType.WRAP_UP, activeQuestions.get(9).getQuestionType());
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
+        // Mọi câu (từ Ngân hàng lẫn câu AI sinh không ghi độ khó) đều có difficultyLevel và Intern không mang ADVANCED
+        for (InterviewQuestion q : activeQuestions) {
+            assertNotNull(q.getDifficultyLevel(), "Thiếu difficultyLevel: " + q.getContent());
+            assertNotEquals(com.devready.common.enums.DifficultyLevel.ADVANCED, q.getDifficultyLevel());
+        }
     }
 
     @Test
@@ -365,16 +843,16 @@ class InterviewServiceTest {
 
         // Question bank provides 4 fundamentals + 1 problem solving
         List<InterviewQuestionBank> bankQuestions = List.of(
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("OOP trong Java?").category("Java").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Spring IoC và DI?").category("Spring").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("MySQL Indexing B-Tree?").category("Database").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Docker Container lifecycle?").category("DevOps").targetLevel("TRUNG BÌNH").questionType("TECHNICAL").build(),
-                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Cách giải quyết dead-lock DB?").category("Database").targetLevel("TRUNG BÌNH").questionType("SITUATIONAL").build()
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("OOP trong Java?").category("Java").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Spring IoC và DI?").category("Spring").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("MySQL Indexing B-Tree?").category("Database").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Docker Container lifecycle?").category("DevOps").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("TECHNICAL").build(),
+                InterviewQuestionBank.builder().id(UUID.randomUUID()).question("Cách giải quyết dead-lock DB?").category("Database").targetLevel(com.devready.common.enums.TargetLevel.FRESHER).difficultyLevel(com.devready.common.enums.DifficultyLevel.INTERMEDIATE).questionType("SITUATIONAL").build()
         );
         Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
         bankMap.put(InterviewModule.FUNDAMENTALS, bankQuestions.subList(0, 4));
         bankMap.put(InterviewModule.PROBLEM_SOLVING, bankQuestions.subList(4, 5));
-        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
 
         // LLM generates 2 missing questions for PROBLEM_SOLVING and DEBUGGING
         List<GeneratedQuestionDto> llmQuestions = List.of(
@@ -393,9 +871,13 @@ class InterviewServiceTest {
 
         List<List<InterviewQuestion>> allInvocations = captor.getAllValues();
         List<InterviewQuestion> activeQuestions = allInvocations.get(0);
-        // Kiểm tra đúng 6 câu (1 Warm-up giới thiệu + 2 Fundamentals + 2 Problem Solving + 1 Debugging)
-        assertEquals(6, activeQuestions.size());
-        assertEquals(QuestionType.WARM_UP, activeQuestions.get(0).getQuestionType());
+        // Kiểm tra bộ câu hỏi cố định 10 câu theo trình tự FSM (1 GREETING + 1 WARM_UP + 5 TECHNICAL + 1 SITUATIONAL + 1 BEHAVIORAL + 1 WRAP_UP)
+        assertEquals(10, activeQuestions.size());
+        assertEquals(QuestionType.GREETING, activeQuestions.get(0).getQuestionType());
+        assertEquals(QuestionType.WARM_UP, activeQuestions.get(1).getQuestionType());
+        assertEquals(QuestionType.SITUATIONAL, activeQuestions.get(7).getQuestionType());
+        assertEquals(QuestionType.BEHAVIORAL, activeQuestions.get(8).getQuestionType());
+        assertEquals(QuestionType.WRAP_UP, activeQuestions.get(9).getQuestionType());
         assertNotNull(activeQuestions.get(0).getModule());
         assertNotNull(activeQuestions.get(0).getRubric());
     }

@@ -4,6 +4,7 @@ import {
   Key,
   CheckCircle2,
   AlertCircle,
+  Loader2,
 } from 'lucide-react';
 
 interface ProfileSecurityTabProps {
@@ -14,6 +15,7 @@ interface ProfileSecurityTabProps {
   confirmPassword: string;
   setConfirmPassword: (val: string) => void;
   onUpdatePassword: (e: React.FormEvent) => void;
+  isUpdatingPassword?: boolean;
   securitySuccess: string | null;
   securityError?: string | null;
 }
@@ -26,6 +28,7 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
   confirmPassword,
   setConfirmPassword,
   onUpdatePassword,
+  isUpdatingPassword = false,
   securitySuccess,
   securityError,
 }) => {
@@ -74,9 +77,10 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
           <input
             type="password"
             required
+            maxLength={50}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Tối thiểu 8 ký tự"
+            placeholder="Tối thiểu 6 ký tự"
             className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
           />
         </div>
@@ -88,6 +92,7 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
           <input
             type="password"
             required
+            maxLength={50}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Nhập lại mật khẩu mới"
@@ -98,10 +103,16 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
         <div className="pt-2">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-xs cursor-pointer"
+            disabled={isUpdatingPassword}
+            aria-busy={isUpdatingPassword}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-xs cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            <Key className="w-4 h-4" />
-            <span>Cập nhật mật khẩu</span>
+            {isUpdatingPassword ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Key className="w-4 h-4" />
+            )}
+            <span>{isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
           </button>
         </div>
       </form>

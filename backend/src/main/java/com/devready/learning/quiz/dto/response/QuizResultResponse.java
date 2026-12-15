@@ -56,7 +56,6 @@ public class QuizResultResponse {
         private Long selectedOptionId;
         private Long correctOptionId;
         private Boolean isCorrect;
-        private Boolean isMarkedForReview;
         private List<QuizOptionResponse> options;
 
         public String getShortAnswer() {

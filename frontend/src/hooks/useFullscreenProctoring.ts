@@ -195,8 +195,7 @@ export const useFullscreenProctoring = (
       setIsFullscreen(true);
       setIsLocked(false);
       hasInitialized.current = true;
-      isIntentionallyExiting.current = false;
-    } else {
+    } else if (!isIntentionallyExiting.current) {
       setIsFullscreen(false);
       setIsLocked(true);
     }

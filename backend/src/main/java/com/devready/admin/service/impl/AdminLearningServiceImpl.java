@@ -451,13 +451,40 @@ public class AdminLearningServiceImpl implements AdminLearningService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AdminQuizQuestionResponse> getQuizQuestions(String tech, String level, Pageable pageable) {
+    public Page<AdminQuizQuestionResponse> getQuizQuestions(
+            String search,
+            String tech,
+            String level,
+            String position,
+            Pageable pageable
+    ) {
         Specification<QuizQuestion> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            boolean hasSearch = search != null && !search.isBlank();
             boolean hasTech = tech != null && !tech.isBlank() && !"ALL".equalsIgnoreCase(tech);
             boolean hasLevel = level != null && !level.isBlank() && !"ALL".equalsIgnoreCase(level);
+            boolean hasPosition = position != null && !position.isBlank() && !"ALL".equalsIgnoreCase(position);
 
-            if (hasTech || hasLevel) {
+            if (hasSearch) {
+                String[] tokens = search.trim().toLowerCase().split("\\s+");
+                for (String kw : tokens) {
+                    if (kw.isBlank()) continue;
+                    String pattern = "%" + kw.replace("%", "\\%").replace("_", "\\_") + "%";
+
+                    Subquery<Long> topicSubquery = query.subquery(Long.class);
+                    Root<Quiz> topicQuizRoot = topicSubquery.from(Quiz.class);
+                    topicSubquery.select(topicQuizRoot.get("id"));
+                    topicSubquery.where(cb.like(cb.lower(topicQuizRoot.get("topic")), pattern, '\\'));
+
+                    predicates.add(cb.or(
+                            cb.like(cb.lower(root.get("content")), pattern, '\\'),
+                            cb.like(cb.lower(root.get("answerSummary")), pattern, '\\'),
+                            root.get("quizId").in(topicSubquery)
+                    ));
+                }
+            }
+
+            if (hasTech || hasLevel || hasPosition) {
                 Subquery<Long> subquery = query.subquery(Long.class);
                 Root<Quiz> quizRoot = subquery.from(Quiz.class);
                 subquery.select(quizRoot.get("id"));
@@ -468,6 +495,12 @@ public class AdminLearningServiceImpl implements AdminLearningService {
                 }
                 if (hasLevel) {
                     quizPredicates.add(cb.equal(cb.lower(quizRoot.get("level")), level.toLowerCase().trim()));
+                }
+                if (hasPosition) {
+                    quizPredicates.add(cb.equal(
+                            cb.upper(quizRoot.get("targetPosition").as(String.class)),
+                            position.trim().toUpperCase()
+                    ));
                 }
                 subquery.where(quizPredicates.toArray(new Predicate[0]));
                 predicates.add(root.get("quizId").in(subquery));

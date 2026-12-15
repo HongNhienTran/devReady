@@ -44,8 +44,22 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
     @Override
     @Transactional(readOnly = true)
     public Page<AdminInterviewSessionResponse> getInterviewSessions(String search, String status, String position, Pageable pageable) {
+        final List<UUID> matchingCandidateIds;
+        if (search != null && !search.isBlank()) {
+            matchingCandidateIds = userRepository.findIdsBySearch(search.trim());
+            if (matchingCandidateIds.isEmpty()) {
+                return Page.empty(pageable);
+            }
+        } else {
+            matchingCandidateIds = null;
+        }
+
         Specification<InterviewSession> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            if (matchingCandidateIds != null) {
+                predicates.add(root.get("candidateId").in(matchingCandidateIds));
+            }
 
             if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
                 try {
@@ -63,15 +77,42 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
         };
 
         Page<InterviewSession> sessionPage = interviewSessionRepository.findAll(spec, pageable);
+        List<InterviewSession> sessions = sessionPage.getContent();
+        if (sessions.isEmpty()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, sessionPage.getTotalElements());
+        }
 
-        Map<UUID, User> userMap = new HashMap<>();
-        List<AdminInterviewSessionResponse> responses = sessionPage.getContent().stream()
+        Set<UUID> sessionIds = sessions.stream()
+                .map(InterviewSession::getId)
+                .collect(Collectors.toSet());
+        Set<UUID> candidateIds = sessions.stream()
+                .map(InterviewSession::getCandidateId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<UUID, User> userMap = userRepository.findAllById(candidateIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        Map<UUID, InterviewReport> reportMap = interviewReportRepository.findBySessionIdIn(sessionIds).stream()
+                .collect(Collectors.toMap(r -> r.getSession().getId(), r -> r, (a, b) -> a));
+
+        Map<UUID, Integer> totalQuestionsMap = new HashMap<>();
+        for (Object[] row : interviewQuestionRepository.countQuestionsBySessionIds(sessionIds)) {
+            totalQuestionsMap.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+
+        Map<UUID, Integer> answeredQuestionsMap = new HashMap<>();
+        for (Object[] row : interviewAnswerRepository.countAnsweredQuestionsBySessionIds(sessionIds)) {
+            answeredQuestionsMap.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+
+        List<AdminInterviewSessionResponse> responses = sessions.stream()
                 .map(s -> {
-                    User candidate = userMap.computeIfAbsent(s.getCandidateId(), id -> userRepository.findById(id).orElse(null));
+                    User candidate = userMap.get(s.getCandidateId());
                     String candidateName = candidate != null ? candidate.getFullName() : "Ứng viên";
                     String candidateEmail = candidate != null ? candidate.getEmail() : "";
 
-                    InterviewReport report = interviewReportRepository.findBySessionId(s.getId()).orElse(null);
+                    InterviewReport report = reportMap.get(s.getId());
                     Float overallScore = report != null ? report.getOverallScore() : null;
 
                     long duration = 0;
@@ -79,8 +120,8 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
                         duration = Duration.between(s.getStartedAt(), s.getEndedAt()).getSeconds();
                     }
 
-                    List<InterviewQuestion> questions = interviewQuestionRepository.findBySessionIdOrderByOrderIndexAsc(s.getId());
-                    int answered = (int) questions.stream().filter(q -> !interviewAnswerRepository.findByQuestionId(q.getId()).isEmpty()).count();
+                    int totalQuestions = totalQuestionsMap.getOrDefault(s.getId(), 0);
+                    int answered = answeredQuestionsMap.getOrDefault(s.getId(), 0);
 
                     return AdminInterviewSessionResponse.builder()
                             .id(s.getId())
@@ -91,7 +132,7 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
                             .targetLevel(s.getLevel())
                             .interviewType(s.getMode() != null ? s.getMode().name() : "VIDEO_CALL")
                             .status(s.getStatus().name())
-                            .totalQuestions(questions.size())
+                            .totalQuestions(totalQuestions)
                             .answeredQuestions(answered)
                             .overallScore(overallScore)
                             .durationSeconds(duration)
@@ -99,13 +140,6 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
                             .createdAt(s.getCreatedAt())
                             .updatedAt(s.getEndedAt() != null ? s.getEndedAt() : s.getCreatedAt())
                             .build();
-                })
-                .filter(res -> {
-                    if (search != null && !search.isBlank()) {
-                        String q = search.trim().toLowerCase();
-                        return res.getCandidateName().toLowerCase().contains(q) || res.getCandidateEmail().toLowerCase().contains(q);
-                    }
-                    return true;
                 })
                 .collect(Collectors.toList());
 
@@ -127,19 +161,25 @@ public class AdminInterviewServiceImpl implements AdminInterviewService {
             duration = Duration.between(s.getStartedAt(), s.getEndedAt()).getSeconds();
         }
 
-        // Câu hỏi và câu trả lời
-        List<InterviewQuestion> questions = interviewQuestionRepository.findBySessionIdOrderByOrderIndexAsc(s.getId());
+        // Câu hỏi và câu trả lời (batch fetch tránh N+1)
+        List<InterviewQuestion> questions = interviewQuestionRepository.findActiveBySessionIdOrderByOrderIndexAsc(s.getId());
+        Map<UUID, InterviewAnswer> answerMap = questions.isEmpty()
+                ? Collections.emptyMap()
+                : interviewAnswerRepository.findByQuestionIdIn(
+                        questions.stream().map(InterviewQuestion::getId).collect(Collectors.toList())
+                  ).stream().collect(Collectors.toMap(a -> a.getQuestion().getId(), a -> a, (a, b) -> a));
+
         List<AdminInterviewDetailResponse.QuestionDetail> questionDetails = questions.stream()
                 .map(q -> {
-                    Optional<InterviewAnswer> ans = interviewAnswerRepository.findByQuestionId(q.getId());
+                    InterviewAnswer ans = answerMap.get(q.getId());
                     return AdminInterviewDetailResponse.QuestionDetail.builder()
                             .id(q.getId())
                             .orderIndex(q.getOrderIndex())
                             .stage(q.getQuestionType() != null ? q.getQuestionType().name() : "")
                             .content(q.getContent())
-                            .answer(ans.map(InterviewAnswer::getTranscriptText).orElse(null))
-                            .score(ans.map(InterviewAnswer::getScore).orElse(null))
-                            .feedback(ans.map(InterviewAnswer::getFeedback).orElse(null))
+                            .answer(ans != null ? ans.getTranscriptText() : null)
+                            .score(ans != null ? ans.getScore() : null)
+                            .feedback(ans != null ? ans.getFeedback() : null)
                             .build();
                 })
                 .collect(Collectors.toList());

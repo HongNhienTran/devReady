@@ -7,6 +7,7 @@ import { DashboardStatCards } from '@/components/dashboard/DashboardStatCards';
 import { DashboardActivityTrendChart } from '@/components/dashboard/DashboardActivityTrendChart';
 import { DashboardScoreSpectrumChart } from '@/components/dashboard/DashboardScoreSpectrumChart';
 import { DashboardRoleAndCompetencySection } from '@/components/dashboard/DashboardRoleAndCompetencySection';
+import { DashboardAiInsightsCard } from '@/components/dashboard/DashboardAiInsightsCard';
 import { ZombieCleanupModal } from '@/components/dashboard/ZombieCleanupModal';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -66,6 +67,9 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Row 3: Target Roles & Core Competencies */}
         <DashboardRoleAndCompetencySection stats={stats} />
+
+        {/* Row 4: AI Executive Insights & Skill/Content Gap Radar */}
+        <DashboardAiInsightsCard />
       </div>
 
 

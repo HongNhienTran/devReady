@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
+import { TermsConsentCheckbox, TERMS_CONSENT_ERROR } from '@/components/legal/TermsConsentCheckbox';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,9 +18,16 @@ export const LoginPage: React.FC = () => {
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [consentError, setConsentError] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!agreedTerms) {
+      setConsentError(true);
+      setErrorMessage(TERMS_CONSENT_ERROR);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     setResendMessage(null);
@@ -86,21 +94,13 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const response = await authService.loginWithGoogle('mock_google_id_token');
-      if (response.success && response.data) {
-        const { user, accessToken, refreshToken } = response.data;
-        setAuth(user, accessToken, refreshToken);
-        navigate('/dashboard');
-      }
-    } catch (err: any) {
-      setErrorMessage('Đăng nhập Google thất bại, vui lòng thử lại sau.');
-    } finally {
-      setIsLoading(false);
+  const handleGoogleLogin = () => {
+    if (!agreedTerms) {
+      setConsentError(true);
+      setErrorMessage(TERMS_CONSENT_ERROR);
+      return;
     }
+    setErrorMessage('Đăng nhập Google OAuth chưa được kích hoạt trong môi trường hiện tại. Vui lòng đăng nhập bằng email và mật khẩu.');
   };
 
   return (
@@ -233,6 +233,15 @@ export const LoginPage: React.FC = () => {
                   </Link>
                 </div>
               </div>
+
+              <TermsConsentCheckbox
+                checked={agreedTerms}
+                onChange={(v) => {
+                  setAgreedTerms(v);
+                  if (v) setConsentError(false);
+                }}
+                showError={consentError}
+              />
 
               <Button
                 type="submit"

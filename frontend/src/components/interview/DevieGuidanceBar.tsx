@@ -129,19 +129,6 @@ export const DevieGuidanceBar: React.FC<DevieGuidanceBarProps> = ({
         )}
       </div>
 
-      {/* 3. Dành cho màn hình nhỏ (< xl / Tablet / Mobile): Giữ thanh gọn gàng ở đỉnh khi cuộn */}
-      <div
-        className={`fixed top-16 inset-x-0 z-30 px-3 py-2 transition-all duration-300 xl:hidden ${
-          isScrolled
-            ? 'opacity-100 translate-y-0 pointer-events-auto bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur-md'
-            : 'opacity-0 -translate-y-4 pointer-events-none'
-        }`}
-      >
-        <div className="max-w-xl mx-auto flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200">
-          <img src="/Devie_Guide.png" alt="Devie AI" className="w-7 h-7 object-contain shrink-0" />
-          <span className="font-medium truncate">{message}</span>
-        </div>
-      </div>
     </>
   );
 };

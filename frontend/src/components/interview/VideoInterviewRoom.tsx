@@ -9,8 +9,13 @@ import {
   Clock,
   BrainCircuit,
   AlertTriangle,
+  Lightbulb,
+  Loader2,
+  X,
+  LogOut,
 } from 'lucide-react';
 import { InterviewQuestion, InterviewSession } from '@/types';
+import { InterviewQuestionBadges } from './InterviewQuestionBadges';
 import { interviewService } from '@/services/interviewService';
 import { ProctoringOverlay } from './ProctoringOverlay';
 import { useInterviewVision } from '@/hooks/useInterviewVision';
@@ -23,8 +28,16 @@ interface VideoInterviewRoomProps {
   currentQuestion: InterviewQuestion | null;
   streamingText: string;
   isStreaming: boolean;
-  onSubmitAnswer: (answerText: string, durationSeconds: number, triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK', voice?: string) => Promise<void>;
+  onSubmitAnswer: (
+    answerText: string,
+    durationSeconds: number,
+    triggerType?: 'VAD_SILENCE' | 'MANUAL_CLICK',
+    voice?: string,
+    skipped?: boolean
+  ) => Promise<unknown>;
   onFinishInterview: () => Promise<void>;
+  /** Mở hộp xác nhận hủy phiên phỏng vấn */
+  onCancelInterview?: () => void;
   isSubmitting: boolean;
   violationCount?: number;
   focusScore?: number;
@@ -33,6 +46,10 @@ interface VideoInterviewRoomProps {
   isTerminated?: boolean;
   transitionData?: { transitionText: string; transitionAudioUrl?: string; timestamp?: number } | null;
   voice?: string;
+  coachHint?: { keyPoints: string[]; approachTip: string } | null;
+  isLoadingHint?: boolean;
+  onRequestHint?: () => void;
+  onClearHint?: () => void;
 }
 
 interface SpeechQueueItem {
@@ -49,6 +66,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   isStreaming,
   onSubmitAnswer,
   onFinishInterview,
+  onCancelInterview,
   isSubmitting,
   violationCount = 0,
   focusScore = 100,
@@ -57,6 +75,10 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   isTerminated = false,
   transitionData,
   voice,
+  coachHint,
+  isLoadingHint = false,
+  onRequestHint,
+  onClearHint,
 }) => {
   const selectedVoice = voice || 'vi-VN-HoaiMyNeural';
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -79,6 +101,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const isMicOnRef = useRef<boolean>(true);
   const isComponentMounted = useRef<boolean>(true);
   const finalTranscriptRef = useRef<string>('');
+  // Đang bỏ qua câu hỏi: không nhận thêm giọng nói và không tự bật lại nhận diện
+  const isSkippingRef = useRef<boolean>(false);
   const isAiSpeakingRef = useRef<boolean>(false);
   const speakCooldownTimerRef = useRef<any>(null);
   const lastSpokenQuestionIdRef = useRef<string | null>(null);
@@ -96,6 +120,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
   const [isRecognizing, setIsRecognizing] = useState<boolean>(false);
   const [questionDuration, setQuestionDuration] = useState<number>(0);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
+  const [showSkipNotice, setShowSkipNotice] = useState<boolean>(false);
   const [conversationalBridgeText, setConversationalBridgeText] = useState<string | null>(null);
   const speechQueueRef = useRef<SpeechQueueItem[]>([]);
   const isProcessingQueueRef = useRef<boolean>(false);
@@ -211,7 +236,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
 
       recognition.onresult = (event: any) => {
         // Tuyệt đối bỏ qua mọi âm thanh nhận diện nếu bot đang đọc câu hỏi hoặc đang trong thời gian khử vọng
-        if (isAiSpeakingRef.current) {
+        if (isAiSpeakingRef.current || isSkippingRef.current) {
           return;
         }
 
@@ -247,7 +272,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
       // Tự động khởi động lại nhận diện khi Chrome tự ngắt lúc yên lặng
       recognition.onend = () => {
         // Nếu AI đang đọc câu hỏi, tuyệt đối không tự động bật lại micro
-        if (isAiSpeakingRef.current) {
+        if (isAiSpeakingRef.current || isSkippingRef.current) {
           setIsRecognizing(false);
           return;
         }
@@ -633,6 +658,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!showSkipNotice) return;
+    const timer = setTimeout(() => setShowSkipNotice(false), 3000);
+    return () => clearTimeout(timer);
+  }, [showSkipNotice]);
+
   const handleSubmit = async () => {
     if (isSubmitting) return;
     lastSpokenBridgeTextRef.current = null;
@@ -649,23 +680,54 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
     setShowCodeInput(false);
   };
 
+  // Bỏ qua câu hỏi: luôn tính là không trả lời, bỏ phần đang nói/gõ dở và chuyển thẳng sang câu kế tiếp
   const handleSkip = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isTerminated || isSkippingRef.current) return;
     lastSpokenBridgeTextRef.current = null;
     clearSpeechQueue();
+    vad.resetSilenceTimer();
 
-    const combinedAnswer = formatAnswerWithCode(transcriptText, codeSnippet, codeLanguage);
-    const text = combinedAnswer.trim() ? combinedAnswer : 'Tôi xin phép chuyển sang câu hỏi tiếp theo.';
-    await onSubmitAnswer(text, questionDuration, 'MANUAL_CLICK', selectedVoice);
+    // Dừng ghi âm trước khi gửi; abort() huỷ luôn phần giọng nói chưa kịp chuyển thành chữ
+    isSkippingRef.current = true;
+    try {
+      recognitionRef.current?.abort();
+    } catch {}
+    setIsRecognizing(false);
+
     finalTranscriptRef.current = '';
     setTranscriptText('');
     setCodeSnippet('');
     setShowCodeInput(false);
+
+    try {
+      const saved = await onSubmitAnswer('', questionDuration, 'MANUAL_CLICK', selectedVoice, true);
+      if (saved) setShowSkipNotice(true);
+    } finally {
+      isSkippingRef.current = false;
+      // Nếu Devie đang đọc thì micro sẽ tự bật lại sau khi đọc xong
+      if (isMicOnRef.current && isComponentMounted.current && !isAiSpeakingRef.current) {
+        try {
+          recognitionRef.current?.start();
+          setIsRecognizing(true);
+        } catch {}
+      }
+    }
   };
 
   const handleFinish = async () => {
     clearSpeechQueue();
     await onFinishInterview();
+  };
+
+  // Hủy phỏng vấn: dừng giọng đọc và micro trước khi mở hộp xác nhận
+  const handleCancel = () => {
+    if (!onCancelInterview) return;
+    lastSpokenBridgeTextRef.current = null;
+    clearSpeechQueue();
+    vad.resetSilenceTimer();
+    // Không tắt micro ở bước mở modal: nếu ứng viên chọn "Tiếp tục phỏng vấn" thì micro vẫn hoạt động.
+    // Camera/micro sẽ được cleanup khi component unmount sau khi xác nhận hủy.
+    onCancelInterview();
   };
 
   useEffect(() => {
@@ -701,9 +763,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 {session.position} ({session.level})
               </span>
             </div>
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
-              Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
+                Câu hỏi {currentQuestion?.orderIndex || session.currentQuestionIndex + 1} / {session.totalQuestions || session.questions?.length || 5}
+              </h2>
+              <InterviewQuestionBadges question={currentQuestion} hideModule />
+            </div>
           </div>
         </div>
 
@@ -725,6 +790,18 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
             <Clock className="w-4 h-4 text-brand-500" />
             <span>Thời lượng câu: {formatTimer(questionDuration)}</span>
           </div>
+
+          {onCancelInterview && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Hủy phỏng vấn</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -841,6 +918,7 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                   <span className="px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-600 dark:text-brand-400">
                     Câu hỏi #{currentQuestion?.orderIndex || session.currentQuestionIndex + 1}
                   </span>
+                  <InterviewQuestionBadges question={currentQuestion} />
                 </div>
               </div>
 
@@ -849,7 +927,8 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
                   {isStreaming ? (
                     <>
-                      <span>{streamingText}</span>
+                      {/* Khối code chỉ hiện sau khi gõ xong, tránh lộ cú pháp ``` giữa chừng */}
+                      <span className="whitespace-pre-line">{streamingText.split('```')[0]}</span>
                       <span className="inline-block w-2 h-4 ml-1 bg-brand-500 animate-pulse" />
                     </>
                   ) : currentQuestion?.content ? (
@@ -931,6 +1010,12 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 </div>
               )}
 
+              {showSkipNotice && (
+                <div role="status" className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 animate-fadeIn">
+                  Đã bỏ qua câu hỏi này
+                </div>
+              )}
+
               {isAiSpeaking && !isTerminated && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 animate-fadeIn">
                   <Volume2 className="w-3.5 h-3.5 shrink-0 animate-pulse text-amber-500" />
@@ -938,10 +1023,43 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 </div>
               )}
 
+              {coachHint && (
+                <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-950 dark:text-amber-200 flex items-start justify-between gap-2 animate-fadeIn">
+                  <div className="space-y-1">
+                    <div className="font-bold flex flex-wrap items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>Gợi ý ý chính:</span>
+                      {coachHint.keyPoints.map((kp, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 font-semibold"
+                        >
+                          {kp}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300">{coachHint.approachTip}</p>
+                  </div>
+                  {onClearHint && (
+                    <button
+                      type="button"
+                      onClick={onClearHint}
+                      className="p-1 rounded hover:bg-amber-200/50 text-amber-700 dark:text-amber-300 shrink-0"
+                      title="Đóng gợi ý"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+
               <textarea
                 rows={3}
                 value={transcriptText}
                 disabled={isSubmitting || isTerminated}
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
                 onChange={(e) => {
                   setTranscriptText(e.target.value);
                   finalTranscriptRef.current = e.target.value;
@@ -966,28 +1084,47 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
                 onToggle={() => setShowCodeInput((prev) => !prev)}
               />
 
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={toggleMic}
-                  disabled={isSubmitting || isTerminated}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                    isMicOn
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 disabled:opacity-50'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 disabled:opacity-50'
-                  }`}
-                >
-                  {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
-                  <span>{isMicOn ? 'Micro Đang Bật' : 'Micro Đang Tắt'}</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    disabled={isSubmitting || isTerminated}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      isMicOn
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 disabled:opacity-50'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 disabled:opacity-50'
+                    }`}
+                  >
+                    {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+                    <span>{isMicOn ? 'Micro Đang Bật' : 'Micro Đang Tắt'}</span>
+                  </button>
+
+                  {onRequestHint && currentQuestion && (
+                    <button
+                      type="button"
+                      onClick={onRequestHint}
+                      disabled={isSubmitting || isLoadingHint || isTerminated}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isLoadingHint ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Lightbulb className="w-3.5 h-3.5" />
+                      )}
+                      <span>Gợi ý AI Coach</span>
+                    </button>
+                  )}
+                </div>
 
                 <button
                   type="button"
                   onClick={handleSkip}
                   disabled={isSubmitting || isTerminated}
+                  title="Bỏ qua câu này (tính là không trả lời, 0 điểm)"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer disabled:opacity-50"
                 >
-                  <span>Bỏ qua / Chuyển tiếp</span>
+                  <span>Bỏ qua</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>

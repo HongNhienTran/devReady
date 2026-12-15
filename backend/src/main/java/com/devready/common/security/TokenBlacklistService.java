@@ -19,4 +19,15 @@ public interface TokenBlacklistService {
     boolean isUserBlacklisted(UUID userId);
 
     void unblacklistUser(UUID userId);
+
+    /**
+     * Vô hiệu hóa mọi access token của user được phát hành trước {@code epochMillis}.
+     * {@code ttlMs} nên bằng thời hạn access token: sau khoảng đó mọi token cũ đã tự hết hạn.
+     */
+    void invalidateUserTokensBefore(UUID userId, long epochMillis, long ttlMs);
+
+    /**
+     * Mốc thời gian (epoch millis) mà token phát hành trước đó bị coi là không hợp lệ, hoặc {@code null} nếu không có.
+     */
+    Long getTokensInvalidatedBefore(UUID userId);
 }

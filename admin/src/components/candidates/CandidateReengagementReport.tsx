@@ -20,12 +20,12 @@ export const CandidateReengagementReport: React.FC<CandidateReengagementReportPr
   const pendingCandidates = inactiveCandidates.filter((c) => !c.reengagementSentAt);
 
   return (
-    <Card className="lg:col-span-5 p-5 bg-white border-2 border-slate-400/90 rounded-2xl shadow-2xs flex flex-col justify-between">
+    <Card className="lg:col-span-5 p-5 flex flex-col justify-between">
       <div>
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b-2 border-slate-300">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+            <h2 className="text-base font-bold text-slate-900">
               Tài khoản chưa kích hoạt &gt; 7 ngày
             </h2>
           </div>
@@ -44,11 +44,11 @@ export const CandidateReengagementReport: React.FC<CandidateReengagementReportPr
             inactiveCandidates.map((cand) => (
               <div
                 key={cand.id}
-                className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                className="py-2.5 flex items-center justify-between gap-2 text-sm"
               >
                 <div>
-                  <div className="font-bold text-slate-900">{cand.name}</div>
-                  <div className="text-slate-400 text-[11px]">
+                  <div className="font-semibold text-slate-900">{cand.name}</div>
+                  <div className="text-slate-500 text-xs">
                     {cand.email} · Tạo {cand.daysSinceSignup} ngày trước
                   </div>
                 </div>

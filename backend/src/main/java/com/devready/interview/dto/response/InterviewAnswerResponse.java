@@ -38,6 +38,10 @@ public class InterviewAnswerResponse {
     @Schema(description = "Thời điểm trả lời")
     private Instant answeredAt;
 
+    @Schema(description = "Ứng viên đã bỏ qua câu hỏi này (không trả lời, 0 điểm)")
+    @Builder.Default
+    private Boolean skipped = false;
+
     @Schema(description = "Lời đệm chuyển tiếp ngữ cảnh tự nhiên của AI Devie (Conversational Bridge)")
     private String transitionText;
 

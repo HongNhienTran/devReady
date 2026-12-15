@@ -32,7 +32,7 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
           </span>
         </div>
 
-        <div className="max-h-[17rem] space-y-2.5 overflow-y-auto pr-1">
+        <div className="space-y-2.5 lg:max-h-[17rem] lg:overflow-y-auto lg:pr-1">
           {inProgressSets.length === 0 && (
             <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
               Chưa có bộ flashcard đang học.
@@ -43,7 +43,7 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
             const progress = set.total > 0 ? Math.round((set.completed / set.total) * 100) : 0;
 
             return (
-              <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+              <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
                 <div className="flex items-start gap-2.5">
                   <span className="w-7 h-7 rounded-lg bg-yellow-100 dark:bg-yellow-950/80 text-yellow-800 dark:text-yellow-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
                     {set.logo}
@@ -62,7 +62,7 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
                   <button
                     type="button"
                     onClick={() => onStartStudy?.(set.id)}
-                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-slate-200 transition cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center px-3 py-1 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 dark:text-slate-200 transition cursor-pointer"
                   >
                     Tiếp tục
                   </button>
@@ -85,7 +85,7 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
           </span>
         </div>
 
-        <div className="max-h-[17rem] space-y-2.5 overflow-y-auto pr-1">
+        <div className="space-y-2.5 lg:max-h-[17rem] lg:overflow-y-auto lg:pr-1">
           {completedSets.length === 0 && (
             <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
               Chưa có bộ flashcard hoàn thành.
@@ -93,7 +93,7 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
           )}
 
           {completedSets.map((set) => (
-            <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+            <div key={set.id} className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
               <div className="flex items-start gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
                   {set.logo}
@@ -112,9 +112,9 @@ export const FlashcardSidebar: React.FC<FlashcardSidebarProps> = ({ completedSet
                 <button
                   type="button"
                   onClick={() => onStartStudy?.(set.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Học lại</span>
                 </button>
               </div>
