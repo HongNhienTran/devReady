@@ -313,17 +313,19 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
         String normalizedPos = normalizePositionKey(position);
 
-        // Ưu tiên truy vấn trực tiếp trên pgvector (HNSW)
+        // pgvector khả dụng thì chỉ nhận câu đạt cosine >= 0.62. Không đạt thì trả rỗng để AI chấm
+        // không kèm barem, tránh ghép nhầm đáp án của câu khác chủ đề.
         if (embeddingService != null && embeddingService.isAvailable()
                 && vectorRepository != null && vectorRepository.isPgVectorAvailable()) {
             String queryVec = embeddingService.toPgVectorLiteral(embeddingService.embed(questionText));
             Optional<UUID> bestId = vectorRepository.findTopGroundTruthQuestionId(queryVec, normalizedPos, 0.62);
-            if (bestId.isPresent()) {
-                return questionBankRepository.findById(bestId.get());
-            }
+            log.debug("[RAG] Ground truth cho \"{}\": {}", questionText,
+                    bestId.map(UUID::toString).orElse("không có câu đạt cosine 0.62"));
+            return bestId.flatMap(questionBankRepository::findById);
         }
 
-        // Trường hợp chưa có vector trong DB hoặc test H2: đối chiếu theo tập ứng viên cùng vị trí
+        // Chỉ khi không có pgvector/embedding (vd. test H2): đối chiếu từ khóa trên tập cùng vị trí
+        log.warn("[RAG] pgvector hoặc embedding không khả dụng, tra đáp án mẫu bằng so khớp từ khóa");
         List<InterviewQuestionBank> pool = questionBankRepository.findByPositionAndDifficulties(
                 normalizedPos, List.of(DifficultyLevel.BASIC, DifficultyLevel.INTERMEDIATE));
         if (pool == null || pool.isEmpty()) {
