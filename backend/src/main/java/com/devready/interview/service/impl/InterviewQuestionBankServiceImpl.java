@@ -122,10 +122,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         List<String> missingSkills = parseMissingSkills(cvMissingSkills);
         List<String> detectedProjects = cvProjects != null ? List.copyOf(cvProjects) : Collections.emptyList();
 
-        // Chuẩn bị câu hỏi Warm-up: chỉ hỏi giới thiệu bản thân
-        String warmUpContext = String.format(
-                "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn hãy giới thiệu ngắn gọn về bản thân, quá trình học tập/kinh nghiệm lập trình và mục tiêu nghề nghiệp của bạn nhé?",
-                pos, lvl);
+        String warmUpContext = warmUpQuestion(pos);
 
         // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank
         // (ưu tiên CƠ BẢN trước)
@@ -496,6 +493,16 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         }
         return Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(term.trim()) + "(?![\\p{L}\\p{N}])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text).find();
+    }
+
+    /**
+     * Câu khởi động (WARM_UP). Không chào lại vì câu GREETING ngay trước đã chào;
+     * hỏi mở về bản thân, lý do chọn vị trí và một dự án tâm đắc.
+     */
+    static String warmUpQuestion(String position) {
+        return String.format(
+                "Để mình hiểu bạn hơn, bạn kể về con đường đến với lập trình của mình nhé: điều gì khiến bạn chọn vị trí %s, và dự án nào bạn tâm đắc nhất, bạn đã làm phần nào trong đó?",
+                position);
     }
 
     /** Câu hỏi có khớp trọn từ (trên category / tags) với một kỹ năng đã chuẩn hóa hay không. */

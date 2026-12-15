@@ -608,6 +608,42 @@ class InterviewServiceTest {
     }
 
     @Test
+    @DisplayName("Câu mẫu theo từng loại: khởi động không chào lại, câu kỹ thuật không trùng nhau, câu sau lời chào là câu mở")
+    void testStartInterview_TemplateQuestionsAreOpenPerType() {
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "RESTful API")).build();
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, new LinkedHashMap<>());
+        List<String> contents = questions.stream().map(InterviewQuestion::getContent).toList();
+
+        assertEquals(QuestionType.WARM_UP, questions.get(1).getQuestionType());
+        assertFalse(contents.get(1).contains("Xin chào") || contents.get(1).contains("Chào bạn"),
+                "Câu khởi động lặp lời chào: " + contents.get(1));
+
+        List<String> technical = contents.subList(2, 7);
+        assertEquals(5, technical.stream().distinct().count(), "Câu kỹ thuật dự phòng bị trùng: " + technical);
+        technical.forEach(c -> assertFalse(c.contains("#"), "Câu kỹ thuật còn đánh số: " + c));
+
+        for (int i = 1; i < contents.size(); i++) {
+            String c = contents.get(i).trim();
+            assertTrue(c.endsWith("?"), "Câu không kết thúc bằng câu hỏi: " + c);
+            assertFalse(c.endsWith("không?") || c.endsWith("chưa?"), "Câu hỏi đóng (có/không): " + c);
+            assertFalse(c.contains("mô hình STAR"), "Câu bắt ứng viên trả lời theo tên mô hình: " + c);
+        }
+    }
+
+    @Test
+    @DisplayName("Prompt sinh câu hỏi có quy tắc đặt câu mở cho từng loại và không chứa ký tự phần trăm")
+    void testQuestionFieldRulesContainStyleRulesPerType() {
+        String rules = com.devready.ai.interview.InterviewPromptTemplates.QUESTION_FIELD_RULES;
+        for (String type : List.of("WARM_UP", "TECHNICAL", "SITUATIONAL", "BEHAVIORAL")) {
+            assertTrue(rules.contains("- " + type + ":"), "Thiếu quy tắc đặt câu cho " + type);
+        }
+        assertTrue(rules.contains("câu hỏi mở"), rules);
+        assertFalse(rules.contains("%"), "Khối nối vào String.format không được chứa %");
+    }
+
+    @Test
     @DisplayName("Câu tình huống ưu tiên câu thuộc công nghệ của JD hơn câu trung lập (GraphQL)")
     void testStartInterview_SituationalPrefersJdStack() {
         var basic = com.devready.common.enums.DifficultyLevel.BASIC;

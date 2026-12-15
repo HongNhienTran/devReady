@@ -199,8 +199,10 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // Kỹ năng đã chuẩn hóa (ưu tiên công nghệ trong JD) dùng khi đổi câu để cân category
-        // Không có blueprint (Ngân hàng lỗi) thì dùng chủ đề + kỹ năng CV, để vẫn phân biệt được câu khớp và câu bù
+        // Kỹ năng đã chuẩn hóa (ưu tiên công nghệ trong JD) dùng khi đổi câu để cân
+        // category
+        // Không có blueprint (Ngân hàng lỗi) thì dùng chủ đề + kỹ năng CV, để vẫn phân
+        // biệt được câu khớp và câu bù
         List<String> selectionSkills = blueprint != null && blueprint.getMatchedTechStacks() != null
                 && !blueprint.getMatchedTechStacks().isEmpty()
                         ? blueprint.getMatchedTechStacks()
@@ -357,8 +359,10 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         // 7. Sắp xếp và cố định bộ câu hỏi theo đúng 8 trạng thái độc lập của FSM:
-        // #1 GREETING (1) -> #2 WARM_UP (1) -> #3..#7 TECHNICAL_CORE (5) -> #8 FOLLOW_UP_DEEP_DIVE (1)
-        // -> #9 SYSTEM_SCENARIO (1) -> #10 BEHAVIORAL_STAR (1) -> #11 WRAP_UP (1) -> COMPLETED
+        // #1 GREETING (1) -> #2 WARM_UP (1) -> #3..#7 TECHNICAL_CORE (5) -> #8
+        // FOLLOW_UP_DEEP_DIVE (1)
+        // -> #9 SYSTEM_SCENARIO (1) -> #10 BEHAVIORAL_STAR (1) -> #11 WRAP_UP (1) ->
+        // COMPLETED
         List<GeneratedQuestionDto> finalQuestions = assembleFsmOrderedQuestions(
                 request,
                 blueprint,
@@ -410,7 +414,8 @@ public class InterviewServiceImpl implements InterviewService {
                     .estimatedDurationMinutes(dto.getEstimatedDurationMinutes())
                     .build();
 
-            // Đáp án do LLM sinh bị thiếu hoặc chỉ là placeholder: lấy từ ngân hàng câu hỏi,
+            // Đáp án do LLM sinh bị thiếu hoặc chỉ là placeholder: lấy từ ngân hàng câu
+            // hỏi,
             // không có thì tạm lưu khung mẫu theo loại câu. Khung mẫu bị isUsableAnswerKey
             // loại ra nên lúc chấm điểm LLM vẫn viết đáp án thật và ghi đè lại.
             if (!isUsableAnswerKey(q.getSampleAnswer())) {
@@ -714,7 +719,8 @@ public class InterviewServiceImpl implements InterviewService {
         streamingService.broadcastTransition(sessionId, transitionText, transitionAudioUrl, question.getId());
 
         // 2. Tra cứu Đáp án chuẩn (Ground Truth - answer_detail & code_examples) từ
-        // Ngân hàng câu hỏi (chỉ áp dụng cho câu hỏi chuyên môn/tình huống/hành vi, bỏ qua GREETING/WARM_UP/WRAP_UP)
+        // Ngân hàng câu hỏi (chỉ áp dụng cho câu hỏi chuyên môn/tình huống/hành vi, bỏ
+        // qua GREETING/WARM_UP/WRAP_UP)
         String groundTruthDetail = null;
         String groundTruthCode = null;
         QuestionType qType = question.getQuestionType();
@@ -727,7 +733,8 @@ public class InterviewServiceImpl implements InterviewService {
                 String qContent = question.getContent() != null ? question.getContent().trim() : "";
                 String category = stripDifficultySuffix(question.getCategory());
 
-                // 2.1 Ưu tiên 1: So khớp chính xác câu hỏi trong Ngân hàng câu hỏi (lấy đúng answer_detail của chính câu đó)
+                // 2.1 Ưu tiên 1: So khớp chính xác câu hỏi trong Ngân hàng câu hỏi (lấy đúng
+                // answer_detail của chính câu đó)
                 Optional<InterviewQuestionBank> exactMatch = questionBankRepository
                         .findFirstByQuestionTrimmed(qContent);
 
@@ -736,7 +743,8 @@ public class InterviewServiceImpl implements InterviewService {
                     groundTruthDetail = exactMatch.get().getAnswerDetail();
                     groundTruthCode = exactMatch.get().getCodeExamples();
                 } else if (!isUsableAnswerKey(question.getSampleAnswer()) && questionBankService != null) {
-                    // 2.2 Chỉ khi câu hỏi không có đáp án mẫu riêng (không phải câu tự sinh đã có sampleAnswer)
+                    // 2.2 Chỉ khi câu hỏi không có đáp án mẫu riêng (không phải câu tự sinh đã có
+                    // sampleAnswer)
                     // mới tra cứu RAG (pgvector cosine >= 0.62) làm barem tham khảo
                     Optional<InterviewQuestionBank> ragMatched = questionBankService
                             .retrieveBestGroundTruthByRag(session.getPosition(), qContent);
@@ -969,7 +977,8 @@ public class InterviewServiceImpl implements InterviewService {
             session.setStatus(InterviewStatus.COMPLETED);
             session.setEndedAt(Instant.now());
         } else if (upgradedToHarderTech && nextUnansweredQuestion.getQuestionType() == QuestionType.TECHNICAL) {
-            // Chỉ chuyển sang FOLLOW_UP_DEEP_DIVE khi câu kỹ thuật trả lời tốt (>=85đ) và được nâng lên câu khó hơn
+            // Chỉ chuyển sang FOLLOW_UP_DEEP_DIVE khi câu kỹ thuật trả lời tốt (>=85đ) và
+            // được nâng lên câu khó hơn
             nextStage = InterviewStage.FOLLOW_UP_DEEP_DIVE;
             session.setCurrentStage(nextStage);
         } else {
@@ -1979,7 +1988,8 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     /**
-     * Tên các dự án trong CV, ưu tiên bản bóc tách có cấu trúc (structuredContent) rồi mới dò trong văn bản CV.
+     * Tên các dự án trong CV, ưu tiên bản bóc tách có cấu trúc (structuredContent)
+     * rồi mới dò trong văn bản CV.
      */
     private List<String> extractCvProjects(UUID cvId) {
         if (cvId == null)
@@ -1988,7 +1998,8 @@ public class InterviewServiceImpl implements InterviewService {
             Optional<CvData> dataOpt = cvDataRepository.findByCvId(cvId);
             if (dataOpt.isPresent()) {
                 CvData d = dataOpt.get();
-                List<String> projects = CvProjectExtractor.fromStructuredContent(d.getStructuredContent(), objectMapper);
+                List<String> projects = CvProjectExtractor.fromStructuredContent(d.getStructuredContent(),
+                        objectMapper);
                 if (projects.isEmpty()) {
                     projects = CvProjectExtractor.fromText(d.getExtractedText());
                 }
@@ -2159,7 +2170,9 @@ public class InterviewServiceImpl implements InterviewService {
                 || lower.equals("câu trả lời mẫu theo star với situation, task, action, result cụ thể");
     }
 
-    /** Đáp án chuẩn dùng được: không rỗng và không phải placeholder/khung mẫu chung. */
+    /**
+     * Đáp án chuẩn dùng được: không rỗng và không phải placeholder/khung mẫu chung.
+     */
     private boolean isUsableAnswerKey(String text) {
         return text != null && !text.isBlank() && !isGenericPlaceholder(text);
     }
@@ -2172,7 +2185,9 @@ public class InterviewServiceImpl implements InterviewService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** Chỉ tra đáp án chuẩn trong interview_question_bank; không có thì trả về null. */
+    /**
+     * Chỉ tra đáp án chuẩn trong interview_question_bank; không có thì trả về null.
+     */
     private String lookupBankSampleAnswer(InterviewQuestion q) {
         String qText = q != null && q.getContent() != null ? q.getContent().trim() : "";
         if (questionBankRepository == null || qText.isBlank()) {
@@ -2516,8 +2531,22 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     /**
-     * Nhãn ngắn gồm tối đa 3 công nghệ chính (ví dụ "Java, Spring Boot, RESTful API") để chèn vào câu mẫu.
-     * Bỏ mục trông như mảnh JD (quá dài, có dấu hai chấm hoặc xuống dòng); không còn mục nào thì dùng vị trí.
+     * Câu kỹ thuật dự phòng khi Ngân hàng và LLM không đủ 5 câu. Mỗi câu một góc
+     * (cơ chế, lựa chọn,
+     * gỡ lỗi, hiệu năng, kiểm thử), đều là câu hỏi mở; %s là nhãn công nghệ ngắn.
+     */
+    private static final List<String> FALLBACK_TECH_ANGLES = List.of(
+            "Trong %s, phần nào bạn nắm chắc nhất? Bạn giải thích cách phần đó hoạt động bên trong như đang hướng dẫn một bạn mới vào nhóm nhé?",
+            "Khi làm với %s, bạn từng phải chọn giữa hai cách làm nào? Bạn đã cân nhắc những gì và vì sao chọn cách đó?",
+            "Kể về một lỗi khó bạn từng gặp khi làm với %s, trong dự án, đồ án hay bài tập đều được. Bạn lần ra nguyên nhân bằng cách nào và rút ra được gì?",
+            "Nếu một chức năng viết bằng %s chạy chậm dần khi dữ liệu tăng lên, bạn sẽ đo và tìm điểm nghẽn theo những bước nào?",
+            "Bạn kiểm thử phần code dùng %s của mình như thế nào để yên tâm trước khi gửi cho người khác review?");
+
+    /**
+     * Nhãn ngắn gồm tối đa 3 công nghệ chính (ví dụ "Java, Spring Boot, RESTful
+     * API") để chèn vào câu mẫu.
+     * Bỏ mục trông như mảnh JD (quá dài, có dấu hai chấm hoặc xuống dòng); không
+     * còn mục nào thì dùng vị trí.
      */
     static String shortStackLabel(List<String> skills, String fallback) {
         if (skills == null) {
@@ -2534,7 +2563,10 @@ public class InterviewServiceImpl implements InterviewService {
         return picked.isEmpty() ? fallback : String.join(", ", picked);
     }
 
-    /** Vị trí của kỹ năng đầu tiên khớp category câu hỏi; không khớp kỹ năng nào thì xếp cuối. */
+    /**
+     * Vị trí của kỹ năng đầu tiên khớp category câu hỏi; không khớp kỹ năng nào thì
+     * xếp cuối.
+     */
     private static int skillRank(GeneratedQuestionDto question, List<String> skills) {
         if (skills != null) {
             for (int i = 0; i < skills.size(); i++) {
@@ -2902,9 +2934,12 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     /**
-     * Sắp xếp và cố định 10 câu hỏi theo đúng trình tự FSM (trạng thái FOLLOW_UP_DEEP_DIVE chỉ kích hoạt động
-     * khi câu TECHNICAL trả lời >= 85đ và được nâng lên câu khó hơn, vẫn giữ tổng số câu TECHNICAL = 5):
-     * GREETING (1) -> WARM_UP (1) -> TECHNICAL_CORE (5) -> SYSTEM_SCENARIO (1) -> BEHAVIORAL_STAR (1) -> WRAP_UP (1).
+     * Sắp xếp và cố định 10 câu hỏi theo đúng trình tự FSM (trạng thái
+     * FOLLOW_UP_DEEP_DIVE chỉ kích hoạt động
+     * khi câu TECHNICAL trả lời >= 85đ và được nâng lên câu khó hơn, vẫn giữ tổng
+     * số câu TECHNICAL = 5):
+     * GREETING (1) -> WARM_UP (1) -> TECHNICAL_CORE (5) -> SYSTEM_SCENARIO (1) ->
+     * BEHAVIORAL_STAR (1) -> WRAP_UP (1).
      */
     private List<GeneratedQuestionDto> assembleFsmOrderedQuestions(
             StartInterviewRequest request,
@@ -2923,7 +2958,8 @@ public class InterviewServiceImpl implements InterviewService {
         String levelLabel = request.getLevel() != null && !request.getLevel().isBlank()
                 ? request.getLevel()
                 : "Fresher";
-        // Không chèn nguyên văn topic (thường là cả JD nhiều dòng) vào câu mẫu, chỉ dùng tên công nghệ chính
+        // Không chèn nguyên văn topic (thường là cả JD nhiều dòng) vào câu mẫu, chỉ
+        // dùng tên công nghệ chính
         String stackLabel = shortStackLabel(selectionSkills, posLabel);
 
         List<GeneratedQuestionDto> technicalPool = new ArrayList<>();
@@ -2939,7 +2975,8 @@ public class InterviewServiceImpl implements InterviewService {
                 case FOLLOW_UP -> followUpPool.add(q);
                 case SITUATIONAL -> situationalPool.add(q);
                 case BEHAVIORAL -> behavioralPool.add(q);
-                default -> { /* GREETING / WARM_UP / WRAP_UP được tạo chuẩn theo FSM */ }
+                default -> {
+                    /* GREETING / WARM_UP / WRAP_UP được tạo chuẩn theo FSM */ }
             }
         }
 
@@ -2951,8 +2988,10 @@ public class InterviewServiceImpl implements InterviewService {
                     continue;
                 }
                 for (InterviewQuestionBank b : entry.getValue()) {
-                    if (b == null || b.getQuestion() == null) continue;
-                    if (questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents)) continue;
+                    if (b == null || b.getQuestion() == null)
+                        continue;
+                    if (questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents))
+                        continue;
                     QuestionType bType = parseQuestionType(b.getQuestionType());
                     GeneratedQuestionDto dto = GeneratedQuestionDto.builder()
                             .content(b.getQuestion())
@@ -2983,12 +3022,12 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
-        // Bảo đảm đủ đúng 5 câu TECHNICAL
-        int techPadIdx = 1;
+        // Bảo đảm đủ đúng 5 câu TECHNICAL: mỗi câu dự phòng hỏi một góc khác nhau để
+        // không lặp lại
+        int techPadIdx = 0;
         while (technicalPool.size() < 5) {
             String fallbackTechContent = String.format(
-                    "Câu hỏi kỹ thuật #%d cho vị trí %s (%s): Bạn hãy phân tích kiến trúc, cơ chế hoạt động cốt lõi và cách tối ưu hiệu năng khi làm việc với %s?",
-                    techPadIdx++, posLabel, levelLabel, stackLabel);
+                    FALLBACK_TECH_ANGLES.get(techPadIdx++ % FALLBACK_TECH_ANGLES.size()), stackLabel);
             technicalPool.add(GeneratedQuestionDto.builder()
                     .content(fallbackTechContent)
                     .module("FUNDAMENTALS")
@@ -3006,7 +3045,7 @@ public class InterviewServiceImpl implements InterviewService {
         // 1. GREETING
         GeneratedQuestionDto greetingDto = GeneratedQuestionDto.builder()
                 .content(String.format(
-                        "Xin chào bạn! Rất vui được đồng hành cùng bạn trong buổi phỏng vấn vị trí %s (%s). Bạn đã sẵn sàng để chúng ta bắt đầu buổi phỏng vấn hôm nay chưa?",
+                        "Chào bạn, mình là Devie, người phỏng vấn bạn hôm nay cho vị trí %s (%s). Buổi trò chuyện sẽ đi qua phần giới thiệu, vài câu kỹ thuật, một tình huống thực tế và trải nghiệm làm việc nhóm. Bạn cứ trả lời theo cách bạn hiểu, không cần hoàn hảo. Bạn sẵn sàng thì mình bắt đầu nhé?",
                         posLabel, levelLabel))
                 .questionType("GREETING")
                 .module("LEARNING_OWNERSHIP")
@@ -3024,9 +3063,7 @@ public class InterviewServiceImpl implements InterviewService {
         String warmUpContent = (blueprint != null && blueprint.getWarmUpContext() != null
                 && !blueprint.getWarmUpContext().isBlank())
                         ? blueprint.getWarmUpContext()
-                        : String.format(
-                                "Hãy giới thiệu ngắn gọn về bản thân, quá trình học tập/kinh nghiệm lập trình, một dự án tiêu biểu bạn từng thực hiện và mục tiêu nghề nghiệp của bạn với vị trí %s nhé?",
-                                posLabel);
+                        : InterviewQuestionBankServiceImpl.warmUpQuestion(posLabel);
         GeneratedQuestionDto warmUpDto = GeneratedQuestionDto.builder()
                 .content(warmUpContent)
                 .questionType("WARM_UP")
@@ -3034,7 +3071,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .competency("Giao tiếp, phong thái và giới thiệu tổng quan bản thân")
                 .category("Khởi động & Giới thiệu")
                 .difficulty("CƠ BẢN")
-                .expectedKeywords("Giới thiệu bản thân, học vấn, kỹ năng cốt lõi, kinh nghiệm dự án, mục tiêu nghề nghiệp")
+                .expectedKeywords(
+                        "Giới thiệu bản thân, học vấn, kỹ năng cốt lõi, kinh nghiệm dự án, mục tiêu nghề nghiệp")
                 .sampleAnswer("Khung câu trả lời giới thiệu bản thân mẫu:\n"
                         + "Trình bày mạch lạc trong 2-3 phút: Tên, học vấn/chuyên ngành, kỹ năng cốt lõi, 1-2 dự án tiêu biểu (vai trò, giải pháp kỹ thuật, kết quả) và mục tiêu nghề nghiệp.")
                 .rubric("1đ: Quá ngắn/chưa rõ; 3đ: Đủ thông tin cơ bản; 5đ: Tự tin, mạch lạc, gắn chặt vị trí ứng tuyển")
@@ -3042,8 +3080,10 @@ public class InterviewServiceImpl implements InterviewService {
                 .source("SYSTEM_WARMUP")
                 .build();
 
-        // 4. SYSTEM_SCENARIO (1 câu tình huống): ưu tiên câu thuộc công nghệ đứng trước trong selectionSkills
-        // (công nghệ của JD đứng trước), cùng hạng thì giữ thứ tự: câu đã chọn trước, câu bổ sung từ Ngân hàng sau
+        // 4. SYSTEM_SCENARIO (1 câu tình huống): ưu tiên câu thuộc công nghệ đứng trước
+        // trong selectionSkills
+        // (công nghệ của JD đứng trước), cùng hạng thì giữ thứ tự: câu đã chọn trước,
+        // câu bổ sung từ Ngân hàng sau
         List<GeneratedQuestionDto> situationalCandidates = new ArrayList<>(situationalPool);
         situationalCandidates.addAll(bankSituational);
         GeneratedQuestionDto pickedSituational = situationalCandidates.stream()
@@ -3056,8 +3096,8 @@ public class InterviewServiceImpl implements InterviewService {
                 ? pickedSituational
                 : GeneratedQuestionDto.builder()
                         .content(String.format(
-                                "Tình huống thực tế (%s): Khi sản phẩm chuẩn bị release thì phát hiện lỗi nghiêm trọng trên môi trường staging liên quan đến %s, bạn sẽ khoanh vùng nguyên nhân và xử lý theo quy trình nào?",
-                                posLabel, stackLabel))
+                                "Giả sử bạn vừa đưa một tính năng dùng %s lên staging, và ngay trước giờ release tester báo một lỗi nghiêm trọng. Bạn sẽ bắt đầu từ đâu, và dựa vào những gì để quyết định sửa nóng hay lùi về bản cũ?",
+                                stackLabel))
                         .questionType("SITUATIONAL")
                         .module("DEBUGGING")
                         .competency("Xử lý sự cố & tình huống thực tế")
@@ -3074,7 +3114,8 @@ public class InterviewServiceImpl implements InterviewService {
         GeneratedQuestionDto behavioralDto = !behavioralPool.isEmpty()
                 ? behavioralPool.get(0)
                 : GeneratedQuestionDto.builder()
-                        .content("Hãy kể lại theo mô hình STAR một lần bạn gặp bất đồng quan điểm kỹ thuật hoặc áp lực deadline trong nhóm dự án. Bạn đã xử lý thế nào và kết quả ra sao?")
+                        .content(
+                                "Kể cho mình nghe về một lần bạn và đồng đội không cùng quan điểm về cách làm, hoặc cả nhóm bị dồn deadline, ở công việc, đồ án hay bài tập nhóm đều được. Lúc đó bạn đã làm gì, kết quả ra sao, và nếu làm lại bạn sẽ thay đổi điều gì?")
                         .questionType("BEHAVIORAL")
                         .module("LEARNING_OWNERSHIP")
                         .competency("Kỹ năng mềm, giao tiếp & làm việc nhóm (STAR)")
@@ -3090,7 +3131,7 @@ public class InterviewServiceImpl implements InterviewService {
         // 6. WRAP_UP (1 câu tổng kết)
         GeneratedQuestionDto wrapUpDto = GeneratedQuestionDto.builder()
                 .content(String.format(
-                        "Chúng ta đã đi qua các nội dung chính của buổi phỏng vấn vị trí %s. Trước khi kết thúc, bạn có câu hỏi nào dành cho nhà tuyển dụng hoặc muốn chia sẻ thêm điều gì không?",
+                        "Phần chính của buổi phỏng vấn vị trí %s đến đây là xong. Trước khi kết thúc, bạn có câu hỏi nào dành cho nhà tuyển dụng hoặc muốn chia sẻ thêm điều gì không?",
                         posLabel))
                 .questionType("WRAP_UP")
                 .module("LEARNING_OWNERSHIP")
@@ -3098,7 +3139,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .category("Tổng kết")
                 .difficulty("CƠ BẢN")
                 .expectedKeywords("Câu hỏi ngược lại, kỳ vọng phát triển, cảm ơn")
-                .sampleAnswer("Em cảm ơn anh/chị đã dành thời gian phỏng vấn. Em muốn hỏi thêm về quy trình onboarding và định hướng kỹ thuật của team trong 6 tháng tới ạ.")
+                .sampleAnswer(
+                        "Em cảm ơn anh/chị đã dành thời gian phỏng vấn. Em muốn hỏi thêm về quy trình onboarding và định hướng kỹ thuật của team trong 6 tháng tới ạ.")
                 .rubric("1đ: Không phản hồi; 3đ: Lịch sự, đúng mực; 5đ: Đặt câu hỏi sâu sắc thể hiện sự cầu tiến")
                 .estimatedDurationMinutes(2.0)
                 .source("SYSTEM_WRAPUP")
@@ -3120,7 +3162,8 @@ public class InterviewServiceImpl implements InterviewService {
 
     /**
      * Chọn câu hỏi chưa trả lời tiếp theo theo đúng thứ tự pha chuẩn của FSM:
-     * GREETING -> WARM_UP -> TECHNICAL -> FOLLOW_UP -> SITUATIONAL -> BEHAVIORAL -> WRAP_UP.
+     * GREETING -> WARM_UP -> TECHNICAL -> FOLLOW_UP -> SITUATIONAL -> BEHAVIORAL ->
+     * WRAP_UP.
      */
     private InterviewQuestion pickNextQuestionByFsmOrder(List<InterviewQuestion> unansweredQuestions) {
         if (unansweredQuestions == null || unansweredQuestions.isEmpty()) {
