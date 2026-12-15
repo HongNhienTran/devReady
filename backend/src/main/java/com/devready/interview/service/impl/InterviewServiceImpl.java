@@ -199,6 +199,16 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
 
+        // Kỹ năng đã chuẩn hóa (ưu tiên công nghệ trong JD) dùng khi đổi câu để cân category
+        // Không có blueprint (Ngân hàng lỗi) thì dùng chủ đề + kỹ năng CV, để vẫn phân biệt được câu khớp và câu bù
+        List<String> selectionSkills = blueprint != null && blueprint.getMatchedTechStacks() != null
+                && !blueprint.getMatchedTechStacks().isEmpty()
+                        ? blueprint.getMatchedTechStacks()
+                        : Stream.concat(
+                                CvSkillNormalizer.fromList(request.getTopic(), objectMapper).stream(),
+                                CvSkillNormalizer.fromList(cvSkills, objectMapper).stream())
+                                .distinct().toList();
+
         List<GeneratedQuestionDto> chosenQuestions = new ArrayList<>();
         Map<InterviewModule, Integer> neededCountPerModule = new EnumMap<>(InterviewModule.class);
         Map<InterviewModule, List<String>> missingCompetenciesPerModule = new EnumMap<>(InterviewModule.class);
@@ -228,7 +238,7 @@ public class InterviewServiceImpl implements InterviewService {
 
             List<InterviewQuestionBank> remaining = new ArrayList<>(availableInBank);
             while (pickedCount < targetCount && !remaining.isEmpty()) {
-                InterviewQuestionBank b = takeLeastUsedCategory(remaining, categoryUsage, cvSkills, request.getTopic(),
+                InterviewQuestionBank b = takeLeastUsedCategory(remaining, categoryUsage, selectionSkills,
                         recentQuestions);
                 if (!questionDeduplicator.isDuplicate(b.getQuestion(), chosenQuestionContents)) {
                     String comp = (targetComps != null && pickedCount < targetComps.size())
@@ -2484,9 +2494,9 @@ public class InterviewServiceImpl implements InterviewService {
      * gần đây.
      */
     private static InterviewQuestionBank takeLeastUsedCategory(List<InterviewQuestionBank> remaining,
-            Map<String, Integer> categoryUsage, String cvSkills, String topic, Set<String> recentQuestions) {
+            Map<String, Integer> categoryUsage, List<String> selectionSkills, Set<String> recentQuestions) {
         InterviewQuestionBank head = remaining.get(0);
-        boolean headMatched = InterviewQuestionBankServiceImpl.matchesAnySkill(head, cvSkills, topic);
+        boolean headMatched = InterviewQuestionBankServiceImpl.matchesAnySkill(head, selectionSkills);
         int bestIndex = 0;
         int bestUsage = categoryUsage.getOrDefault(categoryKey(head), 0);
         for (int i = 1; i < remaining.size() && bestUsage > 0; i++) {
@@ -2496,7 +2506,7 @@ public class InterviewServiceImpl implements InterviewService {
                     && (!recentQuestions.contains(candidate.getQuestion())
                             || recentQuestions.contains(head.getQuestion()))
                     && candidate.getDifficultyLevel() == head.getDifficultyLevel()
-                    && InterviewQuestionBankServiceImpl.matchesAnySkill(candidate, cvSkills, topic) == headMatched) {
+                    && InterviewQuestionBankServiceImpl.matchesAnySkill(candidate, selectionSkills) == headMatched) {
                 bestIndex = i;
                 bestUsage = usage;
             }

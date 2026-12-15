@@ -107,8 +107,8 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     @Override
     public List<InterviewQuestionBank> findQuestionsForSession(String position, String level, String topic,
             String cvSkills, int limit) {
-        List<String> skills = parseSkills(cvSkills, topic, position);
-        return findQuestionsForCvBlueprintInternal(skills, position, level, limit, Set.of());
+        SkillProfile profile = parseSkills(cvSkills, topic, position);
+        return findQuestionsForCvBlueprintInternal(profile, position, level, limit, Set.of());
     }
 
     @Override
@@ -117,7 +117,8 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
         String pos = (position != null && !position.isBlank()) ? position : "Frontend Developer";
         String lvl = TargetLevel.fromSessionLevel(level).name();
 
-        List<String> matchedSkills = parseSkills(cvSkills, topic, pos);
+        SkillProfile profile = parseSkills(cvSkills, topic, pos);
+        List<String> matchedSkills = profile.skills();
         List<String> missingSkills = parseMissingSkills(cvMissingSkills);
         List<String> detectedProjects = cvProjects != null ? List.copyOf(cvProjects) : Collections.emptyList();
 
@@ -128,7 +129,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
 
         // Truy vấn danh sách câu hỏi phù hợp với các kỹ năng trong CV từ Question Bank
         // (ưu tiên CƠ BẢN trước)
-        List<InterviewQuestionBank> prioritizedQuestions = findQuestionsForCvBlueprintInternal(matchedSkills, pos, lvl,
+        List<InterviewQuestionBank> prioritizedQuestions = findQuestionsForCvBlueprintInternal(profile, pos, lvl,
                 10, Set.of());
 
         return InterviewBlueprintDto.builder()
@@ -143,13 +144,16 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
     }
 
     /** Chọn câu chưa hỏi gần đây trước; chỉ khi còn thiếu mới lấy lại câu trong {@code recentQuestions}. */
-    private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(List<String> skills, String position,
+    private List<InterviewQuestionBank> findQuestionsForCvBlueprintInternal(SkillProfile profile, String position,
             String level, int limit, Set<String> recentQuestions) {
+        // Chỉ nhận câu thuộc hệ công nghệ của ứng viên hoặc category trung lập (SQL, GraphQL, System Design...)
+        Predicate<InterviewQuestionBank> inStack = q -> TechEcosystem.isAllowed(q.getCategory(), profile.allowed());
         Predicate<InterviewQuestionBank> fresh = q -> !recentQuestions.contains(q.getQuestion());
         List<InterviewQuestionBank> result = new ArrayList<>(
-                selectByPriority(skills, position, level, limit, fresh));
+                selectByPriority(profile.skills(), position, level, limit, inStack.and(fresh)));
         if (!recentQuestions.isEmpty() && result.size() < limit) {
-            result.addAll(selectByPriority(skills, position, level, limit - result.size(), fresh.negate()));
+            result.addAll(selectByPriority(profile.skills(), position, level, limit - result.size(),
+                    inStack.and(fresh.negate())));
         }
         return result;
     }
@@ -494,59 +498,105 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text).find();
     }
 
-    /** Câu hỏi có khớp trọn từ (trên category / tags) với một kỹ năng CV hoặc chủ đề phỏng vấn hay không. */
-    static boolean matchesAnySkill(InterviewQuestionBank question, String cvSkills, String topic) {
-        return Stream.of(cvSkills, topic)
+    /** Câu hỏi có khớp trọn từ (trên category / tags) với một kỹ năng đã chuẩn hóa hay không. */
+    static boolean matchesAnySkill(InterviewQuestionBank question, Collection<String> skills) {
+        if (skills == null) {
+            return false;
+        }
+        return skills.stream()
                 .filter(Objects::nonNull)
-                .flatMap(value -> Arrays.stream(value.split("[,;\n/]+")))
                 .map(String::trim)
                 .filter(skill -> skill.length() > 1)
                 .anyMatch(skill -> containsWholeTerm(question.getCategory(), skill)
                         || containsWholeTerm(question.getTags(), skill));
     }
 
-    private List<String> parseSkills(String cvSkills, String topic, String position) {
-        Set<String> skillsSet = new LinkedHashSet<>();
+    /**
+     * Kỹ năng dùng để chọn câu hỏi và tập hệ công nghệ được phép.
+     * {@code allowed} rỗng nghĩa là không giới hạn hệ công nghệ.
+     */
+    record SkillProfile(List<String> skills, Set<TechEcosystem> allowed) {
+    }
 
-        if (cvSkills != null && !cvSkills.isBlank()) {
-            String[] parts = cvSkills.split("[,;\n/]+");
-            for (String p : parts) {
-                String clean = p.trim();
-                if (!clean.isEmpty() && clean.length() > 1) {
-                    skillsSet.add(clean);
+    /** Từ chỉ vị trí/cấp bậc: mảnh JD chứa các từ này không phải tên công nghệ. */
+    private static final Pattern NON_SKILL_FRAGMENT = wholeWords(
+            "intern|fresher|junior|senior|middle|developer|engineer|vị trí|kinh nghiệm|năm");
+
+    /**
+     * Đọc kỹ năng từ JD/chủ đề và CV. Công nghệ trong JD được ưu tiên: nếu JD nêu một hệ công nghệ
+     * (Java, Golang, Python...) thì chỉ giữ kỹ năng CV thuộc hệ đó hoặc trung lập.
+     */
+    SkillProfile parseSkills(String cvSkills, String topic, String position) {
+        List<String> jdSkills = skillsFromTopic(topic);
+        List<String> cvList = CvSkillNormalizer.fromList(cvSkills, objectMapper);
+
+        Set<TechEcosystem> allowed = TechEcosystem.of(jdSkills);
+        if (allowed.isEmpty()) {
+            allowed = TechEcosystem.of(cvList);
+        }
+
+        Map<String, String> merged = new LinkedHashMap<>();
+        for (String skill : Stream.concat(jdSkills.stream(), cvList.stream()).toList()) {
+            if (skill.length() > 1 && TechEcosystem.isAllowed(skill, allowed)) {
+                merged.putIfAbsent(skill.toLowerCase(Locale.ROOT), skill);
+            }
+        }
+
+        if (merged.isEmpty()) {
+            List<String> defaults = defaultSkillsForPosition(position);
+            return new SkillProfile(defaults, TechEcosystem.of(defaults));
+        }
+        return new SkillProfile(new ArrayList<>(merged.values()), allowed);
+    }
+
+    /**
+     * Công nghệ trong JD/chủ đề: dò category của ngân hàng (và bí danh) trong toàn văn, cộng các mảnh ngắn
+     * trong danh sách liệt kê, kể cả trong ngoặc ("Backend Developer (Java, Spring Boot, JPA/Hibernate)").
+     */
+    private List<String> skillsFromTopic(String topic) {
+        if (topic == null || topic.isBlank()) {
+            return List.of();
+        }
+        Set<String> result = new LinkedHashSet<>();
+        List<String> categories;
+        try {
+            categories = questionBankRepository.findDistinctCategories();
+        } catch (Exception e) {
+            log.warn(">>> [QuestionBank] Không đọc được danh sách category: {}", e.getMessage());
+            categories = List.of();
+        }
+        result.addAll(CvSkillNormalizer.fromFreeText(topic, categories));
+
+        for (String part : topic.split("[,;\n()]+")) {
+            String trimmed = part.trim();
+            List<String> pieces = trimmed.equalsIgnoreCase("CI/CD") ? List.of(trimmed) : List.of(trimmed.split("/"));
+            for (String piece : pieces) {
+                String clean = piece.trim().replaceAll("^[-•*\\s]+|[.\\s]+$", "");
+                if (clean.length() < 2 || clean.length() > 30 || clean.contains(":")
+                        || clean.split("\\s+").length > 3 || NON_SKILL_FRAGMENT.matcher(clean).find()) {
+                    continue;
                 }
+                result.addAll(CvSkillNormalizer.fromList(clean, objectMapper));
             }
         }
+        return new ArrayList<>(result);
+    }
 
-        if (topic != null && !topic.isBlank()) {
-            String[] parts = topic.split("[,;\n/]+");
-            for (String p : parts) {
-                String clean = p.trim();
-                if (!clean.isEmpty() && clean.length() > 1) {
-                    skillsSet.add(clean);
-                }
-            }
+    private static List<String> defaultSkillsForPosition(String position) {
+        String norm = normalizePositionKey(position);
+        if ("BACKEND_DEVELOPER".equals(norm)) {
+            return List.of("Java", "Spring Boot", "SQL", "Database", "REST API", "Node.js", "Python");
+        } else if ("MOBILE_DEVELOPER".equals(norm)) {
+            return List.of("Flutter", "React Native", "Dart", "Android", "iOS");
+        } else if ("FULLSTACK_DEVELOPER".equals(norm)) {
+            return List.of("React", "TypeScript", "Node.js", "Java", "SQL", "REST API");
+        } else if ("DEVOPS_ENGINEER".equals(norm)) {
+            return List.of("Docker", "Kubernetes", "CI/CD", "Linux", "AWS");
+        } else if ("AI_ENGINEER".equals(norm)) {
+            return List.of("Python", "Machine Learning", "PyTorch", "Deep Learning", "LLM");
         }
-
-        if (skillsSet.isEmpty()) {
-            String norm = normalizePositionKey(position);
-            if ("BACKEND_DEVELOPER".equals(norm)) {
-                skillsSet.addAll(List.of("Java", "Spring Boot", "SQL", "Database", "REST API", "Node.js", "Python"));
-            } else if ("MOBILE_DEVELOPER".equals(norm)) {
-                skillsSet.addAll(List.of("Flutter", "React Native", "Dart", "Android", "iOS"));
-            } else if ("FULLSTACK_DEVELOPER".equals(norm)) {
-                skillsSet.addAll(List.of("React", "TypeScript", "Node.js", "Java", "SQL", "REST API"));
-            } else if ("DEVOPS_ENGINEER".equals(norm)) {
-                skillsSet.addAll(List.of("Docker", "Kubernetes", "CI/CD", "Linux", "AWS"));
-            } else if ("AI_ENGINEER".equals(norm)) {
-                skillsSet.addAll(List.of("Python", "Machine Learning", "PyTorch", "Deep Learning", "LLM"));
-            } else {
-                // Mặc định FRONTEND_DEVELOPER
-                skillsSet.addAll(List.of("React", "JavaScript", "TypeScript", "Next.js", "HTML", "CSS"));
-            }
-        }
-
-        return new ArrayList<>(skillsSet);
+        // Mặc định FRONTEND_DEVELOPER
+        return List.of("React", "JavaScript", "TypeScript", "Next.js", "HTML", "CSS");
     }
 
     private List<String> parseMissingSkills(String cvMissingSkills) {
