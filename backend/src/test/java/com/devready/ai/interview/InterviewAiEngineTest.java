@@ -59,6 +59,28 @@ class InterviewAiEngineTest {
                 "Backend Engineer", "FRESHER", List.of(warmUp), 85.0f, 90.0f));
     }
 
+    private static void assertAiUnavailable(org.junit.jupiter.api.function.Executable call) {
+        BusinessException ex = assertThrows(BusinessException.class, call);
+        assertEquals(com.devready.common.exception.ErrorCode.AI_SERVICE_UNAVAILABLE, ex.getErrorCode(), ex.getMessage());
+        assertEquals(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, ex.getStatus());
+        assertFalse(ex.getMessage().isBlank());
+    }
+
+    @Test
+    @DisplayName("Không có AiService lẫn ChatModel: mọi hàm AI ném AI_SERVICE_UNAVAILABLE (HTTP 503), không phải lỗi 500")
+    void testAllAiCallsReportServiceUnavailable() {
+        InterviewAiEngine engine = new InterviewAiEngineImpl(null, null, new ObjectMapper());
+        InterviewLogEntry answered = InterviewLogEntry.builder()
+                .questionType("TECHNICAL").answerText("Index dùng cấu trúc B-Tree").score(70.0f).build();
+
+        assertAiUnavailable(() -> engine.generateInitialQuestions("Backend Developer", "INTERN", "Java", "Java"));
+        assertAiUnavailable(() -> engine.evaluateAnswer("Backend Developer", "INTERN", "Index là gì?",
+                "Index dùng B-Tree", false, "B-Tree", "B-Tree", null));
+        assertAiUnavailable(() -> engine.generateFinalReport("Backend Developer", "INTERN", List.of(answered), 0f, 0f));
+        assertAiUnavailable(() -> engine.generateScenarioAndBehavioralQuestions("Backend Developer", "INTERN",
+                List.of("Java"), List.of("Hệ thống đặt sân")));
+    }
+
     @Test
     @DisplayName("AiTool should register interview function calling tools and execute safely")
     void testInterviewAgentTools() {

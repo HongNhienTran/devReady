@@ -87,7 +87,8 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
 
         log.error(
                 ">>> [InterviewAiEngine] Không có mô hình AI LLM nào khả dụng (cả AiService và ChatModel đều không dùng được).");
-        throw new IllegalStateException("Không có mô hình AI LLM nào khả dụng.");
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
+                "Hiện chưa kết nối được dịch vụ AI, vui lòng thử lại sau ít phút.");
     }
 
     @Override
@@ -116,7 +117,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             log.error(">>> [InterviewAiEngine] LLM generateInitialQuestions gặp sự cố: {}", e.getMessage());
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
                 "Dịch vụ AI tạo câu hỏi hiện không khả dụng, vui lòng thử lại sau.");
     }
 
@@ -202,7 +203,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             log.error(">>> [InterviewAiEngine] LLM evaluateAnswer gặp sự cố: {}", e.getMessage());
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
                 "Dịch vụ AI chấm điểm hiện không khả dụng, vui lòng thử lại sau.");
     }
 
@@ -557,7 +558,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             log.error(">>> [InterviewAiEngine] LLM generateFinalReport gặp sự cố: {}", e.getMessage());
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
                 "Dịch vụ AI tổng hợp báo cáo hiện không khả dụng, vui lòng thử lại sau.");
     }
 
@@ -594,7 +595,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             log.error(">>> [InterviewAiEngine] LLM generateScenarioAndBehavioralQuestions gặp sự cố: {}", e.getMessage());
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
                 "Dịch vụ AI tạo câu hỏi tình huống hiện không khả dụng, vui lòng thử lại sau.");
     }
 
@@ -764,7 +765,7 @@ public class InterviewAiEngineImpl implements InterviewAiEngine {
             log.error(">>> [InterviewAiEngine] LLM generateMissingModuleQuestions gặp sự cố: {}", e.getMessage());
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR,
+        throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE,
                 "Dịch vụ AI sinh câu hỏi theo module hiện không khả dụng, vui lòng thử lại sau.");
     }
 

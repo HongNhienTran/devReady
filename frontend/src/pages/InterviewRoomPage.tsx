@@ -195,7 +195,7 @@ export const InterviewRoomPage: React.FC = () => {
       }
     } catch (err: any) {
       if (isInitial) {
-        setError(err?.response?.data?.message || 'Không thể nạp dữ liệu phòng phỏng vấn.');
+        setError((err?.success === false && err?.message) || err?.response?.data?.message || 'Không thể nạp dữ liệu phòng phỏng vấn.');
       }
     } finally {
       if (isInitial) {
@@ -446,7 +446,7 @@ export const InterviewRoomPage: React.FC = () => {
         setIsFinishConfirmOpen(false);
         setIsAutoFinish(false);
       }
-      setActionErrorMessage(err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
+      setActionErrorMessage((err?.success === false && err?.message) || err?.response?.data?.message || 'Có lỗi xảy ra khi nộp câu trả lời.');
     } finally {
       if (!delayNextQuestion) {
         isSubmittingRef.current = false;
@@ -499,7 +499,7 @@ export const InterviewRoomPage: React.FC = () => {
       setIsFinished(false);
       setIsSubmitting(false);
       setIsFinishConfirmOpen(false);
-      setActionErrorMessage(err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
+      setActionErrorMessage((err?.success === false && err?.message) || err?.response?.data?.message || 'Không thể kết thúc phiên phỏng vấn. Vui lòng thử lại sau.');
     }
   };
 

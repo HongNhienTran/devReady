@@ -74,7 +74,7 @@ export const InterviewReportPage: React.FC = () => {
           setReport(reportData);
         }
       } catch (err: any) {
-        setError(err?.response?.data?.message || 'Chưa thể tải báo cáo đánh giá.');
+        setError((err?.success === false && err?.message) || err?.response?.data?.message || 'Chưa thể tải báo cáo đánh giá.');
       } finally {
         setIsLoading(false);
       }

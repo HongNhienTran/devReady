@@ -620,6 +620,12 @@ class InterviewServiceTest {
         assertFalse(contents.get(1).contains("Xin chào") || contents.get(1).contains("Chào bạn"),
                 "Câu khởi động lặp lời chào: " + contents.get(1));
 
+        // WRAP_UP: câu chốt buổi mời ứng viên hỏi lại nhà tuyển dụng
+        assertEquals(QuestionType.WRAP_UP, questions.get(9).getQuestionType());
+        assertEquals("Phần chính của buổi phỏng vấn vị trí Backend Developer đến đây là xong. "
+                + "Trước khi kết thúc, bạn có câu hỏi nào dành cho nhà tuyển dụng hoặc muốn chia sẻ thêm điều gì không?",
+                contents.get(9));
+
         List<String> technical = contents.subList(2, 7);
         assertEquals(5, technical.stream().distinct().count(), "Câu kỹ thuật dự phòng bị trùng: " + technical);
         technical.forEach(c -> assertFalse(c.contains("#"), "Câu kỹ thuật còn đánh số: " + c));
@@ -627,7 +633,9 @@ class InterviewServiceTest {
         for (int i = 1; i < contents.size(); i++) {
             String c = contents.get(i).trim();
             assertTrue(c.endsWith("?"), "Câu không kết thúc bằng câu hỏi: " + c);
-            assertFalse(c.endsWith("không?") || c.endsWith("chưa?"), "Câu hỏi đóng (có/không): " + c);
+            if (questions.get(i).getQuestionType() != QuestionType.WRAP_UP) {
+                assertFalse(c.endsWith("không?") || c.endsWith("chưa?"), "Câu hỏi đóng (có/không): " + c);
+            }
             assertFalse(c.contains("mô hình STAR"), "Câu bắt ứng viên trả lời theo tên mô hình: " + c);
         }
     }
