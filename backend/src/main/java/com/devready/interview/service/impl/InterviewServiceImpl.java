@@ -366,6 +366,7 @@ public class InterviewServiceImpl implements InterviewService {
                 bankQuestionsByModule,
                 chosenQuestionContents,
                 recentQuestions,
+                selectionSkills,
                 plan,
                 isIntern);
         Set<String> assessedModules = finalQuestions.stream()
@@ -2514,6 +2515,39 @@ public class InterviewServiceImpl implements InterviewService {
         return remaining.remove(bestIndex);
     }
 
+    /**
+     * Nhãn ngắn gồm tối đa 3 công nghệ chính (ví dụ "Java, Spring Boot, RESTful API") để chèn vào câu mẫu.
+     * Bỏ mục trông như mảnh JD (quá dài, có dấu hai chấm hoặc xuống dòng); không còn mục nào thì dùng vị trí.
+     */
+    static String shortStackLabel(List<String> skills, String fallback) {
+        if (skills == null) {
+            return fallback;
+        }
+        List<String> picked = skills.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> s.length() >= 2 && s.length() <= 30)
+                .filter(s -> !s.contains(":") && !s.contains("\n"))
+                .distinct()
+                .limit(3)
+                .toList();
+        return picked.isEmpty() ? fallback : String.join(", ", picked);
+    }
+
+    /** Vị trí của kỹ năng đầu tiên khớp category câu hỏi; không khớp kỹ năng nào thì xếp cuối. */
+    private static int skillRank(GeneratedQuestionDto question, List<String> skills) {
+        if (skills != null) {
+            for (int i = 0; i < skills.size(); i++) {
+                String skill = skills.get(i);
+                if (skill != null && skill.trim().length() > 1
+                        && InterviewQuestionBankServiceImpl.containsWholeTerm(question.getCategory(), skill.trim())) {
+                    return i;
+                }
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
     private static String categoryKey(InterviewQuestionBank question) {
         return question.getCategory() != null ? question.getCategory().trim().toLowerCase(Locale.ROOT) : "";
     }
@@ -2879,6 +2913,7 @@ public class InterviewServiceImpl implements InterviewService {
             Map<InterviewModule, List<InterviewQuestionBank>> bankQuestionsByModule,
             Set<String> chosenQuestionContents,
             Set<String> recentQuestions,
+            List<String> selectionSkills,
             InterviewQuestionPlanner.InterviewPlan plan,
             boolean isIntern) {
 
@@ -2888,13 +2923,13 @@ public class InterviewServiceImpl implements InterviewService {
         String levelLabel = request.getLevel() != null && !request.getLevel().isBlank()
                 ? request.getLevel()
                 : "Fresher";
-        String topicLabel = request.getTopic() != null && !request.getTopic().isBlank()
-                ? request.getTopic()
-                : posLabel;
+        // Không chèn nguyên văn topic (thường là cả JD nhiều dòng) vào câu mẫu, chỉ dùng tên công nghệ chính
+        String stackLabel = shortStackLabel(selectionSkills, posLabel);
 
         List<GeneratedQuestionDto> technicalPool = new ArrayList<>();
         List<GeneratedQuestionDto> followUpPool = new ArrayList<>();
         List<GeneratedQuestionDto> situationalPool = new ArrayList<>();
+        List<GeneratedQuestionDto> bankSituational = new ArrayList<>();
         List<GeneratedQuestionDto> behavioralPool = new ArrayList<>();
 
         for (GeneratedQuestionDto q : chosenQuestions) {
@@ -2937,9 +2972,9 @@ public class InterviewServiceImpl implements InterviewService {
                     if (bType == QuestionType.TECHNICAL && technicalPool.size() < 5) {
                         technicalPool.add(dto);
                         chosenQuestionContents.add(b.getQuestion());
-                    } else if (bType == QuestionType.SITUATIONAL && situationalPool.isEmpty()) {
-                        situationalPool.add(dto);
-                        chosenQuestionContents.add(b.getQuestion());
+                    } else if (bType == QuestionType.SITUATIONAL) {
+                        // Chỉ là ứng viên; câu được chọn mới đưa vào chosenQuestionContents
+                        bankSituational.add(dto);
                     } else if (bType == QuestionType.BEHAVIORAL && behavioralPool.isEmpty()) {
                         behavioralPool.add(dto);
                         chosenQuestionContents.add(b.getQuestion());
@@ -2953,7 +2988,7 @@ public class InterviewServiceImpl implements InterviewService {
         while (technicalPool.size() < 5) {
             String fallbackTechContent = String.format(
                     "Câu hỏi kỹ thuật #%d cho vị trí %s (%s): Bạn hãy phân tích kiến trúc, cơ chế hoạt động cốt lõi và cách tối ưu hiệu năng khi làm việc với %s?",
-                    techPadIdx++, posLabel, levelLabel, topicLabel);
+                    techPadIdx++, posLabel, levelLabel, stackLabel);
             technicalPool.add(GeneratedQuestionDto.builder()
                     .content(fallbackTechContent)
                     .module("FUNDAMENTALS")
@@ -2961,7 +2996,7 @@ public class InterviewServiceImpl implements InterviewService {
                     .questionType("TECHNICAL")
                     .category("Chuyên môn cốt lõi")
                     .difficulty(isIntern ? "CƠ BẢN" : "TRUNG BÌNH")
-                    .expectedKeywords(topicLabel)
+                    .expectedKeywords(stackLabel)
                     .rubric("1đ: Chưa rõ; 3đ: Hiểu cơ chế chính; 5đ: Phân tích sâu kèm trade-off")
                     .estimatedDurationMinutes(4.0)
                     .source("SYSTEM_FSM_TECH")
@@ -3007,13 +3042,22 @@ public class InterviewServiceImpl implements InterviewService {
                 .source("SYSTEM_WARMUP")
                 .build();
 
-        // 4. SYSTEM_SCENARIO (1 câu tình huống)
-        GeneratedQuestionDto situationalDto = !situationalPool.isEmpty()
-                ? situationalPool.get(0)
+        // 4. SYSTEM_SCENARIO (1 câu tình huống): ưu tiên câu thuộc công nghệ đứng trước trong selectionSkills
+        // (công nghệ của JD đứng trước), cùng hạng thì giữ thứ tự: câu đã chọn trước, câu bổ sung từ Ngân hàng sau
+        List<GeneratedQuestionDto> situationalCandidates = new ArrayList<>(situationalPool);
+        situationalCandidates.addAll(bankSituational);
+        GeneratedQuestionDto pickedSituational = situationalCandidates.stream()
+                .min(Comparator.comparingInt(q -> skillRank(q, selectionSkills)))
+                .orElse(null);
+        if (pickedSituational != null && bankSituational.contains(pickedSituational)) {
+            chosenQuestionContents.add(pickedSituational.getContent());
+        }
+        GeneratedQuestionDto situationalDto = pickedSituational != null
+                ? pickedSituational
                 : GeneratedQuestionDto.builder()
                         .content(String.format(
                                 "Tình huống thực tế (%s): Khi sản phẩm chuẩn bị release thì phát hiện lỗi nghiêm trọng trên môi trường staging liên quan đến %s, bạn sẽ khoanh vùng nguyên nhân và xử lý theo quy trình nào?",
-                                posLabel, topicLabel))
+                                posLabel, stackLabel))
                         .questionType("SITUATIONAL")
                         .module("DEBUGGING")
                         .competency("Xử lý sự cố & tình huống thực tế")

@@ -534,6 +534,105 @@ class InterviewServiceTest {
         assertTrue(contents.stream().noneMatch(c -> c.contains("Goroutine") || c.contains("Django")), contents.toString());
     }
 
+    /** JD nhiều dòng đúng như phiên lỗi thật (topic = nguyên văn JD người dùng dán vào). */
+    private static final String JAVA_JD = """
+            Vị trí: Intern/Fresher Backend Developer (Java, Spring Boot)
+            Yêu cầu:
+            - Nắm vững Java Core, OOP, Collections
+            - Biết Spring Boot, RESTful API, SQL (MySQL/PostgreSQL)
+            - Ưu tiên biết Docker, Git
+            """;
+
+    private static InterviewQuestionBank bankQ(String text, String category, String type,
+            com.devready.common.enums.DifficultyLevel difficulty) {
+        return InterviewQuestionBank.builder().id(UUID.randomUUID()).question(text).category(category).tags(category)
+                .targetLevel(com.devready.common.enums.TargetLevel.INTERN).difficultyLevel(difficulty)
+                .questionType(type).build();
+    }
+
+    /** Chạy startInterview với topic là JD và blueprint cho trước; trả về 10 câu chính theo thứ tự FSM. */
+    private List<InterviewQuestion> startWithJd(InterviewBlueprintDto blueprint,
+            Map<InterviewModule, List<InterviewQuestionBank>> bankMap) {
+        StartInterviewRequest request = StartInterviewRequest.builder()
+                .position("Backend Developer").level("Intern").topic(JAVA_JD)
+                .durationMinutes(30).mode(InterviewMode.TEXT_CHAT).type(InterviewType.FULL).build();
+        when(candidateRepository.existsById(any())).thenReturn(true);
+        when(sessionRepository.save(any(InterviewSession.class))).thenAnswer(invocation -> {
+            InterviewSession s = invocation.getArgument(0);
+            s.setId(sessionId);
+            return s;
+        });
+        when(questionBankService.buildInterviewBlueprint(any(), any(), any(), any(), any(), any())).thenReturn(blueprint);
+        when(questionBankService.findQuestionsByModules(any(), any(), any(), any(), any(), any())).thenReturn(bankMap);
+        when(aiEngine.generateMissingModuleQuestions(any())).thenReturn(GeneratedQuestionBatchResult.builder().build());
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<InterviewQuestion>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(questionRepository.saveAll(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.startInterview(candidateId, request);
+
+        return captor.getAllValues().get(0);
+    }
+
+    private static void assertNoRawJd(InterviewQuestion q) {
+        String c = q.getContent();
+        assertFalse(c.contains("Vị trí:"), "Chèn nguyên JD: " + c);
+        assertFalse(c.contains("Yêu cầu:"), "Chèn nguyên JD: " + c);
+        assertFalse(c.contains("\n"), "Có xuống dòng từ JD: " + c);
+        assertTrue(c.length() < 300, "Câu quá dài (" + c.length() + "): " + c);
+    }
+
+    @Test
+    @DisplayName("Câu tình huống mẫu dùng công nghệ chính, không chèn nguyên văn JD")
+    void testStartInterview_SituationalTemplateUsesSkillsNotRawJd() {
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "RESTful API", "SQL", "Docker")).build();
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, new LinkedHashMap<>());
+
+        InterviewQuestion situational = questions.get(7);
+        assertEquals(QuestionType.SITUATIONAL, situational.getQuestionType());
+        assertNoRawJd(situational);
+        assertTrue(situational.getContent().contains("Java, Spring Boot"), situational.getContent());
+        // Câu kỹ thuật dự phòng (ngân hàng và LLM đều rỗng) cũng không được chèn JD
+        questions.forEach(InterviewServiceTest::assertNoRawJd);
+    }
+
+    @Test
+    @DisplayName("Không có blueprint: câu mẫu vẫn không chèn nguyên văn JD")
+    void testStartInterview_SituationalTemplateWithoutBlueprint() {
+        List<InterviewQuestion> questions = startWithJd(null, new LinkedHashMap<>());
+
+        assertEquals(QuestionType.SITUATIONAL, questions.get(7).getQuestionType());
+        questions.forEach(InterviewServiceTest::assertNoRawJd);
+    }
+
+    @Test
+    @DisplayName("Câu tình huống ưu tiên câu thuộc công nghệ của JD hơn câu trung lập (GraphQL)")
+    void testStartInterview_SituationalPrefersJdStack() {
+        var basic = com.devready.common.enums.DifficultyLevel.BASIC;
+        var mid = com.devready.common.enums.DifficultyLevel.INTERMEDIATE;
+        InterviewBlueprintDto blueprint = InterviewBlueprintDto.builder()
+                .matchedTechStacks(List.of("Java", "Spring Boot", "GraphQL")).build();
+        Map<InterviewModule, List<InterviewQuestionBank>> bankMap = new LinkedHashMap<>();
+        bankMap.put(InterviewModule.FUNDAMENTALS, List.of(
+                bankQ("Một thread trong Java đi qua những trạng thái nào?", "Java", "TECHNICAL", basic),
+                bankQ("Ba từ khóa final, finally và finalize khác nhau thế nào?", "Java", "TECHNICAL", basic),
+                bankQ("Năm đặc điểm nổi bật của Java là gì?", "Java", "TECHNICAL", basic)));
+        bankMap.put(InterviewModule.PROBLEM_SOLVING, List.of(
+                bankQ("Phản hồi GraphQL có thể vừa có dữ liệu vừa có lỗi không? Client nên xử lý thế nào?",
+                        "GraphQL", "SITUATIONAL", mid),
+                bankQ("Xóa phần tử khi đang duyệt List bằng for-each thì gặp lỗi gì? Sửa thế nào?",
+                        "Java", "SITUATIONAL", mid)));
+
+        List<InterviewQuestion> questions = startWithJd(blueprint, bankMap);
+
+        InterviewQuestion situational = questions.get(7);
+        assertEquals(QuestionType.SITUATIONAL, situational.getQuestionType());
+        assertEquals("Java", situational.getCategory(), situational.getContent());
+        assertTrue(situational.getContent().startsWith("Xóa phần tử"), situational.getContent());
+    }
+
     @Test
     @DisplayName("Adaptive Allocation: Should allocate 4 questions for INTERN in 20 minutes")
     void testStartInterviewInternSparseCv_ShouldAllocate4Questions() {

@@ -490,7 +490,7 @@ public class InterviewQuestionBankServiceImpl implements InterviewQuestionBankSe
      * {@code term} xuất hiện trọn vẹn trong {@code text} (không phân biệt hoa/thường), không phải một phần của
      * từ khác: "Java" không khớp "JavaScript", "SQL" không khớp "NoSQL".
      */
-    private static boolean containsWholeTerm(String text, String term) {
+    static boolean containsWholeTerm(String text, String term) {
         if (text == null || term == null || term.isBlank()) {
             return false;
         }
