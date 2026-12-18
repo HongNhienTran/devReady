@@ -100,7 +100,6 @@ export const FlashcardsPage: React.FC = () => {
   );
   const [filterTechOptions, setFilterTechOptions] = useState<string[]>([]);
   const [filterCareerOptions, setFilterCareerOptions] = useState<string[]>([]);
-  const [level, setLevel] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
   const [sidebarFlashcardSets, setSidebarFlashcardSets] = useState<FlashcardSetViewModel[]>([]);
@@ -108,12 +107,6 @@ export const FlashcardsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
-
-  const FLASHCARD_LEVEL_OPTIONS = [
-    { value: '', label: 'Tất cả mức độ' },
-    { value: 'BEGINNER', label: 'Cơ bản' },
-    { value: 'INTERMEDIATE', label: 'Nâng cao' },
-  ];
 
   const FLASHCARD_SORT_OPTIONS = [
     { value: 'DEFAULT', label: 'Mặc định' },
@@ -158,7 +151,6 @@ export const FlashcardsPage: React.FC = () => {
     setSearchInput('');
     setSearchQuery('');
     setSelectedTechs([]);
-    setLevel('');
     setSortBy('DEFAULT');
     setSelectedCareers(goal ? [goal] : []);
     setCareerIsDefault(Boolean(goal));
@@ -231,7 +223,7 @@ export const FlashcardsPage: React.FC = () => {
   const effectiveCareers = searchQuery.trim() !== '' && careerIsDefault ? [] : selectedCareers;
 
   const hasCriteria =
-    effectiveCareers.length > 0 || selectedTechs.length > 0 || searchQuery.trim() !== '' || level !== '';
+    effectiveCareers.length > 0 || selectedTechs.length > 0 || searchQuery.trim() !== '';
 
   useEffect(() => {
     // Cờ cancelled tránh race condition khi đổi filter/trang liên tục: chỉ response mới nhất được áp dụng
@@ -254,7 +246,6 @@ export const FlashcardsPage: React.FC = () => {
         const data = await flashcardService.getFlashcardSets(currentPage - 1, 9, {
           technologies: selectedTechs,
           positions: effectiveCareers,
-          level: level || undefined,
           search: searchQuery,
           sort: SORT_TO_API[sortBy],
         });
@@ -284,15 +275,13 @@ export const FlashcardsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, selectedTechs, effectiveCareers.join(','), level, searchQuery, sortBy, goalResolved, hasCriteria, reloadKey]);
+  }, [currentPage, selectedTechs, effectiveCareers.join(','), searchQuery, sortBy, goalResolved, hasCriteria, reloadKey]);
 
   // Tìm kiếm và sắp xếp bộ flashcards
   const filteredFlashcards = React.useMemo(() => {
     let result = [...flashcardSets];
 
     // Từ khóa, vị trí, công nghệ, mức độ và các kiểu sắp xếp theo tên/số thẻ đã được BE xử lý.
-
-    // Level đã được BE lọc qua tham số `level`, không lọc lại ở FE để tránh lệch dữ liệu
 
     // Sắp xếp
     if (sortBy === 'TITLE_ASC') {
@@ -360,11 +349,6 @@ export const FlashcardsPage: React.FC = () => {
     setCurrentPage(1);
   }, []);
 
-  const handleLevelChange = useCallback((nextLevel: string) => {
-    setLevel(nextLevel || '');
-    setCurrentPage(1);
-  }, []);
-
   const handleSortChange = useCallback((nextSort: string) => {
     setSortBy(nextSort);
     setCurrentPage(1);
@@ -375,7 +359,6 @@ export const FlashcardsPage: React.FC = () => {
     setSearchQuery('');
     setSelectedTechs([]);
     setSelectedCareers([]);
-    setLevel('');
     setSortBy('DEFAULT');
     setCurrentPage(1);
   }, []);
@@ -411,10 +394,6 @@ export const FlashcardsPage: React.FC = () => {
             onTechsChange={handleTechsChange}
             selectedCareers={effectiveCareers}
             onCareersChange={handleCareersChange}
-            level={level}
-            onLevelChange={handleLevelChange}
-            levelLabel="Mức độ thẻ"
-            levelOptions={FLASHCARD_LEVEL_OPTIONS}
             sortBy={sortBy}
             onSortChange={handleSortChange}
             sortOptions={FLASHCARD_SORT_OPTIONS}
