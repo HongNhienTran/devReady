@@ -61,14 +61,6 @@ export const ProfileScreen: React.FC = () => {
 
   // --- Chỉ số học tập ---
   const totalCardsStudied = progress?.totalCardsStudied ?? 0;
-  const streakCount = progress?.streakCount ?? 0;
-  const longestStreak = progress?.longestStreak ?? 0;
-  const todayStudiedCards = progress?.todayStudiedCards ?? 0;
-  const dailyGoalCards = progress?.dailyGoalCards && progress.dailyGoalCards > 0 ? progress.dailyGoalCards : 20;
-
-  const dailyGoalPercent = useMemo(() => {
-    return Math.min(100, Math.round((todayStudiedCards / dailyGoalCards) * 100));
-  }, [todayStudiedCards, dailyGoalCards]);
 
   const completedQuizzes = useMemo(() => {
     return quizHistory.filter(
@@ -84,6 +76,11 @@ export const ProfileScreen: React.FC = () => {
     if (completedQuizzes.length === 0) return null;
     const sum = completedQuizzes.reduce((acc, q) => acc + (q.score || 0), 0);
     return Math.round(sum / completedQuizzes.length);
+  }, [completedQuizzes]);
+
+  const maxQuizScore = useMemo(() => {
+    if (completedQuizzes.length === 0) return null;
+    return Math.max(...completedQuizzes.map((q) => Math.round(q.score || 0)));
   }, [completedQuizzes]);
 
   const handleLogout = () => {
@@ -188,28 +185,7 @@ export const ProfileScreen: React.FC = () => {
         </View>
 
         <View style={styles.gridRow}>
-          {/* Metric 3: Chuỗi ngày học */}
-          <Card elevated style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <View style={[styles.metricIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                <Ionicons name="flame-outline" size={18} color="#D97706" />
-              </View>
-              <Text style={styles.metricLabel} numberOfLines={2}>
-                Chuỗi Ngày Học
-              </Text>
-            </View>
-            <View style={styles.metricBody}>
-              <View style={styles.metricNumberWrap}>
-                <Text style={styles.metricBigNumber}>{streakCount}</Text>
-                <Text style={styles.metricUnit}>ngày</Text>
-              </View>
-              <Text style={styles.metricSubLabel} numberOfLines={1}>
-                Kỷ lục: {longestStreak} ngày
-              </Text>
-            </View>
-          </Card>
-
-          {/* Metric 4: Điểm Quiz trung bình */}
+          {/* Metric 3: Điểm Quiz trung bình */}
           <Card elevated style={styles.metricCard}>
             <View style={styles.metricHeader}>
               <View style={[styles.metricIconWrap, { backgroundColor: '#F0F9FF' }]}>
@@ -231,23 +207,30 @@ export const ProfileScreen: React.FC = () => {
               </Text>
             </View>
           </Card>
-        </View>
 
-        {/* 5. Thẻ Tiến Độ Mục Tiêu Hôm Nay */}
-        <Card elevated style={styles.goalCard}>
-          <View style={styles.goalHeaderRow}>
-            <View style={styles.goalTitleWrap}>
-              <Ionicons name="flag-outline" size={16} color={COLORS.primary} />
-              <Text style={styles.goalTitle}>Mục Tiêu Hôm Nay</Text>
+          {/* Metric 4: Điểm Quiz cao nhất */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                <Ionicons name="trophy-outline" size={18} color="#D97706" />
+              </View>
+              <Text style={styles.metricLabel} numberOfLines={2}>
+                Điểm Cao Nhất
+              </Text>
             </View>
-            <Text style={styles.goalCountText}>
-              {todayStudiedCards}/{dailyGoalCards} thẻ ({dailyGoalPercent}%)
-            </Text>
-          </View>
-          <View style={styles.goalTrack}>
-            <View style={[styles.goalFill, { width: `${dailyGoalPercent}%` }]} />
-          </View>
-        </Card>
+            <View style={styles.metricBody}>
+              <View style={styles.metricNumberWrap}>
+                <Text style={styles.metricBigNumber}>
+                  {maxQuizScore !== null ? maxQuizScore : '--'}
+                </Text>
+                {maxQuizScore !== null && <Text style={styles.metricUnit}>/100</Text>}
+              </View>
+              <Text style={styles.metricSubLabel} numberOfLines={1}>
+                {completedQuizzes.length > 0 ? 'Kỷ lục Quiz cá nhân' : 'Chưa có bài chấm'}
+              </Text>
+            </View>
+          </Card>
+        </View>
       </View>
 
       {/* 6. Nút Đăng Xuất Tài Khoản */}
@@ -403,48 +386,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: COLORS.textSubtle,
-  },
-
-  // Daily Goal Card
-  goalCard: {
-    padding: SPACING.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 10,
-  },
-  goalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  goalTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  goalTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  goalCountText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  goalTrack: {
-    height: 8,
-    borderRadius: RADIUS.full,
-    backgroundColor: '#E2E8F0',
-    overflow: 'hidden',
-  },
-  goalFill: {
-    height: '100%',
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primary,
   },
 
   bottomSection: {
