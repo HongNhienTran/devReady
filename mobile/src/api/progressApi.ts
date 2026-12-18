@@ -2,9 +2,29 @@ import { apiClient } from './client';
 import { API_CONFIG } from '../config/apiConfig';
 import { LearningProgress } from '../types';
 
+export interface DailyTaskItem {
+  id: string;
+  title: string;
+  description: string;
+  actionPath: string;
+  actionLabel: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+}
+
+export interface CandidateReadinessOverview {
+  overallReadinessScore: number;
+  topMissingSkills: string[];
+  dailyTasks: DailyTaskItem[];
+}
+
 export const progressApi = {
   getLearningProgress: async (candidateId: string): Promise<LearningProgress> => {
     const res = await apiClient.get(API_CONFIG.endpoints.learningProgress.get(candidateId));
+    return res.data?.data || res.data;
+  },
+
+  getReadinessOverview: async (): Promise<CandidateReadinessOverview> => {
+    const res = await apiClient.get('/candidates/me/readiness');
     return res.data?.data || res.data;
   },
 

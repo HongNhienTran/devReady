@@ -15,8 +15,8 @@ import { FlashcardDeckCard } from '../../components/flashcard';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { flashcardApi } from '../../api/flashcardApi';
-import { progressApi } from '../../api/progressApi';
-import { LearningProgress, FlashcardSet } from '../../types';
+import { progressApi, DailyTaskItem } from '../../api/progressApi';
+import { LearningProgress, FlashcardSet, FlashcardChallenge } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -30,23 +30,31 @@ export const HomeScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<LearningProgress | null>(null);
   const [recentSets, setRecentSets] = useState<FlashcardSet[]>([]);
+  const [todayChallenge, setTodayChallenge] = useState<FlashcardChallenge | null>(null);
+  const [backendTasks, setBackendTasks] = useState<DailyTaskItem[]>([]);
 
   const loadData = useCallback(async () => {
     try {
       if (!user) return;
 
-      try {
-        const progressData = await progressApi.getLearningProgress(user.id);
-        setProgress(progressData);
-      } catch (e) {
-        console.log('Error loading progress:', e);
-      }
+      const [progressRes, setsRes, challengeRes, readinessRes] = await Promise.allSettled([
+        progressApi.getLearningProgress(user.id),
+        flashcardApi.getFlashcardSets({ page: 0, size: 8 }),
+        flashcardApi.getTodayChallenge(),
+        progressApi.getReadinessOverview(),
+      ]);
 
-      try {
-        const setsData = await flashcardApi.getFlashcardSets({ page: 0, size: 8 });
-        setRecentSets(setsData.content || []);
-      } catch (e) {
-        console.log('Error loading recent sets:', e);
+      if (progressRes.status === 'fulfilled') {
+        setProgress(progressRes.value);
+      }
+      if (setsRes.status === 'fulfilled') {
+        setRecentSets(setsRes.value.content || []);
+      }
+      if (challengeRes.status === 'fulfilled') {
+        setTodayChallenge(challengeRes.value);
+      }
+      if (readinessRes.status === 'fulfilled') {
+        setBackendTasks(readinessRes.value?.dailyTasks || []);
       }
     } finally {
       setLoading(false);
@@ -65,6 +73,81 @@ export const HomeScreen: React.FC = () => {
       null
     );
   }, [recentSets]);
+
+  const dailyTasks = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      description: string;
+      priority: 'HIGH' | 'MEDIUM' | 'LOW';
+      actionLabel: string;
+      completed?: boolean;
+      onPress: () => void;
+    }> = [];
+
+    if (todayChallenge) {
+      const done = todayChallenge.status === 'COMPLETED';
+      items.push({
+        id: 'daily-flashcard-challenge',
+        title: todayChallenge.title || 'Thử thách Flashcard hôm nay',
+        description: done
+          ? `Đã hoàn thành ${todayChallenge.reviewedCards}/${todayChallenge.totalCards} thẻ hôm nay.`
+          : `Ôn tập ${todayChallenge.reviewedCards}/${todayChallenge.totalCards} thẻ trọng tâm để giữ chuỗi học tập.`,
+        priority: done ? 'LOW' : 'HIGH',
+        actionLabel: done ? 'Xem lại' : 'Ôn ngay',
+        completed: done,
+        onPress: () =>
+          navigation.navigate('DailyChallengeStudy', {
+            challengeId: String(todayChallenge.id),
+          }),
+      });
+    }
+
+    for (const task of backendTasks) {
+      if (task.actionPath.startsWith('/flashcards')) {
+        items.push({
+          id: task.id,
+          title: task.title,
+          description: task.description,
+          priority: (task.priority as 'HIGH' | 'MEDIUM' | 'LOW') || 'HIGH',
+          actionLabel: task.actionLabel || 'Ôn Flashcard',
+          onPress: () => (navigation as any).navigate('FlashcardsTab'),
+        });
+      } else if (task.actionPath.startsWith('/quizzes')) {
+        items.push({
+          id: task.id,
+          title: task.title,
+          description: task.description,
+          priority: (task.priority as 'HIGH' | 'MEDIUM' | 'LOW') || 'LOW',
+          actionLabel: task.actionLabel || 'Làm Quiz',
+          onPress: () => (navigation as any).navigate('QuizzesTab'),
+        });
+      }
+    }
+
+    if (items.length === 0) {
+      items.push(
+        {
+          id: 'fallback-flashcard',
+          title: 'Ôn tập bộ Flashcard mục tiêu',
+          description: 'Duy trì thói quen ghi nhớ thuật ngữ kỹ thuật mỗi ngày.',
+          priority: 'HIGH',
+          actionLabel: 'Học ngay',
+          onPress: () => (navigation as any).navigate('FlashcardsTab'),
+        },
+        {
+          id: 'fallback-quiz',
+          title: 'Làm bài trắc nghiệm kiến thức',
+          description: 'Kiểm tra nhanh kiến thức và xem giải thích chi tiết từng câu.',
+          priority: 'MEDIUM',
+          actionLabel: 'Làm Quiz',
+          onPress: () => (navigation as any).navigate('QuizzesTab'),
+        }
+      );
+    }
+
+    return items;
+  }, [todayChallenge, backendTasks, navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -133,6 +216,74 @@ export const HomeScreen: React.FC = () => {
       </Card>
 
 
+
+      {/* 3. Nhiệm vụ gợi ý hôm nay (tương tự trang Home Web, tập trung học tập trên Mobile) */}
+      <Card elevated style={styles.tasksCard}>
+        <View style={styles.tasksHeader}>
+          <View style={styles.tasksTitleWrap}>
+            <Ionicons name="sparkles" size={18} color={COLORS.primary} />
+            <Text style={styles.tasksSectionTitle}>Nhiệm vụ gợi ý hôm nay</Text>
+          </View>
+        </View>
+
+        <View style={styles.tasksList}>
+          {dailyTasks.map((task) => {
+            const badgeStyle =
+              task.priority === 'HIGH'
+                ? styles.priorityHigh
+                : task.priority === 'MEDIUM'
+                ? styles.priorityMedium
+                : styles.priorityLow;
+            const badgeTextStyle =
+              task.priority === 'HIGH'
+                ? styles.priorityHighText
+                : task.priority === 'MEDIUM'
+                ? styles.priorityMediumText
+                : styles.priorityLowText;
+            const priorityLabel =
+              task.completed
+                ? 'Hoàn thành'
+                : task.priority === 'HIGH'
+                ? 'Ưu tiên cao'
+                : task.priority === 'MEDIUM'
+                ? 'Đề xuất'
+                : 'Ôn tập';
+
+            return (
+              <View key={task.id} style={styles.taskItem}>
+                <View style={styles.taskItemTop}>
+                  <Ionicons
+                    name={task.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
+                    size={18}
+                    color={task.completed ? '#16A34A' : COLORS.primary}
+                    style={{ marginTop: 1 }}
+                  />
+                  <View style={styles.taskTextCol}>
+                    <View style={styles.taskTitleRow}>
+                      <Text style={styles.taskTitle}>{task.title}</Text>
+                      <View style={[styles.priorityBadge, badgeStyle]}>
+                        <Text style={[styles.priorityText, badgeTextStyle]}>
+                          {priorityLabel}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.taskDesc}>{task.description}</Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={styles.taskActionBtn}
+                  onPress={task.onPress}
+                >
+                  <Text style={styles.taskActionText}>{task.actionLabel}</Text>
+                  <Ionicons name="arrow-forward" size={14} color="#0369A1" />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </View>
+      </Card>
 
       {/* 4. Continue Learning (Tiếp tục học) */}
       <View style={[styles.sectionHeader, { marginTop: SPACING.xl }]}>
@@ -278,6 +429,112 @@ const styles = StyleSheet.create({
     width: 1,
     height: 48,
     backgroundColor: '#E2E8F0',
+  },
+  tasksCard: {
+    marginBottom: SPACING.sm,
+    padding: SPACING.md,
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 12,
+  },
+  tasksHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tasksTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tasksSectionTitle: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  tasksList: {
+    gap: 10,
+  },
+  taskItem: {
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    gap: 10,
+  },
+  taskItemTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  taskTextCol: {
+    flex: 1,
+    gap: 4,
+  },
+  taskTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  taskTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  priorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  priorityHigh: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#FECDD3',
+  },
+  priorityHighText: {
+    color: '#BE123C',
+  },
+  priorityMedium: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  priorityMediumText: {
+    color: '#B45309',
+  },
+  priorityLow: {
+    backgroundColor: '#F0F9FF',
+    borderColor: '#BAE6FD',
+  },
+  priorityLowText: {
+    color: '#0369A1',
+  },
+  priorityText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  taskDesc: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 17,
+  },
+  taskActionBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: '#E0F2FE',
+  },
+  taskActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0369A1',
   },
   sectionHeader: {
     flexDirection: 'row',
