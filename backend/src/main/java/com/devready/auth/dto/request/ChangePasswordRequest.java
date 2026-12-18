@@ -15,7 +15,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ChangePasswordRequest {
 
-    @NotBlank(message = "Mật khẩu hiện tại không được để trống")
+    /** Bắt buộc với tài khoản đã có mật khẩu, bỏ trống với tài khoản Google chưa đặt mật khẩu */
     private String currentPassword;
 
     @NotBlank(message = "Mật khẩu mới không được để trống")

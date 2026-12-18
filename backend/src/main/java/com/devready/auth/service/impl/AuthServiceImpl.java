@@ -15,6 +15,7 @@ import com.devready.auth.repository.EmailVerificationRepository;
 import com.devready.auth.repository.PasswordResetRepository;
 import com.devready.auth.repository.UserRepository;
 import com.devready.auth.service.AuthService;
+import com.devready.auth.service.GoogleTokenVerifier;
 import com.devready.common.enums.AccountStatus;
 import com.devready.common.enums.AuthProvider;
 import com.devready.common.enums.Role;
@@ -49,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final TokenBlacklistService tokenBlacklistService;
     private final ApplicationEventPublisher eventPublisher;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @Override
     @Transactional
@@ -154,15 +156,15 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
-        // Giả lập xác thực Google ID token trong môi trường phát triển
-        String mockGoogleEmail = "candidate.google@devready.vn";
-        String mockGoogleName = "Google Candidate";
+        GoogleTokenVerifier.GoogleProfile profile = googleTokenVerifier.verify(request.getIdToken());
+        String googleEmail = profile.email();
+        String googleName = profile.name();
 
-        User user = userRepository.findByEmail(mockGoogleEmail)
+        User user = userRepository.findByEmail(googleEmail)
                 .orElseGet(() -> {
                     User newUser = User.builder()
-                            .email(mockGoogleEmail)
-                            .fullName(mockGoogleName)
+                            .email(googleEmail)
+                            .fullName(googleName)
                             .status(AccountStatus.ACTIVE)
                             .role(Role.CANDIDATE)
                             .build();
@@ -342,18 +344,18 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu.");
-        }
+        boolean hasPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        // Tài khoản Google chưa có mật khẩu: cho đặt mật khẩu lần đầu, không cần mật khẩu hiện tại
+        if (hasPassword) {
+            if (request.getCurrentPassword() == null || request.getCurrentPassword().isBlank()
+                    || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác.");
+            }
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác.");
-        }
-
-        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+            if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT,
+                        "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+            }
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
@@ -478,6 +480,7 @@ public class AuthServiceImpl implements AuthService {
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .hasPassword(user.getPasswordHash() != null && !user.getPasswordHash().isBlank())
                 .build();
     }
 }

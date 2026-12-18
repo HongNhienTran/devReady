@@ -20,6 +20,10 @@ public interface FlashcardService {
     Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
                                               String status, Pageable pageable);
 
+    /** Như trên, thêm tìm kiếm theo từ khóa (tiêu đề hoặc chủ đề) phía server. */
+    Page<FlashcardSetResponse> searchFlashcardSets(UUID candidateId, String search, List<String> technology, String level,
+                                                   List<String> position, String status, Pageable pageable);
+
     FlashcardFilterOptionsResponse getFilterOptions();
 
     FlashcardSetResponse getFlashcardSetDetail(UUID candidateId, Long setId);

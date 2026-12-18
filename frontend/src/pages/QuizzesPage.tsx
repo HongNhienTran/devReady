@@ -12,12 +12,12 @@ import { QuizFilterPanel } from '@/components/quiz/QuizFilterPanel';
 import { WrongQuizBankModal } from '@/components/quiz/WrongQuizBankModal';
 import { BookOpen, RotateCcw, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { normalizeToPositionEnum } from '@/utils/positionUtils';
 import { sortQuizLevels } from '@/utils/quizLevelUtils';
+import { candidateService } from '@/services/candidateService';
 
 const PAGE_SIZE = 9;
-const SEARCH_DEBOUNCE_MS = 300;
 
 /** Khung xương khi đang tải danh sách đề */
 const QuizCardSkeleton: React.FC = () => (
@@ -48,6 +48,9 @@ const readUrlFilters = (searchParams: URLSearchParams) => {
 export const QuizzesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const goalRef = useRef<string>('');
+  const lastLocationKey = useRef<string>(location.key);
   const [initialUrl] = useState(() => readUrlFilters(searchParams));
 
   // Bộ lọc (gửi toàn bộ lên server)
@@ -78,12 +81,67 @@ export const QuizzesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
 
+  // Vị trí mong muốn của người dùng làm mặc định khi URL không chỉ định vị trí
+  const [goalResolved, setGoalResolved] = useState<boolean>(false);
+  const [positionIsDefault, setPositionIsDefault] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    candidateService
+      .getProfile()
+      .then((res) => {
+        if (cancelled) return;
+        const goal = normalizeToPositionEnum(res?.data?.positionGoal);
+        goalRef.current = goal;
+        if (goal) {
+          setPosition((prev) => {
+            if (prev) return prev;
+            setPositionIsDefault(true);
+            return goal;
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGoalResolved(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Không có tiêu chí nào (vị trí, chủ đề, từ khóa, mức độ) thì để trống, không tải toàn bộ đề
+  // Khi tìm theo từ khóa thì tìm trên toàn bộ đề: bỏ vị trí mặc định (vị trí do người dùng tự chọn vẫn giữ)
+  const effectivePosition = debouncedSearch !== '' && positionIsDefault ? '' : position;
+  const hasCriteria = effectivePosition !== '' || selectedTopics.length > 0 || debouncedSearch !== '' || level !== '';
+
   const [isWrongBankOpen, setIsWrongBankOpen] = useState<boolean>(searchParams.get('tab') === 'wrong');
+
+  // Bấm lại tab Quiz (mỗi lần điều hướng có location.key mới) thì xoá toàn bộ bộ lọc về mặc định theo vị trí mong muốn.
+  // Khai báo trước effect đồng bộ URL để tham số trên URL (nếu có) vẫn được áp dụng sau khi xoá.
+  useEffect(() => {
+    if (lastLocationKey.current === location.key) return;
+    lastLocationKey.current = location.key;
+    const goal = goalRef.current;
+    setSearchInput('');
+    setDebouncedSearch('');
+    debouncedSearchRef.current = '';
+    setSelectedTopics([]);
+    setPosition(goal);
+    setPositionIsDefault(Boolean(goal));
+    setLevel('');
+    setAttemptStatus('ALL');
+    setSort('newest');
+    setCurrentPage(1);
+  }, [location.key]);
 
   // Đồng bộ lại bộ lọc khi URL query params thay đổi
   useEffect(() => {
     const next = readUrlFilters(searchParams);
-    setPosition(next.position);
+    if (next.position) {
+      setPositionIsDefault(false);
+      setPosition(next.position);
+    }
     setSearchInput(next.search);
     setDebouncedSearch(next.search.trim());
     debouncedSearchRef.current = next.search.trim();
@@ -119,29 +177,43 @@ export const QuizzesPage: React.FC = () => {
     };
   }, [searchParams]);
 
-  // Debounce ô tìm kiếm ~300ms; khi từ khóa thực sự đổi thì về trang 1
-  useEffect(() => {
-    const handle = window.setTimeout(() => {
-      const next = searchInput.trim();
-      if (next !== debouncedSearchRef.current) {
-        debouncedSearchRef.current = next;
-        setDebouncedSearch(next);
-        setCurrentPage(1);
-      }
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
+  // Chỉ tìm khi bấm kính lúp hoặc Enter; khi từ khóa thực sự đổi thì về trang 1
+  const handleSearchSubmit = useCallback(() => {
+    const next = searchInput.trim();
+    if (next !== debouncedSearchRef.current) {
+      debouncedSearchRef.current = next;
+      setDebouncedSearch(next);
+      setCurrentPage(1);
+    }
   }, [searchInput]);
+
+  const handleSearchClear = useCallback(() => {
+    setSearchInput('');
+    debouncedSearchRef.current = '';
+    setDebouncedSearch('');
+    setCurrentPage(1);
+  }, []);
 
   // Lấy danh sách đề từ server với toàn bộ tham số lọc/sắp xếp/phân trang
   useEffect(() => {
     let cancelled = false;
+    if (!goalResolved) return;
+    if (!hasCriteria) {
+      setQuizzes([]);
+      setTotalPages(1);
+      setTotalElements(0);
+      setError(null);
+      setIsLoading(false);
+      setHasLoaded(true);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     quizService
       .getQuizzes({
         search: debouncedSearch,
         topic: selectedTopics,
-        targetPosition: position ? [position] : [],
+        targetPosition: effectivePosition ? [effectivePosition] : [],
         level,
         attemptStatus,
         sort,
@@ -169,7 +241,7 @@ export const QuizzesPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, selectedTopics, position, level, attemptStatus, sort, currentPage, reloadKey]);
+  }, [debouncedSearch, selectedTopics, effectivePosition, level, attemptStatus, sort, currentPage, goalResolved, hasCriteria, reloadKey]);
 
   // Khóa chiều cao vùng kết quả trong lúc tải lại để trang không co/giãn làm nhảy vị trí cuộn
   useLayoutEffect(() => {
@@ -193,7 +265,7 @@ export const QuizzesPage: React.FC = () => {
   };
 
   const activeSecondaryCount =
-    (position ? 1 : 0) + (level ? 1 : 0) + (attemptStatus !== 'ALL' ? 1 : 0) + selectedTopics.length;
+    (effectivePosition ? 1 : 0) + (level ? 1 : 0) + (attemptStatus !== 'ALL' ? 1 : 0) + selectedTopics.length;
   const hasActiveFilters = activeSecondaryCount > 0 || searchInput.trim() !== '' || sort !== 'newest';
 
   const resetFilters = useCallback(() => {
@@ -228,10 +300,17 @@ export const QuizzesPage: React.FC = () => {
           <QuizFilterPanel
             searchInput={searchInput}
             onSearchInputChange={setSearchInput}
+            appliedSearch={debouncedSearch}
+            onSearchSubmit={handleSearchSubmit}
+            onSearchClear={handleSearchClear}
             sort={sort}
             onSortChange={withPageReset(setSort)}
-            position={position}
-            onPositionChange={withPageReset(setPosition)}
+            position={effectivePosition}
+            onPositionChange={(value: string) => {
+              setPositionIsDefault(false);
+              setPosition(value);
+              setCurrentPage(1);
+            }}
             level={level}
             onLevelChange={withPageReset(setLevel)}
             levelOptions={levelOptions}
@@ -271,7 +350,7 @@ export const QuizzesPage: React.FC = () => {
                 {isRefreshing && (
                   <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin text-brand-600" aria-hidden="true" />
                 )}
-                {!hasLoaded ? 'Đang tải...' : error ? '' : `${totalElements} đề thi phù hợp`}
+                {!hasLoaded ? 'Đang tải...' : error || !hasCriteria ? '' : `${totalElements} đề thi phù hợp`}
               </span>
             </div>
           </div>
@@ -304,10 +383,12 @@ export const QuizzesPage: React.FC = () => {
             <div className="p-6 sm:p-12 text-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
               <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" aria-hidden="true" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
-                Không tìm thấy bài trắc nghiệm nào
+                {hasCriteria ? 'Không tìm thấy bài trắc nghiệm nào' : 'Chưa có bài trắc nghiệm nào được hiển thị'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-                Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc.
+                {hasCriteria
+                  ? 'Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc.'
+                  : 'Đặt vị trí mong muốn trong Hồ sơ, hoặc chọn vị trí, chủ đề, nhập từ khóa ở bộ lọc bên trái.'}
               </p>
               {hasActiveFilters && (
                 <button

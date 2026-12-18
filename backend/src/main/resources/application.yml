@@ -44,6 +44,10 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
 
+# Google Sign-In (OAuth Client ID loại Web application)
+google:
+  client-id: ${GOOGLE_CLIENT_ID:807764103267-rc1cd3ps8bo95fk8ne3p7lbcpah42lma.apps.googleusercontent.com}
+
 # JWT Token
 jwt:
   secret: ${JWT_SECRET:9a6747f3f7244934a400c430a618d728564f3366c8d35f7f96bb3db7b07db3d9}

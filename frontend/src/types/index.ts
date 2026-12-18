@@ -35,6 +35,8 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   avatar?: string;
+  /** false với tài khoản Google chưa đặt mật khẩu; undefined coi như đã có */
+  hasPassword?: boolean;
 }
 
 export interface Candidate {

@@ -51,8 +51,23 @@ public class FlashcardServiceImpl implements FlashcardService {
     @Override
     public Page<FlashcardSetResponse> getFlashcardSets(UUID candidateId, List<String> technology, String level, List<String> position,
                                                      String status, Pageable pageable) {
+        return searchFlashcardSets(candidateId, null, technology, level, position, status, pageable);
+    }
+
+    @Override
+    public Page<FlashcardSetResponse> searchFlashcardSets(UUID candidateId, String search, List<String> technology, String level,
+                                                          List<String> position, String status, Pageable pageable) {
+        String keyword = search == null ? "" : search.trim().toLowerCase();
         Specification<FlashcardSet> spec = (root, query, cb) -> {
             List<Predicate> predicates = new java.util.ArrayList<>();
+
+            if (!keyword.isEmpty()) {
+                String escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                String pattern = "%" + escaped + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("title")), pattern, '\\'),
+                        cb.like(cb.lower(cb.coalesce(root.<String>get("topic"), "")), pattern, '\\')));
+            }
 
             if (technology != null && !technology.isEmpty()) {
                 List<String> cleanTechnologies = technology.stream()

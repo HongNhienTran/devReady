@@ -11,6 +11,7 @@ import com.devready.learning.flashcard.dto.response.FlashcardItemResponse;
 import com.devready.learning.flashcard.dto.response.FlashcardSetResponse;
 import com.devready.learning.flashcard.dto.response.StudySessionProgressResponse;
 import com.devready.learning.flashcard.dto.response.StudySessionSummaryResponse;
+import com.devready.learning.flashcard.enums.FlashcardSetSort;
 import com.devready.learning.flashcard.service.FlashcardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,11 +44,19 @@ public class FlashcardController {
             @RequestParam(required = false) String level,
             @RequestParam(required = false) List<String> position,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "9") int size) {
         UUID candidateId = SecurityUtils.getCurrentUserId();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
-        Page<FlashcardSetResponse> response = flashcardService.getFlashcardSets(candidateId, technology, level, position, status, pageable);
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        // Sắp xếp phía server (theo tên, số thẻ); thêm id làm khóa phụ để phân trang ổn định
+        Sort order = (sort == null || sort.isBlank())
+                ? Sort.by("id").ascending()
+                : FlashcardSetSort.fromString(sort).toSpringSort().and(Sort.by("id").ascending());
+        Pageable pageable = PageRequest.of(safePage, safeSize, order);
+        Page<FlashcardSetResponse> response = flashcardService.searchFlashcardSets(candidateId, search, technology, level, position, status, pageable);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

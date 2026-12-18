@@ -116,6 +116,8 @@ export const flashcardService = {
       technologies?: string[];
       positions?: string[];
       level?: string;
+      search?: string;
+      sort?: string;
     },
   ): Promise<FlashcardSetsPageResponse> => {
     const params: Record<string, string | number | string[] | undefined> = {
@@ -133,6 +135,14 @@ export const flashcardService = {
 
     if (filters?.level) {
       params.level = filters.level;
+    }
+
+    if (filters?.search?.trim()) {
+      params.search = filters.search.trim();
+    }
+
+    if (filters?.sort) {
+      params.sort = filters.sort;
     }
 
     const res: any = await apiClient.get('/flashcards/sets', { params });
