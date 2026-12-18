@@ -160,14 +160,9 @@ export const InterviewPillarsBreakdown: React.FC<InterviewPillarsBreakdownProps>
   };
 
   const normalizedPos = normalizeToPositionEnum(session?.position);
-  const rawTopic =
-    session?.topic && !normalizeToPositionEnum(session.topic) ? session.topic.trim() : '';
   const queryParams = new URLSearchParams();
   if (normalizedPos) {
     queryParams.set('position', normalizedPos);
-  }
-  if (rawTopic) {
-    queryParams.set('topic', rawTopic);
   }
   const queryString = queryParams.toString();
   const flashcardUrl = queryString ? `/flashcards?${queryString}` : '/flashcards';

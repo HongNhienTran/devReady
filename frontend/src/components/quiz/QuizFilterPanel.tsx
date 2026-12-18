@@ -21,6 +21,10 @@ export const QUIZ_ATTEMPT_STATUS_OPTIONS: { value: QuizAttemptStatusFilter; labe
 export interface QuizFilterPanelProps {
   searchInput: string;
   onSearchInputChange: (value: string) => void;
+  /** Từ khóa đang áp dụng; khác ô nhập thì hiện kính lúp, giống nhau thì hiện nút x */
+  appliedSearch: string;
+  onSearchSubmit: () => void;
+  onSearchClear: () => void;
 
   sort: QuizSortOption;
   onSortChange: (value: QuizSortOption) => void;
@@ -59,6 +63,9 @@ const chipClass = (selected: boolean) =>
 export const QuizFilterPanel: React.FC<QuizFilterPanelProps> = ({
   searchInput,
   onSearchInputChange,
+  appliedSearch,
+  onSearchSubmit,
+  onSearchClear,
   sort,
   onSortChange,
   position,
@@ -129,13 +136,29 @@ export const QuizFilterPanel: React.FC<QuizFilterPanelProps> = ({
             type="search"
             value={searchInput}
             onChange={(e) => onSearchInputChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onSearchSubmit();
+              }
+            }}
             placeholder="Tên đề hoặc chủ đề..."
             className="w-full h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm lg:text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
           />
-          {searchInput && (
+          {searchInput.trim() !== appliedSearch.trim() ? (
             <button
               type="button"
-              onClick={() => onSearchInputChange('')}
+              onClick={onSearchSubmit}
+              className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-brand-600 hover:text-brand-700 dark:text-brand-400"
+              aria-label="Tìm kiếm"
+              title="Tìm kiếm"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : searchInput && (
+            <button
+              type="button"
+              onClick={onSearchClear}
               className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               aria-label="Xoá từ khoá"
               title="Xoá từ khoá"

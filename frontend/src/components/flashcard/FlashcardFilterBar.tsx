@@ -18,6 +18,12 @@ export interface FlashcardFilterBarProps {
   // Tìm kiếm
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  /** Có truyền: chỉ tìm khi bấm nút Tìm hoặc nhấn Enter (không tìm theo từng ký tự gõ) */
+  onSearchSubmit?: () => void;
+  /** Từ khóa đang áp dụng; khác với ô nhập thì hiện nút kính lúp, giống nhau thì hiện nút x */
+  appliedSearchQuery?: string;
+  /** Xoá ô tìm kiếm và áp dụng ngay (mặc định gọi onSearchChange('')) */
+  onSearchClear?: () => void;
   searchPlaceholder?: string;
 
   // Lọc công nghệ & nghề nghiệp
@@ -55,6 +61,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   layout = 'horizontal',
   searchQuery = '',
   onSearchChange,
+  onSearchSubmit,
+  appliedSearchQuery = '',
+  onSearchClear,
   searchPlaceholder = 'Tìm kiếm theo tên hoặc từ khóa...',
   selectedTechs,
   onTechsChange,
@@ -104,6 +113,8 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
   const availableCareers = React.useMemo(() => {
     return POSITION_SELECT_OPTIONS;
   }, []);
+
+  const searchDirty = Boolean(onSearchSubmit) && searchQuery.trim() !== appliedSearchQuery.trim();
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() !== '' ||
@@ -172,13 +183,29 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange?.(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && onSearchSubmit) {
+                  e.preventDefault();
+                  onSearchSubmit();
+                }
+              }}
               placeholder={searchPlaceholder}
               className="w-full h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
             />
-            {searchQuery && (
+            {searchDirty ? (
+            <button
+              type="button"
+              onClick={onSearchSubmit}
+              className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-brand-600 hover:text-brand-700 dark:text-brand-400"
+              title="Tìm kiếm"
+              aria-label="Tìm kiếm"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : searchQuery && (
               <button
                 type="button"
-                onClick={() => onSearchChange?.('')}
+                onClick={() => (onSearchClear ? onSearchClear() : onSearchChange?.(''))}
                 className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 title="Xoá từ khoá"
                 aria-label="Xoá từ khoá"
@@ -329,13 +356,29 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
             aria-label="Từ khoá tìm kiếm"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && onSearchSubmit) {
+                  e.preventDefault();
+                  onSearchSubmit();
+                }
+              }}
             placeholder={searchPlaceholder}
             className="w-full h-11 pl-10 pr-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden rounded-xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition shadow-sm placeholder-slate-400"
           />
-          {searchQuery && (
+          {searchDirty ? (
             <button
               type="button"
-              onClick={() => onSearchChange?.('')}
+              onClick={onSearchSubmit}
+              className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-brand-600 hover:text-brand-700 dark:text-brand-400"
+              title="Tìm kiếm"
+              aria-label="Tìm kiếm"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : searchQuery && (
+            <button
+              type="button"
+              onClick={() => (onSearchClear ? onSearchClear() : onSearchChange?.(''))}
               className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               title="Xoá từ khoá"
               aria-label="Xoá từ khoá"

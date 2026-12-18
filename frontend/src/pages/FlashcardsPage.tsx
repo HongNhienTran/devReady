@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardHeader } from '@/components/flashcard/FlashcardHeader';
 import { FlashcardFilterBar } from '@/components/flashcard/FlashcardFilterBar';
 import { FlashcardSidebar } from '@/components/flashcard/FlashcardSidebar';
@@ -7,6 +7,15 @@ import { Pagination } from '@/components/ui/Pagination';
 import { flashcardService, FlashcardId, FlashcardSetApiResponse } from '@/services/flashcardService';
 import { FlashcardFolderCard } from '@/components/flashcard/FlashcardFolderCard';
 import { normalizeToPositionEnum } from '@/utils/positionUtils';
+import { candidateService } from '@/services/candidateService';
+
+// Giá trị sắp xếp trên giao diện -> tham số sort của BE. Tiến độ phụ thuộc từng người dùng nên chỉ sắp xếp trong trang hiện tại.
+const SORT_TO_API: Record<string, string> = {
+  TITLE_ASC: 'NAME_ASC',
+  TITLE_DESC: 'NAME_DESC',
+  TOTAL_DESC: 'MOST_CARDS',
+  TOTAL_ASC: 'LEAST_CARDS',
+};
 
 interface FlashcardSetViewModel {
   id: FlashcardId;
@@ -65,6 +74,9 @@ const SKELETON_CARD_COUNT = 6;
 export const FlashcardsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const goalRef = useRef<string>('');
+  const lastLocationKey = useRef<string>(location.key);
 
   const rawPosParam = searchParams.get('position') || searchParams.get('career') || '';
   const rawTopicParam = searchParams.get('topic') || searchParams.get('tech') || '';
@@ -74,7 +86,13 @@ export const FlashcardsPage: React.FC = () => {
   const initialNormalizedCareer = normalizeToPositionEnum(rawPosParam) || posFromSearch;
   const initialSearchText = posFromSearch ? '' : (rawSearchParam || '');
 
+  // searchInput: chữ đang gõ. searchQuery: từ khóa đã áp dụng (sau khi bấm Tìm hoặc Enter) và là thứ gửi lên BE
+  const [searchInput, setSearchInput] = useState<string>(initialSearchText);
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchText);
+  // Vị trí mong muốn của người dùng: chỉ dùng làm mặc định khi URL không chỉ định vị trí
+  const [goalResolved, setGoalResolved] = useState<boolean>(false);
+  // true khi vị trí đang chọn là vị trí mặc định lấy từ hồ sơ (người dùng chưa tự chọn)
+  const [careerIsDefault, setCareerIsDefault] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>('DEFAULT');
   const [selectedTechs, setSelectedTechs] = useState<string[]>(rawTopicParam ? [rawTopicParam] : []);
   const [selectedCareers, setSelectedCareers] = useState<string[]>(
@@ -106,6 +124,47 @@ export const FlashcardsPage: React.FC = () => {
     { value: 'PROGRESS_DESC', label: 'Tiến độ học cao nhất' },
   ];
 
+  useEffect(() => {
+    let cancelled = false;
+    candidateService
+      .getProfile()
+      .then((res) => {
+        if (cancelled) return;
+        const goal = normalizeToPositionEnum(res?.data?.positionGoal);
+        goalRef.current = goal;
+        if (goal) {
+          setSelectedCareers((prev) => {
+            if (prev.length > 0) return prev;
+            setCareerIsDefault(true);
+            return [goal];
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGoalResolved(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Bấm lại tab Flashcard (mỗi lần điều hướng có location.key mới) thì xoá toàn bộ bộ lọc về mặc định theo vị trí mong muốn.
+  // Khai báo trước effect đồng bộ URL để tham số trên URL (nếu có) vẫn được áp dụng sau khi xoá.
+  useEffect(() => {
+    if (lastLocationKey.current === location.key) return;
+    lastLocationKey.current = location.key;
+    const goal = goalRef.current;
+    setSearchInput('');
+    setSearchQuery('');
+    setSelectedTechs([]);
+    setLevel('');
+    setSortBy('DEFAULT');
+    setSelectedCareers(goal ? [goal] : []);
+    setCareerIsDefault(Boolean(goal));
+    setCurrentPage(1);
+  }, [location.key]);
+
   // Đồng bộ lại bộ lọc mỗi khi URL query params thay đổi (ví dụ nhảy từ trang Báo cáo phỏng vấn sang)
   useEffect(() => {
     const posParam = searchParams.get('position') || searchParams.get('career') || '';
@@ -116,8 +175,13 @@ export const FlashcardsPage: React.FC = () => {
     const resolvedCareer = normalizeToPositionEnum(posParam) || detectedPosInSearch;
     const resolvedSearch = detectedPosInSearch ? '' : searchParam;
 
-    setSelectedCareers(resolvedCareer ? [resolvedCareer] : []);
+    // URL không chỉ định vị trí thì giữ nguyên vị trí hiện tại (mặc định theo vị trí mong muốn)
+    if (resolvedCareer) {
+      setCareerIsDefault(false);
+      setSelectedCareers([resolvedCareer]);
+    }
     setSearchQuery(resolvedSearch);
+    setSearchInput(resolvedSearch);
     if (topicParam) {
       setSelectedTechs([topicParam]);
     }
@@ -147,6 +211,7 @@ export const FlashcardsPage: React.FC = () => {
           } else {
             setSelectedTechs([]);
             setSearchQuery((prev) => prev || urlTopic.trim());
+            setSearchInput((prev) => prev || urlTopic.trim());
           }
           setCurrentPage(1);
         }
@@ -162,9 +227,25 @@ export const FlashcardsPage: React.FC = () => {
     };
   }, [searchParams]);
 
+  // Khi tìm theo từ khóa thì tìm trên toàn bộ bộ flashcard: bỏ vị trí mặc định (vị trí do người dùng tự chọn vẫn giữ)
+  const effectiveCareers = searchQuery.trim() !== '' && careerIsDefault ? [] : selectedCareers;
+
+  const hasCriteria =
+    effectiveCareers.length > 0 || selectedTechs.length > 0 || searchQuery.trim() !== '' || level !== '';
+
   useEffect(() => {
     // Cờ cancelled tránh race condition khi đổi filter/trang liên tục: chỉ response mới nhất được áp dụng
     let cancelled = false;
+
+    // Chưa biết vị trí mong muốn thì chờ; không có tiêu chí nào (vị trí, công nghệ, từ khóa, mức độ) thì để trống, không tải toàn bộ
+    if (!goalResolved) return () => { cancelled = true; };
+    if (!hasCriteria) {
+      setFlashcardSets([]);
+      setTotalPages(0);
+      setLoadError(null);
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
 
     const loadFlashcardSets = async () => {
       try {
@@ -172,8 +253,10 @@ export const FlashcardsPage: React.FC = () => {
         setLoadError(null);
         const data = await flashcardService.getFlashcardSets(currentPage - 1, 9, {
           technologies: selectedTechs,
-          positions: selectedCareers,
+          positions: effectiveCareers,
           level: level || undefined,
+          search: searchQuery,
+          sort: SORT_TO_API[sortBy],
         });
         if (cancelled) return;
 
@@ -201,17 +284,13 @@ export const FlashcardsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, selectedTechs, selectedCareers, level, reloadKey]);
+  }, [currentPage, selectedTechs, effectiveCareers.join(','), level, searchQuery, sortBy, goalResolved, hasCriteria, reloadKey]);
 
   // Tìm kiếm và sắp xếp bộ flashcards
   const filteredFlashcards = React.useMemo(() => {
     let result = [...flashcardSets];
 
-    // Tìm kiếm
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter((item) => (item.title || '').toLowerCase().includes(q) || (item.topic || '').toLowerCase().includes(q));
-    }
+    // Từ khóa, vị trí, công nghệ, mức độ và các kiểu sắp xếp theo tên/số thẻ đã được BE xử lý.
 
     // Level đã được BE lọc qua tham số `level`, không lọc lại ở FE để tránh lệch dữ liệu
 
@@ -233,7 +312,7 @@ export const FlashcardsPage: React.FC = () => {
     }
 
     return result;
-  }, [flashcardSets, searchQuery, sortBy]);
+  }, [flashcardSets, sortBy]);
 
   useEffect(() => {
     let cancelled = false;
@@ -259,8 +338,14 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   // Mọi thay đổi bộ lọc đều đưa người dùng về trang 1
-  const handleSearchChange = useCallback((query: string) => {
-    setSearchQuery(query);
+  const handleSearchSubmit = useCallback(() => {
+    setSearchQuery(searchInput.trim());
+    setCurrentPage(1);
+  }, [searchInput]);
+
+  const handleSearchClear = useCallback(() => {
+    setSearchInput('');
+    setSearchQuery('');
     setCurrentPage(1);
   }, []);
 
@@ -270,6 +355,7 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   const handleCareersChange = useCallback((careers: string[]) => {
+    setCareerIsDefault(false);
     setSelectedCareers(careers);
     setCurrentPage(1);
   }, []);
@@ -285,6 +371,7 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   const handleResetFilters = useCallback(() => {
+    setSearchInput('');
     setSearchQuery('');
     setSelectedTechs([]);
     setSelectedCareers([]);
@@ -314,12 +401,15 @@ export const FlashcardsPage: React.FC = () => {
           {/* Bộ lọc tìm kiếm */}
           <FlashcardFilterBar
             layout="vertical"
-            searchQuery={searchQuery}
-            onSearchChange={handleSearchChange}
+            searchQuery={searchInput}
+            onSearchChange={setSearchInput}
+            onSearchSubmit={handleSearchSubmit}
+            appliedSearchQuery={searchQuery}
+            onSearchClear={handleSearchClear}
             searchPlaceholder="Tìm kiếm bộ flashcard..."
             selectedTechs={selectedTechs}
             onTechsChange={handleTechsChange}
-            selectedCareers={selectedCareers}
+            selectedCareers={effectiveCareers}
             onCareersChange={handleCareersChange}
             level={level}
             onLevelChange={handleLevelChange}
@@ -387,7 +477,14 @@ export const FlashcardsPage: React.FC = () => {
               </div>
             )}
 
-            {!loading && !loadError && filteredFlashcards.length === 0 && (
+            {!loading && !loadError && !hasCriteria && (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 space-y-2">
+                <p className="font-semibold text-slate-700 dark:text-slate-200">Chưa có bộ flashcard nào được hiển thị</p>
+                <p>Đặt vị trí mong muốn trong Hồ sơ, hoặc chọn vị trí, công nghệ, nhập từ khóa ở bộ lọc bên trái rồi bấm Tìm kiếm.</p>
+              </div>
+            )}
+
+            {!loading && !loadError && hasCriteria && filteredFlashcards.length === 0 && (
               <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 space-y-3">
                 <p>Không tìm thấy bộ flashcard nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm.</p>
                 <button
