@@ -165,16 +165,30 @@ class AuthServiceChangePasswordTest {
     }
 
     @Test
-    @DisplayName("changePassword: tài khoản Google chưa có passwordHash thì từ chối")
-    void changePassword_googleAccountWithoutPassword() {
-        when(userRepository.findById(userId)).thenReturn(Optional.of(userWithHash(null)));
+    @DisplayName("changePassword: tài khoản Google chưa có mật khẩu thì đặt mật khẩu lần đầu, không cần mật khẩu hiện tại")
+    void changePassword_googleAccountWithoutPassword_setsFirstPassword() {
+        User user = userWithHash(null);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("newPass123")).thenReturn("new-hash");
+        when(tokenProvider.getAccessTokenExpirationMs()).thenReturn(ACCESS_TTL_MS);
+
+        authService.changePassword(request(null, "newPass123"), null);
+
+        assertEquals("new-hash", user.getPasswordHash());
+        verify(passwordEncoder, never()).matches(any(), any());
+        verify(userRepository).save(user);
+        verify(tokenBlacklistService).deleteRefreshToken(userId);
+    }
+
+    @Test
+    @DisplayName("changePassword: tài khoản đã có mật khẩu mà thiếu mật khẩu hiện tại thì từ chối")
+    void changePassword_missingCurrentPassword() {
+        when(userRepository.findById(userId)).thenReturn(Optional.of(userWithHash("old-hash")));
 
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> authService.changePassword(request("anything", "newPass123"), "Bearer current-jwt"));
+                () -> authService.changePassword(request(null, "newPass123"), "Bearer current-jwt"));
 
         assertEquals(ErrorCode.INVALID_INPUT, ex.getErrorCode());
-        assertEquals("Tài khoản này đăng nhập bằng Google và chưa có mật khẩu.", ex.getMessage());
-        verifyNoInteractions(passwordEncoder);
         verify(userRepository, never()).save(any());
     }
 }

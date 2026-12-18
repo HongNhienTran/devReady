@@ -26,6 +26,7 @@ export const ProfilePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const hasPassword = user?.hasPassword !== false;
 
   const tabParam = (searchParams.get('tab') as ProfileTab) || 'info';
   const [activeTab, setActiveTab] = useState<ProfileTab>(tabParam);
@@ -416,7 +417,7 @@ export const ProfilePage: React.FC = () => {
     setSecuritySuccess(null);
     setSecurityError(null);
 
-    if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
+    if ((hasPassword && !currentPassword.trim()) || !newPassword.trim() || !confirmPassword.trim()) {
       setSecurityError('Vui lòng điền đầy đủ thông tin mật khẩu.');
       return;
     }
@@ -433,8 +434,8 @@ export const ProfilePage: React.FC = () => {
 
     setIsUpdatingPassword(true);
     try {
-      await authService.changePassword(currentPassword, newPassword);
-      setSecuritySuccess('Đổi mật khẩu thành công! Đang chuyển về trang đăng nhập...');
+      await authService.changePassword(hasPassword ? currentPassword : undefined, newPassword);
+      setSecuritySuccess((hasPassword ? 'Đổi mật khẩu thành công!' : 'Đặt mật khẩu thành công!') + ' Đang chuyển về trang đăng nhập...');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -574,6 +575,7 @@ export const ProfilePage: React.FC = () => {
               isUpdatingPassword={isUpdatingPassword}
               securitySuccess={securitySuccess}
               securityError={securityError}
+              hasPassword={hasPassword}
             />
           )}
         </div>

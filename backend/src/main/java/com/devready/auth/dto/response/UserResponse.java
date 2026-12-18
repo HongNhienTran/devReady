@@ -25,4 +25,6 @@ public class UserResponse {
     private AccountStatus status;
     private Instant createdAt;
     private Instant updatedAt;
+    /** false với tài khoản đăng nhập Google chưa từng đặt mật khẩu */
+    private boolean hasPassword;
 }

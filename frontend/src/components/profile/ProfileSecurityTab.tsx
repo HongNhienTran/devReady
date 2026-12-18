@@ -18,6 +18,7 @@ interface ProfileSecurityTabProps {
   isUpdatingPassword?: boolean;
   securitySuccess: string | null;
   securityError?: string | null;
+  hasPassword?: boolean;
 }
 
 export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
@@ -31,13 +32,14 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
   isUpdatingPassword = false,
   securitySuccess,
   securityError,
+  hasPassword = true,
 }) => {
   return (
     <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-6">
       <div className="border-b border-slate-200 pb-3">
         <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
           <Shield className="w-5 h-5 text-brand-600" />
-          <span>Bảo Mật & Thay Đổi Mật Khẩu</span>
+          <span>{hasPassword ? 'Bảo Mật & Thay Đổi Mật Khẩu' : 'Bảo Mật & Đặt Mật Khẩu'}</span>
         </h3>
       </div>
 
@@ -56,19 +58,25 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
       )}
 
       <form onSubmit={onUpdatePassword} className="space-y-4 max-w-md">
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-700">
-            Mật khẩu hiện tại
-          </label>
-          <input
-            type="password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
-          />
-        </div>
+        {hasPassword ? (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700">
+              Mật khẩu hiện tại
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+            />
+          </div>
+        ) : (
+          <p className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Bạn đăng nhập bằng Google và chưa có mật khẩu. Đặt mật khẩu bên dưới để có thể đăng nhập bằng email.
+          </p>
+        )}
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700">
@@ -112,7 +120,7 @@ export const ProfileSecurityTab: React.FC<ProfileSecurityTabProps> = ({
             ) : (
               <Key className="w-4 h-4" />
             )}
-            <span>{isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
+            <span>{isUpdatingPassword ? 'Đang cập nhật...' : hasPassword ? 'Cập nhật mật khẩu' : 'Đặt mật khẩu'}</span>
           </button>
         </div>
       </form>

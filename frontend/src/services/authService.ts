@@ -60,7 +60,7 @@ export const authService = {
     return apiClient.post('/auth/reset-password', { token, newPassword });
   },
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<ApiResponse<void>> {
+  async changePassword(currentPassword: string | undefined, newPassword: string): Promise<ApiResponse<void>> {
     return apiClient.put('/auth/change-password', { currentPassword, newPassword });
   },
 

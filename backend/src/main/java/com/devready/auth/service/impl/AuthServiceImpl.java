@@ -344,18 +344,18 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu.");
-        }
+        boolean hasPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        // Tài khoản Google chưa có mật khẩu: cho đặt mật khẩu lần đầu, không cần mật khẩu hiện tại
+        if (hasPassword) {
+            if (request.getCurrentPassword() == null || request.getCurrentPassword().isBlank()
+                    || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác.");
+            }
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác.");
-        }
-
-        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+            if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT,
+                        "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+            }
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
@@ -480,6 +480,7 @@ public class AuthServiceImpl implements AuthService {
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .hasPassword(user.getPasswordHash() != null && !user.getPasswordHash().isBlank())
                 .build();
     }
 }
