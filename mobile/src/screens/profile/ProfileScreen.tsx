@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Alert,
   RefreshControl,
   ActivityIndicator,
@@ -14,7 +13,9 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
-import { interviewApi, MobileInterviewSession } from '../../api/interviewApi';
+import { progressApi } from '../../api/progressApi';
+import { quizApi } from '../../api/quizApi';
+import { LearningProgress, QuizAttemptHistoryItem } from '../../types';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -22,16 +23,25 @@ export const ProfileScreen: React.FC = () => {
   const { user, logout } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [interviewHistory, setInterviewHistory] = useState<MobileInterviewSession[]>([]);
+  const [progress, setProgress] = useState<LearningProgress | null>(null);
+  const [quizHistory, setQuizHistory] = useState<QuizAttemptHistoryItem[]>([]);
 
-  // Tải dữ liệu các phiên phỏng vấn thực tế của ứng viên
   const loadData = useCallback(async () => {
     try {
       if (!user) return;
-      const history = await interviewApi.getHistory();
-      setInterviewHistory(history || []);
+      const [progressRes, quizRes] = await Promise.allSettled([
+        progressApi.getLearningProgress(user.id),
+        quizApi.getMyHistory(),
+      ]);
+
+      if (progressRes.status === 'fulfilled') {
+        setProgress(progressRes.value);
+      }
+      if (quizRes.status === 'fulfilled') {
+        setQuizHistory(quizRes.value || []);
+      }
     } catch (error) {
-      console.warn('>>> [ProfileScreen] Lỗi tải lịch sử phỏng vấn:', error);
+      console.warn('>>> [ProfileScreen] Lỗi tải thống kê học tập:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -49,52 +59,29 @@ export const ProfileScreen: React.FC = () => {
     loadData();
   };
 
-  // --- Tính toán các chỉ số phỏng vấn chuyên sâu ---
-  const totalInterviewsCount = interviewHistory.length;
+  // --- Chỉ số học tập ---
+  const totalCardsStudied = progress?.totalCardsStudied ?? 0;
 
-  const completedSessions = useMemo(() => {
-    return interviewHistory.filter(
-      (s) =>
-        (s.status === 'COMPLETED' || s.status === 'FINISHED') &&
-        typeof s.overallScore === 'number'
+  const completedQuizzes = useMemo(() => {
+    return quizHistory.filter(
+      (q) =>
+        (q.status === 'COMPLETED' || q.status === 'SUBMITTED') &&
+        typeof q.score === 'number'
     );
-  }, [interviewHistory]);
+  }, [quizHistory]);
 
-  const thisWeekSessionsCount = useMemo(() => {
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    return interviewHistory.filter((s) => {
-      const ts = s.startedAt
-        ? new Date(s.startedAt).getTime()
-        : s.createdAt
-        ? new Date(s.createdAt).getTime()
-        : 0;
-      return ts >= sevenDaysAgo;
-    }).length;
-  }, [interviewHistory]);
+  const totalQuizzesTaken = Math.max(progress?.totalQuizzesTaken ?? 0, completedQuizzes.length);
 
-  const avgScore = useMemo(() => {
-    if (completedSessions.length === 0) return 0;
-    const sum = completedSessions.reduce((acc, curr) => acc + (curr.overallScore || 0), 0);
-    return Math.round(sum / completedSessions.length);
-  }, [completedSessions]);
+  const avgQuizScore = useMemo(() => {
+    if (completedQuizzes.length === 0) return null;
+    const sum = completedQuizzes.reduce((acc, q) => acc + (q.score || 0), 0);
+    return Math.round(sum / completedQuizzes.length);
+  }, [completedQuizzes]);
 
-  const maxScore = useMemo(() => {
-    if (completedSessions.length === 0) return 0;
-    return Math.max(...completedSessions.map((s) => Math.round(s.overallScore || 0)));
-  }, [completedSessions]);
-
-  const scoreDiffFromAvg = useMemo(() => {
-    if (completedSessions.length < 2) return null;
-    const latestScore = completedSessions[0]?.overallScore;
-    if (typeof latestScore !== 'number') return null;
-    return Math.round(latestScore) - avgScore;
-  }, [completedSessions, avgScore]);
-
-  // Tỷ lệ hoàn thành phiên
-  const completionRate = useMemo(() => {
-    if (totalInterviewsCount === 0) return 0;
-    return Math.round((completedSessions.length / totalInterviewsCount) * 100);
-  }, [totalInterviewsCount, completedSessions]);
+  const maxQuizScore = useMemo(() => {
+    if (completedQuizzes.length === 0) return null;
+    return Math.max(...completedQuizzes.map((q) => Math.round(q.score || 0)));
+  }, [completedQuizzes]);
 
   const handleLogout = () => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất tài khoản?', [
@@ -111,149 +98,142 @@ export const ProfileScreen: React.FC = () => {
     <ScreenContainer
       scrollable
       safeAreaEdges={['top', 'left', 'right']}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'space-between',
-        paddingBottom: SPACING.lg,
-      }}
+      contentContainerStyle={styles.scrollContent}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
       }
     >
-      <View style={styles.mainContent}>
-        {/* 1. Header Tiêu đề */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Hồ Sơ Cá Nhân</Text>
+      {/* 1. Header Tiêu đề */}
+      <View style={styles.header}>
+        <Text style={styles.title}>Hồ Sơ Cá Nhân</Text>
+      </View>
+
+      {/* 2. Thẻ Thông Tin Ứng Viên */}
+      <Card elevated style={styles.profileCard}>
+        <View style={styles.avatarCircle}>
+          <Ionicons name="person" size={34} color={COLORS.primary} />
         </View>
+        <Text style={styles.candidateName} numberOfLines={1}>
+          {user?.fullName || 'Ứng Viên'}
+        </Text>
+        <Text style={styles.candidateEmail} numberOfLines={1}>
+          {user?.email || 'email@example.com'}
+        </Text>
 
-        {/* 2. Thẻ Thông Tin Ứng Viên (Candidate Identity Card) */}
-        <Card elevated style={styles.profileCard}>
-          <View style={styles.avatarCircle}>
-            <Ionicons name="person" size={36} color={COLORS.primary} />
-          </View>
-          <Text style={styles.candidateName}>{user?.fullName || 'Ứng Viên'}</Text>
-          <Text style={styles.candidateEmail}>{user?.email || 'email@example.com'}</Text>
-
-          <View style={styles.badgeRow}>
-            <Badge label={user?.role || 'CANDIDATE'} variant="indigo" />
-            {user?.targetPosition && (
-              <Badge label={user.targetPosition} variant="blue" />
-            )}
-            {user?.candidateLevel && (
-              <Badge label={user.candidateLevel} variant="emerald" />
-            )}
-          </View>
-        </Card>
-
-        {/* 3. Tiêu Đề Phân Khu Thống Kê Phỏng Vấn */}
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionHeaderLeft}>
-            <View style={styles.sectionIconBox}>
-              <Ionicons name="podium-outline" size={18} color={COLORS.primary} />
-            </View>
-            <Text style={styles.sectionTitle}>Thống Kê Phỏng Vấn</Text>
-          </View>
-          {loading && <ActivityIndicator size="small" color={COLORS.primary} />}
+        <View style={styles.badgeRow}>
+          <Badge label={user?.role || 'CANDIDATE'} variant="indigo" />
+          {user?.targetPosition && <Badge label={user.targetPosition} variant="blue" />}
+          {user?.candidateLevel && <Badge label={user.candidateLevel} variant="emerald" />}
         </View>
+      </Card>
 
-        {/* 4. Grid 4 Chỉ Số Phỏng Vấn (2x2 Metrics Grid) */}
-        <View style={styles.metricsGrid}>
-          {/* Metric 1: Tổng số phiên phỏng vấn */}
+      {/* 3. Tiêu Đề Phân Khu Thống Kê Học Tập */}
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.sectionHeaderLeft}>
+          <View style={styles.sectionIconBox}>
+            <Ionicons name="school-outline" size={18} color={COLORS.primary} />
+          </View>
+          <Text style={styles.sectionTitle}>Thống Kê Học Tập</Text>
+        </View>
+        {loading && <ActivityIndicator size="small" color={COLORS.primary} />}
+      </View>
+
+      {/* 4. Lưới 2x2 Chỉ Số Học Tập (chia từng hàng cố định để không đè nhau) */}
+      <View style={styles.metricsContainer}>
+        <View style={styles.gridRow}>
+          {/* Metric 1: Flashcard đã học */}
           <Card elevated style={styles.metricCard}>
             <View style={styles.metricHeader}>
               <View style={[styles.metricIconWrap, { backgroundColor: '#EFF6FF' }]}>
-                <Ionicons name="videocam-outline" size={18} color={COLORS.primary} />
+                <Ionicons name="albums-outline" size={18} color={COLORS.primary} />
               </View>
-              <Text style={styles.metricLabel}>Tổng Số Phiên</Text>
+              <Text style={styles.metricLabel} numberOfLines={2}>
+                Flashcard Đã Học
+              </Text>
             </View>
-            <View style={styles.metricValueRow}>
-              <Text style={styles.metricBigNumber}>{totalInterviewsCount}</Text>
-              {thisWeekSessionsCount > 0 ? (
-                <View style={styles.trendBadgePositive}>
-                  <Ionicons name="trending-up" size={10} color="#059669" />
-                  <Text style={styles.trendTextPositive}>+{thisWeekSessionsCount} tuần</Text>
-                </View>
-              ) : (
-                <Text style={styles.metricSubLabel}>Đã thực hiện</Text>
-              )}
+            <View style={styles.metricBody}>
+              <View style={styles.metricNumberWrap}>
+                <Text style={styles.metricBigNumber}>{totalCardsStudied}</Text>
+                <Text style={styles.metricUnit}>thẻ</Text>
+              </View>
+              <Text style={styles.metricSubLabel} numberOfLines={1}>
+                Tổng số thẻ đã ôn
+              </Text>
             </View>
           </Card>
 
-          {/* Metric 2: Điểm trung bình */}
+          {/* Metric 2: Quiz đã làm */}
           <Card elevated style={styles.metricCard}>
             <View style={styles.metricHeader}>
               <View style={[styles.metricIconWrap, { backgroundColor: '#ECFDF5' }]}>
-                <Ionicons name="stats-chart-outline" size={18} color="#059669" />
+                <Ionicons name="help-circle-outline" size={18} color="#059669" />
               </View>
-              <Text style={styles.metricLabel}>Điểm Trung Bình</Text>
+              <Text style={styles.metricLabel} numberOfLines={2}>
+                Quiz Đã Luyện
+              </Text>
             </View>
-            <View style={styles.metricValueRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <Text style={styles.metricBigNumber}>{avgScore}</Text>
-                <Text style={styles.metricUnit}>/100</Text>
+            <View style={styles.metricBody}>
+              <View style={styles.metricNumberWrap}>
+                <Text style={styles.metricBigNumber}>{totalQuizzesTaken}</Text>
+                <Text style={styles.metricUnit}>bài</Text>
               </View>
-              {scoreDiffFromAvg !== null && scoreDiffFromAvg !== 0 && (
-                <View
-                  style={
-                    scoreDiffFromAvg > 0 ? styles.trendBadgePositive : styles.trendBadgeNegative
-                  }
-                >
-                  <Ionicons
-                    name={scoreDiffFromAvg > 0 ? 'arrow-up' : 'arrow-down'}
-                    size={10}
-                    color={scoreDiffFromAvg > 0 ? '#059669' : '#DC2626'}
-                  />
-                  <Text
-                    style={
-                      scoreDiffFromAvg > 0 ? styles.trendTextPositive : styles.trendTextNegative
-                    }
-                  >
-                    {scoreDiffFromAvg > 0 ? `+${scoreDiffFromAvg}` : scoreDiffFromAvg}
-                  </Text>
-                </View>
-              )}
+              <Text style={styles.metricSubLabel} numberOfLines={1}>
+                {completedQuizzes.length} bài hoàn thành
+              </Text>
+            </View>
+          </Card>
+        </View>
+
+        <View style={styles.gridRow}>
+          {/* Metric 3: Điểm Quiz trung bình */}
+          <Card elevated style={styles.metricCard}>
+            <View style={styles.metricHeader}>
+              <View style={[styles.metricIconWrap, { backgroundColor: '#F0F9FF' }]}>
+                <Ionicons name="stats-chart-outline" size={18} color="#0284C7" />
+              </View>
+              <Text style={styles.metricLabel} numberOfLines={2}>
+                Điểm Quiz TB
+              </Text>
+            </View>
+            <View style={styles.metricBody}>
+              <View style={styles.metricNumberWrap}>
+                <Text style={styles.metricBigNumber}>
+                  {avgQuizScore !== null ? avgQuizScore : '--'}
+                </Text>
+                {avgQuizScore !== null && <Text style={styles.metricUnit}>/100</Text>}
+              </View>
+              <Text style={styles.metricSubLabel} numberOfLines={1}>
+                {completedQuizzes.length > 0 ? 'Trung bình các bài' : 'Chưa có bài chấm'}
+              </Text>
             </View>
           </Card>
 
-          {/* Metric 3: Điểm cao nhất (Kỷ lục cá nhân) */}
+          {/* Metric 4: Điểm Quiz cao nhất */}
           <Card elevated style={styles.metricCard}>
             <View style={styles.metricHeader}>
               <View style={[styles.metricIconWrap, { backgroundColor: '#FEF3C7' }]}>
                 <Ionicons name="trophy-outline" size={18} color="#D97706" />
               </View>
-              <Text style={styles.metricLabel}>Điểm Kỷ Lục</Text>
+              <Text style={styles.metricLabel} numberOfLines={2}>
+                Điểm Cao Nhất
+              </Text>
             </View>
-            <View style={styles.metricValueRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <Text style={styles.metricBigNumber}>{maxScore}</Text>
-                <Text style={styles.metricUnit}>/100</Text>
+            <View style={styles.metricBody}>
+              <View style={styles.metricNumberWrap}>
+                <Text style={styles.metricBigNumber}>
+                  {maxQuizScore !== null ? maxQuizScore : '--'}
+                </Text>
+                {maxQuizScore !== null && <Text style={styles.metricUnit}>/100</Text>}
               </View>
-              <Text style={styles.metricSubLabel}>Cao nhất</Text>
-            </View>
-          </Card>
-
-          {/* Metric 4: Tỷ lệ hoàn thành */}
-          <Card elevated style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <View style={[styles.metricIconWrap, { backgroundColor: '#F0F9FF' }]}>
-                <Ionicons name="checkmark-done-circle-outline" size={18} color="#0284C7" />
-              </View>
-              <Text style={styles.metricLabel}>Tỷ Lệ Hoàn Tất</Text>
-            </View>
-            <View style={styles.metricValueRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <Text style={styles.metricBigNumber}>{completionRate}</Text>
-                <Text style={styles.metricUnit}>%</Text>
-              </View>
-              <Text style={styles.metricSubLabel}>
-                {completedSessions.length}/{totalInterviewsCount}
+              <Text style={styles.metricSubLabel} numberOfLines={1}>
+                {completedQuizzes.length > 0 ? 'Kỷ lục Quiz cá nhân' : 'Chưa có bài chấm'}
               </Text>
             </View>
           </Card>
         </View>
       </View>
 
-      {/* 5. Nút Đăng Xuất Tài Khoản cố định ở phía dưới cùng màn hình */}
+      {/* 6. Nút Đăng Xuất Tài Khoản */}
       <View style={styles.bottomSection}>
         <Button
           title="Đăng Xuất Tài Khoản"
@@ -268,12 +248,8 @@ export const ProfileScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  mainContent: {
-    flex: 1,
-  },
-  bottomSection: {
-    marginTop: 'auto',
-    paddingTop: SPACING.xl,
+  scrollContent: {
+    paddingBottom: SPACING.xxl,
   },
   header: {
     marginBottom: SPACING.md,
@@ -308,6 +284,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.lg,
     fontWeight: '800',
     color: COLORS.text,
+    marginBottom: 2,
   },
   candidateEmail: {
     fontSize: FONT_SIZES.sm,
@@ -347,46 +324,51 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
-  // 2x2 Metrics Grid
-  metricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  // 2x2 Metrics Grid (hàng cố định 2 cột, không chồng chéo)
+  metricsContainer: {
     gap: 12,
-    marginBottom: SPACING.md,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: 12,
   },
   metricCard: {
     flex: 1,
-    minWidth: '46%',
     padding: SPACING.md,
     backgroundColor: '#FFFFFF',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     justifyContent: 'space-between',
+    minHeight: 112,
   },
   metricHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   metricIconWrap: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   metricLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.textSecondary,
     flex: 1,
+    lineHeight: 16,
   },
-  metricValueRow: {
+  metricBody: {
+    gap: 4,
+  },
+  metricNumberWrap: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    justifyContent: 'space-between',
   },
   metricBigNumber: {
     fontSize: 24,
@@ -395,42 +377,18 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   metricUnit: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.textSubtle,
-    marginLeft: 2,
+    marginLeft: 4,
   },
   metricSubLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     color: COLORS.textSubtle,
   },
-  trendBadgePositive: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: '#ECFDF5',
-  },
-  trendTextPositive: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#059669',
-  },
-  trendBadgeNegative: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: '#FEF2F2',
-  },
-  trendTextNegative: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#DC2626',
+
+  bottomSection: {
+    marginTop: SPACING.xl,
   },
 });
