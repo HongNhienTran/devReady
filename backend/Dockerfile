@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for devReady Spring Boot Backend (Java 21)
+# Multi-stage Dockerfile for devReady Spring Boot Backend (Java 21 + Python Edge-TTS + ONNX)
 
 # Stage 1: Build JAR package
 FROM maven:3.9.6-eclipse-temurin-21-alpine AS builder
@@ -12,12 +12,19 @@ RUN mvn dependency:go-offline -B
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# Stage 2: Production JRE Runtime
-FROM eclipse-temurin:21-jre-alpine
+# Stage 2: Production JRE Runtime (Ubuntu Jammy for ONNX native libs & Python Edge-TTS)
+FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 
-# Add non-root user for security
-RUN addgroup -S devready && adduser -S devready -G devready
+# Install Python 3 & edge-tts for TextToSpeechServiceImpl
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends python3 python3-pip ca-certificates && \
+    pip3 install --no-cache-dir edge-tts && \
+    rm -rf /var/lib/apt/lists/*
+
+# Add non-root user with home directory for ONNX model cache
+RUN groupadd -r devready && useradd -r -g devready -m -d /home/devready devready && \
+    chown -R devready:devready /app /home/devready
 USER devready:devready
 
 COPY --from=builder /app/target/*.jar app.jar
