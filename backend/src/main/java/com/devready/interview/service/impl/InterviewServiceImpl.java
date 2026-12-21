@@ -8,8 +8,11 @@ import com.devready.ai.interview.dto.InterviewLogEntry;
 import com.devready.ai.interview.dto.InterviewReportResult;
 import com.devready.ai.interview.dto.QuestionGenerationContext;
 import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTask;
 import com.devready.ai.service.AiTool;
+import com.devready.candidate.dto.response.CandidateRoadmapResponse;
 import com.devready.candidate.entity.Candidate;
+import com.devready.candidate.repository.CandidateReadinessRepository;
 import com.devready.candidate.repository.CandidateRepository;
 import com.devready.common.enums.DifficultyLevel;
 import com.devready.common.enums.InterviewModule;
@@ -25,6 +28,7 @@ import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewQuestionResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewRoadmapResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.dto.response.InterviewStarRewriteResponse;
 import com.devready.interview.dto.response.QuickDrillConfigResponse;
@@ -85,6 +89,7 @@ public class InterviewServiceImpl implements InterviewService {
     public static final String SKIPPED_ANSWER_FEEDBACK = "Ứng viên đã bỏ qua câu hỏi này.";
 
     private final CandidateRepository candidateRepository;
+    private final CandidateReadinessRepository candidateReadinessRepository;
     private final InterviewSessionRepository sessionRepository;
     private final InterviewQuestionRepository questionRepository;
     private final InterviewAnswerRepository answerRepository;
@@ -3202,5 +3207,189 @@ public class InterviewServiceImpl implements InterviewService {
             }
         }
         return unansweredQuestions.get(0);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterviewRoadmapResponse generateInterviewRoadmap(UUID candidateId, UUID sessionId) {
+        if (aiService == null || !aiService.isAvailable()) {
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        InterviewSession session = sessionRepository.findByIdAndCandidateId(sessionId, candidateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy phiên phỏng vấn"));
+
+        InterviewReport report = reportRepository.findBySessionId(sessionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Chưa có báo cáo cho phiên phỏng vấn này"));
+
+        List<InterviewQuestion> questions = questionRepository.findBySessionIdOrderByOrderIndexAsc(sessionId);
+        StringBuilder weakQuestionsSummary = new StringBuilder();
+        int weakCount = 0;
+        for (InterviewQuestion q : questions) {
+            InterviewAnswer ans = answerRepository.findByQuestionId(q.getId()).orElse(null);
+            boolean skipped = ans == null || ans.getTranscriptText() == null
+                    || SKIPPED_ANSWER_TEXT.equals(ans.getTranscriptText());
+            Float qScore = ans != null ? ans.getScore() : null;
+            if (skipped || (qScore != null && qScore < 75.0f)) {
+                weakCount++;
+                if (weakCount <= 5) {
+                    weakQuestionsSummary.append("- Câu hỏi [")
+                            .append(q.getQuestionType() != null ? q.getQuestionType().name() : "GENERAL")
+                            .append("]: ").append(q.getContent())
+                            .append(" | Trạng thái: ")
+                            .append(skipped ? "Bỏ qua / chưa trả lời" : ("Điểm " + Math.round(qScore) + "/100"))
+                            .append("\n");
+                    if (ans != null && ans.getFeedback() != null && !ans.getFeedback().isBlank()) {
+                        weakQuestionsSummary.append("  Nhận xét: ").append(ans.getFeedback()).append("\n");
+                    }
+                }
+            }
+        }
+
+        List<Object[]> flashcardRows = candidateReadinessRepository.findAvailableFlashcardSets();
+        List<Object[]> quizRows = candidateReadinessRepository.findAvailableQuizzes();
+        StringBuilder resourceCatalog = new StringBuilder();
+        resourceCatalog.append("DANH SÁCH FLASHCARD CÓ SẴN TRONG HỆ THỐNG:\n");
+        for (Object[] row : flashcardRows) {
+            resourceCatalog.append("- id=").append(row[0])
+                    .append(" | title=").append(row[1])
+                    .append(" | topic=").append(row[2])
+                    .append(" | position=").append(row[3])
+                    .append(" | actionPath=/flashcards/").append(row[0]).append("\n");
+        }
+        resourceCatalog.append("\nDANH SÁCH QUIZ CÓ SẴN TRONG HỆ THỐNG:\n");
+        for (Object[] row : quizRows) {
+            resourceCatalog.append("- id=").append(row[0])
+                    .append(" | title=").append(row[1])
+                    .append(" | topic=").append(row[2])
+                    .append(" | position=").append(row[3])
+                    .append(" | actionPath=/quizzes/").append(row[0]).append("\n");
+        }
+        resourceCatalog.append("\nCÔNG CỤ KHÁC TRONG HỆ THỐNG:\n");
+        resourceCatalog.append("- Luyện nhanh phỏng vấn 3 phút: type=QUICK_DRILL | actionPath=/interview?mode=quick\n");
+        if (session.getCvId() != null) {
+            resourceCatalog.append("- Chỉnh sửa CV bằng AI Studio: type=CV_EDITOR | actionPath=/resume/editor/")
+                    .append(session.getCvId()).append("\n");
+        }
+
+        String systemPrompt = """
+                Bạn là Devie — cố vấn nghề nghiệp & kỹ thuật cấp cao cho ứng viên IT (Intern/Fresher).
+                Nhiệm vụ: Dựa trên kết quả phiên phỏng vấn vừa hoàn thành (điểm các tiêu chí, điểm yếu và các câu trả lời chưa tốt), xây dựng LỘ TRÌNH CẢI THIỆN CÁ NHÂN HÓA ngắn gọn, thực tế.
+
+                QUY ĐỊNH BẮT BUỘC VỀ ĐẦU RA JSON:
+                Chỉ trả về 1 object JSON thuần (không markdown, không giải thích ngoài JSON) với ĐÚNG tên các field sau:
+                {
+                  "estimatedWeeks": 3,
+                  "summary": "Nhận xét 2-3 câu về điểm nghẽn chính rút ra từ buổi phỏng vấn và hướng khắc phục trọng tâm.",
+                  "prioritySkills": ["Kỹ năng/Tiêu chí ưu tiên 1", "Kỹ năng/Tiêu chí ưu tiên 2"],
+                  "phases": [
+                    {
+                      "stepOrder": 1,
+                      "phaseTitle": "Tên giai đoạn cải thiện",
+                      "durationLabel": "Tuần 1",
+                      "priority": "HIGH",
+                      "goal": "Mục tiêu cụ thể cần đạt",
+                      "focusSkills": ["Kỹ năng 1", "Kỹ năng 2"],
+                      "actionItems": [
+                        "Hành động thực hành cụ thể 1",
+                        "Hành động thực hành cụ thể 2"
+                      ],
+                      "resources": [
+                        {
+                          "type": "FLASHCARD",
+                          "title": "Tên bộ thẻ hoặc bài luyện",
+                          "actionPath": "/flashcards/1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+
+                Nguyên tắc nội dung:
+                1. Ngôn ngữ: Tiếng Việt tự nhiên, súc tích, bám sát đúng các câu hỏi yếu và tiêu chí thấp điểm của buổi phỏng vấn.
+                2. "phases" gồm 2 đến 3 giai đoạn theo thứ tự ưu tiên HIGH -> MEDIUM -> LOW.
+                3. Mỗi phase có ít nhất 2 "actionItems" cụ thể và 1-3 "resources" lấy đúng "actionPath" từ danh sách hệ thống cung cấp; "type" chỉ thuộc [FLASHCARD, QUIZ, QUICK_DRILL, CV_EDITOR].
+                """;
+
+        int overallScore = report.getOverallScore() != null ? Math.round(report.getOverallScore()) : 0;
+        String userPrompt = String.format("""
+                KẾT QUẢ PHIÊN PHỎNG VẤN:
+                - Vị trí: %s
+                - Cấp bậc: %s
+                - Điểm tổng thể: %d/100
+                - Kỹ thuật: %.0f/100 | Giải quyết vấn đề: %.0f/100 | Giao tiếp & STAR: %.0f/100
+                - Điểm yếu từ báo cáo: %s
+                - Nhận xét tổng quan: %s
+
+                CÁC CÂU HỎI CẦN CẢI THIỆN (BỎ QUA HOẶC ĐIỂM < 75):
+                %s
+
+                %s
+                """,
+                Objects.requireNonNullElse(session.getPosition(), "Developer"),
+                Objects.requireNonNullElse(session.getLevel(), "FRESHER"),
+                overallScore,
+                report.getTechnicalScore() != null ? report.getTechnicalScore() : 0f,
+                report.getProblemSolvingScore() != null ? report.getProblemSolvingScore() : 0f,
+                report.getCommunicationScore() != null ? report.getCommunicationScore() : 0f,
+                Objects.requireNonNullElse(report.getWeaknesses(), "Không có ghi nhận cụ thể"),
+                Objects.requireNonNullElse(report.getOverallSummary(), ""),
+                weakQuestionsSummary.length() > 0 ? weakQuestionsSummary.toString() : "(Không có câu nào dưới 75 điểm; tập trung nâng cao độ sâu và tối ưu phản xạ trả lời)",
+                resourceCatalog);
+
+        InterviewRoadmapResponse response;
+        try {
+            response = aiService.generateStructured(AiTask.DEFAULT, systemPrompt, userPrompt, InterviewRoadmapResponse.class);
+        } catch (Exception e) {
+            log.error("Lỗi sinh lộ trình AI cho interview session {}", sessionId, e);
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        if (response == null
+                || response.getSummary() == null || response.getSummary().isBlank()
+                || response.getPhases() == null || response.getPhases().isEmpty()
+                || response.getEstimatedWeeks() == null || response.getEstimatedWeeks() < 1) {
+            log.warn("AI trả về lộ trình phỏng vấn không đầy đủ cho session {}: {}", sessionId, response);
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        response.setSessionId(sessionId);
+        response.setPosition(session.getPosition());
+        response.setLevel(session.getLevel());
+        response.setOverallScore(overallScore);
+        if (response.getPrioritySkills() == null) {
+            response.setPrioritySkills(new ArrayList<>());
+        }
+        int order = 1;
+        for (CandidateRoadmapResponse.RoadmapPhase phase : response.getPhases()) {
+            if (phase.getStepOrder() == null) {
+                phase.setStepOrder(order);
+            }
+            order++;
+            if (phase.getFocusSkills() == null) {
+                phase.setFocusSkills(new ArrayList<>());
+            }
+            if (phase.getActionItems() == null) {
+                phase.setActionItems(new ArrayList<>());
+            }
+            if (phase.getResources() == null) {
+                phase.setResources(new ArrayList<>());
+            } else {
+                for (CandidateRoadmapResponse.RecommendedResource res : phase.getResources()) {
+                    if (res.getActionPath() == null || !res.getActionPath().startsWith("/")) {
+                        String type = res.getType() != null ? res.getType().toUpperCase() : "";
+                        switch (type) {
+                            case "FLASHCARD" -> res.setActionPath("/flashcards");
+                            case "QUIZ" -> res.setActionPath("/quizzes");
+                            case "CV_EDITOR" -> res.setActionPath(
+                                    session.getCvId() != null ? "/resume/editor/" + session.getCvId() : "/resume");
+                            default -> res.setActionPath("/interview?mode=quick");
+                        }
+                    }
+                }
+            }
+        }
+
+        return response;
     }
 }

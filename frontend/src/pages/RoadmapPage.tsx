@@ -190,10 +190,7 @@ export const RoadmapPage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 animate-fadeIn">
       {/* 1. Header Banner & Mascot CV */}
-      <ResumeHeader
-        title="Gợi ý lộ trình"
-        subtitle="Công cụ gợi ý nhanh lộ trình học tập & luyện phỏng vấn cá nhân hóa theo JD mục tiêu (không lưu trữ dữ liệu)."
-      />
+      <ResumeHeader title="Gợi ý lộ trình" />
 
       {/* 2. Devie Guidance Bar */}
       <DevieGuidanceBar message="Chào bạn! Hãy chọn vị trí, nhập JD mong muốn và chọn CV để Devie gợi ý lộ trình học tập phù hợp nhất nhé!" />

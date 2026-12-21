@@ -2,12 +2,10 @@ import React from 'react';
 
 interface ResumeHeaderProps {
   title?: string;
-  subtitle?: string;
 }
 
 export const ResumeHeader: React.FC<ResumeHeaderProps> = ({
   title = 'Phân tích CV',
-  subtitle,
 }) => {
   return (
     <div className="relative w-full max-w-5xl mx-auto py-4 sm:py-6 transition-all duration-300">
@@ -17,11 +15,6 @@ export const ResumeHeader: React.FC<ResumeHeaderProps> = ({
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
             {title}
           </h1>
-          {subtitle && (
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium max-w-xl mx-auto md:mx-0">
-              {subtitle}
-            </p>
-          )}
         </div>
 
         {/* Right CV Mascot / Banner */}
