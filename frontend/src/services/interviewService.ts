@@ -11,6 +11,18 @@ import {
   StarRewriteData,
   SampleJd,
 } from '@/types';
+import { RoadmapPhase } from './candidateService';
+
+export interface InterviewRoadmapResponse {
+  sessionId: string;
+  position: string;
+  level: string;
+  overallScore: number;
+  estimatedWeeks: number;
+  summary: string;
+  prioritySkills: string[];
+  phases: RoadmapPhase[];
+}
 
 export const interviewService = {
   /**
@@ -200,6 +212,15 @@ export const interviewService = {
   ): Promise<StarRewriteData> => {
     const res: any = await apiClient.post(
       `/interviews/${sessionId}/questions/${questionId}/rewrite-star`,
+      {},
+      { timeout: 45000 }
+    );
+    return res?.data ?? res;
+  },
+
+  generateInterviewRoadmap: async (sessionId: string): Promise<InterviewRoadmapResponse> => {
+    const res: any = await apiClient.post(
+      `/interviews/${sessionId}/roadmap`,
       {},
       { timeout: 45000 }
     );

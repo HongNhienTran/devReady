@@ -10,6 +10,7 @@ import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewRoadmapResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.dto.response.InterviewStarRewriteResponse;
 import com.devready.interview.dto.response.QuickDrillConfigResponse;
@@ -213,6 +214,16 @@ public class InterviewController {
     ) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(interviewService.rewriteAnswerWithStar(currentUserId, sessionId, questionId)));
+    }
+
+    @PostMapping("/{id}/roadmap")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "AI gợi ý lộ trình cải thiện cá nhân hóa dựa trên kết quả phiên phỏng vấn (stateless, không lưu DB)")
+    public ResponseEntity<ApiResponse<InterviewRoadmapResponse>> generateInterviewRoadmap(
+            @PathVariable("id") UUID sessionId
+    ) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(interviewService.generateInterviewRoadmap(currentUserId, sessionId)));
     }
 
     @GetMapping("/quick-drill/config")

@@ -17,6 +17,8 @@ import { InterviewReportPage } from '@/pages/InterviewReportPage';
 import { ResumePage } from '@/pages/ResumePage';
 import { ResumeReportPage } from '@/pages/ResumeReportPage';
 import { ResumeEditorPage } from '@/pages/ResumeEditorPage';
+import { RoadmapPage } from '@/pages/RoadmapPage';
+import { RoadmapReportPage } from '@/pages/RoadmapReportPage';
 import { FlashcardsPage } from '@/pages/FlashcardsPage';
 import { FlashcardDetailPage } from '@/pages/FlashcardDetailPage';
 import { FlashcardStudyPage } from '@/pages/FlashcardStudyPage';
@@ -77,6 +79,10 @@ export const App: React.FC = () => {
             <Route path="resume" element={<ResumePage />} />
             <Route path="resume/report/:id" element={<ResumeReportPage />} />
             <Route path="resume/editor/:id" element={<ResumeEditorPage />} />
+
+            {/* Stateless AI Roadmap Tool */}
+            <Route path="roadmap" element={<RoadmapPage />} />
+            <Route path="roadmap/report" element={<RoadmapReportPage />} />
             {/* Learning & Practice Modules */}
             <Route path="learning" element={<FlashcardsPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />

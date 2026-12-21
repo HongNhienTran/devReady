@@ -1,9 +1,11 @@
 package com.devready.candidate.controller;
 
+import com.devready.candidate.dto.request.GenerateRoadmapRequest;
 import com.devready.candidate.dto.request.SetCareerGoalRequest;
 import com.devready.candidate.dto.request.UpdateProfileRequest;
 import com.devready.candidate.dto.response.CandidateProfileResponse;
 import com.devready.candidate.dto.response.CandidateReadinessResponse;
+import com.devready.candidate.dto.response.CandidateRoadmapResponse;
 import com.devready.candidate.service.CandidateService;
 import com.devready.common.enums.Position;
 import com.devready.common.response.ApiResponse;
@@ -60,5 +62,14 @@ public class CandidateController {
             @RequestParam(value = "position", required = false) Position position) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(candidateService.getReadinessOverview(currentUserId, position)));
+    }
+
+    @PostMapping("/me/roadmap")
+    @PreAuthorize("hasRole('CANDIDATE') or hasRole('ADMIN')")
+    @Operation(summary = "Sinh lộ trình học tập & chuẩn bị phỏng vấn cá nhân hóa từ CV và JD (không lưu DB)")
+    public ResponseEntity<ApiResponse<CandidateRoadmapResponse>> generateRoadmap(
+            @Valid @RequestBody GenerateRoadmapRequest request) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(candidateService.generateRoadmap(currentUserId, request)));
     }
 }

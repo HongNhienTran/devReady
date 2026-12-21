@@ -4,6 +4,7 @@ import {
   LayoutDashboard, 
   Bot, 
   FileText, 
+  Compass,
   Layers, 
   HelpCircle, 
   Settings, 
@@ -19,6 +20,7 @@ export const Sidebar: React.FC = () => {
     { name: 'Tổng Quan', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Luyện Phỏng Vấn AI', path: '/interview', icon: Bot, highlight: true },
     { name: 'Quản Lý & Phân Tích CV', path: '/resume', icon: FileText },
+    { name: 'Gợi Ý Lộ Trình', path: '/roadmap', icon: Compass },
     { name: 'Bộ Thẻ Flashcard', path: '/flashcards', icon: Layers },
     { name: 'Thi Trắc Nghiệm (Quiz)', path: '/quizzes', icon: HelpCircle },
   ];

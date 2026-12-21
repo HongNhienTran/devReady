@@ -10,6 +10,7 @@ import { InterviewProgressionTracking } from '@/components/interview/report/Inte
 import { InterviewOverallAssessment } from '@/components/interview/report/InterviewOverallAssessment';
 import { InterviewCvReferenceCard } from '@/components/interview/report/InterviewCvReferenceCard';
 import { InterviewQuestionsTranscript } from '@/components/interview/report/InterviewQuestionsTranscript';
+import { InterviewRoadmapSection } from '@/components/interview/report/InterviewRoadmapSection';
 
 export const InterviewReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -137,7 +138,10 @@ export const InterviewReportPage: React.FC = () => {
       <InterviewPillarsBreakdown report={report} session={session} />
       {isVideo && <InterviewVideoProctoringAssessment report={report} session={session} />}
 
-      {/* 4. Chi tiết từng câu hỏi & Khung STAR */}
+      {/* 4. Gợi ý lộ trình cải thiện cá nhân hóa (thu gọn, tính toán trực tiếp) */}
+      <InterviewRoadmapSection sessionId={session?.id} />
+
+      {/* 5. Chi tiết từng câu hỏi & Khung STAR */}
       <InterviewQuestionsTranscript
         sessionId={session?.id}
         questions={session?.questions}

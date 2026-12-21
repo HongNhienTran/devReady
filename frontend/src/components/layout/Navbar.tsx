@@ -136,6 +136,15 @@ export const Navbar: React.FC = () => {
           >
             Phân Tích CV
           </Link>
+          <Link
+            to="/roadmap"
+            className={`px-3.5 py-2 text-sm rounded-lg transition-colors ${isActive('/roadmap')
+                ? 'text-[#F59E0B] font-bold'
+                : 'font-medium text-slate-700 hover:text-[#F59E0B]'
+              }`}
+          >
+            Gợi Ý Lộ Trình
+          </Link>
 
           {/* Flashcard & Quizzes Dropdown Menu */}
           <div

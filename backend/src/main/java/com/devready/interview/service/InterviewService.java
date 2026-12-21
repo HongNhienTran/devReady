@@ -7,6 +7,7 @@ import com.devready.interview.dto.response.InterviewAnswerResponse;
 import com.devready.interview.dto.response.InterviewProgressionResponse;
 import com.devready.interview.dto.response.InterviewQuestionHintResponse;
 import com.devready.interview.dto.response.InterviewReportResponse;
+import com.devready.interview.dto.response.InterviewRoadmapResponse;
 import com.devready.interview.dto.response.InterviewSessionResponse;
 import com.devready.interview.dto.response.InterviewStarRewriteResponse;
 import com.devready.interview.dto.response.QuickDrillConfigResponse;
@@ -69,6 +70,8 @@ public interface InterviewService {
     InterviewQuestionHintResponse generateQuestionHint(UUID candidateId, UUID sessionId, UUID questionId);
 
     InterviewStarRewriteResponse rewriteAnswerWithStar(UUID candidateId, UUID sessionId, UUID questionId);
+
+    InterviewRoadmapResponse generateInterviewRoadmap(UUID candidateId, UUID sessionId);
 
     QuickDrillConfigResponse getQuickDrillConfig(UUID candidateId);
 }

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -167,4 +168,29 @@ public interface CandidateReadinessRepository extends JpaRepository<Candidate, U
         WHERE fa.candidate_id = :candidateId
         """, nativeQuery = true)
     Double findFlashcardMasteryRate(@Param("candidateId") UUID candidateId);
+
+    @Query(value = """
+        SELECT c.file_name, cd.extracted_text
+        FROM cvs c
+        LEFT JOIN cv_data cd ON cd.cv_id = c.id
+        WHERE c.id = :cvId AND c.candidate_id = :candidateId
+        LIMIT 1
+        """, nativeQuery = true)
+    List<Object[]> findCvFileNameAndRawText(@Param("cvId") UUID cvId, @Param("candidateId") UUID candidateId);
+
+    @Query(value = """
+        SELECT fs.id, fs.title, fs.topic, fs.target_position
+        FROM flashcard_sets fs
+        ORDER BY fs.id ASC
+        LIMIT 30
+        """, nativeQuery = true)
+    List<Object[]> findAvailableFlashcardSets();
+
+    @Query(value = """
+        SELECT q.id, q.title, q.topic, q.target_position
+        FROM quizzes q
+        ORDER BY q.id ASC
+        LIMIT 30
+        """, nativeQuery = true)
+    List<Object[]> findAvailableQuizzes();
 }
