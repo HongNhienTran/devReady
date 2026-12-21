@@ -3,6 +3,6 @@
  */
 @org.springframework.modulith.ApplicationModule(
         type = org.springframework.modulith.ApplicationModule.Type.OPEN,
-        allowedDependencies = {"auth", "common"}
+        allowedDependencies = {"auth", "common", "ai"}
 )
 package com.devready.candidate;

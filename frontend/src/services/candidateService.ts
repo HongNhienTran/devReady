@@ -57,6 +57,43 @@ export interface CandidateReadinessOverview {
   dailyTasks: DailyTaskItem[];
 }
 
+export interface GenerateRoadmapPayload {
+  targetPosition: string;
+  targetLevel: string;
+  jobDescription: string;
+  cvId: string;
+}
+
+export interface RoadmapRecommendedResource {
+  type: 'FLASHCARD' | 'QUIZ' | 'QUICK_DRILL' | 'CV_EDITOR' | string;
+  title: string;
+  actionPath: string;
+}
+
+export interface RoadmapPhase {
+  stepOrder: number;
+  phaseTitle: string;
+  durationLabel: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  goal: string;
+  focusSkills: string[];
+  actionItems: string[];
+  resources: RoadmapRecommendedResource[];
+}
+
+export interface CandidateRoadmapResponse {
+  cvId: string;
+  cvFileName: string;
+  targetPosition: string;
+  targetLevel: string;
+  estimatedWeeks: number;
+  currentAlignmentScore: number;
+  summary: string;
+  matchedSkills: string[];
+  missingSkills: string[];
+  phases: RoadmapPhase[];
+}
+
 export const candidateService = {
   async getProfile(): Promise<ApiResponse<CandidateProfile>> {
     return apiClient.get('/candidates/profile');
@@ -74,5 +111,9 @@ export const candidateService = {
     return apiClient.get('/candidates/me/readiness', {
       params: position ? { position } : undefined,
     });
+  },
+
+  async generateRoadmap(data: GenerateRoadmapPayload): Promise<ApiResponse<CandidateRoadmapResponse>> {
+    return apiClient.post('/candidates/me/roadmap', data);
   },
 };

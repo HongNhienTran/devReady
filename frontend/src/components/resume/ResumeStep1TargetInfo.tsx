@@ -8,6 +8,7 @@ interface ResumeStep1TargetInfoProps {
   onLevelChange: (lvl: CandidateLevel) => void;
   jobDescription?: string;
   onJobDescriptionChange?: (jd: string) => void;
+  isJdRequired?: boolean;
 }
 
 const POSITION_OPTIONS: { value: Position; label: string }[] = [
@@ -33,6 +34,7 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
   onLevelChange,
   jobDescription = '',
   onJobDescriptionChange,
+  isJdRequired = false,
 }) => {
   return (
     <div className="space-y-6">
@@ -109,7 +111,13 @@ export const ResumeStep1TargetInfo: React.FC<ResumeStep1TargetInfoProps> = ({
       {/* Row 2: Nhập mô tả công việc - JD */}
       <div className="space-y-2">
         <label className="block text-sm font-bold text-slate-900 dark:text-white">
-          Bản mô tả công việc - JD (Tùy chọn)
+          {isJdRequired ? (
+            <>
+              Bản mô tả công việc - JD <span className="text-red-500">*</span>
+            </>
+          ) : (
+            'Bản mô tả công việc - JD (Tùy chọn)'
+          )}
         </label>
         <textarea
           rows={5}

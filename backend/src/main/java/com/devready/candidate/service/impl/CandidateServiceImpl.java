@@ -1,11 +1,16 @@
 package com.devready.candidate.service.impl;
 
+import com.devready.ai.nlp.PiiSanitizer;
+import com.devready.ai.service.AiService;
+import com.devready.ai.service.AiTask;
 import com.devready.auth.entity.User;
 import com.devready.auth.repository.UserRepository;
+import com.devready.candidate.dto.request.GenerateRoadmapRequest;
 import com.devready.candidate.dto.request.SetCareerGoalRequest;
 import com.devready.candidate.dto.request.UpdateProfileRequest;
 import com.devready.candidate.dto.response.CandidateProfileResponse;
 import com.devready.candidate.dto.response.CandidateReadinessResponse;
+import com.devready.candidate.dto.response.CandidateRoadmapResponse;
 import com.devready.candidate.entity.Candidate;
 import com.devready.candidate.entity.CandidateProfile;
 import com.devready.candidate.repository.CandidateProfileRepository;
@@ -36,6 +41,7 @@ public class CandidateServiceImpl implements CandidateService {
     private final CandidateReadinessRepository candidateReadinessRepository;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
+    private final AiService aiService;
 
     @Override
     @Transactional(readOnly = true)
@@ -315,5 +321,178 @@ public class CandidateServiceImpl implements CandidateService {
                 .topMissingSkills(topMissingSkills)
                 .dailyTasks(tasks)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CandidateRoadmapResponse generateRoadmap(UUID candidateId, GenerateRoadmapRequest request) {
+        if (!aiService.isAvailable()) {
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        List<Object[]> cvRows = candidateReadinessRepository.findCvFileNameAndRawText(request.getCvId(), candidateId);
+        if (cvRows == null || cvRows.isEmpty()) {
+            throw new BusinessException(ErrorCode.CV_NOT_FOUND);
+        }
+
+        Object[] cvRow = cvRows.get(0);
+        String cvFileName = cvRow[0] != null ? String.valueOf(cvRow[0]) : "CV.pdf";
+        String rawCvText = cvRow[1] != null ? String.valueOf(cvRow[1]) : "";
+        String sanitizedCv = PiiSanitizer.sanitize(rawCvText);
+        if (sanitizedCv.length() > 4500) {
+            sanitizedCv = sanitizedCv.substring(0, 4500);
+        }
+
+        String jdText = request.getJobDescription() != null ? request.getJobDescription().trim() : "";
+        if (jdText.length() > 3500) {
+            jdText = jdText.substring(0, 3500);
+        }
+
+        List<Object[]> flashcardRows = candidateReadinessRepository.findAvailableFlashcardSets();
+        List<Object[]> quizRows = candidateReadinessRepository.findAvailableQuizzes();
+
+        StringBuilder resourceCatalog = new StringBuilder();
+        resourceCatalog.append("DANH SÁCH FLASHCARD CÓ SẴN TRONG HỆ THỐNG:\n");
+        for (Object[] row : flashcardRows) {
+            resourceCatalog.append("- id=").append(row[0])
+                    .append(" | title=").append(row[1])
+                    .append(" | topic=").append(row[2])
+                    .append(" | position=").append(row[3])
+                    .append(" | actionPath=/flashcards/").append(row[0]).append("\n");
+        }
+        resourceCatalog.append("\nDANH SÁCH QUIZ CÓ SẴN TRONG HỆ THỐNG:\n");
+        for (Object[] row : quizRows) {
+            resourceCatalog.append("- id=").append(row[0])
+                    .append(" | title=").append(row[1])
+                    .append(" | topic=").append(row[2])
+                    .append(" | position=").append(row[3])
+                    .append(" | actionPath=/quizzes/").append(row[0]).append("\n");
+        }
+        resourceCatalog.append("\nCÔNG CỤ KHÁC TRONG HỆ THỐNG:\n");
+        resourceCatalog.append("- Luyện nhanh phỏng vấn 3 phút: type=QUICK_DRILL | actionPath=/interview?mode=quick\n");
+        resourceCatalog.append("- Chỉnh sửa CV bằng AI Studio: type=CV_EDITOR | actionPath=/resume/editor/").append(request.getCvId()).append("\n");
+
+        String systemPrompt = """
+                Bạn là Devie — cố vấn nghề nghiệp & kỹ thuật cấp cao cho ứng viên IT (Intern/Fresher).
+                Nhiệm vụ: Đối chiếu CV (đã ẩn danh PII) với Bản mô tả công việc (JD) bắt buộc để xây dựng LỘ TRÌNH HỌC TẬP & CHUẨN BỊ PHỎNG VẤN CÁ NHÂN HÓA.
+
+                QUY ĐỊNH BẮT BUỘC VỀ ĐẦU RA JSON:
+                Chỉ trả về 1 object JSON thuần (không markdown, không giải thích ngoài JSON) với ĐÚNG tên các field sau:
+                {
+                  "estimatedWeeks": 4,
+                  "currentAlignmentScore": 65,
+                  "summary": "Nhận xét tổng quan 2-3 câu về mức độ phù hợp hiện tại giữa CV và JD, điểm mạnh và lỗ hổng chính.",
+                  "matchedSkills": ["React", "TypeScript"],
+                  "missingSkills": ["Electron", "Testing", "CI/CD"],
+                  "phases": [
+                    {
+                      "stepOrder": 1,
+                      "phaseTitle": "Tên giai đoạn",
+                      "durationLabel": "Tuần 1 - 2",
+                      "priority": "HIGH",
+                      "goal": "Mục tiêu cụ thể của giai đoạn này",
+                      "focusSkills": ["Kỹ năng trọng tâm 1", "Kỹ năng trọng tâm 2"],
+                      "actionItems": [
+                        "Hành động thực tế 1 (nêu rõ bài tập / dự án nhỏ / nội dung cần bổ sung vào CV)",
+                        "Hành động thực tế 2"
+                      ],
+                      "resources": [
+                        {
+                          "type": "FLASHCARD",
+                          "title": "Tên bộ thẻ hoặc bài luyện",
+                          "actionPath": "/flashcards/1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+
+                Nguyên tắc nội dung:
+                1. Ngôn ngữ: Tiếng Việt tự nhiên, súc tích, thực tế (giữ nguyên tên công nghệ tiếng Anh).
+                2. "matchedSkills" và "missingSkills" phải liệt kê các kỹ năng cụ thể rút ra từ đối chiếu CV và JD.
+                3. "phases" phải có từ 3 đến 4 giai đoạn theo thứ tự ưu tiên HIGH -> MEDIUM -> LOW.
+                4. Mỗi phase phải có ít nhất 2 "actionItems" cụ thể và 1-3 "resources" lấy đúng "actionPath" từ danh sách tài nguyên hệ thống được cung cấp; "type" chỉ thuộc [FLASHCARD, QUIZ, QUICK_DRILL, CV_EDITOR].
+                5. "currentAlignmentScore" (0-100) và "estimatedWeeks" (số nguyên >= 1) phải phản ánh trung thực độ khớp CV - JD.
+                """;
+
+        String userPrompt = String.format("""
+                THÔNG TIN MỤC TIÊU:
+                - Vị trí mục tiêu: %s
+                - Cấp bậc mong muốn: %s
+                - Tên file CV: %s
+
+                BẢN MÔ TẢ CÔNG VIỆC (JD):
+                %s
+
+                NỘI DUNG CV (ĐÃ ẨN DANH PII):
+                %s
+
+                %s
+                """,
+                request.getTargetPosition(),
+                request.getTargetLevel(),
+                cvFileName,
+                jdText,
+                sanitizedCv.isBlank() ? "(CV chưa có text bóc tách chi tiết)" : sanitizedCv,
+                resourceCatalog);
+
+        CandidateRoadmapResponse response;
+        try {
+            response = aiService.generateStructured(AiTask.DEFAULT, systemPrompt, userPrompt, CandidateRoadmapResponse.class);
+        } catch (Exception e) {
+            log.error("Lỗi sinh lộ trình AI cho candidate {} và CV {}", candidateId, request.getCvId(), e);
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        if (response == null
+                || response.getSummary() == null || response.getSummary().isBlank()
+                || response.getPhases() == null || response.getPhases().isEmpty()
+                || response.getCurrentAlignmentScore() == null
+                || response.getEstimatedWeeks() == null || response.getEstimatedWeeks() < 1) {
+            log.warn("AI trả về dữ liệu lộ trình không đầy đủ cho candidate {} và CV {}: {}", candidateId, request.getCvId(), response);
+            throw new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        }
+
+        response.setCvId(request.getCvId());
+        response.setCvFileName(cvFileName);
+        response.setTargetPosition(request.getTargetPosition());
+        response.setTargetLevel(request.getTargetLevel());
+        response.setCurrentAlignmentScore(Math.max(0, Math.min(100, response.getCurrentAlignmentScore())));
+        if (response.getMatchedSkills() == null) {
+            response.setMatchedSkills(new ArrayList<>());
+        }
+        if (response.getMissingSkills() == null) {
+            response.setMissingSkills(new ArrayList<>());
+        }
+        int order = 1;
+        for (CandidateRoadmapResponse.RoadmapPhase phase : response.getPhases()) {
+            if (phase.getStepOrder() == null) {
+                phase.setStepOrder(order);
+            }
+            order++;
+            if (phase.getFocusSkills() == null) {
+                phase.setFocusSkills(new ArrayList<>());
+            }
+            if (phase.getActionItems() == null) {
+                phase.setActionItems(new ArrayList<>());
+            }
+            if (phase.getResources() == null) {
+                phase.setResources(new ArrayList<>());
+            } else {
+                for (CandidateRoadmapResponse.RecommendedResource res : phase.getResources()) {
+                    if (res.getActionPath() == null || !res.getActionPath().startsWith("/")) {
+                        String type = res.getType() != null ? res.getType().toUpperCase() : "";
+                        switch (type) {
+                            case "FLASHCARD" -> res.setActionPath("/flashcards");
+                            case "QUIZ" -> res.setActionPath("/quizzes");
+                            case "CV_EDITOR" -> res.setActionPath("/resume/editor/" + request.getCvId());
+                            default -> res.setActionPath("/interview?mode=quick");
+                        }
+                    }
+                }
+            }
+        }
+
+        return response;
     }
 }
