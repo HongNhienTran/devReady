@@ -826,16 +826,16 @@ export const VideoInterviewRoom: React.FC<VideoInterviewRoomProps> = ({
           />
 
           {/* Devie Mascot Graphic */}
-          <div className="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center">
+          <div className="relative w-64 h-44 sm:w-72 sm:h-48 flex items-center justify-center">
             <div
-              className={`absolute inset-0 rounded-full bg-gradient-to-tr from-brand-600 via-indigo-600 to-blue-500 blur-xl transition-transform duration-500 ${
+              className={`absolute inset-4 rounded-full bg-gradient-to-tr from-brand-600 via-indigo-600 to-blue-500 blur-xl transition-transform duration-500 ${
                 isAiSpeaking ? 'scale-115 opacity-85 animate-spin' : 'scale-95 opacity-30'
               }`}
             />
             <img
-              src="/devie.svg"
+              src="/Devie_Guide.png"
               alt="AI Interviewer Devie"
-              className="relative z-10 w-32 h-32 sm:w-36 sm:h-36 drop-shadow-2xl transition-transform group-hover:scale-105"
+              className="relative z-10 w-56 sm:w-64 h-auto max-h-44 object-contain drop-shadow-2xl transition-transform group-hover:scale-105"
               onError={(e) => {
                 (e.target as any).style.display = 'none';
               }}
